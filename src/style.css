@@ -720,3 +720,4 @@ body.cine-on #hud, body.cine-on #crosshair, body.cine-on #compass, body.cine-on 
 #maskbadge.hidden { display: none; }
 #maskbadge.mini { left: 12px; transform: none; bottom: auto; top: 168px; font-size: 11px; padding: 2px 8px; border-radius: 8px; opacity: .85; }
 .stonehint { color: #9fd0ff; background: #0f2233; border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+.qsteps { list-style: none; padding: 0; margin: 6px 0; font-size: 12.5px; } .qsteps li { padding: 3px 0; color: var(--dim); } .qsteps li.done { color: #7dd88a; text-decoration: line-through; opacity: .8; } .qsteps li.now { color: #fff; font-weight: 700; }

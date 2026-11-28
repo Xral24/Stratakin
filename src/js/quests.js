@@ -86,7 +86,7 @@ const QUESTS = [
   { id: 'mines', title: 'Into the Mines', desc: 'Climb down the shaft at the mining camp (the ladder is on the side) to the gallery at the bottom. Ore shows in the walls: copper brown-green, iron pale, ember orange, void purple.', hint: 'Go down the shaft into the Mines', check: G => G.stats.reachedMines ? 1 : 0, reward: { xp: 30 } },
   { id: 'ironpick', title: 'A Proper Pick', desc: 'Garrick will make you an iron pick for six copper and four iron. With it you can break void crystal, gold and diamond.', hint: 'Bring Garrick 6 copper and 4 iron', check: G => ((G.stats.camp || {}).pick || 0) >= 2 ? 1 : 0, reward: { xp: 50 } },
   { id: 'party', title: 'Company', desc: 'Catch Kin until you have 4. Different layers and biomes have different Kin, and every area has its regulars.', hint: 'Have 4 Kin', check: G => G.kin.length / 4, reward: { items: { snare: 2 }, xp: 30 } },
-  { id: 'fuse', title: 'Fuse two Kin', desc: 'Fusing Kin is not the same as crafting: it takes two particular Kin and an element stone, and makes a new Kin. You already know two Kin recipes (tap the table, choose Fuse Kin, and they are listed under the slots). Catch the pair, craft the stone (3 essences and an iron), put all three on the table. Quest people teach you more.', hint: 'Fuse a Kin recipe: tap the table, choose Fuse Kin', check: G => G.stats.fused >= 1 ? 1 : 0, reward: { xp: 60 , items: { draught: 1 } } },
+  { id: 'fuse', title: 'Fuse two Kin', desc: 'Fusing Kin is not the same as crafting: it takes two particular Kin and an element stone, and makes a new Kin. You already know two Kin recipes (tap the table, choose Fuse Kin, and they are listed under the slots). Catch the pair. Then make the stone yourself at a Fusion Table: 3 Essence of its element (beat Kin of that element and they drop it) and 1 iron. Put the two Kin and the stone on the table. The steps below tick off as you go, and the map points at each one.', hint: 'Fuse a Kin recipe: tap the table, choose Fuse Kin', check: G => G.stats.fused >= 1 ? 1 : 0, reward: { xp: 60 , items: { draught: 1 } } },
   { id: 'fisher', title: 'Old Brannock', desc: 'The old fisherman on the shore by the village has a rod for you, if you ask. Catch your first fish and go back and tell him.', hint: 'Get a rod from Brannock, catch a fish, tell him', check: G => ((G.stats.camp || {}).rod || 0) >= 2 ? 1 : 0, reward: { xp: 60 } },
   { id: 'diver', title: 'Under the Water', desc: 'Nobody breathes under water, not even on a fish. Marisol the diver (◍ on the map) makes Breathing Bulbs, if you bring the makings, and she has a favour to ask.', hint: 'Get a bulb from Marisol and dive for her chest', check: G => (G.stats.camp || {}).bulbDone ? 1 : 0, reward: { xp: 90 } },
   { id: 'atlantis', title: 'The City Under Glass', desc: 'Marisol says there are lights under the sea at night, out where the water goes dark. The sea people have a city down there under glass, and nobody from the land has stood in it. It is marked 🔱 on your map. Take your bulb. Swim down the falls through the eye of the dome, or in at one of the gates at its foot.', hint: 'Dive to Atlantis (🔱 on the map)', check: G => (G.stats.atl || {}).seen ? 1 : 0, reward: { xp: 300 } },
@@ -228,6 +228,24 @@ const Quests = (() => {
   function stoneNeeded() { try { const body = G.world.preset.id, known = ((G.stats.recipes || {})[body]) || [], have = new Set(G.kin.map(k => k.sp.seed)); const rs = KIN.recipes(body).filter(rc => known.includes(rc.i) && rc.stone && !G.player.has('stone_' + rc.stone));
       const ready = rs.find(rc => rc.parts.every(sp => have.has(sp.seed))); return (ready || rs[0] || {}).stone || null; } catch (e) { return null; } }
   function stoneHow(e) { const p = G.player, es = p.count('ess_' + e), ir = p.count('iron'); return `Make a ${e} Stone at a Fusion Table: 3 ${e} Essence (you have ${es}) and 1 iron (you have ${ir}). ${e} Kin drop the Essence when you beat them; they live ${HAUNT[e] || 'out in the wild'}.`; }
+  /* the fusion quest, broken into its steps for the one recipe it is steering you at (the one you are furthest along):
+     catch the first Kin, catch the second, beat Kin of the stone's element for 3 Essence, dig an iron, make the stone, fuse. Each step knows where to point */
+  function fuseSteps() { try {
+    const body = G.world.preset.id, known = ((G.stats.recipes || {})[body]) || []; if (!known.length) return null;
+    const have = new Set(G.kin.map(k => k.sp.seed)), p = G.player; let best = null, bs = -1;
+    for (const rc of KIN.recipes(body)) { if (!known.includes(rc.i)) continue; const sc = rc.parts.filter(sp => have.has(sp.seed)).length * 10 + (rc.stone && p.has('stone_' + rc.stone) ? 5 : 0) + Math.min(3, p.count('ess_' + rc.stone)); if (sc > bs) { bs = sc; best = rc; } }
+    if (!best) return null; const rc = best, e = rc.stone, steps = [];
+    if (typeof Wild !== 'undefined' && Wild.haunts) Wild.haunts(); const H = G.stats.haunts || {};
+    rc.parts.forEach((sp, i) => { const h = H[sp.seed]; steps.push({ k: 'catch', sp, done: have.has(sp.seed), t: `Catch ${/^[aeiou]/i.test(sp.names[0]) ? 'an' : 'a'} ${sp.names[0]}${h ? ` (${h.biome})` : ''}`, at: h ? { x: h.x, z: h.z, note: sp.names[0] } : null }); });
+    if (e) { const st = p.has('stone_' + e), es = p.count('ess_' + e);
+      steps.push({ k: 'ess', done: st || es >= 3, t: `Beat ${e} Kin for ${e} Essence (${Math.min(3, es)}/3). They live ${HAUNT[e] || 'out in the wild'}`, e });
+      steps.push({ k: 'iron', done: st || p.count('iron') >= 1, t: 'Dig 1 iron (pale pinky-grey ore, below the Mines floor)' });
+      steps.push({ k: 'stone', done: st, t: `Make the ${e} Stone at a Fusion Table (3 ${e} Essence + 1 iron)` }); }
+    steps.push({ k: 'fuse', done: false, t: `Fuse ${rc.parts.map(sp => sp.names[0]).join(' + ')}${e ? ` + ${e} Stone` : ''} at the table` });
+    return { rc, e, steps, now: steps.find(s => !s.done) };
+  } catch (er) { return null; } }
+  function essenceSpot(e) { const p = G.player; let best = null, bd = 1e9; for (const w of (typeof Wild !== 'undefined' && Wild.list) || []) { if (!w || !w.kin || w.isBoss) continue; const d0 = KIN.dominant(w.kin.sp.elem, 1)[0]; if (d0 !== e) continue; const d = Math.hypot(w.x - p.x, w.z - p.z); if (d < bd) { bd = d; best = w; } }
+    if (best) return { x: best.x, z: best.z, note: `${e} Kin` }; if (e === 'Tide') { const b = G.world.findNearest(B.WATER, p.x, p.z, 80); if (b) return { x: b.x, z: b.z, note: 'water' }; } return null; }
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   // you already hold both Kin of a known recipe: the quest points at the table, not the hunt
   function pairReady() { const body = G.world.preset.id; const known = ((G.stats.recipes || {})[body]) || []; const have = new Set(G.kin.map(k => k.sp.seed)); return KIN.recipes(body).some(rc => known.includes(rc.i) && rc.parts.every(sp => have.has(sp.seed))); }
@@ -240,6 +258,7 @@ const Quests = (() => {
     if (q.id === 'village' && (Village.def || G.village)) { const v = Village.def || G.village, dx = v.x - G.player.x, dz = v.z - G.player.z; t += ` · ${Math.round(Math.hypot(dx, dz))}m ${dirTo(dx, dz)}`; }
     if (q.id === 'fuse' || q.id === 'snare') {
       const b = G.world.findNearest(B.FUSION, G.player.x, G.player.z, 80);
+      const FS = q.id === 'fuse' ? fuseSteps() : null; if (FS && FS.now) { const n = FS.now, p = G.player, tg = n.at || (n.k === 'ess' ? essenceSpot(FS.e) : (n.k === 'stone' || n.k === 'fuse') ? (b ? { x: b.x, z: b.z } : null) : null); const doneN = FS.steps.filter(s => s.done).length; return `Step ${doneN + 1}/${FS.steps.length}: ${n.t}${tg ? ` · ${Math.round(Math.hypot(tg.x - p.x, tg.z - p.z))}m ${dirTo(tg.x - p.x, tg.z - p.z)}` : ''}`; }
       const hs = q.id === 'fuse' && Wild.haunts && !pairReady() ? Wild.haunts() : [];
       if (hs.length) { const pl = G.player; hs.sort((a, c) => Math.hypot(a.x - pl.x, a.z - pl.z) - Math.hypot(c.x - pl.x, c.z - pl.z)); const h = hs[0]; t = `Catch ${/^[aeiou]/i.test(h.name) ? 'an' : 'a'} ${h.name} (${h.biome}) · ${Math.round(Math.hypot(h.x - pl.x, h.z - pl.z))}m ${dirTo(h.x - pl.x, h.z - pl.z)}`; }
       else if (q.id === 'fuse' && stoneNeeded()) { const e = stoneNeeded(), p = G.player; t = p.count('ess_' + e) >= 3 && p.count('iron') >= 1 ? `You have what a ${e} Stone takes: make it at the Fusion Table${b ? ` · ${Math.round(Math.hypot(b.x - p.x, b.z - p.z))}m ${dirTo(b.x - p.x, b.z - p.z)}` : ''}` : `Need a ${e} Stone: 3 ${e} Essence (${p.count('ess_' + e)}/3) from beating ${e} Kin ${HAUNT[e] || ''}, and 1 iron`; }
@@ -279,8 +298,9 @@ const Quests = (() => {
   function target() {
     const q = current(); if (!q || !G.world) return null;
     const now = performance.now();
-    if (targetCache.id === q.id && now - targetCache.t < 2000) return targetCache.v;
-    targetCache = { t: now, id: q.id, v: computeTarget(q) };
+    const tid = q.id === 'fuse' ? 'fuse:' + (((fuseSteps() || {}).now || {}).t || '') : q.id; /* the fusion quest's target moves with its step */
+    if (targetCache.id === tid && now - targetCache.t < 2000) return targetCache.v;
+    targetCache = { t: now, id: tid, v: computeTarget(q) };
     return targetCache.v;
   }
   function computeTarget(q) {
@@ -295,6 +315,7 @@ const Quests = (() => {
     if ((q.id === 'woodfind' || q.id === 'woodone' || q.id === 'woodall') && typeof Wood !== 'undefined' && Wood.site() && (G.stats.woodKnown || G.stats.woodSeen)) { const c = Wood.site(); return { x: c.x, z: c.z, note: 'the dark wood' }; }
     if (q.id === 'ember') { const b = G.world.findNearest(B.GLOWWORM, p.x, p.z, 80) || G.world.findNearest(B.EMBER, p.x, p.z, 40); return b ? { x: b.x, z: b.z } : null; }
     if (q.id === 'void') { const b = G.world.findNearest(B.VOID, p.x, p.z, 40); return b ? { x: b.x, z: b.z } : null; }
+    if (q.id === 'fuse') { const FS = fuseSteps(); if (FS && FS.now) { const n = FS.now; if (n.at) return n.at; if (n.k === 'ess') { const sp = essenceSpot(FS.e); if (sp) return sp; } if (n.k === 'stone' || n.k === 'fuse') { const b = G.world.findNearest(B.FUSION, p.x, p.z, 120); if (b) return { x: b.x, z: b.z, note: 'Fusion Table' }; } if (n.k === 'iron' || n.k === 'ess') return null; } }
     if (q.id === 'fuse' && !pairReady()) { const hs = Wild.haunts ? Wild.haunts() : []; if (hs.length) { hs.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); return { x: hs[0].x, z: hs[0].z }; } }
     if (q.id === 'fuse' || q.id === 'snare') { const b = G.world.findNearest(B.FUSION, p.x, p.z, 80); return b ? { x: b.x, z: b.z } : null; }
     if (q.id === 'skyroot' && typeof Sky !== 'undefined') { const k = Sky.sites().find(x => x.kind === 'tree'); if (k) return { x: k.x, z: k.z, note: 'the Skyroot' }; }
@@ -320,5 +341,5 @@ const Quests = (() => {
     if (q.id === 'legend' && G.world.legend && (G.stats.apex || {}).rex === true && !(G.stats.legends || {})[G.worldId]) return { x: G.world.legend.x, z: G.world.legend.z, note: G.world.preset.legend.name };
     return null;
   }
-  return { stoneNeeded, stoneHow, HAUNT, skipTo, init, current, update, hintText, target, RECIPES, QUESTS, ARCS, ARC_OF, arcList, arcCurrent, gated, isDone, isActive, AFTER };
+  return { fuseSteps, stoneNeeded, stoneHow, HAUNT, skipTo, init, current, update, hintText, target, RECIPES, QUESTS, ARCS, ARC_OF, arcList, arcCurrent, gated, isDone, isActive, AFTER };
 })();
