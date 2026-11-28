@@ -1,0 +1,11 @@
+const { open } = require('./harness');
+(async () => { const h = await open(); const { ev, page } = h; await h.newGame('gal-1'); await h.calm();
+  await page.setViewportSize({ width: 412, height: 860 });
+  await ev(() => { G.shards = 200; UI.openPanel('shop', { title: 'Under the counter', keeper: 'Mr Crowe', greet: 'I never had it.', stock: [{ item: 'bandana', price: 30, n: 1 }, { item: 'bread', price: 5, n: 1 }] }); });
+  await page.waitForTimeout(500);
+  await ev(() => document.querySelector('[data-buy="1"]').click()); await page.waitForTimeout(250); await page.screenshot({ path: '/home/claude/scratch/buy1.png' });
+  const r = await ev(() => { document.querySelector('[data-buy="0"]').click(); const a = G.player.count('bandana'); document.querySelector('[data-buy="0"]').click(); return { masks: a, after: G.player.count('bandana'), shards: G.shards }; });
+  await ev(() => UI.closePanel()); await ev(() => { const p = G.player, hb = p.hotbar(); p.sel = hb.indexOf('bandana'); }); await page.waitForTimeout(1500);
+  console.log(JSON.stringify(r), JSON.stringify(await ev(() => ({ badge: document.getElementById('maskbadge') && document.getElementById('maskbadge').textContent, sel: G.player.selected() }))));
+  await page.screenshot({ path: '/home/claude/scratch/buy2.png' });
+  console.log('errors', JSON.stringify(h.errors)); await h.close(); })().catch(e => { console.log('ERR', e.message); process.exit(1); });

@@ -728,6 +728,11 @@ body.cine-on #hud, body.cine-on #crosshair, body.cine-on #compass, body.cine-on 
 #gamebox.ld.final .gb-say { font-weight: 800; font-size: 1.05em; animation: ldPop .5s; } @keyframes ldPop { 0% { transform: scale(.7); } 70% { transform: scale(1.08); } 100% { transform: none; } }
 .ld-away { position: absolute; top: 22px; right: 3px; font-size: 7px; font-weight: 800; color: #ffcf9a; background: #3a1a08cc; border-radius: 4px; padding: 0 3px; line-height: 1.4; text-transform: uppercase; } .ld-spot .ld-away { font-size: 5.5px; top: 15px; }
 .fuse-bond { color: #ff9fbf; margin: 4px 0; }
+[data-buy].bought { animation: buyFlash 1s ease-out; position: relative; } @keyframes buyFlash { 0% { box-shadow: 0 0 0 2px #5dff9a, 0 0 18px #5dff9a; } 100% { box-shadow: none; } }
+.buy-float { position: absolute; right: 10px; top: -4px; font-weight: 800; color: #5dff9a; text-shadow: 0 1px 3px #000; pointer-events: none; animation: buyUp 1.1s ease-out forwards; white-space: nowrap; }
+@keyframes buyUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-26px); } }
+#maskbadge { position: fixed; left: 50%; transform: translateX(-50%); bottom: 168px; z-index: 30; background: #111c; color: #eee; border: 1px solid #444; border-radius: 12px; padding: 5px 12px; font-size: 13px; font-weight: 700; pointer-events: none; }
+#maskbadge.hidden { display: none; }
 
 </style>
 </head>
@@ -5732,7 +5737,7 @@ const ITEMS = {
   draught: { name: 'Sage\'s Draught', col: '#b07aff', use: 'tech', keep: false, desc: 'Cannot be made, only won. Give it to your lead Kin and it forgets its fourth move and learns any technique you choose, from any element.' },
   lariat: { name: 'Long Lariat', col: '#c9a56a', desc: 'Hattie Copper\'s last, left on a post for whoever read all eight boards. Wound into your Kin-Link, its lock ring is half as wide again. Made for the big ones.' },
   warmask: { name: 'War Mask', col: '#b0402c', desc: 'A painted mask from an Indian camp. Hold it and no townsman will swear to your face: they will blame the Indians. The Indians know their own colours, and will know it was not them.' },
-  bandana: { name: 'Bandit\'s Mask', col: '#2a2a30', desc: 'A black neckerchief, worn up over the nose. Hold it and the towns will blame the bandits for whatever you do. The bandits will want to know who is working their patch.' },
+  bandana: { name: 'Bandit\'s Mask', col: '#2a2a30', desc: 'A black neckerchief, worn up over the nose. Select it in your bag bar to pull it up over your nose: while it is on, the towns blame the bandits for whatever you do. Select anything else and it comes down. The bandits will want to know who is working their patch.' },
   seal: { name: 'Weaver\'s Seal', col: '#cfd8ff', desc: 'A knot of woven silver from under the last of the fourteen stones. A cartridge you seal holds a little longer while you carry it. Some people will know it on sight.' },
   corn: { name: 'Maize', col: '#f2c63a', use: 'player', desc: 'A cob from a town field, good raw and better roasted. Restores all your health.' },
   sunseed: { name: 'Sunflower Seeds', col: '#5a4632', use: 'treat', desc: 'A handful from a town field. Give them to the Kin walking with you: it will think more of you.' },
@@ -6472,7 +6477,7 @@ const Held = (() => {
     const mining = input && input.mine && p.mineTarget;
     if (mining) { st.mineT += dt * 7; st.swing = Math.max(0, Math.sin(st.mineT)); } else { st.mineT = 0; st.swing = p.swingT > 0 ? Math.sin(Math.min(1, p.swingT / 0.25) * Math.PI) : 0; }
     if (p.placedT > 0) { st.bump = Math.sin(Math.min(1, p.placedT / 0.18) * Math.PI); p.placedT -= dt; } else st.bump = 0;
-    if (!item) return null;
+    if (!item || key === 'bandana' || key === 'warmask') return null; /* a mask is worn, not held: nothing in your hand */
     const tone = (G.stats && G.stats.look && G.stats.look.tone) ? C(G.stats.look.tone) : null;
     const m = mesh(key, item, tone);
     // blocking with a weapon in hand: the shield from your bag comes up in the other hand
@@ -16310,6 +16315,8 @@ const Village = (() => {
     return out;
   }
   function buy(shop, entry) {
+    /* things you wear or carry one of: a second one is never sold to you */
+    if (entry.item && !entry.service && ['bandana', 'warmask', 'stridersuit', 'lariat', 'seal', 'glider', 'wings', 'spacesuit', 'lavasuit', 'rod', 'shovel', 'hatchet', 'pick', 'pick_iron'].includes(entry.item) && G.player.has(entry.item)) { UI.toast(`You already have ${/^[aeiou]/i.test(ITEMS[entry.item].name) ? 'an' : 'a'} ${ITEMS[entry.item].name}. One is all you need.`); return false; }
     if (entry.barter) {
       for (const k in entry.barter) if (!G.player.has(k, entry.barter[k])) { UI.toast(`You need ${entry.barter[k]} ${ITEMS[k].name}.`, 'bad'); return false; }
       for (const k in entry.barter) G.player.take(k, entry.barter[k]);
@@ -21197,7 +21204,10 @@ const UI = (() => {
       el['panel-body'].querySelectorAll('[data-sell1]').forEach(b => b.addEventListener('click', () => { const got = Village.sell(b.dataset.sell1, 1); if (got) { sfx('caught'); toast(`Sold for ◆ ${got}.`, 'good'); renderShop(shop); renderHotbar(); } }));
       el['panel-body'].querySelectorAll('[data-sellall]').forEach(b => b.addEventListener('click', () => { const got = Village.sell(b.dataset.sellall, 999); if (got) { sfx('caught'); toast(`Sold the lot for ◆ ${got}.`, 'good'); renderShop(shop); renderHotbar(); } }));
     }
-    el['panel-body'].querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => { const e = shop.stock[+b.dataset.buy]; if (Village.buy(shop, e)) { if (!e.service) toast(`${e.barter ? 'Traded for' : 'Bought'} ${ITEMS[e.item].name}.`, 'good'); if (panelOpen === 'shop') renderShop(shop); renderHotbar(); } }));
+    el['panel-body'].querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => { const e = shop.stock[+b.dataset.buy]; if (Village.buy(shop, e)) { const nm = e.item && ITEMS[e.item] ? ITEMS[e.item].name : (e.name || 'it'); if (!e.service) { toast(`${e.barter ? 'Traded for' : 'Bought'} ${nm}. You have ${G.player.count(e.item)}.`, 'good'); sfx('caught'); }
+      if (panelOpen === 'shop') renderShop(shop); renderHotbar();
+      /* right where you tapped: the row flashes and a "+1" floats up, so you can see it went through even with the toast behind the panel */
+      const row = el['panel-body'].querySelector(`[data-buy="${b.dataset.buy}"]`); if (row && !e.service) { row.classList.add('bought'); const f = document.createElement('span'); f.className = 'buy-float'; f.textContent = `+${e.n || 1} ${nm}`; row.appendChild(f); setTimeout(() => { f.remove(); row.classList.remove('bought'); }, 1100); } } }));
   }
   // ---------- fusion table (4x4 grid: Kin and items in any mix) ----------
   function foundingHtml(fs) {
@@ -25468,6 +25478,9 @@ G.loop = function (t) {
       p.speedMul = (tr.includes('Swift') ? 1.25 : 1) * (Npcs.active('haste') ? 1.6 : 1); p.mineMul = tr.includes('Miner') ? 1.6 : 1; p.breathMul = tr.includes('Diver') ? 4 : 1;
       { const heavy = this.worldId === 'halo', suit = heavy && p.has && p.has('stridersuit'); p.gravity = heavy ? (suit ? 1.0 : 1.12) : this.world.preset.gravity; if (heavy && !suit) p.speedMul *= 0.6; if (!heavy && p.has && p.has('stridersuit')) p.speedMul *= 1.12; /* Halo's heavy air: a crawl and a low jump until you buy a Strider Suit */
         if (heavy && !suit && !this.stats.heavyTold && typeof this.explain === 'function') { this.stats.heavyTold = true; setTimeout(() => this.explain('Heavy air', "Halo's air is thick and its pull drags at you. Every step is work and you can barely clear a ledge. The caravan people wear Strider Suits, braced leather and spring-steel: every Caravan Store on Halo sells one. Get one first."), 1500); } }
+      { const sel = p.selected ? p.selected() : null, mk = sel === 'bandana' ? 'Masked as a bandit · towns blame the bandits for what you do' : sel === 'warmask' ? 'Masked · townsfolk blame the camp people for what you do' : '';
+        let mb = document.getElementById('maskbadge'); if (!mb) { mb = document.createElement('div'); mb.id = 'maskbadge'; mb.className = 'hidden'; document.body.appendChild(mb); }
+        if (mb.textContent !== mk) { mb.textContent = mk; mb.classList.toggle('hidden', !mk); if (sel === 'bandana' && !this.stats.maskTold && typeof this.explain === 'function') { this.stats.maskTold = true; this.explain("The Bandit's Mask", "It's on while it's selected in your bag bar: you pull it up over your nose. Anything you do while masked, the towns blame on the bandits, not on you. Pick something else in the bar and the mask comes down. Careful: the bandits notice someone working their patch."); } } }
       p.jumpMul = (tr.includes('Climber') ? 1.15 : 1) * (this.worldId !== 'halo' && p.has && p.has('stridersuit') ? (this.worldId === 'moon' ? 1.2 : 1.3) : 1); /* spring-steel built for Halo's drag: anywhere lighter it throws you high */ p.autoJumpTrait = tr.includes('Climber') || !!(p.mount && p.mount.sp.climber); p.lavaMul = tr.includes('Warm') ? 0.5 : 1; p.senseMul = tr.includes('Stalker') ? 0.7 : 1;
       const healMul = tr.includes('Mender') ? 2 : 1;
       const hpBefore = p.hp;

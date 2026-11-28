@@ -3023,6 +3023,8 @@ const Village = (() => {
     return out;
   }
   function buy(shop, entry) {
+    /* things you wear or carry one of: a second one is never sold to you */
+    if (entry.item && !entry.service && ['bandana', 'warmask', 'stridersuit', 'lariat', 'seal', 'glider', 'wings', 'spacesuit', 'lavasuit', 'rod', 'shovel', 'hatchet', 'pick', 'pick_iron'].includes(entry.item) && G.player.has(entry.item)) { UI.toast(`You already have ${/^[aeiou]/i.test(ITEMS[entry.item].name) ? 'an' : 'a'} ${ITEMS[entry.item].name}. One is all you need.`); return false; }
     if (entry.barter) {
       for (const k in entry.barter) if (!G.player.has(k, entry.barter[k])) { UI.toast(`You need ${entry.barter[k]} ${ITEMS[k].name}.`, 'bad'); return false; }
       for (const k in entry.barter) G.player.take(k, entry.barter[k]);

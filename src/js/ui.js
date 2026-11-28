@@ -825,7 +825,10 @@ const UI = (() => {
       el['panel-body'].querySelectorAll('[data-sell1]').forEach(b => b.addEventListener('click', () => { const got = Village.sell(b.dataset.sell1, 1); if (got) { sfx('caught'); toast(`Sold for ◆ ${got}.`, 'good'); renderShop(shop); renderHotbar(); } }));
       el['panel-body'].querySelectorAll('[data-sellall]').forEach(b => b.addEventListener('click', () => { const got = Village.sell(b.dataset.sellall, 999); if (got) { sfx('caught'); toast(`Sold the lot for ◆ ${got}.`, 'good'); renderShop(shop); renderHotbar(); } }));
     }
-    el['panel-body'].querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => { const e = shop.stock[+b.dataset.buy]; if (Village.buy(shop, e)) { if (!e.service) toast(`${e.barter ? 'Traded for' : 'Bought'} ${ITEMS[e.item].name}.`, 'good'); if (panelOpen === 'shop') renderShop(shop); renderHotbar(); } }));
+    el['panel-body'].querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => { const e = shop.stock[+b.dataset.buy]; if (Village.buy(shop, e)) { const nm = e.item && ITEMS[e.item] ? ITEMS[e.item].name : (e.name || 'it'); if (!e.service) { toast(`${e.barter ? 'Traded for' : 'Bought'} ${nm}. You have ${G.player.count(e.item)}.`, 'good'); sfx('caught'); }
+      if (panelOpen === 'shop') renderShop(shop); renderHotbar();
+      /* right where you tapped: the row flashes and a "+1" floats up, so you can see it went through even with the toast behind the panel */
+      const row = el['panel-body'].querySelector(`[data-buy="${b.dataset.buy}"]`); if (row && !e.service) { row.classList.add('bought'); const f = document.createElement('span'); f.className = 'buy-float'; f.textContent = `+${e.n || 1} ${nm}`; row.appendChild(f); setTimeout(() => { f.remove(); row.classList.remove('bought'); }, 1100); } } }));
   }
   // ---------- fusion table (4x4 grid: Kin and items in any mix) ----------
   function foundingHtml(fs) {
