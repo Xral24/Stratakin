@@ -16436,7 +16436,7 @@ const Dialogue = (() => {
 // Turn-based battle in the 3D scene with a bottom-sheet UI. Capture is a placed Cast Net with a timing bar, not a thrown ball.
 const Battle = (() => {
   let G = null, active = false, busy = false, wildE = null, wild = null, mine = null, ambush = false, mineE = null, turn = 0;
-  let camState = null; const fx = []; let stealth = false, focusOn = false;
+  let camState = null; const fx = []; let stealth = false, focusOn = false, solo = false;
   const el = {};
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   function q(id) { return document.getElementById(id); }
@@ -16454,7 +16454,9 @@ const Battle = (() => {
     if (active) return;
     if (e && (e.thief || e.raider) && G.stats && !G.stats.truceTold && typeof G.explain === 'function') { G.stats.truceTold = true; setTimeout(() => G.explain('The Hearth Truce', "After the tyrants used Kin to flatten whole towns, every village swore no Kin would ever fight for real inside its walls again. Grudges, bets and who's the best Link in town all get settled on the Linkdown table instead, where only the echo on the cartridge can break. There's one exception, and everyone agrees on it: a Kin may fight in town to protect it. A thief in the flour store, raiders at the wall, a guard on the gate. That's a noble cause, and nobody will say a word."), 900); }
     stunUsed = false; stunned = false; lastMine = null; lull = 1; lullN = 0; sigAt.m = sigAt.w = -9; if (stunTimer) { clearInterval(stunTimer); stunTimer = null; }
-    const party = G.healthyKin();
+    const party = G.healthyKin(); solo = false;
+    /* sneaking up with every Kin knocked out: you're still allowed to try the link yourself. Nothing stands between you, so if it fails it bolts */
+    if (!party.length && opts.stealth && G.kin.length) { solo = true; party.push(G.activeKin() || G.kin[0]); }
     if (!party.length) { G.toast('All your Kin are down. Revive them at the Voodoo Hut or with a tonic.'); e.alert = 0; e.wait = 4; if (!e.chase) e.cool = 6; return; }
     if (e.chase) { Wild.disengage(e, 0); e.alert = 1; }
     if (e.dazed > 0) { e.dazed = 0; e.hover = e.model.hover; e.jawOpen = 0; }
@@ -16481,7 +16483,7 @@ const Battle = (() => {
     if (wildE.finalBoss) log(`${n}, left behind to hold you. Lv ${wild.level}. Beat it, or cage a legend.`, 'bad');
     camState = null;
     stealth = !!opts.stealth;
-    if (stealth) { el.log.innerHTML = ''; log(`${n} has not seen you. Link it before it does.`, 'good'); renderActions(); busy = false; beginSnare(); return; }
+    if (stealth) { el.log.innerHTML = ''; log(solo ? `${n} has not seen you. Your Kin are all knocked out, so this is down to you: one try, and if it fails it runs.` : `${n} has not seen you. Link it before it does.`, 'good'); renderActions(); busy = false; beginSnare(); return; }
     renderActions();
     busy = false;
   }
@@ -16855,13 +16857,14 @@ const Battle = (() => {
     if (bossKin()) { log(`${KIN.name(wild)} tears free of the beam, and the effort finishes it. It falls. One chance, and it is gone.`, 'bad'); G.sfx('miss'); wild.hp = 0; refresh(); await sleep(1100); return end('won'); }
     G.player.add(item, 1); // a missed catch does not use the net up, as before
     log(r.ok ? `The link is made, and ${KIN.name(wild)} wrenches out of it! (The hold was about ${Math.round(pHold * 100)}%.)${why} You keep the cartridge.` : `${KIN.name(wild)} breaks the beam${stealth ? ' and turns on you' : ''}.`, 'bad'); stealth = false;
+    if (solo) { log(`With no Kin of yours awake to stand in its way, ${KIN.name(wild)} bolts into the wild.`, 'bad'); await sleep(900); if (wildE) { wildE.flee = 3; wildE.alert = 1; } return end('ran'); }
     await sleep(400); await useMove(wild, mine, wildChoose(), false); afterTurn();
   }
   function cancelSnare() {
     if (!snareState || snareState.done) return;
     netHome(); snareState.done = true; G.player.add(snareState.item, 1); snareState = null;
     el.snare.classList.add('hidden'); el.root.classList.remove('snaring');
-    log('You pick the net back up.'); busy = false; renderActions();
+    log('You pick the net back up.'); busy = false; if (solo) return end('ran'); renderActions();
   }
   // ---- the cast net, thrown the way it is thrown from a boat at dusk: gathered in the hand, swung to get the weights flying, let go, and it opens in the air into a great wheel of mesh and comes down over what you threw it at.
   // It is drawn over the world itself, so the Kin you are after is the real one standing in front of you, and it will not keep still. Swing to open it (more swing, wider net, and it sits heavier), flick to throw, and the moment it lands swirl the other way to draw the cord
@@ -24772,7 +24775,6 @@ G.stealthTarget = function () {
 G.stealthSnare = function () {
   const e = this.stealthTarget(); if (!e || Battle.active) return;
   if (!this.player.has('snare') && !this.player.has('snare2')) { UI.toast('No cartridges. Craft one: 2 wood, 2 stone.'); return; }
-  if (!this.healthyKin().length) { UI.toast('You need an awake Kin with you to link one.'); return; }
   Battle.start(e, true, { stealth: true });
 };
 // ---------- deploy: send your Kin in against the one that is on you ----------

@@ -143,7 +143,6 @@ G.stealthTarget = function () {
 G.stealthSnare = function () {
   const e = this.stealthTarget(); if (!e || Battle.active) return;
   if (!this.player.has('snare') && !this.player.has('snare2')) { UI.toast('No cartridges. Craft one: 2 wood, 2 stone.'); return; }
-  if (!this.healthyKin().length) { UI.toast('You need an awake Kin with you to link one.'); return; }
   Battle.start(e, true, { stealth: true });
 };
 // ---------- deploy: send your Kin in against the one that is on you ----------
