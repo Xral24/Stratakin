@@ -33,7 +33,7 @@ defBlock(B.WATER, 'Water', '#2f6fd6', '#2f6fd6', { solid: false, fluid: true, tr
 defBlock(B.LOG, 'Log', '#a07a44', '#75522c', { hard: 0.6, drop: 'wood' });
 defBlock(B.LEAVES, 'Leaves', '#4f9c3f', '#479038', { hard: 0.2, drop: 'frond', transparent: true }); // leaves are drawn as soft puffs, not cubes, so nothing behind them may be culled
 defBlock(B.SNOW, 'Snow', '#eef3f8', '#dbe4ee', { hard: 0.3, drop: 'snow' });
-defBlock(B.COPPER, 'Copper Ore', '#9a7a55', '#8f7352', { hard: 1.3, drop: 'copper' });
+defBlock(B.COPPER, 'Copper Ore', '#c8834a', '#b0703e', { hard: 1.3, drop: 'copper' });
 defBlock(B.IRON, 'Iron Ore', '#b5a79a', '#a89a8d', { hard: 1.4, drop: 'iron' });
 defBlock(B.EMBER, 'Ember Ore', '#c9552a', '#b84a24', { hard: 1.2, drop: 'ember' });
 defBlock(B.VOID, 'Void Crystal', '#9a4de0', '#8a3fd0', { hard: 1.6, drop: 'void', emissive: true });
@@ -565,9 +565,9 @@ class World {
             else if (r < 0.045 && y < 22) b = B.VOID;
             else if (r < 0.05 && y < 30) b = B.EMBER;
           } else {
-            if (r < 0.011 && y < 48) b = B.COPPER;
-            else if (r < 0.026 && y < 46) b = B.IRON;
-            else if (r < 0.038 && y < 42) b = B.EMBER;
+            if (r < 0.022 && y < 48) b = B.COPPER; /* twice as common as it was: Garrick wants six, and nobody found them */
+            else if (r < 0.037 && y < 46) b = B.IRON;
+            else if (r < 0.049 && y < 42) b = B.EMBER;
             else if (r < 0.0425 && y < 22) b = B.VOID;
             else if (info.lost && y < 52 && r > 0.9 && r < 0.903) b = B.GOLD;
             else if (y < 20 && U.vnoise3(x, y, z, 9, P, s + 805) > 0.74) b = B.BASALT;

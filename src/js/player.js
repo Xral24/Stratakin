@@ -487,7 +487,7 @@ class Player {
     if (kind === 'soil') return this.tool('shovel') ? (tier === 3 ? 2 * this.gearMul('pick') : 1) : tier ? 0.35 : 0; // a pick scrapes soil, slowly; bare hands cannot
     if (kind === 'wood') { const ct = typeof Combat !== 'undefined' ? Combat.chopTier() : 0; return Math.max(this.tool('axe_iron') ? 2 : this.tool('hatchet') ? 1 : 0, ct); }
     const need = [B.VOID, B.GOLD, B.DIAMOND, B.BASALT, B.TYCHO, B.RINGSHARD, B.PEARLCORAL].includes(id) ? 2 : [B.COPPER, B.IRON, B.EMBER, B.SELENITE, B.AMBER].includes(id) ? 1 : 0;
-    const table = [[0, 0, 0], [0.5, 0.28, 0], [1.8, 1.4, 0.9], [3.6, 3, 2.5]];
+    const table = [[0, 0, 0], [0.5, 0.45, 0], [1.8, 1.4, 0.9], [3.6, 3, 2.5]];
     return table[tier][need] * (tier === 3 ? this.gearMul('pick') : 1);
   }
   toolNeed(id) { // why it will not break, in a sentence
