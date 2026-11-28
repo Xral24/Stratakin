@@ -2849,6 +2849,10 @@ const Village = (() => {
         const where = h.biome === 'Forest' ? 'in the trees' : h.biome === 'Plains' ? 'out on the open grass' : h.biome === 'Desert' ? 'out on the sand' : h.biome === 'Swamp' ? 'down in the marsh' : h.biome === 'Snowfield' ? 'up in the snow' : h.biome === 'Mountains' ? 'up on the slopes' : 'out there';
         G.stats.hauntTold = G.stats.hauntTold || {}; G.stats.hauntTold[h.sp.seed] = true;
         Dialogue.show(n.name, [U.rng(Date.now() | 0).pick([`${an(h.name)}? I see a couple of them ${where}, about ${d} blocks ${dirWord(dx, dz)} of here. Always the same spot.`, `You want ${/^[aeiou]/i.test(h.name) ? 'an' : 'a'} ${h.name}? There's a pair that keeps ${where}, ${d} blocks or so to the ${dirWord(dx, dz)}. My cousin swears they never leave it.`, `${h.name}s, you say. Go ${dirWord(dx, dz)}, maybe ${d} blocks, ${where}. That's where they always are.`])]); return; } }
+    { /* sometimes, if you're stuck on a fusion stone, the person you talk to knows something about it: news travels in a village */
+      const e = typeof Quests !== 'undefined' && Quests.stoneNeeded ? Quests.stoneNeeded() : null;
+      if (e && Math.random() < 0.5) { const H = Quests.HAUNT[e] || 'out in the wild', L = [`You're after ${e} Essence? My cousin swears the ${e} Kin ${H.replace(/^(in|on|by|among|up|out|deep)/, m => m)} drop it when they're beaten. Three of those and a lump of iron, and the Fusion Table makes you a ${e} Stone.`, `A ${e} Stone? Old trick. Beat ${e} Kin, the ones ${H}, and keep what they leave behind. Three Essence, one iron, and the table does the rest.`, `I heard you're fusing. You want ${e} Kin for that stone. Look ${H}. They leave a little Essence when they lose.`];
+        Dialogue.show(n.name, [L[Math.floor(Math.random() * L.length)]]); return; } }
     Dialogue.show(n.name, [U.rng(Date.now() | 0).pick(VILLAGER_LINES)]);
   }
   // ---- the train: a little tank engine and two coaches waiting at the platform of every open station, steam idling; it pulls out when you buy a fare ----

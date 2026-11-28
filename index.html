@@ -734,6 +734,7 @@ body.cine-on #hud, body.cine-on #crosshair, body.cine-on #compass, body.cine-on 
 #maskbadge { position: fixed; left: 50%; transform: translateX(-50%); bottom: 168px; z-index: 30; background: #111c; color: #eee; border: 1px solid #444; border-radius: 12px; padding: 5px 12px; font-size: 13px; font-weight: 700; pointer-events: none; }
 #maskbadge.hidden { display: none; }
 #maskbadge.mini { left: 12px; transform: none; bottom: auto; top: 168px; font-size: 11px; padding: 2px 8px; border-radius: 8px; opacity: .85; }
+.stonehint { color: #9fd0ff; background: #0f2233; border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
 
 </style>
 </head>
@@ -5783,7 +5784,7 @@ const ITEMS = {
   ship: { name: 'Starlark', col: '#c7fbff', gear: true, desc: 'Professor Finch\'s prototype, finished at Garrick\'s forge. Tap it on the surface to board; hold ▲ to climb, hold ▼ to go down. Climb above the clouds to leave the world.' },
 };
 for (const e of ELEMENTS) ITEMS['ess_' + e] = { name: e + ' Essence', col: ELEM_COLOR[e], elem: e, desc: 'Left behind by ' + e + ' Kin. Three of them and an iron make a ' + e + ' Stone.' };
-for (const e of ELEMENTS) ITEMS['stone_' + e] = { name: e + ' Stone', col: ELEM_COLOR[e], crafted: true, desc: 'A fusion stone. A fusion recipe needs its two Kin and the right stone, together on the table.' };
+for (const e of ELEMENTS) ITEMS['stone_' + e] = { name: e + ' Stone', col: ELEM_COLOR[e], crafted: true, desc: 'A fusion stone. A fusion recipe needs its two Kin and the right stone, together on the table. Make it at a Fusion Table from 3 ' + e + ' Essence and 1 iron; ' + e + ' Kin drop the Essence when you beat them.' };
 for (const e of ELEMENTS) ITEMS['lure_' + e] = { name: e + ' Lure', col: ELEM_COLOR[e], use: 'self', lure: e, crafted: true, desc: 'Drink it and ' + e + ' Kin come to you for four minutes, twice as often and far more of them.' };
 const HOTBAR_ORDER = ['torch', 'warmask', 'bandana', 'snare', 'snare2', 'snare_sky', 'bread', 'corn', 'sunseed', 'wheat', 'stardust', 'stormcell', 'smoothie', 'tonic_revive', 'tonic_heal', 'tonic_vigor', 'tonic_might', 'tonic_swift', 'wood', 'planks', 'glass', 'door', 'ladder', 'chest', 'ironwall', 'voidwall', 'kit_house', 'kit_bakery', 'kit_juice', 'kit_trader', 'kit_voodoo', 'kit_post', 'kit_wall', 'kit_wall_stone', 'kit_wall_iron', 'kit_bridge', 'kit_portal', 'kit_dome', 'rod', 'rod_iron', 'rod_void', 'tonic_hush', 'draught_calm', 'draught_sleep', 'moonlamp', 'selglass', 'stone', 'dirt', 'sand', 'gravel', 'snow', 'basalt', 'cloud', 'fusion', 'berry', 'glowworm', 'frond', 'copper', 'iron', 'ember', 'void', 'selenite', 'tycho', 'starsalt', 'amber', 'sulfur', 'ringshard', 'coral', 'pearl', 'gold', 'diamond', ...ELEMENTS.map(e => 'ess_' + e), 'bulb', 'glider', 'lavasuit'];
 
@@ -16142,6 +16143,10 @@ const Village = (() => {
         const where = h.biome === 'Forest' ? 'in the trees' : h.biome === 'Plains' ? 'out on the open grass' : h.biome === 'Desert' ? 'out on the sand' : h.biome === 'Swamp' ? 'down in the marsh' : h.biome === 'Snowfield' ? 'up in the snow' : h.biome === 'Mountains' ? 'up on the slopes' : 'out there';
         G.stats.hauntTold = G.stats.hauntTold || {}; G.stats.hauntTold[h.sp.seed] = true;
         Dialogue.show(n.name, [U.rng(Date.now() | 0).pick([`${an(h.name)}? I see a couple of them ${where}, about ${d} blocks ${dirWord(dx, dz)} of here. Always the same spot.`, `You want ${/^[aeiou]/i.test(h.name) ? 'an' : 'a'} ${h.name}? There's a pair that keeps ${where}, ${d} blocks or so to the ${dirWord(dx, dz)}. My cousin swears they never leave it.`, `${h.name}s, you say. Go ${dirWord(dx, dz)}, maybe ${d} blocks, ${where}. That's where they always are.`])]); return; } }
+    { /* sometimes, if you're stuck on a fusion stone, the person you talk to knows something about it: news travels in a village */
+      const e = typeof Quests !== 'undefined' && Quests.stoneNeeded ? Quests.stoneNeeded() : null;
+      if (e && Math.random() < 0.5) { const H = Quests.HAUNT[e] || 'out in the wild', L = [`You're after ${e} Essence? My cousin swears the ${e} Kin ${H.replace(/^(in|on|by|among|up|out|deep)/, m => m)} drop it when they're beaten. Three of those and a lump of iron, and the Fusion Table makes you a ${e} Stone.`, `A ${e} Stone? Old trick. Beat ${e} Kin, the ones ${H}, and keep what they leave behind. Three Essence, one iron, and the table does the rest.`, `I heard you're fusing. You want ${e} Kin for that stone. Look ${H}. They leave a little Essence when they lose.`];
+        Dialogue.show(n.name, [L[Math.floor(Math.random() * L.length)]]); return; } }
     Dialogue.show(n.name, [U.rng(Date.now() | 0).pick(VILLAGER_LINES)]);
   }
   // ---- the train: a little tank engine and two coaches waiting at the platform of every open station, steam idling; it pulls out when you buy a fare ----
@@ -17519,6 +17524,12 @@ const Quests = (() => {
     if (r.items) for (const k in r.items) G.player.add(k, r.items[k]);
     if (r.xp) G.addTrainerXp(r.xp);
   }
+  /* where each element's Kin live, so a hint can send you to the right place for its Essence */
+  const HAUNT = { Flame: 'on warm dry ground, deserts and round ember', Tide: 'by rivers, lakes and the shore', Bloom: 'in forests and long grass', Stone: 'among rocks, hills and cave mouths', Gale: 'on high ground and windy tops', Frost: 'in snow and the cold north', Spark: 'out on the open plains, worst in storms', Void: 'deep down, in the dark below the Mines', Light: 'up high in open sky' };
+  /* the stone a known recipe needs that you have not made yet: the one for a pair you already hold first */
+  function stoneNeeded() { try { const body = G.world.preset.id, known = ((G.stats.recipes || {})[body]) || [], have = new Set(G.kin.map(k => k.sp.seed)); const rs = KIN.recipes(body).filter(rc => known.includes(rc.i) && rc.stone && !G.player.has('stone_' + rc.stone));
+      const ready = rs.find(rc => rc.parts.every(sp => have.has(sp.seed))); return (ready || rs[0] || {}).stone || null; } catch (e) { return null; } }
+  function stoneHow(e) { const p = G.player, es = p.count('ess_' + e), ir = p.count('iron'); return `Make a ${e} Stone at a Fusion Table: 3 ${e} Essence (you have ${es}) and 1 iron (you have ${ir}). ${e} Kin drop the Essence when you beat them; they live ${HAUNT[e] || 'out in the wild'}.`; }
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   // you already hold both Kin of a known recipe: the quest points at the table, not the hunt
   function pairReady() { const body = G.world.preset.id; const known = ((G.stats.recipes || {})[body]) || []; const have = new Set(G.kin.map(k => k.sp.seed)); return KIN.recipes(body).some(rc => known.includes(rc.i) && rc.parts.every(sp => have.has(sp.seed))); }
@@ -17533,6 +17544,7 @@ const Quests = (() => {
       const b = G.world.findNearest(B.FUSION, G.player.x, G.player.z, 80);
       const hs = q.id === 'fuse' && Wild.haunts && !pairReady() ? Wild.haunts() : [];
       if (hs.length) { const pl = G.player; hs.sort((a, c) => Math.hypot(a.x - pl.x, a.z - pl.z) - Math.hypot(c.x - pl.x, c.z - pl.z)); const h = hs[0]; t = `Catch ${/^[aeiou]/i.test(h.name) ? 'an' : 'a'} ${h.name} (${h.biome}) · ${Math.round(Math.hypot(h.x - pl.x, h.z - pl.z))}m ${dirTo(h.x - pl.x, h.z - pl.z)}`; }
+      else if (q.id === 'fuse' && stoneNeeded()) { const e = stoneNeeded(), p = G.player; t = p.count('ess_' + e) >= 3 && p.count('iron') >= 1 ? `You have what a ${e} Stone takes: make it at the Fusion Table${b ? ` · ${Math.round(Math.hypot(b.x - p.x, b.z - p.z))}m ${dirTo(b.x - p.x, b.z - p.z)}` : ''}` : `Need a ${e} Stone: 3 ${e} Essence (${p.count('ess_' + e)}/3) from beating ${e} Kin ${HAUNT[e] || ''}, and 1 iron`; }
       else if (b && q.id === 'fuse') t += ` · table ${Math.round(Math.hypot(b.x - G.player.x, b.z - G.player.z))}m ${dirTo(b.x - G.player.x, b.z - G.player.z)}`;
     }
     if (q.id === 'timber' || q.id === 'ember' || q.id === 'void') {
@@ -17610,7 +17622,7 @@ const Quests = (() => {
     if (q.id === 'legend' && G.world.legend && (G.stats.apex || {}).rex === true && !(G.stats.legends || {})[G.worldId]) return { x: G.world.legend.x, z: G.world.legend.z, note: G.world.preset.legend.name };
     return null;
   }
-  return { skipTo, init, current, update, hintText, target, RECIPES, QUESTS, ARCS, ARC_OF, arcList, arcCurrent, gated, isDone, isActive, AFTER };
+  return { stoneNeeded, stoneHow, HAUNT, skipTo, init, current, update, hintText, target, RECIPES, QUESTS, ARCS, ARC_OF, arcList, arcCurrent, gated, isDone, isActive, AFTER };
 })();
 
 </script>
@@ -21269,7 +21281,7 @@ const UI = (() => {
       <div class="fgrid">${fs.slots.map(cell).join('')}</div>
       ${resultHtml}
       <div class="row"><button class="btn big" id="f-go" ${pv && pv.kind !== 'none' ? '' : 'disabled'}>${pv && pv.kind === 'craft' ? 'Craft' : pv && pv.kind === 'statue' ? 'Make' : pv && pv.kind === 'distill' ? 'Distil' : 'Fuse'}</button><button class="btn ghost" id="f-clear">Clear</button></div>
-      ${recHtml}
+      ${recHtml}${(() => { const e = typeof Quests !== 'undefined' && Quests.stoneNeeded ? Quests.stoneNeeded() : null; return e ? `<p class="small stonehint">${Quests.stoneHow(e)}</p>` : ''; })()}
       <h4>Dismantle</h4>
       <p class="note">Take apart anything the table made and get the raw materials back. A Kin that went into it comes back as Shards (◆ ${G.shards}).</p>
       ${(() => { const list = G.dismantleList(); return list.length ? list.map((d, i) => `<div class="recipe"><div class="ico big" style="${d.obj ? Icons.swatch(d.col) : Icons.style(d.key)}"></div><div class="rinfo"><b>${d.name}${d.n > 1 ? ' ×' + d.n : ''}${d.mark ? ' · marked by ' + d.mark : ''}</b><div class="needs">${Object.keys(d.gives).map(k => `<span class="ok">+${d.gives[k]} ${ITEMS[k].name}</span>`).join('')}${d.shards ? `<span class="ok">+${d.shards} ◆</span>` : ''}</div></div><button class="btn ghost" data-dis="${i}">Dismantle</button></div>`).join('') : '<p class="small">Nothing to dismantle. Placed statues must be picked up first (mine them).</p>'; })()}`;

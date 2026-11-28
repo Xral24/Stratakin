@@ -882,7 +882,7 @@ const UI = (() => {
       <div class="fgrid">${fs.slots.map(cell).join('')}</div>
       ${resultHtml}
       <div class="row"><button class="btn big" id="f-go" ${pv && pv.kind !== 'none' ? '' : 'disabled'}>${pv && pv.kind === 'craft' ? 'Craft' : pv && pv.kind === 'statue' ? 'Make' : pv && pv.kind === 'distill' ? 'Distil' : 'Fuse'}</button><button class="btn ghost" id="f-clear">Clear</button></div>
-      ${recHtml}
+      ${recHtml}${(() => { const e = typeof Quests !== 'undefined' && Quests.stoneNeeded ? Quests.stoneNeeded() : null; return e ? `<p class="small stonehint">${Quests.stoneHow(e)}</p>` : ''; })()}
       <h4>Dismantle</h4>
       <p class="note">Take apart anything the table made and get the raw materials back. A Kin that went into it comes back as Shards (◆ ${G.shards}).</p>
       ${(() => { const list = G.dismantleList(); return list.length ? list.map((d, i) => `<div class="recipe"><div class="ico big" style="${d.obj ? Icons.swatch(d.col) : Icons.style(d.key)}"></div><div class="rinfo"><b>${d.name}${d.n > 1 ? ' ×' + d.n : ''}${d.mark ? ' · marked by ' + d.mark : ''}</b><div class="needs">${Object.keys(d.gives).map(k => `<span class="ok">+${d.gives[k]} ${ITEMS[k].name}</span>`).join('')}${d.shards ? `<span class="ok">+${d.shards} ◆</span>` : ''}</div></div><button class="btn ghost" data-dis="${i}">Dismantle</button></div>`).join('') : '<p class="small">Nothing to dismantle. Placed statues must be picked up first (mine them).</p>'; })()}`;
