@@ -5736,8 +5736,8 @@ const ITEMS = {
   glowworm: { name: 'Glowworm', col: '#d8ff6a', elem: 'Light', desc: 'A fat little worm that glows in the grass at night. One worm and one wood make four torches.' },
   draught: { name: 'Sage\'s Draught', col: '#b07aff', use: 'tech', keep: false, desc: 'Cannot be made, only won. Give it to your lead Kin and it forgets its fourth move and learns any technique you choose, from any element.' },
   lariat: { name: 'Long Lariat', col: '#c9a56a', desc: 'Hattie Copper\'s last, left on a post for whoever read all eight boards. Wound into your Kin-Link, its lock ring is half as wide again. Made for the big ones.' },
-  warmask: { name: 'War Mask', col: '#b0402c', desc: 'A painted mask from an Indian camp. Hold it and no townsman will swear to your face: they will blame the Indians. The Indians know their own colours, and will know it was not them.' },
-  bandana: { name: 'Bandit\'s Mask', col: '#2a2a30', desc: 'A black neckerchief, worn up over the nose. Select it in your bag bar to pull it up over your nose: while it is on, the towns blame the bandits for whatever you do. Select anything else and it comes down. The bandits will want to know who is working their patch.' },
+  warmask: { name: 'War Mask', col: '#b0402c', use: 'wear', desc: 'A painted mask from an Indian camp. Tap it in your bag bar to put it on or take it off; it stays on while you hold anything else. While it is on no townsman will swear to your face: they will blame the Indians. The Indians know their own colours, and will know it was not them.' },
+  bandana: { name: 'Bandit\'s Mask', col: '#2a2a30', use: 'wear', desc: 'A black neckerchief, worn up over the nose. Tap it in your bag bar to pull it up over your nose, and tap it again to take it off. It stays on while you hold a sword or anything else, and while it is on the towns blame the bandits for whatever you do. The bandits will want to know who is working their patch.' },
   seal: { name: 'Weaver\'s Seal', col: '#cfd8ff', desc: 'A knot of woven silver from under the last of the fourteen stones. A cartridge you seal holds a little longer while you carry it. Some people will know it on sight.' },
   corn: { name: 'Maize', col: '#f2c63a', use: 'player', desc: 'A cob from a town field, good raw and better roasted. Restores all your health.' },
   sunseed: { name: 'Sunflower Seeds', col: '#5a4632', use: 'treat', desc: 'A handful from a town field. Give them to the Kin walking with you: it will think more of you.' },
@@ -6477,7 +6477,7 @@ const Held = (() => {
     const mining = input && input.mine && p.mineTarget;
     if (mining) { st.mineT += dt * 7; st.swing = Math.max(0, Math.sin(st.mineT)); } else { st.mineT = 0; st.swing = p.swingT > 0 ? Math.sin(Math.min(1, p.swingT / 0.25) * Math.PI) : 0; }
     if (p.placedT > 0) { st.bump = Math.sin(Math.min(1, p.placedT / 0.18) * Math.PI); p.placedT -= dt; } else st.bump = 0;
-    if (!item || key === 'bandana' || key === 'warmask') return null; /* a mask is worn, not held: nothing in your hand */
+    if (!item) return null;
     const tone = (G.stats && G.stats.look && G.stats.look.tone) ? C(G.stats.look.tone) : null;
     const m = mesh(key, item, tone);
     // blocking with a weapon in hand: the shield from your bag comes up in the other hand
@@ -19575,7 +19575,8 @@ const Avatar = (() => {
   function unlocked(s) { try { return !!s.unlock(G); } catch (e) { return false; } }
   function species(s) { return { shape: 'human', feat: { crest: false, ears: false, horns: false, spikes: false, tail: false, wings: false, bigEyes: s.id === 'neon' }, colors: s.colors, size: 1, gen: 0, names: [s.name], neon: !!s.neon }; }
   // your look: hair, skin tone, height, face paint, a cape, your own outfit colours (from the barber, the mirror hall and the designer)
-  const look = () => (G && G.stats && G.stats.look) || {};
+  /* what you look like, plus anything you're wearing on your face right now (a mask is worn, not held: see G.wearMask) */
+  const look = () => { const L = (G && G.stats && G.stats.look) || {}, w = G && G.stats && G.stats.wearing; return w ? Object.assign({}, L, { wearing: w }) : L; };
   // hair, face paint and a cape, built with the same primitives as the folk. Head centre (0, 1.58, 0), radius 0.27, crown 1.88; shoulders (±0.33, 1.2)
   const HAIR = {
     short: (H, c) => { H.blob(-0.3, 1.55, -0.31, 0.3, 1.94, 0.2, 0.9, c, { n: 4, tap: [0.98, 0.9] }); H.blob(-0.26, 1.72, 0.1, 0.26, 1.9, 0.29, 0.8, c, { n: 3 }); },
@@ -19609,6 +19610,11 @@ const Avatar = (() => {
     const H = KIN.partHelpers(m); H.bone = 1;
     if (styled) HAIR[L.hair](H, L.hairCol || '#3a2a1a');
     if (L.paint && PAINT[L.paint]) PAINT[L.paint](H, L.paintCol || '#e0302a');
+    if (L.wearing === 'bandana') { /* a black neckerchief pulled up over the nose, the knot behind the head */
+      for (let y = 1.47; y > 1.26; y -= 0.035) strip(H, -0.27, 0.27, y, y - 0.04, '#1c1c22');
+      H.ball(0, 1.42, -0.27, 0.05, '#1c1c22', { n: 2 }); H.tube([[0, 1.42, -0.29], [0.05, 1.3, -0.34]], [0.022, 0.014], '#1c1c22', { segs: 4, cap0: 'none', cap1: 'round' }); H.tube([[0, 1.42, -0.29], [-0.05, 1.31, -0.35]], [0.022, 0.014], '#1c1c22', { segs: 4, cap0: 'none', cap1: 'round' }); }
+    if (L.wearing === 'warmask') { /* a painted wooden half-mask over the eyes, red with a pale band */
+      strip(H, -0.27, 0.27, 1.75, 1.55, '#a8382a'); strip(H, -0.27, 0.27, 1.6, 1.565, '#e8d8b0'); }
     H.bone = 0;
     if (L.cape) { // a cape from the shoulders, falling behind to the calves, flaring a little
       const spine = []; const widths = []; for (let i = 0; i <= 6; i++) { const t = i / 6; spine.push([0, 1.22 - t * 0.98, -0.2 - Math.sin(t * 2.4) * 0.14 - t * 0.04]); widths.push(0.3 + t * 0.14); }
@@ -20953,7 +20959,7 @@ const UI = (() => {
     for (const [title, test] of groups) {
       const keys = all.filter(k => !used.has(k) && test(k)); keys.forEach(k => used.add(k));
       if (!keys.length) continue;
-      html += `<div class="bag-group"><h4>${title}</h4>` + keys.map(k => { const inf = p.itemInfo(k); return `<div class="bag-row ${k === sel ? 'sel' : ''}" data-k="${k}"><div class="ico big" style="${inf.obj ? Icons.swatch(inf.col) : Icons.style(k)}"></div><div class="rinfo"><b>${inf.name}${inf.obj ? '' : ' ×' + p.count(k)}</b><div class="small">${inf.desc || ''}</div></div><div class="btns">${inf.use ? `<button class="use" data-use="${k}">Use</button>` : inf.kinGear ? `<button class="use" data-equipgo="${k}">Put on</button>` : ''}${hb.includes(k) ? `<button class="${inf.use ? '' : 'use'}" data-sel="${k}">${k === sel ? 'In hand' : 'Hold'}</button>` : ''}${inf.obj ? '' : `<button class="more" data-more="${k}" aria-label="Drop">⋯</button>`}</div>${inf.obj ? '' : `<div class="dropbar hidden" data-for="${k}"><span>Drop</span><button data-drop1="${k}">one</button><button data-dropall="${k}">all ${p.count(k)}</button></div>`}</div>`; }).join('') + '</div>';
+      html += `<div class="bag-group"><h4>${title}</h4>` + keys.map(k => { const inf = p.itemInfo(k); return `<div class="bag-row ${k === sel ? 'sel' : ''}" data-k="${k}"><div class="ico big" style="${inf.obj ? Icons.swatch(inf.col) : Icons.style(k)}"></div><div class="rinfo"><b>${inf.name}${inf.obj ? '' : ' ×' + p.count(k)}</b><div class="small">${inf.desc || ''}</div></div><div class="btns">${inf.use ? `<button class="use" data-use="${k}">${inf.use === 'wear' ? (G.stats.wearing === k ? 'Take off' : 'Wear') : 'Use'}</button>` : inf.kinGear ? `<button class="use" data-equipgo="${k}">Put on</button>` : ''}${hb.includes(k) ? `<button class="${inf.use ? '' : 'use'}" data-sel="${k}">${k === sel ? 'In hand' : 'Hold'}</button>` : ''}${inf.obj ? '' : `<button class="more" data-more="${k}" aria-label="Drop">⋯</button>`}</div>${inf.obj ? '' : `<div class="dropbar hidden" data-for="${k}"><span>Drop</span><button data-drop1="${k}">one</button><button data-dropall="${k}">all ${p.count(k)}</button></div>`}</div>`; }).join('') + '</div>';
     }
     const amulets = Npcs.AMULET_KEYS.filter(k => p.has(k));
     if (amulets.length) { const A = G.amulet || {}; const now = performance.now(); const cd = A.cd > now ? Math.ceil((A.cd - now) / 1000) : 0; html += `<div class="bag-group"><h4>Amulets</h4><p class="small">One trick each. Any amulet used puts all of them to sleep for four minutes.${cd ? ' Asleep for ' + cd + 's.' : ''}${Npcs.hudText() ? ' Active:' + Npcs.hudText() : ''}</p>` + amulets.map(k => `<div class="bag-row"><div class="ico big" style="${Icons.style(k)}"></div><div class="rinfo"><b>${ITEMS[k].name}</b><div class="small">${ITEMS[k].desc}</div></div><div class="btns"><button class="use" data-amulet="${k}" ${cd ? 'disabled' : ''}>Activate</button></div></div>`).join('') + '</div>'; }
@@ -23933,7 +23939,7 @@ const Fields = (() => {
   /* the cart. Every town with fields has one on the move: a horse and a two-wheeled cart going the round of the plots, standing a while at each to be loaded, and on market day drawn up in the square beside the stall with the crop in the back. It can be robbed, and that has a price */
   const wanted = () => { const w = G.stats.wanted; if (w && (G.dayCount || 0) >= w.until) { G.stats.wanted = null; return null; } return w || null; };
   /* two masks, two different people to answer for it. In the Indians' war mask the towns blame the Indians, and the Indians, who know their own colours, will not have you near their camps for two days. In a bandit's mask the towns blame the bandits, and the bandits go looking for whoever is working their patch: no train is safe for you for two days. Bare-faced, it is the towns that shut you out */
-  const masked = () => { const pl = G.player, hb = pl.hotbar ? pl.hotbar() : [], k = hb[pl.sel]; return k === 'warmask' ? 'ind' : k === 'bandana' ? 'ban' : null; };
+  const masked = () => { const w = G.stats && G.stats.wearing; if (w && !G.player.has(w)) G.stats.wearing = null; const k = G.stats && G.stats.wearing; return k === 'warmask' ? 'ind' : k === 'bandana' ? 'ban' : null; }; /* what's on your face, not what's in your hand */
   const shunInd = () => (G.stats.shunInd || 0) > ((G && G.dayCount) || 0), shunRail = () => (G.stats.shunRail || 0) > ((G && G.dayCount) || 0);
   /* the way in: out from where the cart stands to a line just clear of the wall, along it and round the corners to the middle of the nearest side, through the gate, up the street to the middle of town and across to its pitch in the square */
   function routeIn(v, c) { const wr = Village.wallRadiusOf(v), R1 = wr + 5, dx = c.x - v.x, dz = c.z - v.z, ax = Math.abs(dx) >= Math.abs(dz), sx = Math.sign(dx) || 1, sz = Math.sign(dz) || 1, out = [];
@@ -25215,6 +25221,7 @@ G.shootRay = function (bw) {
 G.useItem = function (key) {
   if (key === 'bread' && this.stats.first && this.stats.first.stage === 1) { UI.toast('That bread is for the Kin. Walk up to one on the brook and tap it.'); return false; }
   const p = this.player; const info = key ? p.itemInfo(key) : null; if (!info || !info.use || !p.has(key)) return false;
+  if (info.use === 'wear') { const on = this.stats.wearing === key; this.stats.wearing = on ? null : key; UI.sfx('util'); UI.toast(on ? `You take off the ${info.name}.` : `You put on the ${info.name}. It stays on whatever you hold. Tap it again to take it off.`); if (!on && key === 'bandana' && !this.stats.maskTold && typeof this.explain === 'function') { this.stats.maskTold = true; this.explain("The Bandit's Mask", "It's on your face now, and it stays on while you hold your sword or anything else. While you wear it, whatever you do the towns blame on the bandits, not on you. Tap it in the bar again to take it off. Careful: the bandits notice someone working their patch."); } return true; }
   if (info.use === 'warm') { p.take(key, 1); this.warmUntil = performance.now() + 240000; UI.sfx('util'); UI.toast('Warm all the way through. Four minutes before the cold can bite.', 'good'); UI.renderHotbar(); return true; }
   if (info.use === 'bake') { if (p.count(key) < 3) { UI.toast('A loaf takes three handfuls of wheat. You have ' + p.count(key) + '.'); return false; } const w = this.world; let fire = false; for (let dx = -4; dx <= 4 && !fire; dx++) for (let dz = -4; dz <= 4 && !fire; dz++) for (let dy = -2; dy <= 2; dy++) if (w.getBlock(Math.floor(p.x) + dx, Math.floor(p.y) + dy, Math.floor(p.z) + dz) === B.CAMPFIRE) { fire = true; break; } if (!fire) { UI.toast('You need a camp fire to bake at. Any one will do.'); return false; } p.take(key, 3); p.add('bread', 1); UI.sfx('util'); UI.toast('You grind it between two stones, wet it, and bake it on a flat rock by the fire. One loaf.', 'good'); UI.renderHotbar(); return true; }
   if (info.use === 'treat') { const k = this.kin[this.activeIdx] && this.kin[this.activeIdx].hp > 0 ? this.kin[this.activeIdx] : this.kin.find(q => q.hp > 0); if (!k) { UI.toast('No Kin with you to give them to.'); return false; } p.take(key, 1); k.bond = Math.min(1, (k.bond || 0) + 0.03); UI.sfx('util'); UI.toast(`${KIN.name(k)} eats them out of your hand, shells and all.`, 'good'); UI.renderHotbar(); return true; }
@@ -25478,9 +25485,9 @@ G.loop = function (t) {
       p.speedMul = (tr.includes('Swift') ? 1.25 : 1) * (Npcs.active('haste') ? 1.6 : 1); p.mineMul = tr.includes('Miner') ? 1.6 : 1; p.breathMul = tr.includes('Diver') ? 4 : 1;
       { const heavy = this.worldId === 'halo', suit = heavy && p.has && p.has('stridersuit'); p.gravity = heavy ? (suit ? 1.0 : 1.12) : this.world.preset.gravity; if (heavy && !suit) p.speedMul *= 0.6; if (!heavy && p.has && p.has('stridersuit')) p.speedMul *= 1.12; /* Halo's heavy air: a crawl and a low jump until you buy a Strider Suit */
         if (heavy && !suit && !this.stats.heavyTold && typeof this.explain === 'function') { this.stats.heavyTold = true; setTimeout(() => this.explain('Heavy air', "Halo's air is thick and its pull drags at you. Every step is work and you can barely clear a ledge. The caravan people wear Strider Suits, braced leather and spring-steel: every Caravan Store on Halo sells one. Get one first."), 1500); } }
-      { const sel = p.selected ? p.selected() : null, mk = sel === 'bandana' ? 'Masked as a bandit · towns blame the bandits for what you do' : sel === 'warmask' ? 'Masked · townsfolk blame the camp people for what you do' : '';
+      { const sel = this.stats.wearing && p.has(this.stats.wearing) ? this.stats.wearing : null, mk = sel === 'bandana' ? 'Bandit\'s Mask on · towns blame the bandits' : sel === 'warmask' ? 'War Mask on · townsfolk blame the camps' : '';
         let mb = document.getElementById('maskbadge'); if (!mb) { mb = document.createElement('div'); mb.id = 'maskbadge'; mb.className = 'hidden'; document.body.appendChild(mb); }
-        if (mb.textContent !== mk) { mb.textContent = mk; mb.classList.toggle('hidden', !mk); if (sel === 'bandana' && !this.stats.maskTold && typeof this.explain === 'function') { this.stats.maskTold = true; this.explain("The Bandit's Mask", "It's on while it's selected in your bag bar: you pull it up over your nose. Anything you do while masked, the towns blame on the bandits, not on you. Pick something else in the bar and the mask comes down. Careful: the bandits notice someone working their patch."); } } }
+        if (mb.textContent !== mk) { mb.textContent = mk; mb.classList.toggle('hidden', !mk); } }
       p.jumpMul = (tr.includes('Climber') ? 1.15 : 1) * (this.worldId !== 'halo' && p.has && p.has('stridersuit') ? (this.worldId === 'moon' ? 1.2 : 1.3) : 1); /* spring-steel built for Halo's drag: anywhere lighter it throws you high */ p.autoJumpTrait = tr.includes('Climber') || !!(p.mount && p.mount.sp.climber); p.lavaMul = tr.includes('Warm') ? 0.5 : 1; p.senseMul = tr.includes('Stalker') ? 0.7 : 1;
       const healMul = tr.includes('Mender') ? 2 : 1;
       const hpBefore = p.hp;

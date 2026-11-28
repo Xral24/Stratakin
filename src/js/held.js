@@ -103,7 +103,7 @@ const Held = (() => {
     const mining = input && input.mine && p.mineTarget;
     if (mining) { st.mineT += dt * 7; st.swing = Math.max(0, Math.sin(st.mineT)); } else { st.mineT = 0; st.swing = p.swingT > 0 ? Math.sin(Math.min(1, p.swingT / 0.25) * Math.PI) : 0; }
     if (p.placedT > 0) { st.bump = Math.sin(Math.min(1, p.placedT / 0.18) * Math.PI); p.placedT -= dt; } else st.bump = 0;
-    if (!item || key === 'bandana' || key === 'warmask') return null; /* a mask is worn, not held: nothing in your hand */
+    if (!item) return null;
     const tone = (G.stats && G.stats.look && G.stats.look.tone) ? C(G.stats.look.tone) : null;
     const m = mesh(key, item, tone);
     // blocking with a weapon in hand: the shield from your bag comes up in the other hand

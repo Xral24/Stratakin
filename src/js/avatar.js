@@ -25,7 +25,8 @@ const Avatar = (() => {
   function unlocked(s) { try { return !!s.unlock(G); } catch (e) { return false; } }
   function species(s) { return { shape: 'human', feat: { crest: false, ears: false, horns: false, spikes: false, tail: false, wings: false, bigEyes: s.id === 'neon' }, colors: s.colors, size: 1, gen: 0, names: [s.name], neon: !!s.neon }; }
   // your look: hair, skin tone, height, face paint, a cape, your own outfit colours (from the barber, the mirror hall and the designer)
-  const look = () => (G && G.stats && G.stats.look) || {};
+  /* what you look like, plus anything you're wearing on your face right now (a mask is worn, not held: see G.wearMask) */
+  const look = () => { const L = (G && G.stats && G.stats.look) || {}, w = G && G.stats && G.stats.wearing; return w ? Object.assign({}, L, { wearing: w }) : L; };
   // hair, face paint and a cape, built with the same primitives as the folk. Head centre (0, 1.58, 0), radius 0.27, crown 1.88; shoulders (±0.33, 1.2)
   const HAIR = {
     short: (H, c) => { H.blob(-0.3, 1.55, -0.31, 0.3, 1.94, 0.2, 0.9, c, { n: 4, tap: [0.98, 0.9] }); H.blob(-0.26, 1.72, 0.1, 0.26, 1.9, 0.29, 0.8, c, { n: 3 }); },
@@ -59,6 +60,11 @@ const Avatar = (() => {
     const H = KIN.partHelpers(m); H.bone = 1;
     if (styled) HAIR[L.hair](H, L.hairCol || '#3a2a1a');
     if (L.paint && PAINT[L.paint]) PAINT[L.paint](H, L.paintCol || '#e0302a');
+    if (L.wearing === 'bandana') { /* a black neckerchief pulled up over the nose, the knot behind the head */
+      for (let y = 1.47; y > 1.26; y -= 0.035) strip(H, -0.27, 0.27, y, y - 0.04, '#1c1c22');
+      H.ball(0, 1.42, -0.27, 0.05, '#1c1c22', { n: 2 }); H.tube([[0, 1.42, -0.29], [0.05, 1.3, -0.34]], [0.022, 0.014], '#1c1c22', { segs: 4, cap0: 'none', cap1: 'round' }); H.tube([[0, 1.42, -0.29], [-0.05, 1.31, -0.35]], [0.022, 0.014], '#1c1c22', { segs: 4, cap0: 'none', cap1: 'round' }); }
+    if (L.wearing === 'warmask') { /* a painted wooden half-mask over the eyes, red with a pale band */
+      strip(H, -0.27, 0.27, 1.75, 1.55, '#a8382a'); strip(H, -0.27, 0.27, 1.6, 1.565, '#e8d8b0'); }
     H.bone = 0;
     if (L.cape) { // a cape from the shoulders, falling behind to the calves, flaring a little
       const spine = []; const widths = []; for (let i = 0; i <= 6; i++) { const t = i / 6; spine.push([0, 1.22 - t * 0.98, -0.2 - Math.sin(t * 2.4) * 0.14 - t * 0.04]); widths.push(0.3 + t * 0.14); }

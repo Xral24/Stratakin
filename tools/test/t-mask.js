@@ -1,0 +1,10 @@
+const { open } = require('./harness');
+(async () => { const h = await open(); const { ev, page } = h; await h.newGame('gal-1'); await h.calm();
+  const r = await ev(() => { const p = G.player; p.add('bandana', 1); const out = {}; const cv0 = document.createElement('canvas'); cv0.width = cv0.height = 200; Avatar.portrait(cv0, Avatar.skin(), 200);
+    out.wore = G.useItem('bandana'); out.wearing = G.stats.wearing; out.masked = Fields.masked(); out.count = p.count('bandana');
+    const cv = document.createElement('canvas'); cv.width = cv.height = 200; Avatar.portrait(cv, Avatar.skin(), 200);
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;background:#345;display:flex;gap:6px;padding:6px'; d.append(cv0, cv); document.body.appendChild(d);
+    return out; });
+  console.log(JSON.stringify(r)); await page.waitForTimeout(1500); await page.screenshot({ path: '/home/claude/scratch/mask.png', clip: { x: 0, y: 0, width: 420, height: 215 }, timeout: 120000 });
+  console.log(JSON.stringify(await ev(() => { G.useItem('bandana'); return { wearing: G.stats.wearing, masked: Fields.masked() }; })));
+  console.log('errors', JSON.stringify(h.errors)); await h.close(); })().catch(e => { console.log('ERR', e.message); process.exit(1); });
