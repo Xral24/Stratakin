@@ -46,6 +46,8 @@ Suggested order: fusion-only evolution first (it changes the numbers everything 
 - Episode steps reuse existing quest machinery where possible: talk, fetch, fight, link.
 - The quest panel shows the current episode with its title card.
 
+- Order must never trap the player (Dude, 28 Nov): whatever you actually do moves the story on. Quests already do this (`overtaken` and `MILESTONES` in quests.js: a later milestone met completes every step before it, rewards included). Episodes need the same: if you meet or catch an episode's Kin some other way, or finish its big beat early, the episode counts as done.
+
 **Done when:**
 - A new save only meets the six commons.
 - Finishing The Dry Spell unlocks its Kin in the wild.

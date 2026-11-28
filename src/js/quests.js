@@ -193,6 +193,7 @@ const Quests = (() => {
       if (ARCS[a].loose) { const L = looseDone(); for (const q of arcList(a)) { if (L[q.id] || gated(q)) continue; let p = 0; try { p = q.check(G); } catch (e) { p = 0; } if (p >= 1) { L[q.id] = true; G.questState.index = (G.questState.index || 0) + 1; giveReward(q.reward); events.push({ type: 'quest', q, arc: a }); } } continue; }
       const q = arcCurrent(a); if (!q || gated(q)) continue;
       let p = 0; try { p = q.check(G); } catch (e) { p = 0; }
+      if (!(p >= 1) && overtaken(a, q)) p = 1; /* you went and did a bigger thing further along: this step is behind you now, and it pays out as if walked */
       if (p >= 1) { G.questState.arcs[a] = (G.questState.arcs[a] || 0) + 1; G.questState.index = (G.questState.index || 0) + 1; giveReward(q.reward); events.push({ type: 'quest', q, arc: a }); }
     }
     const b = G.questState.bounty;
@@ -203,6 +204,12 @@ const Quests = (() => {
     }
     return events;
   }
+  /* the story should follow what you actually did, in any order. If a later milestone of the same arc has already happened (a village freed,
+     a world reached, a mine entered), every step before it counts as done, rewards and all, so the log never sits on something you went past */
+  const MILESTONES = new Set(['village', 'mines', 'fuse', 'atlantis', 'core', 'sky', 'lost', 'kinmaster', 'storm', 'citadel', 'ship', 'moon', 'moonfree', 'halo', 'garrison', 'laststand', 'moontown', 'mooncity']);
+  function overtaken(a, q) { const L = arcList(a), i = L.indexOf(q); if (i < 0) return false;
+    for (let j = i + 1; j < L.length; j++) { const r = L[j]; if (!MILESTONES.has(r.id)) continue; let ok = false; try { ok = r.check(G) >= 1 || met(r.id); } catch (e) { ok = false; } if (ok) return true; }
+    return false; }
   function giveReward(r) {
     if (!r) return;
     if (r.items) for (const k in r.items) G.player.add(k, r.items[k]);

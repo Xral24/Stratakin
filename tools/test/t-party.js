@@ -1,0 +1,12 @@
+const { open } = require('./harness');
+(async () => { const h = await open(); const { ev, page } = h; await h.newGame('gal-1'); await h.calm();
+  await page.setViewportSize({ width: 412, height: 860 });
+  const s0 = await ev(() => { G.world.time = 0; const v = Village.townList().find(t => t.starter) || Village.townList()[0]; const p = G.player; p.x = v.x + 0.5; p.z = v.z + 6.5; p.y = v.y + 0.1; G.world.ensureAround(Math.floor(p.x / CH), Math.floor(p.z / CH), 3, 99999); window.__vid = v.id; return { id: v.id, name: v.name }; });
+  console.log(JSON.stringify(s0)); await page.waitForTimeout(8000);
+  const before = await ev(() => { const v = Village.active; return v ? { npcs: v.npcs.length, shown: v.npcs.filter(n => !n.hidden).length } : 'no active'; });
+  console.log('before', JSON.stringify(before));
+  await ev(() => { G.stats.caught = 1; G.stats.first = G.stats.first || {}; Village.freed(window.__vid); });
+  await page.waitForTimeout(20000);
+  const after = await ev(() => { const v = Village.active; return { shown: v.npcs.filter(n => !n.hidden).length, asleep: v.npcs.filter(n => n.asleep).length, night: Math.cos(G.world.time * Math.PI * 2) > 0.17, quest: Quests.current() && Quests.current().id }; });
+  console.log('after', JSON.stringify(after)); await page.screenshot({ path: '/home/claude/scratch/party.png', timeout: 90000 });
+  console.log('errors', JSON.stringify(h.errors)); await h.close(); })().catch(e => { console.log('ERR', e.message); process.exit(1); });

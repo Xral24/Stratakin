@@ -2131,7 +2131,9 @@ const Village = (() => {
     const v = villages.get(id); if (!v) return;
     const st = state(id); if (st.freed) return;
     st.freed = true; st.income = incomeFor(v, st); st.freedDay = curNight(); st.report = null; clearLieutenants(v); remember(v, st);
-    for (const n of v.npcs) n.hidden = false;
+    /* the night they're freed nobody stays in bed: everyone comes out to the square for a few minutes, whatever the hour */
+    v.party = performance.now() / 1000 + 240;
+    for (const n of v.npcs) { n.hidden = false; if (n.asleep) { n.asleep = false; if (n.homeSpot) { n.x = n.homeSpot.x; n.z = n.homeSpot.z; } } n.act = null; }
     G.stats.villagesFreed = (G.stats.villagesFreed || 0) + 1; { const fw = (G.stats.freedW = G.stats.freedW || {}), wk = world.preset.id, sz = v.size || 'village'; fw[wk] = fw[wk] || {}; fw[wk][sz] = (fw[wk][sz] || 0) + 1; } /* how many places of each size are free on each world, for the Moon's and Halo's own chapters */
     if (v.starter) G.stats.villageFreed = true;
     const tyrant = tyr0 || (v.boss ? (v.boss.title || v.boss.name || (v.boss.kin ? KIN.name(v.boss.kin) : null)) : null);
@@ -2585,7 +2587,7 @@ const Village = (() => {
       if (L.clock > L.talk && Math.hypot(G.player.x - n.x, G.player.z - n.z) < 18) { L.talk = L.clock + 14; /* near enough for you to overhear */ const pool = v.atlantis ? SAY_ATL : SAY_CHAT, pr = pool[Math.floor(Math.random() * pool.length)]; S.lines = [[n, pr[0]], [m, pr[1]]]; S.next = L.clock + 0.9; } break; }
   }
   function lifeTick(v, dt, player) {
-    const L = lifeOf(v); L.clock += dt; L.queue = 0; const night = isNight() || !!(v.raid && v.raid.state === 'active');
+    const L = lifeOf(v); L.clock += dt; L.queue = 0; const party = v.party && performance.now() / 1000 < v.party, night = !party && (isNight() || !!(v.raid && v.raid.state === 'active'));
     if (L.clock > L.fresh) { L.fresh = L.clock + 45; L.grid.fill(-1); for (const s of L.spots) { s.bad = 0; if (s.by && (s.by.hidden || !v.npcs.includes(s.by))) s.by = null; } } // what you have built or dug since is found out within the minute
     if (!night) for (const n of v.npcs) if (n.asleep) { n.asleep = false; n.hidden = false; if (n.homeSpot) { n.x = n.homeSpot.x; n.z = n.homeSpot.z; } n.act = { kind: 'stay', until: L.clock + Math.random() * 12 }; } // morning: out of the door, one at a time
     L.night = night; return L;

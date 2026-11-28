@@ -15418,7 +15418,9 @@ const Village = (() => {
     const v = villages.get(id); if (!v) return;
     const st = state(id); if (st.freed) return;
     st.freed = true; st.income = incomeFor(v, st); st.freedDay = curNight(); st.report = null; clearLieutenants(v); remember(v, st);
-    for (const n of v.npcs) n.hidden = false;
+    /* the night they're freed nobody stays in bed: everyone comes out to the square for a few minutes, whatever the hour */
+    v.party = performance.now() / 1000 + 240;
+    for (const n of v.npcs) { n.hidden = false; if (n.asleep) { n.asleep = false; if (n.homeSpot) { n.x = n.homeSpot.x; n.z = n.homeSpot.z; } } n.act = null; }
     G.stats.villagesFreed = (G.stats.villagesFreed || 0) + 1; { const fw = (G.stats.freedW = G.stats.freedW || {}), wk = world.preset.id, sz = v.size || 'village'; fw[wk] = fw[wk] || {}; fw[wk][sz] = (fw[wk][sz] || 0) + 1; } /* how many places of each size are free on each world, for the Moon's and Halo's own chapters */
     if (v.starter) G.stats.villageFreed = true;
     const tyrant = tyr0 || (v.boss ? (v.boss.title || v.boss.name || (v.boss.kin ? KIN.name(v.boss.kin) : null)) : null);
@@ -15872,7 +15874,7 @@ const Village = (() => {
       if (L.clock > L.talk && Math.hypot(G.player.x - n.x, G.player.z - n.z) < 18) { L.talk = L.clock + 14; /* near enough for you to overhear */ const pool = v.atlantis ? SAY_ATL : SAY_CHAT, pr = pool[Math.floor(Math.random() * pool.length)]; S.lines = [[n, pr[0]], [m, pr[1]]]; S.next = L.clock + 0.9; } break; }
   }
   function lifeTick(v, dt, player) {
-    const L = lifeOf(v); L.clock += dt; L.queue = 0; const night = isNight() || !!(v.raid && v.raid.state === 'active');
+    const L = lifeOf(v); L.clock += dt; L.queue = 0; const party = v.party && performance.now() / 1000 < v.party, night = !party && (isNight() || !!(v.raid && v.raid.state === 'active'));
     if (L.clock > L.fresh) { L.fresh = L.clock + 45; L.grid.fill(-1); for (const s of L.spots) { s.bad = 0; if (s.by && (s.by.hidden || !v.npcs.includes(s.by))) s.by = null; } } // what you have built or dug since is found out within the minute
     if (!night) for (const n of v.npcs) if (n.asleep) { n.asleep = false; n.hidden = false; if (n.homeSpot) { n.x = n.homeSpot.x; n.z = n.homeSpot.z; } n.act = { kind: 'stay', until: L.clock + Math.random() * 12 }; } // morning: out of the door, one at a time
     L.night = night; return L;
@@ -17479,6 +17481,7 @@ const Quests = (() => {
       if (ARCS[a].loose) { const L = looseDone(); for (const q of arcList(a)) { if (L[q.id] || gated(q)) continue; let p = 0; try { p = q.check(G); } catch (e) { p = 0; } if (p >= 1) { L[q.id] = true; G.questState.index = (G.questState.index || 0) + 1; giveReward(q.reward); events.push({ type: 'quest', q, arc: a }); } } continue; }
       const q = arcCurrent(a); if (!q || gated(q)) continue;
       let p = 0; try { p = q.check(G); } catch (e) { p = 0; }
+      if (!(p >= 1) && overtaken(a, q)) p = 1; /* you went and did a bigger thing further along: this step is behind you now, and it pays out as if walked */
       if (p >= 1) { G.questState.arcs[a] = (G.questState.arcs[a] || 0) + 1; G.questState.index = (G.questState.index || 0) + 1; giveReward(q.reward); events.push({ type: 'quest', q, arc: a }); }
     }
     const b = G.questState.bounty;
@@ -17489,6 +17492,12 @@ const Quests = (() => {
     }
     return events;
   }
+  /* the story should follow what you actually did, in any order. If a later milestone of the same arc has already happened (a village freed,
+     a world reached, a mine entered), every step before it counts as done, rewards and all, so the log never sits on something you went past */
+  const MILESTONES = new Set(['village', 'mines', 'fuse', 'atlantis', 'core', 'sky', 'lost', 'kinmaster', 'storm', 'citadel', 'ship', 'moon', 'moonfree', 'halo', 'garrison', 'laststand', 'moontown', 'mooncity']);
+  function overtaken(a, q) { const L = arcList(a), i = L.indexOf(q); if (i < 0) return false;
+    for (let j = i + 1; j < L.length; j++) { const r = L[j]; if (!MILESTONES.has(r.id)) continue; let ok = false; try { ok = r.check(G) >= 1 || met(r.id); } catch (e) { ok = false; } if (ok) return true; }
+    return false; }
   function giveReward(r) {
     if (!r) return;
     if (r.items) for (const k in r.items) G.player.add(k, r.items[k]);
