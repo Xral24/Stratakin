@@ -325,7 +325,7 @@ const UI = (() => {
     const nm = (d) => d.nick || d.sp.names[(d.stage || 1) - 1];
     if (swapIn != null && (!atTable || !G.box[swapIn])) swapIn = null;
     const full = G.partyFull();
-    const box = !G.box.length ? (atTable ? '<h4>Storage</h4><p class="note">Nothing stored yet. Tap Store on any Kin above to leave it here.</p>' : '') : `<h4>Storage (${G.box.length})</h4>` + (atTable ? G.box.map((d, i) => `<div class="recipe"><div class="rinfo"><b>${nm(d)}</b> <span class="small">Lv ${d.level}</span></div><button class="btn" data-unbox="${i}">${full ? 'Swap in' : 'Take'}</button></div>`).join('') : '<p class="note">Your stored Kin wait at the Fusion Tables. Stand at any table to swap them.</p>');
+    const box = !G.box.length ? (atTable ? '<h4>Storage</h4><p class="note">Nothing stored yet. Tap Store on any Kin above to leave it here.</p>' : '<p class="note">To store Kin, open this next to a Fusion Table (or use the table\'s Storage tab): a Store button appears on every Kin. Tap a Kin to release it back to the wild.</p>') : `<h4>Storage (${G.box.length})</h4>` + (atTable ? G.box.map((d, i) => `<div class="recipe"><div class="rinfo"><b>${nm(d)}</b> <span class="small">Lv ${d.level}</span></div><button class="btn" data-unbox="${i}">${full ? 'Swap in' : 'Take'}</button></div>`).join('') : '<p class="note">Your stored Kin wait at the Fusion Tables. Stand at any table to swap them.</p>');
     const swapNote = swapIn != null ? `<div class="swapbar"><b>Bringing ${nm(G.box[swapIn])}.</b> Who goes into storage? Tap Swap on one. <button class="btn ghost" id="k-swapx">Cancel</button></div>` : '';
     const tableNote = atTable && swapIn == null ? '<p class="note"><b>You are at a table.</b> Store sends a Kin to storage. Take or Swap in brings one back, and if you are full it asks who to trade.</p>' : '';
     const storeBtn = (k) => !atTable || G.kin.length <= 1 ? '' : swapIn != null ? `<button class="kstore swap" data-swapout="${k.id}">Swap</button>` : `<button class="kstore" data-store="${k.id}">Store</button>`;
@@ -393,7 +393,7 @@ const UI = (() => {
     <h4>Gear</h4><div class="small">${['weapon', 'armor', 'charm'].map(slot => { const it = k.equip && k.equip[slot]; return `<span class="chip" ${it ? `data-uneq="${slot}" style="${Icons.style(it)}"` : 'style="opacity:.6"'}>${slot}: ${it ? ITEMS[it].name + (ITEMS[it].relic ? ' ' + Math.round(Relics.cond(it) * 100) + '%' : '') + ' ✕' : 'none'}</span>`; }).join(' ')}</div>
     ${(() => { const have = [...G.player.inv.keys()].filter(x => ITEMS[x] && ITEMS[x].kinGear); return have.length ? `<div class="usebar">${have.map(x => `<button class="btn ghost" data-equip="${x}">Put on ${ITEMS[x].name} ×${G.player.count(x)}</button>`).join('')}</div>` : '<div class="small">Craft Kin gear under Craft › Kin gear, then put it on here.</div>'; })()}
     ${['tonic_revive', 'tonic_heal', 'tonic_vigor', 'tonic_might', 'tonic_swift'].some(t => G.player.has(t)) ? `<h4>Tonics</h4><div class="usebar">${['tonic_revive', 'tonic_heal', 'tonic_vigor', 'tonic_might', 'tonic_swift'].filter(t => G.player.has(t)).map(t => `<button class="btn ghost" data-tonic="${t}">${ITEMS[t].name} ×${G.player.count(t)}</button>`).join('')}</div>` : ''}
-    <div class="row"><button class="btn" id="d-active" ${k === G.activeKin() || k.hp <= 0 ? 'disabled' : ''}>Make lead</button><button class="btn ghost" id="d-rename">Rename</button><button class="btn ghost" id="d-cart">Cartridge</button>${Village.active && G.villageState[Village.active.id] && G.villageState[Village.active.id].freed ? `<button class="btn ghost" id="d-guard" ${k.hp <= 0 ? 'disabled' : ''}>Station as guard</button>` : ''}<button class="btn ghost" id="d-back">Back</button></div>`;
+    <div class="row"><button class="btn" id="d-active" ${k === G.activeKin() || k.hp <= 0 ? 'disabled' : ''}>Make lead</button><button class="btn ghost" id="d-rename">Rename</button><button class="btn ghost" id="d-cart">Cartridge</button>${Village.active && G.villageState[Village.active.id] && G.villageState[Village.active.id].freed ? `<button class="btn ghost" id="d-guard" ${k.hp <= 0 ? 'disabled' : ''}>Station as guard</button>` : ''}<button class="btn ghost" id="d-release">Release</button><button class="btn ghost" id="d-back">Back</button></div>`;
     drawPortraits(el['panel-body']);
     q('d-active').addEventListener('click', () => { G.setActive(k); renderDetail(k); });
     el['panel-body'].querySelectorAll('[data-tonic]').forEach(b => b.addEventListener('click', () => { G.useTonic(b.dataset.tonic, k); renderDetail(k); }));
@@ -402,6 +402,13 @@ const UI = (() => {
     q('d-back').addEventListener('click', () => openPanel('kin'));
     q('d-cart').addEventListener('click', () => { if (typeof Device !== 'undefined') Device.view(k); });
     const dg = q('d-guard'); if (dg) dg.addEventListener('click', () => { if (G.stationGuard(k)) openPanel('village', Village.active); });
+    { let arm = 0; const rb = q('d-release'); if (rb) rb.addEventListener('click', () => {
+      const isStarter = (() => { try { return KIN.starters(G.baseSeed).some(sp => sp.seed === k.sp.seed); } catch (e) { return false; } })();
+      if (G.kin.length + G.box.length <= 1) { toast('That is your only Kin. You cannot let it go.'); return; }
+      if (isStarter) { toast(`${KIN.name(k)} was your first. It will not leave you.`); return; }
+      if (performance.now() > arm) { arm = performance.now() + 5000; rb.textContent = k.bonded ? 'Bonded for good. Sure? Tap again' : 'Tap again to release'; rb.classList.add('danger'); return; }
+      G.returnGear([k]); const i = G.kin.indexOf(k); if (i >= 0) G.kin.splice(i, 1); G.activeIdx = U.clamp(G.activeIdx, 0, Math.max(0, G.kin.length - 1)); G.stats.released = (G.stats.released || 0) + 1;
+      sfx('place'); toast(`You open the cartridge. ${KIN.name(k)} looks back once, then runs off into the wild.`); openPanel('kin'); }); }
     q('d-rename').addEventListener('click', () => {
       const box = document.createElement('div'); box.className = 'row'; box.innerHTML = `<input id="d-name" maxlength="14" value="${KIN.name(k)}"><button class="btn" id="d-ok">OK</button>`;
       el['panel-body'].appendChild(box); q('d-name').focus();
@@ -453,9 +460,9 @@ const UI = (() => {
   // a table does two jobs: crafting and fusing Kin. Both panels carry the same two tabs so you can switch without walking away
   let lastTable = null;
   function tableTabs(on) {
-    return `<div class="tabs"><button class="tab ${on === 'craft' ? 'on' : ''}" data-tab="craft">Craft</button><button class="tab ${on === 'fusion' ? 'on' : ''}" data-tab="fusion">Fuse Kin</button></div>`;
+    return `<div class="tabs"><button class="tab ${on === 'craft' ? 'on' : ''}" data-tab="craft">Craft</button><button class="tab ${on === 'fusion' ? 'on' : ''}" data-tab="fusion">Fuse Kin</button><button class="tab" data-tab="store">Storage</button></div>`;
   }
-  function wireTabs() { el['panel-body'].querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab === 'craft') openPanel('craft'); else openPanel('fusion', lastTable || undefined); })); }
+  function wireTabs() { el['panel-body'].querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab === 'craft') openPanel('craft'); else if (b.dataset.tab === 'store') openPanel('kin'); else openPanel('fusion', lastTable || undefined); })); }
   // the chooser a table opens with: two big choices
   function renderTable(data) {
     setTitle('Table'); if (data && data.table) lastTable = data;
