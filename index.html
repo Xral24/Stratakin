@@ -733,6 +733,7 @@ body.cine-on #hud, body.cine-on #crosshair, body.cine-on #compass, body.cine-on 
 @keyframes buyUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-26px); } }
 #maskbadge { position: fixed; left: 50%; transform: translateX(-50%); bottom: 168px; z-index: 30; background: #111c; color: #eee; border: 1px solid #444; border-radius: 12px; padding: 5px 12px; font-size: 13px; font-weight: 700; pointer-events: none; }
 #maskbadge.hidden { display: none; }
+#maskbadge.mini { left: 12px; transform: none; bottom: auto; top: 168px; font-size: 11px; padding: 2px 8px; border-radius: 8px; opacity: .85; }
 
 </style>
 </head>
@@ -15968,7 +15969,7 @@ const Village = (() => {
   }
   function standY(x, y, z) {
     const bx = Math.floor(x), bz = Math.floor(z);
-    for (const dy of [0, 1, -1, 2, -2]) { const yy = Math.floor(y) + dy; const b0 = world.getBlock(bx, yy, bz), b1 = world.getBlock(bx, yy + 1, bz), below = world.getBlock(bx, yy - 1, bz); if ((b0 === B.AIR || b0 === B.TORCH) && b1 === B.AIR && isSolid(below) && !isLeaf(below)) return yy; }
+    for (const dy of [0, 1, -1, -2]) { const yy = Math.floor(y) + dy; /* a person steps up one block at most: two up was how the elder ended up standing on a market awning */ const b0 = world.getBlock(bx, yy, bz), b1 = world.getBlock(bx, yy + 1, bz), below = world.getBlock(bx, yy - 1, bz); if ((b0 === B.AIR || b0 === B.TORCH) && b1 === B.AIR && isSolid(below) && !isLeaf(below)) return yy; }
     return null;
   }
   function elderWalk(dt, player) {
@@ -16024,7 +16025,7 @@ const Village = (() => {
             'Materials craft gear on the same table, swords, shields and bows among them, and anything it makes can be taken apart again. It also keeps your spare Kin: eight walk with you, the rest wait in the table.',
             `Take these Shards for what you did. Every house put something in. It is a thank you, not a wage: ${v.name} is free and means to stay that way.`,
             `Keychain will not show his face here while you are about. Stay away ${AWAY} days, though, and he will hear of it. Look in on us. Pell bakes, Mira's smoothies mend tired Kin, Oskar trades. Old Brannock on the shore knows where the other tyrants sit.`,
-          ], () => { G.player.frozen = false; G.shards += 60; UI.toast('+60 Shards from the village.', 'good'); G.stats.elderDone = true; walkState = null; e.wander = true; e.home = { x: v.x + 2.5, z: v.z + 3.5 }; });
+          ], () => { G.player.frozen = false; G.shards += 60; UI.toast('+60 Shards from the village.', 'good'); G.stats.elderDone = true; walkState = null; e.wander = true; e.home = { x: v.x + 2.5, z: v.z + 3.5 }; { const gy = standY(e.home.x, v.y, e.home.z); if (gy != null && e.y > gy + 1.5) { e.x = e.home.x; e.z = e.home.z; e.y = gy; } } });
         }
         break;
       }
@@ -16461,7 +16462,7 @@ const Battle = (() => {
   function buffs() { return { guard: false, focus: false, coil: false, dash: false, ail: null }; }
   function start(e, isAmbush, opts = {}) {
     if (active) return;
-    if (e && (e.thief || e.raider) && G.stats && !G.stats.truceTold && typeof G.explain === 'function') { G.stats.truceTold = true; setTimeout(() => G.explain('The Hearth Truce', "After the tyrants used Kin to flatten whole towns, every village swore no Kin would ever fight for real inside its walls again. Grudges, bets and who's the best Link in town all get settled on the Linkdown table instead, where only the echo on the cartridge can break. There's one exception, and everyone agrees on it: a Kin may fight in town to protect it. A thief in the flour store, raiders at the wall, a guard on the gate. That's a noble cause, and nobody will say a word."), 900); }
+    if (e && (e.thief || e.raider) && G.stats && !G.stats.truceTold && typeof G.explain === 'function') { G.stats.truceTold = true; G._afterBattle = () => G.explain('The Hearth Truce', "After the tyrants used Kin to flatten whole towns, every village swore no Kin would ever fight for real inside its walls again. Grudges, bets and who's the best Link in town all get settled on the Linkdown table instead, where only the echo on the cartridge can break. There's one exception, and everyone agrees on it: a Kin may fight in town to protect it. A thief in the flour store, raiders at the wall, a guard on the gate. That's a noble cause, and nobody will say a word."); }
     stunUsed = false; stunned = false; lastMine = null; lull = 1; lullN = 0; sigAt.m = sigAt.w = -9; if (stunTimer) { clearInterval(stunTimer); stunTimer = null; }
     const party = G.healthyKin(); solo = false;
     /* sneaking up with every Kin knocked out: you're still allowed to try the link yourself. Nothing stands between you, so if it fails it bolts */
@@ -16984,6 +16985,7 @@ const Battle = (() => {
     afterTurn();
   }
   function end(result) {
+    if (G._afterBattle) { const f = G._afterBattle; G._afterBattle = null; setTimeout(f, 1200); } /* a lesson that came up mid-fight waits until the fight is over */
     stunned = false; if (stunTimer) { clearInterval(stunTimer); stunTimer = null; }
     stealth = false;
     if (camState) { G.player.yaw = camState.yaw; G.player.pitch = Math.max(-0.3, Math.min(0.1, camState.pitch)); }
@@ -25487,7 +25489,7 @@ G.loop = function (t) {
         if (heavy && !suit && !this.stats.heavyTold && typeof this.explain === 'function') { this.stats.heavyTold = true; setTimeout(() => this.explain('Heavy air', "Halo's air is thick and its pull drags at you. Every step is work and you can barely clear a ledge. The caravan people wear Strider Suits, braced leather and spring-steel: every Caravan Store on Halo sells one. Get one first."), 1500); } }
       { const sel = this.stats.wearing && p.has(this.stats.wearing) ? this.stats.wearing : null, mk = sel === 'bandana' ? 'Bandit\'s Mask on · towns blame the bandits' : sel === 'warmask' ? 'War Mask on · townsfolk blame the camps' : '';
         let mb = document.getElementById('maskbadge'); if (!mb) { mb = document.createElement('div'); mb.id = 'maskbadge'; mb.className = 'hidden'; document.body.appendChild(mb); }
-        if (mb.textContent !== mk) { mb.textContent = mk; mb.classList.toggle('hidden', !mk); } }
+        if (mb.dataset.k !== mk) { mb.dataset.k = mk; mb.textContent = mk; mb.classList.remove('mini'); clearTimeout(mb._t); if (mk) mb._t = setTimeout(() => { mb.textContent = sel === 'bandana' ? 'Masked' : 'War Mask'; mb.classList.add('mini'); }, 3500); } mb.classList.toggle('hidden', !mk || !!(typeof Battle !== 'undefined' && Battle.active) || !!document.querySelector('#panel:not(.hidden)')); } /* the full line for a moment when you put it on, then a small tag in the corner */
       p.jumpMul = (tr.includes('Climber') ? 1.15 : 1) * (this.worldId !== 'halo' && p.has && p.has('stridersuit') ? (this.worldId === 'moon' ? 1.2 : 1.3) : 1); /* spring-steel built for Halo's drag: anywhere lighter it throws you high */ p.autoJumpTrait = tr.includes('Climber') || !!(p.mount && p.mount.sp.climber); p.lavaMul = tr.includes('Warm') ? 0.5 : 1; p.senseMul = tr.includes('Stalker') ? 0.7 : 1;
       const healMul = tr.includes('Mender') ? 2 : 1;
       const hpBefore = p.hp;

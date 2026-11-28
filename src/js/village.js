@@ -2676,7 +2676,7 @@ const Village = (() => {
   }
   function standY(x, y, z) {
     const bx = Math.floor(x), bz = Math.floor(z);
-    for (const dy of [0, 1, -1, 2, -2]) { const yy = Math.floor(y) + dy; const b0 = world.getBlock(bx, yy, bz), b1 = world.getBlock(bx, yy + 1, bz), below = world.getBlock(bx, yy - 1, bz); if ((b0 === B.AIR || b0 === B.TORCH) && b1 === B.AIR && isSolid(below) && !isLeaf(below)) return yy; }
+    for (const dy of [0, 1, -1, -2]) { const yy = Math.floor(y) + dy; /* a person steps up one block at most: two up was how the elder ended up standing on a market awning */ const b0 = world.getBlock(bx, yy, bz), b1 = world.getBlock(bx, yy + 1, bz), below = world.getBlock(bx, yy - 1, bz); if ((b0 === B.AIR || b0 === B.TORCH) && b1 === B.AIR && isSolid(below) && !isLeaf(below)) return yy; }
     return null;
   }
   function elderWalk(dt, player) {
@@ -2732,7 +2732,7 @@ const Village = (() => {
             'Materials craft gear on the same table, swords, shields and bows among them, and anything it makes can be taken apart again. It also keeps your spare Kin: eight walk with you, the rest wait in the table.',
             `Take these Shards for what you did. Every house put something in. It is a thank you, not a wage: ${v.name} is free and means to stay that way.`,
             `Keychain will not show his face here while you are about. Stay away ${AWAY} days, though, and he will hear of it. Look in on us. Pell bakes, Mira's smoothies mend tired Kin, Oskar trades. Old Brannock on the shore knows where the other tyrants sit.`,
-          ], () => { G.player.frozen = false; G.shards += 60; UI.toast('+60 Shards from the village.', 'good'); G.stats.elderDone = true; walkState = null; e.wander = true; e.home = { x: v.x + 2.5, z: v.z + 3.5 }; });
+          ], () => { G.player.frozen = false; G.shards += 60; UI.toast('+60 Shards from the village.', 'good'); G.stats.elderDone = true; walkState = null; e.wander = true; e.home = { x: v.x + 2.5, z: v.z + 3.5 }; { const gy = standY(e.home.x, v.y, e.home.z); if (gy != null && e.y > gy + 1.5) { e.x = e.home.x; e.z = e.home.z; e.y = gy; } } });
         }
         break;
       }

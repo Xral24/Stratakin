@@ -718,3 +718,4 @@ body.cine-on #hud, body.cine-on #crosshair, body.cine-on #compass, body.cine-on 
 @keyframes buyUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-26px); } }
 #maskbadge { position: fixed; left: 50%; transform: translateX(-50%); bottom: 168px; z-index: 30; background: #111c; color: #eee; border: 1px solid #444; border-radius: 12px; padding: 5px 12px; font-size: 13px; font-weight: 700; pointer-events: none; }
 #maskbadge.hidden { display: none; }
+#maskbadge.mini { left: 12px; transform: none; bottom: auto; top: 168px; font-size: 11px; padding: 2px 8px; border-radius: 8px; opacity: .85; }
