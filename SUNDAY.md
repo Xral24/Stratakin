@@ -15,7 +15,7 @@ Suggested order: fusion-only evolution first (it changes the numbers everything 
 - `gainXp` no longer changes stage. `KIN.evolveCheck/evolveBy` + the branch in `G.previewGrid` (main.js): two of the same kind at the same stage, the stronger at `min(evolveAt, capOf)`, plus a stone of their element. The stronger one grows and keeps its name, bond, cartridge; best IVs of both. Works for noFuse kinds too.
 - `KIN.capFor(k)`: each stage past the first lifts the ceiling by 12 (old scale).
 - Wild spawns (`makeEntity` opts.wild): stage 1 except about 1 in 12 of those old enough, flagged `e.grown`: shy temper, link chance x0.6. Trainers', tyrants' and shop Kin still come grown by level (`create`).
-- **Changed 29 Nov 21:40 (Dude): Kin ALSO grow up by level, the slow way.** `KIN.soloAt(sp, stage)`: each line at its own levels (: by rarity and seed, about 13-22 then 30-45 for three stages, 22-37 for two; a KEPT row can set ); `capFor` always leaves room. The Fusion Table stays the quick way (shown Lv 11 / 17). gainXp toasts it itself.
+- **Changed 29 Nov 21:40 to 21:50 (Dude): Kin ALSO grow up by level, the slow way, each line at its own levels.** `KIN.growLv(sp)` (by rarity and seed: about 13-22 then 30-45 shown for three stages, 22-37 for two; a KEPT row can set `grow: [a, b]`), `KIN.soloAt`, `capFor` always leaves room. The Fusion Table stays the quick way (shown Lv 11 / 17) and recipe fusions are untouched. gainXp toasts it itself.
 - Trainer level: Dude said leave it alone.
 - (old note) trainer level is still its own 1-100ish number (quests say "trainer level 43"). Ask Dude if it should be squeezed too.
 
@@ -56,7 +56,7 @@ The game still runs on the old Kindex (KEPT in kin.js: real-animal lines). The 4
 - Look at it: `node /home/claude/strata-test/t-kinview.js <Name> <yaw> <stage>` writes /home/claude/scratch/kv_<Name>_<stage>.png. In the game: Settings > Designer shortcuts > See the new Kin (`G.NEW_KIN` in main.js lists what is built).
 - When a line is built, take its old stand-in out of KEPT.
 
-**Built so far:** Kilnip, Kilnback, Furnacorn. **Next, in this order:** the other open commons (Burrball, Fluffseed, Grubble, Ribbonfry, Flicket), the starter, then episode order: Drizzlet, Pebblub, Dewlet, Paddlet, Knotlet, Husklet, Snapkin, Trimble, Cindrel, Zaplet, Rimelet...
+**Built so far:** Kilnip, Kilnback, Furnacorn; Burrball, Seedkick, Pitchgrove (first pass: flowers and the hedge coat could be richer). **Next, in this order:** the other open commons (Fluffseed, Grubble, Ribbonfry, Flicket), the starter, then episode order: Drizzlet, Pebblub, Dewlet, Paddlet, Knotlet, Husklet, Snapkin, Trimble, Cindrel, Zaplet, Rimelet...
 
 ## 2. Episodes, and Kin locked until their episode
 
