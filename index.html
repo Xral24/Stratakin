@@ -737,6 +737,11 @@ body.cine-on #hud, body.cine-on #crosshair, body.cine-on #compass, body.cine-on 
 .stonehint { color: #9fd0ff; background: #0f2233; border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
 .qsteps { list-style: none; padding: 0; margin: 6px 0; font-size: 12.5px; } .qsteps li { padding: 3px 0; color: var(--dim); } .qsteps li.done { color: #7dd88a; text-decoration: line-through; opacity: .8; } .qsteps li.now { color: #fff; font-weight: 700; }
 .btn.danger { background: #5a1a1a; border-color: #ff6a5a; color: #ffd0c8; }
+#drawgauge { position: fixed; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); width: 150px; height: 8px; background: #0008; border: 1px solid #fff6; border-radius: 6px; z-index: 25; pointer-events: none; }
+#drawgauge i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd27a, #ff8a3c); border-radius: 6px; }
+#drawgauge.full i { background: linear-gradient(90deg, #ffef9a, #ff5a3c); box-shadow: 0 0 10px #ff8a3c; }
+#drawgauge span { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000; }
+#drawgauge.hidden { display: none; }
 
 </style>
 </head>
@@ -21722,11 +21727,11 @@ const Combat = (() => {
     arrow: { dmg: 10, name: 'Arrow' },
     arrow_ember: { dmg: 13, burn: 6, name: 'Ember Arrow', elem: 'Flame' },
     /* element arrows made from Essence: against a wild Kin the element counts, like a move does (more on a weak one, less on a resistant one) */
-    arrow_tide: { dmg: 10, knock: 2.2, douse: true, name: 'Tide Arrow', col: '#3ca8ff', kin: 0.24, elem: 'Tide', desc: 'Bursts into a slap of water: knocks a warrior back and puts out anything burning. On a wild Kin, a quarter of its health, more on Flame and Stone Kin. Wood, a frond and a Tide Essence.', needs: { wood: 1, ess_Tide: 1, frond: 1 } },
+    arrow_tide: { dmg: 10, knock: 2.2, douse: true, slip: 1.6, name: 'Tide Arrow', col: '#3ca8ff', kin: 0.24, elem: 'Tide', desc: 'Bursts into a slap of water: knocks a warrior back and puts out anything burning. On a wild Kin, a quarter of its health, more on Flame and Stone Kin. Wood, a frond and a Tide Essence.', needs: { wood: 1, ess_Tide: 1, frond: 1 } },
     arrow_gale: { dmg: 8, knock: 4.5, name: 'Gale Arrow', col: '#9fd8e8', kin: 0.2, elem: 'Gale', desc: 'Carries a gust: throws a warrior well back. On a wild Kin, a fifth of its health, more on Bloom Kin. Wood, a frond and a Gale Essence.', needs: { wood: 1, ess_Gale: 1, frond: 1 } },
     arrow_bloom: { dmg: 9, slow: 3, bleed: 4, name: 'Thorn Arrow', col: '#58c45a', kin: 0.24, elem: 'Bloom', desc: 'Sprouts thorny vines: a warrior is slowed and scratched for a few seconds. On a wild Kin, a quarter of its health, more on Tide and Stone Kin. Wood, a frond and a Bloom Essence.', needs: { wood: 1, ess_Bloom: 1, frond: 1 } },
-    arrow_frost: { dmg: 10, slow: 4, elem: 'Frost', name: 'Frost Arrow', col: '#9fe0ff', kin: 0.24, desc: 'Chills: a struck warrior slows for four seconds. On a wild Kin, a quarter of its health and it forgets you for a moment.', needs: { wood: 1, snow: 2, frond: 1 }, n: 4 },
-    arrow_spark: { dmg: 8, stun: 1.6, elem: 'Spark', name: 'Spark Arrow', col: '#ffe94a', kin: 0.2, desc: 'Stuns a warrior for a second and a half. On a wild Kin, a fifth of its health.', needs: { wood: 1, copper: 1, frond: 1 }, n: 4 },
+    arrow_frost: { dmg: 10, slow: 6, frost: true, elem: 'Frost', name: 'Frost Arrow', col: '#9fe0ff', kin: 0.24, desc: 'Chills: a struck warrior slows for four seconds. On a wild Kin, a quarter of its health and it forgets you for a moment.', needs: { wood: 1, snow: 2, frond: 1 }, n: 4 },
+    arrow_spark: { dmg: 8, stun: 1.6, disarm: true, elem: 'Spark', name: 'Spark Arrow', col: '#ffe94a', kin: 0.2, desc: 'Stuns a warrior for a second and a half. On a wild Kin, a fifth of its health.', needs: { wood: 1, copper: 1, frond: 1 }, n: 4 },
     arrow_barbed: { dmg: 9, bleed: 8, name: 'Barbed Arrow', col: '#c04040', kin: 0.26, desc: 'Barbed: keeps hurting a warrior for a few seconds. On a wild Kin, a quarter of its health.', needs: { wood: 1, iron: 1, frond: 1 }, n: 5 },
     arrow_heavy: { dmg: 18, knock: 2.5, shieldBreak: true, name: 'Heavy Arrow', col: '#6a6a72', kin: 0.3, desc: 'Heavy: knocks a warrior back and goes through a raised shield. On a wild Kin, nearly a third of its health.', needs: { wood: 1, iron: 2, stone: 1 }, n: 4 },
     arrow_sleep: { dmg: 2, sleep: true, name: 'Sleep Dart', col: '#b0a0ff', kin: 0.05, desc: 'Drops a warrior who has not seen you straight to his knees. On a wild Kin, it does little harm but it forgets you were there.', needs: { wood: 1, berry: 3, glowworm: 1 }, n: 3 },
@@ -21863,13 +21868,26 @@ const Combat = (() => {
   const shots = []; // the archers' arrows
   const bolts = []; /* your own ray gun's bolts: light only, the hit is decided the moment you fire */
   function beam(a, b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1, v = 70; for (let k = 0; k < 3; k++) bolts.push({ x: a[0], y: a[1], z: a[2], vx: (b[0] - a[0]) / d * v, vy: (b[1] - a[1]) / d * v, vz: (b[2] - a[2]) / d * v, t: -k * 0.018, life: d / v }); }
+  /* what he fights with, handed over: his sword, axe, shield or bow, as good as his rank (one you already carry turns into shards). On a knockout,
+     or the moment a Spark Arrow jolts it out of his hands */
+  function lootWeapon(f, P) { let msg = ''; f.looted = true;
+    const takes = { guard: ['sword'], axeman: ['axe'], brute: ['axe'], lancer: ['sword'], shield: ['shield'], captain: ['sword', 'shield'], archer: ['bow'], trooper: ['raygun'] }[f.kind] || [];
+    for (const kind of takes) {
+      if (kind === 'raygun') { if (!P.has('raygun')) { P.add('raygun', 1); msg += ' You take his ray gun. It needs no arrows: hold it and tap.'; } continue; }
+      if (kind === 'bow') { if (!P.has('bow')) { P.add('bow', 1); msg += ' You take his bow.'; } else { P.add('arrow', 4); msg += ' You take his arrows.'; } continue; }
+      const pool = Object.values(GEAR).filter(g => g.kind === kind && g.tier <= Math.max(1, f.lv) && g.tier >= Math.max(0, f.lv - 2)); const g = pool[Math.floor(Math.random() * pool.length)]; if (!g) continue;
+      if (P.has(g.id)) { const extra = Math.max(6, Math.round(g.price / 4 || 10)); G.shards += extra; msg += ` His ${g.name} is like yours: +${extra} shards for it.`; }
+      else { P.add(g.id, 1); msg += ` You take his ${g.name}.`; }
+    }
+    if (UI.renderHotbar) UI.renderHotbar(); return msg; }
   function down(f, how) {
     f.state = 'down'; f.hp = 0; f.t = 0; f.hover = -0.55; UI.sfx('win'); G.knockout(f.x, f.y, f.z);
     const P = G.player; const gold = weapon() && weapon().fx === 'loot' ? 2 : 1; const sh = Math.round((8 + f.lv * 6) * gold * (f.kind === 'captain' ? 3 : 1)); G.shards += sh;
     let msg = `${f.name} drops to his knees, dazed. +${sh} shards.`;
     // what he fought with is yours: his sword, axe, shield or bow, as good as his rank (one you already carry turns into shards)
-    const takes = { guard: ['sword'], axeman: ['axe'], brute: ['axe'], lancer: ['sword'], shield: ['shield'], captain: ['sword', 'shield'], archer: ['bow'], trooper: ['raygun'] }[f.kind] || [];
-    for (const kind of takes) {
+    let msg2 = f.looted ? '' : lootWeapon(f, P); msg += msg2;
+    const takes0 = { guard: ['sword'], axeman: ['axe'], brute: ['axe'], lancer: ['sword'], shield: ['shield'], captain: ['sword', 'shield'], archer: ['bow'], trooper: ['raygun'] }[f.kind] || [];
+    for (const kind of []) {
       if (kind === 'raygun') { if (!P.has('raygun')) { P.add('raygun', 1); msg += ' You take his ray gun. It needs no arrows: hold it and tap.'; if (UI.renderHotbar) UI.renderHotbar(); } continue; }
       if (kind === 'bow') { if (!P.has('bow')) { P.add('bow', 1); msg += ' You take his bow.'; } else { P.add('arrow', 4); msg += ' You take his arrows.'; } continue; }
       const pool = Object.values(GEAR).filter(g => g.kind === kind && g.tier <= Math.max(1, f.lv) && g.tier >= Math.max(0, f.lv - 2)); const g = pool[Math.floor(Math.random() * pool.length)]; if (!g) continue;
@@ -21888,6 +21906,9 @@ const Combat = (() => {
     if (f.block && facing && f.state !== 'stun' && !opts.pierce) { const half = opts.halfPierce ? 0.5 : 1; d = Math.round(d * (1 - f.block * half)); }
     if (!f.aware) { d *= 2; f.aware = true; } // caught unawares: double
     f.hp -= Math.max(1, d); f.hitT = 0.25; f.aware = true; UI.floater(f.x, f.y + 2.1, f.z, String(Math.max(1, Math.round(d))), d < dmg ? 'weak' : d > dmg ? 'crit' : '');
+    if (opts.disarm && !f.looted && f.state !== 'down') { f.disarmed = true; f.reach = Math.min(f.reach || 2, 2); const sh = Math.round(4 + f.lv * 3); G.shards += sh; const m = lootWeapon(f, G.player); UI.toast(`The jolt runs up his arm: ${f.name} drops everything. +${sh} shards.${m}`, 'good'); } /* a Spark Arrow: he lets go of it all, and fights on with his fists */
+    if (opts.slip) { f.state = 'stun'; f.t = Math.max(f.t || 0, opts.slip); f.slipping = opts.slip; } /* a Tide Arrow: the ground goes slick under him and he goes down for a moment */
+    if (opts.frost) f.slowMul = 0.2; /* a Frost Arrow: half frozen, he barely moves */
     if (opts.burn) f.burn = Math.max(f.burn, opts.burn); if (opts.slow) f.slowT = Math.max(f.slowT, opts.slow); if (opts.bleed) f.bleed = Math.max(f.bleed, opts.bleed);
     if (opts.stun) { f.state = 'stun'; f.t = opts.stun; }
     if (opts.knock) { const a = Math.atan2(f.x - G.player.x, f.z - G.player.z); f.x += Math.sin(a) * opts.knock; f.z += Math.cos(a) * opts.knock; }
@@ -21984,6 +22005,9 @@ const Combat = (() => {
     p.damage(dmg, cause); G.shake = Math.max(G.shake || 0, 0.35); return { result: 'hit', dealt: dmg };
   }
   // an arrow from your bow: does it hit a warrior before anything else?
+  /* a real arrow reached a foe (archery.js): the same hurt as before, by element and kind */
+  function hitFoe(ammo, f) { if (!f || f.state === 'down') return false; const A = ARROWS[ammo] || ARROWS.arrow; f.wasAware = f.aware; if (A.douse) f.burn = 0; hurt(f, A.dmg, { burn: A.burn || 0, slow: A.slow || 0, stun: A.stun || 0, bleed: A.bleed || 0, knock: A.knock || 0, pierce: !!(A.pierce || A.shieldBreak), sleep: !!A.sleep, disarm: !!A.disarm, slip: A.slip || 0, frost: !!A.frost }); return true; }
+  function foeList() { return foes; }
   function arrowHit(ammo, maxDist) {
     const p = G.player; const eye = p.eye(); const f0 = U.forwardVec(p.yaw, p.pitch); let best = null, bt = maxDist;
     for (const f of foes) { if (f.state === 'down') continue; const cx = f.x, cy = f.y + 1, cz = f.z; const ox = eye.x - cx, oy = eye.y - cy, oz = eye.z - cz; const b = ox * f0[0] + oy * f0[1] + oz * f0[2], c = ox * ox + oy * oy + oz * oz - 0.8; const disc = b * b - c; if (disc < 0) continue; const t = -b - Math.sqrt(disc); if (t > 0 && t < bt) { bt = t; best = f; } }
@@ -22029,7 +22053,7 @@ const Combat = (() => {
       if (Battle.active) { continue; } // a Kin duel is on: his men stand back
       if (!f.aware || p.dead) { f.yaw += Math.sin(performance.now() / 2000 + f.hx) * dt * 0.3; continue; }
       const want = Math.atan2(dx, dz); let dy = want - f.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; f.yaw += dy * Math.min(1, dt * 6);
-      const spd = f.speed * (f.slowT > 0 ? 0.45 : 1);
+      const spd = f.speed * (f.slowT > 0 ? (f.slowMul || 0.45) : 1); if (f.slowT <= 0) f.slowMul = 0;
       if (f.state === 'idle' || f.state === 'chase') {
         const keep = f.archer ? 8 : f.reach * 0.8;
         if (d > keep + 0.3 && !(f.archer && d < 12)) { const nx = f.x + dx / d * spd * dt, nz = f.z + dz / d * spd * dt; const gy = G.world.groundY(Math.floor(nx), Math.floor(nz), Math.floor(f.y) + 2); if (gy != null && Math.abs(gy + 1 - f.y) < 1.2) { f.x = nx; f.z = nz; f.y += (gy + 1 - f.y) * Math.min(1, dt * 10); } }
@@ -22039,9 +22063,9 @@ const Combat = (() => {
         if (f.t <= 0) {
           f.hover = 0;
           f.strikeT = 0.22;
-          if (f.archer) { const tt = d / (f.ray ? 24 : 16); shots.push({ hex: f.hex, ray: f.ray, x: f.x, y: f.y + 1.4, z: f.z, vx: dx / tt, vy: (p.y + 1.2 - f.y - 1.4) / tt + 3 * tt, vz: dz / tt, t: 0, dmg: f.dmg }); UI.sfx(f.ray ? 'zap' : 'miss'); }
+          if (f.archer && !f.disarmed) { const tt = d / (f.ray ? 24 : 16); shots.push({ hex: f.hex, ray: f.ray, x: f.x, y: f.y + 1.4, z: f.z, vx: dx / tt, vy: (p.y + 1.2 - f.y - 1.4) / tt + 3 * tt, vz: dz / tt, t: 0, dmg: f.dmg }); UI.sfx(f.ray ? 'zap' : 'miss'); }
           else if (d <= f.reach + 0.5) {
-            const r = takeBlow(f.dmg, f.x, f.z, 'warrior', f);
+            const r = takeBlow(f.disarmed ? Math.max(1, Math.round(f.dmg * 0.4)) : f.dmg, f.x, f.z, 'warrior', f); /* disarmed: he swings with his fists */
             if (r.result === 'parry') { f.state = 'stun'; f.t = 1.2; continue; }
           }
           f.state = 'chase'; f.t = f.rest;
@@ -22065,7 +22089,105 @@ const Combat = (() => {
     return null;
   }
   function reset() { foes.length = 0; shots.length = 0; bolts.length = 0; }
-  return { ARROWS, slashEntity, cond, broken, use, bow, anyBow, mend, mendQuote, lifeOf, BOWS, rack, ARMOUR, worn, armourPts, armourCut, wornPerk, init, GEAR, ARROWS, armoury, weapon, shield, chopTier, spawn, beam, warriorModel, swing, arrowHit, takeBlow, nearestFoe, hurtFoe, update, entities, forHold, clearHold, standingIn, focusText, focus, reset, blocking, KINDS };
+  return { ARROWS, hitFoe, foeList, slashEntity, cond, broken, use, bow, anyBow, mend, mendQuote, lifeOf, BOWS, rack, ARMOUR, worn, armourPts, armourCut, wornPerk, init, GEAR, ARROWS, armoury, weapon, shield, chopTier, spawn, beam, warriorModel, swing, arrowHit, takeBlow, nearestFoe, hurtFoe, update, entities, forHold, clearHold, standingIn, focusText, focus, reset, blocking, KINDS };
+})();
+
+</script>
+<script>
+'use strict';
+// ---- the bow, drawn and loosed. Hold to draw: the gauge fills, the view narrows, and a dotted arc shows where the arrow will come down.
+// Let go and a real arrow flies: it drops as it goes, so a far shot wants aiming high. It hits whatever it meets first: a warrior, a wild Kin,
+// a balloon, a target, or the ground, where it sticks for a while. A full draw flies fastest and hits hardest; a quick flick barely carries ----
+const Archery = (() => {
+  const GRAV = 13, DRAW_T = 0.9, MIN = 0.15, LIFE = 5, STUCK = 15;
+  const flying = [], stuck = [];
+  let draw = null, preview = null, gauge = null, hinted = 0, noAmmoT = 0;
+
+  function bowReady() {
+    const p = G.player, sel = p.selected && p.selected(), it = sel && ITEMS[sel];
+    if (!it) return false; const bw = Combat.bow(); if (!bw || bw === 'raygun') return false;
+    return (it.bow && sel !== 'raygun') || (!!it.arrow && Combat.anyBow());
+  }
+  const charge = () => draw ? Math.min(1, draw.t / DRAW_T) : 0;
+  const speedOf = (c) => 12 + 36 * c;
+  function launch(c) {
+    const p = G.player, eye = p.eye(), f = U.forwardVec(p.yaw, p.pitch), v = speedOf(c);
+    return { x: eye.x + f[0] * 0.6, y: eye.y - 0.12 + f[1] * 0.6, z: eye.z + f[2] * 0.6, vx: f[0] * v, vy: f[1] * v, vz: f[2] * v };
+  }
+  // what is at this point: a warrior, a wild Kin, or a block that stops arrows (torches, plants and ladders let them through)
+  function hitAt(x, y, z) {
+    for (const f of (Combat.foeList ? Combat.foeList() : [])) { if (f.state === 'down') continue; if (Math.hypot(x - f.x, z - f.z) < 0.55 && y > f.y && y < f.y + 2) return { foe: f }; }
+    const kinNear = (pad) => { for (const e of Wild.list) { if (!e || !e.model || !e.kin) continue; const r = Math.max(0.7, e.model.radius * e.model.scale), h = e.model.height * e.model.scale, cy = e.y + h / 2 + (e.hover || 0);
+      if (Math.hypot(x - e.x, z - e.z) < r + 0.25 + pad && Math.abs(y - cy) < Math.max(h / 2, 0.6) + 0.3 + pad) return e; } return null; }; /* a little generous: small Kin are hard enough to hit on a phone */
+    { const e = kinNear(0); if (e) return { kin: e }; }
+    const id = G.world.getBlock(Math.floor(x), Math.floor(y), Math.floor(z));
+    if (id === B.BALLOON || id === B.TARGET) return { block: { id, x: Math.floor(x), y: Math.floor(y), z: Math.floor(z) } };
+    if (id && BLOCKS[id] && BLOCKS[id].solid && !BLOCKS[id].partial) { const e = kinNear(0.6); if (e) return { kin: e }; } /* skimmed in at its feet: that counts */
+    if (id && BLOCKS[id] && BLOCKS[id].solid && !BLOCKS[id].partial) return { block: { id, x: Math.floor(x), y: Math.floor(y), z: Math.floor(z) }, ground: true };
+    return null;
+  }
+  function simulate(a, cb) { // steps a flight until it hits something or runs out: cb(point, t) on the way
+    const s = Object.assign({}, a); let t = 0;
+    while (t < LIFE) { const dt = 1 / 120; s.vy -= GRAV * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; t += dt;
+      if (cb) cb(s, t); const h = hitAt(s.x, s.y, s.z); if (h) return { hit: h, at: { x: s.x, y: s.y, z: s.z }, t };
+      if (s.y < 0) break; }
+    return { hit: null, at: { x: s.x, y: s.y, z: s.z }, t };
+  }
+
+  function showGauge(c) {
+    if (!gauge) { gauge = document.createElement('div'); gauge.id = 'drawgauge'; gauge.innerHTML = '<i></i><span></span>'; document.body.appendChild(gauge); }
+    gauge.classList.remove('hidden'); gauge.querySelector('i').style.width = Math.round(c * 100) + '%'; gauge.classList.toggle('full', c >= 1);
+    gauge.querySelector('span').textContent = c < MIN ? 'Drawing…' : c >= 1 ? 'Full draw · let go' : 'Let go to loose';
+  }
+  const hideGauge = () => { if (gauge) gauge.classList.add('hidden'); };
+
+  function fire(c) {
+    const p = G.player, bw = Combat.bow(), ammo = draw.ammo; if (!ammo || !p.has(ammo)) return;
+    p.take(ammo, 1); Combat.use(bw, 1); UI.sfx('place'); UI.renderHotbar && UI.renderHotbar();
+    const shot = Object.assign(launch(c), { ammo, power: 0.55 + 0.45 * c, t: 0 }); flying.push(shot);
+    G.stats.arrowsLoosed = (G.stats.arrowsLoosed || 0) + 1;
+  }
+
+  // called every frame by the game. Returns true when it has taken the hold away from mining
+  function update(dt, input) {
+    // arrows in the air
+    for (let i = flying.length - 1; i >= 0; i--) { const a = flying[i]; let done = null; dt = Math.min(dt, 0.1); const n = Math.max(2, Math.ceil(Math.hypot(a.vx, a.vy, a.vz) * dt / 0.2));
+      for (let k = 0; k < n && !done; k++) { const d = dt / n; a.vy -= GRAV * d; a.x += a.vx * d; a.y += a.vy * d; a.z += a.vz * d; a.t += d; done = hitAt(a.x, a.y, a.z); }
+      if (done) { flying.splice(i, 1); if (done.ground) { stuck.push({ x: a.x - a.vx * 0.01, y: a.y - a.vy * 0.01, z: a.z - a.vz * 0.01, yaw: Math.atan2(a.vx, a.vz), t: 0 }); if (stuck.length > 30) stuck.shift(); }
+        try { G.arrowLand(a.ammo, Object.assign({ power: a.power }, done)); } catch (e) { console.warn(e); } continue; }
+      if (a.t > LIFE || a.y < 0) flying.splice(i, 1); }
+    for (let i = stuck.length - 1; i >= 0; i--) { stuck[i].t += dt; if (stuck[i].t > STUCK) stuck.splice(i, 1); }
+
+    if (!bowReady() || (typeof Battle !== 'undefined' && Battle.active) || G.paused) { if (draw) { draw = null; hideGauge(); preview = null; G.aimZoom = 0; } return false; }
+    if (input.mine) {
+      if (!draw) { const p = G.player, sel = p.selected(), ammo = G.pickAmmo(ITEMS[sel] && ITEMS[sel].arrow ? sel : null);
+        if (!ammo) { if (performance.now() > noAmmoT) { noAmmoT = performance.now() + 3000; UI.toast('No arrows. Craft them at a table: 1 wood, 1 stone, 1 frond makes 6.', 'bad'); } return true; }
+        draw = { t: 0, ammo }; UI.sfx('click'); }
+      draw.t += dt; const c = charge(); showGauge(c); G.aimZoom = c;
+      // the arc: dots every so often, and where it comes down
+      if (c >= MIN) { const pts = []; let last = 0; const r = simulate(launch(c), (s, t) => { if (t - last > 0.07) { last = t; pts.push({ x: s.x, y: s.y, z: s.z }); } }); preview = { pts: pts.slice(1), end: r.at, on: r.hit && (r.hit.kin || r.hit.foe) ? 'target' : r.hit ? 'ground' : null }; }
+      else preview = null;
+      return true;
+    }
+    if (draw) { const c = charge(); if (c >= MIN) fire(c); else UI.toast('Hold longer to draw the bow.'); draw = null; preview = null; hideGauge(); G.aimZoom = 0; return true; }
+    return false;
+  }
+  function hint() { if (performance.now() < hinted) return; hinted = performance.now() + 4000; UI.toast('Hold to draw the bow, let go to loose. The longer you hold, the further and harder it flies. It drops as it goes: aim above anything far away. The dotted arc shows where it lands.'); }
+
+  const arrowMesh = () => R.entityMesh('fx:playerarrow', (mb) => { mb.tube([[0, 0, -0.42], [0, 0, 0.36]], [0.022, 0.022], [0.6, 0.45, 0.25], { segs: 4 }); mb.blob(-0.035, -0.035, 0.34, 0.035, 0.035, 0.46, 1, [0.75, 0.75, 0.8], { n: 2 }); mb.blob(-0.07, -0.01, -0.46, 0.07, 0.01, -0.3, 1, [0.95, 0.95, 0.95], { n: 2 }); });
+  function entities() {
+    const out = [];
+    for (const a of flying) out.push({ x: a.x, y: a.y, z: a.z, yaw: Math.atan2(a.vx, a.vz), scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, mesh: arrowMesh() });
+    for (const s of stuck) out.push({ x: s.x, y: s.y, z: s.z, yaw: s.yaw, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, mesh: arrowMesh() });
+    if (preview) {
+      const dot = R.entityMesh('fx:aimdot', (mb) => mb.blob(-0.045, -0.045, -0.045, 0.045, 0.045, 0.045, 1, [1, 1, 1], { emis: true, n: 2 }));
+      for (const q of preview.pts) out.push({ x: q.x, y: q.y, z: q.z, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, noShadow: true, mesh: dot });
+      const col = preview.on === 'target' ? [1, 0.35, 0.3] : [1, 0.9, 0.4];
+      out.push({ x: preview.end.x, y: preview.end.y, z: preview.end.z, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, noShadow: true, mesh: R.entityMesh('fx:aimend:' + preview.on, (mb) => { mb.blob(-0.16, -0.16, -0.16, 0.16, 0.16, 0.16, 1, col, { emis: true, n: 3 }); }) });
+    }
+    return out;
+  }
+  return { update, entities, hint, bowReady, _sim: (c) => simulate(launch(c)), get drawing() { return !!draw; }, get flying() { return flying.length; } };
 })();
 
 </script>
@@ -25227,35 +25349,35 @@ G.dismantle = function (entry) {
 };
 // the bow: tap a Kin a long way off. The arrow takes a chunk of its health, never the last of it, and it comes for you.
 // Balloons pop; targets count for archery jobs.
+G.pickAmmo = function (pick) { const p = this.player; const ammo = pick && p.has(pick) ? pick : (this.stats.ammo && p.has(this.stats.ammo)) ? this.stats.ammo : ['arrow_ember', 'arrow', 'arrow_barbed', 'arrow_frost', 'arrow_spark', 'arrow_tide', 'arrow_gale', 'arrow_bloom', 'arrow_heavy', 'arrow_void', 'arrow_sleep'].find(a => p.has(a)) || null; if (pick && p.has(pick)) this.stats.ammo = pick; return ammo; };
+/* the bow is drawn and loosed now (archery.js): hold to draw, the view narrows and a dotted arc shows where it will land, let go and a real arrow
+   flies and drops. G.shoot is what a tap with the ray gun does, and arrowLand is what happens wherever an arrow comes down */
 G.shoot = function (pick) {
-  const p = this.player;
-  const ammo = pick && p.has(pick) ? pick : (this.stats.ammo && p.has(this.stats.ammo)) ? this.stats.ammo : ['arrow_ember', 'arrow', 'arrow_barbed', 'arrow_frost', 'arrow_spark', 'arrow_tide', 'arrow_gale', 'arrow_bloom', 'arrow_heavy', 'arrow_void', 'arrow_sleep'].find(a => p.has(a)) || null; if (pick) this.stats.ammo = pick;
   const bw = Combat.bow(); if (!bw) { UI.toast(Combat.anyBow() ? 'Your bow is broken. An armoury will mend it.' : 'You need a bow.', 'bad'); return; }
   if (bw === 'raygun') return this.shootRay(bw);
-  if (!ammo) { UI.toast('No arrows. Craft them: 1 wood, 1 stone, 1 frond makes 6.', 'bad'); return; }
-  if (this.lastShot && performance.now() - this.lastShot < 600) return; this.lastShot = performance.now();
-  p.take(ammo, 1); Combat.use(bw, 1); UI.sfx('place'); UI.renderHotbar();
-  { const fh = Combat.arrowHit(ammo, 40); const wall0 = fh && p.raycast(40, false, true); if (fh && (!wall0 || wall0.dist > fh.dist)) { UI.sfx('hit'); const ft = Combat.focusText(); if (ft) UI.toast(ft); return; } }
-  const e = Wild.pick(p, 40); const wall = p.raycast(40, false, true); // arrows fly past torches, ladders and plants
-  const eD = e ? Math.hypot(e.x - p.x, e.y - p.y, e.z - p.z) : Infinity;
-  if (wall && wall.dist < eD) {
+  if (typeof Archery !== 'undefined') { Archery.hint(); return; }
+};
+G.arrowLand = function (ammo, hit) {
+  const p = this.player;
+  if (hit.foe) { if (Combat.hitFoe(ammo, hit.foe)) { UI.sfx('hit'); const ft = Combat.focusText(); if (ft) UI.toast(ft); } return; }
+  if (hit.block) { const wall = hit.block;
     if (wall.id === B.BALLOON) { this.world.setBlock(wall.x, wall.y, wall.z, B.AIR); this.meshPass(99); UI.sfx('caught'); Builds.onShot('balloon', wall, p); return; }
     if (wall.id === B.TARGET && Citadel.onTarget(wall)) return;
     if (wall.id === B.TARGET) { UI.sfx('hit'); Builds.onShot('target', wall, p); return; }
-    UI.toast('The arrow thunks into the ground.'); return;
-  }
-  if (!e) { UI.toast('Missed.'); return; }
+    return; }
+  const e = hit.kin; if (!e || !e.kin) return;
   const st = KIN.stats(e.kin); const unaware = !e.chase && (e.alert || 0) < 0.6;
   const AE = (typeof Combat !== 'undefined' && Combat.ARROWS && Combat.ARROWS[ammo] && Combat.ARROWS[ammo].elem) || null; let eff = 1; try { if (AE) eff = U.clamp(KIN.effectiveness(AE, e.kin), 0.5, 2); } catch (er) { eff = 1; }
-  const bite = ITEMS[ammo].arrow * (unaware ? 2 : 1) * eff; const before = e.kin.hp; /* an element arrow counts its element, like a move: more on a Kin weak to it, less on one that shrugs it off */
+  const bite = ITEMS[ammo].arrow * (unaware ? 2 : 1) * eff * (hit.power || 1); const before = e.kin.hp; /* an element arrow counts its element, like a move: more on a Kin weak to it, less on one that shrugs it off. A full draw hits hardest */
   if (AE && eff >= 1.3) setTimeout(() => UI.toast(`${AE} against ${KIN.name(e.kin)}: it hits hard!`, 'good'), 200); else if (AE && eff <= 0.75) setTimeout(() => UI.toast(`${KIN.name(e.kin)} shrugs off the ${AE}.`), 200);
   const calm = ammo === 'arrow_sleep' || ammo === 'arrow_frost';
   Wild.strike(e, bite, { arrow: true, keepOne: true, quiet: calm }); // an arrow never takes the last point: it softens, and brings the Kin to you
   if (calm) { Wild.disengage(e, ammo === 'arrow_sleep' ? 12 : 5); e.ringT = 0; if (ammo === 'arrow_sleep') e.sleep = true; }
+  if (ammo === 'arrow_spark' && Math.random() < 0.5) { const dom = KIN.dominant(e.kin.sp.elem, 1)[0]; if (dom && ITEMS['ess_' + dom]) { p.add('ess_' + dom, 1); setTimeout(() => UI.toast(`The jolt shakes something loose: a ${dom} Essence drops, and you grab it.`, 'good'), 600); } } /* a Spark Arrow jolts a little Essence out of a Kin */
   this.stats.arrowHits = (this.stats.arrowHits || 0) + 1;
   if (e.high && Math.random() < 0.6) { p.add('feather', 1); setTimeout(() => UI.toast('A Sky Feather spins down to you.', 'good'), 400); }
   const pct = Math.round(e.kin.hp / st.hp * 100);
-  UI.sfx('hit'); UI.toast(`${unaware ? 'Clean shot! ' : 'Hit! '}${KIN.name(e.kin)} down to ${pct}% (${before - e.kin.hp} damage). ${e.kin.hp <= 1 ? 'It is barely standing.' : 'It is coming for you.'}`, 'good');
+  UI.sfx('hit'); UI.toast(`${unaware ? 'Clean shot! ' : 'Hit! '}${KIN.name(e.kin)} down to ${pct}% (${before - e.kin.hp} damage). ${e.kin.hp <= 1 ? 'It is barely standing.' : 'It is coming for you.'}`);
 };
 /* the ray gun: the bow's job without arrows. A bolt of light to whatever the crosshair is on */
 G.shootRay = function (bw) {
@@ -25566,6 +25688,7 @@ G.loop = function (t) {
         }
       }
       // mining / placing
+      if (typeof Archery !== 'undefined' && Archery.update(dt, input)) input = Object.assign({}, input, { mine: false }); /* holding a bow: the hold draws it instead of mining */
       if (input.mine && !p.blocking && p.cantMine && (!this.cantToastT || performance.now() - this.cantToastT > 2500)) { this.cantToastT = performance.now(); UI.toast(p.toolNeed(p.cantMine), 'bad'); }
       if (input.mine && !p.blocking) { const ev = p.mineTick(dt); if (ev) { UI.sfx('break'); if (Felling.isTrunk(ev.broke)) Felling.cut(ev.x, ev.y, ev.z, p);  if (ev.broke === B.CHEST) this.onChestBroken(ev.x, ev.y, ev.z); if (ev.drop) { if (!this.stats.dug) this.stats.dug = {}; this.stats.dug[ev.drop] = (this.stats.dug[ev.drop] || 0) + 1; } } else if (p.mineTarget && (this.frame % 12) === 0) UI.sfx('mine'); }
       else { p.mineTarget = null; p.mineProgress = 0; }
@@ -25615,7 +25738,7 @@ G.loop = function (t) {
   // render
   const eye = p.eye();
   const orbitCam = !inBattle && this.orbit && this.orbitMode(p);
-  let cam = { x: eye.x, y: eye.y, z: eye.z, yaw: orbitCam ? this.orbit.yaw : p.yaw, pitch: orbitCam ? this.orbit.pitch : p.pitch, fov: (this.mobile ? 75 : 70) * Math.PI / 180 };
+  let cam = { x: eye.x, y: eye.y, z: eye.z, yaw: orbitCam ? this.orbit.yaw : p.yaw, pitch: orbitCam ? this.orbit.pitch : p.pitch, fov: (this.mobile ? 75 : 70) * Math.PI / 180 * (1 - 0.38 * (this.aimZoom || 0)) }; /* drawing a bow narrows the view: the longer the draw, the closer it looks */
   if (!inBattle && p.mount) { // riding: the camera sits back and up, further for bigger mounts, so the mount never fills the view
     const mm = KIN.model(p.mount.sp, p.mount.stage); const size = Math.max(mm.height, mm.radius * 1.4);
     const tk = Taming.active ? Math.min(1, Taming.state.t / 0.9) : 0, te = tk * tk * (3 - 2 * tk); // breaking it in: the camera comes in close behind you, so the animal fills the middle of the view behind the gauge
@@ -25679,7 +25802,7 @@ G.loop = function (t) {
   const showMe = !this.hideMe && !p.flying && !(this.shipBoard && performance.now() - this.shipBoard.t0 > 700) && !Battle.net && (inBattle || (this.thirdPerson && !(this.camNear && !p.mount)) || this.talkK > 0 || !!p.mount || this.grassCamOn); // hideMe: he has gone inside something (a railway carriage)
   if (showMe) { const me = Avatar.entity(p, Math.hypot(p.vx, p.vz) > 0.6); if (p.mount) { const mm = KIN.model(p.mount.sp, p.mount.stage); const st = seatOf(mm); const f = U.forwardVec(p.yaw, 0); const along = 0.5 + st.zc - 0.06; me.x = p.x + f[0] * along; me.z = p.z + f[2] * along; me.y = G.mountBase(p) + st.top - hipOf(me.model) * (me.scale || 1) + 0.1; me._an.cross = 1; /* sat cross-legged on top: fits a pony and a T-rex alike */ me.seatY = hipOf(me.model) * (me.scale || 1); } me.M = null; ents.push(me); this.meEnt = me; } else this.meEnt = null;
   if (p.mount) { const k = p.mount; const m = KIN.dress(KIN.model(k.sp, k.stage), k.wear); const fwd = U.forwardVec(p.yaw, 0); if (!k._an) k._an = { ph: 0, mv: 0, lx: p.x, lz: p.z, ly: p.y, lt: performance.now(), vy: 0, seed: 5, air: 0 }; k._an.swim = p.mountMode === 'water' ? 1 : 0; const mt = { x: p.x + fwd[0] * 0.5, y: G.mountBase(p), z: p.z + fwd[2] * 0.5, yaw: p.yaw + Math.PI, model: m, mesh: R.entityMesh(KIN.meshKey(k.sp, k.stage) + KIN.wearKey(k.wear), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: 0, skyMul: 1, isMount: true, flying: p.mountMode === 'air' && !p.onGround, _an: k._an }; ents.push(mt); if (Taming.active) Taming.pose(mt, this.meEnt, cam.yaw); /* it bucks, and you with it */ }
-  ents.push(...Battle.fxEntities()); ents.push(...Sky.puffEntities()); ents.push(...Wild.dropEntities()); ents.push(...Gems.entities()); ents.push(...Buddy.entities()); ents.push(...First.entities()); ents.push(...Cine.entities()); ents.push(...Wood.entities()); ents.push(...Arena.entities()); ents.push(...Roads.entities()); ents.push(...Garrison.entities()); ents.push(...Sky.entities()); ents.push(...Ruins.entities()); ents.push(...Fields.entities()); ents.push(...Harvest.entities()); ents.push(...Hub.entities()); ents.push(...Side.entities()); ents.push(...Farms.entities()); ents.push(...Felling.entities()); ents.push(...Combat.entities()); ents.push(...Hazards.entities()); ents.push(...Npcs.entities());
+  if (typeof Archery !== 'undefined') ents.push(...Archery.entities()); ents.push(...Battle.fxEntities()); ents.push(...Sky.puffEntities()); ents.push(...Wild.dropEntities()); ents.push(...Gems.entities()); ents.push(...Buddy.entities()); ents.push(...First.entities()); ents.push(...Cine.entities()); ents.push(...Wood.entities()); ents.push(...Arena.entities()); ents.push(...Roads.entities()); ents.push(...Garrison.entities()); ents.push(...Sky.entities()); ents.push(...Ruins.entities()); ents.push(...Fields.entities()); ents.push(...Harvest.entities()); ents.push(...Hub.entities()); ents.push(...Side.entities()); ents.push(...Farms.entities()); ents.push(...Felling.entities()); ents.push(...Combat.entities()); ents.push(...Hazards.entities()); ents.push(...Npcs.entities());
   /* in a film the one speaking is whoever stands where the view is put: their mouth works, as it does across a counter */
   { const sa = Cine.speakAt, tt = performance.now() / 1000; for (const e of ents) { if (!e || !e.model) continue; const o = e.src || e, on = !!sa && Math.abs(e.x - sa.x) < 0.9 && Math.abs(e.z - sa.z) < 0.9 && Math.abs(e.y - sa.y) < 3; if (on) { o.talkOpen = Math.abs(Math.sin(tt * 11.5)) * (0.35 + 0.65 * Math.abs(Math.sin(tt * 3.3 + 1))); o._said = true; } else if (o._said) { o._said = false; o.talkOpen = 0; } } }
   if (typeof GLB !== 'undefined') GLB.dressAll(ents); /* the cast who have models from files wear them (see glb.js) */
@@ -25739,7 +25862,7 @@ G.onTap = function () {
   { const be = Buddy.entity; const h0 = p.raycast(5.5); const useBlock = h0 && [B.CAMPFIRE, B.FUSION, B.DARKTABLE, B.CHEST, B.BED, B.DOOR, B.DOOR_OPEN, B.PORTAL, B.INCUBATOR, B.BOOKS].includes(h0.id);
     const buddyFirst = !(useBlock && be && Math.hypot(be.x - p.x, be.z - p.z) > h0.dist - 0.3); // a fire or table right in front of you wins over your Kin standing beside it
     if (buddyFirst && Buddy.pick(p) && !Wild.pick(p)) { Buddy.tap(); return; } }
-  { const sel0 = p.selected(); const ai = sel0 && ITEMS[sel0]; if (ai && ai.arrow && Combat.anyBow()) { this.shoot(sel0); return; } }
+  { const sel0 = p.selected(); const ai = sel0 && ITEMS[sel0]; if (ai && ai.arrow && Combat.anyBow()) { this.pickAmmo(sel0); this.shoot(sel0); return; } }
   const e = (p.selected() && (p.itemInfo(p.selected()) || {}).bow) ? null : Wild.pick(p);
   const hit = p.raycast(5.5);
   // with a weapon in hand, a tap on something you use (the camp fire, a table, a door, a chest, a bed) still uses it; anything else is a swing

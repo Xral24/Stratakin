@@ -512,35 +512,35 @@ G.dismantle = function (entry) {
 };
 // the bow: tap a Kin a long way off. The arrow takes a chunk of its health, never the last of it, and it comes for you.
 // Balloons pop; targets count for archery jobs.
+G.pickAmmo = function (pick) { const p = this.player; const ammo = pick && p.has(pick) ? pick : (this.stats.ammo && p.has(this.stats.ammo)) ? this.stats.ammo : ['arrow_ember', 'arrow', 'arrow_barbed', 'arrow_frost', 'arrow_spark', 'arrow_tide', 'arrow_gale', 'arrow_bloom', 'arrow_heavy', 'arrow_void', 'arrow_sleep'].find(a => p.has(a)) || null; if (pick && p.has(pick)) this.stats.ammo = pick; return ammo; };
+/* the bow is drawn and loosed now (archery.js): hold to draw, the view narrows and a dotted arc shows where it will land, let go and a real arrow
+   flies and drops. G.shoot is what a tap with the ray gun does, and arrowLand is what happens wherever an arrow comes down */
 G.shoot = function (pick) {
-  const p = this.player;
-  const ammo = pick && p.has(pick) ? pick : (this.stats.ammo && p.has(this.stats.ammo)) ? this.stats.ammo : ['arrow_ember', 'arrow', 'arrow_barbed', 'arrow_frost', 'arrow_spark', 'arrow_tide', 'arrow_gale', 'arrow_bloom', 'arrow_heavy', 'arrow_void', 'arrow_sleep'].find(a => p.has(a)) || null; if (pick) this.stats.ammo = pick;
   const bw = Combat.bow(); if (!bw) { UI.toast(Combat.anyBow() ? 'Your bow is broken. An armoury will mend it.' : 'You need a bow.', 'bad'); return; }
   if (bw === 'raygun') return this.shootRay(bw);
-  if (!ammo) { UI.toast('No arrows. Craft them: 1 wood, 1 stone, 1 frond makes 6.', 'bad'); return; }
-  if (this.lastShot && performance.now() - this.lastShot < 600) return; this.lastShot = performance.now();
-  p.take(ammo, 1); Combat.use(bw, 1); UI.sfx('place'); UI.renderHotbar();
-  { const fh = Combat.arrowHit(ammo, 40); const wall0 = fh && p.raycast(40, false, true); if (fh && (!wall0 || wall0.dist > fh.dist)) { UI.sfx('hit'); const ft = Combat.focusText(); if (ft) UI.toast(ft); return; } }
-  const e = Wild.pick(p, 40); const wall = p.raycast(40, false, true); // arrows fly past torches, ladders and plants
-  const eD = e ? Math.hypot(e.x - p.x, e.y - p.y, e.z - p.z) : Infinity;
-  if (wall && wall.dist < eD) {
+  if (typeof Archery !== 'undefined') { Archery.hint(); return; }
+};
+G.arrowLand = function (ammo, hit) {
+  const p = this.player;
+  if (hit.foe) { if (Combat.hitFoe(ammo, hit.foe)) { UI.sfx('hit'); const ft = Combat.focusText(); if (ft) UI.toast(ft); } return; }
+  if (hit.block) { const wall = hit.block;
     if (wall.id === B.BALLOON) { this.world.setBlock(wall.x, wall.y, wall.z, B.AIR); this.meshPass(99); UI.sfx('caught'); Builds.onShot('balloon', wall, p); return; }
     if (wall.id === B.TARGET && Citadel.onTarget(wall)) return;
     if (wall.id === B.TARGET) { UI.sfx('hit'); Builds.onShot('target', wall, p); return; }
-    UI.toast('The arrow thunks into the ground.'); return;
-  }
-  if (!e) { UI.toast('Missed.'); return; }
+    return; }
+  const e = hit.kin; if (!e || !e.kin) return;
   const st = KIN.stats(e.kin); const unaware = !e.chase && (e.alert || 0) < 0.6;
   const AE = (typeof Combat !== 'undefined' && Combat.ARROWS && Combat.ARROWS[ammo] && Combat.ARROWS[ammo].elem) || null; let eff = 1; try { if (AE) eff = U.clamp(KIN.effectiveness(AE, e.kin), 0.5, 2); } catch (er) { eff = 1; }
-  const bite = ITEMS[ammo].arrow * (unaware ? 2 : 1) * eff; const before = e.kin.hp; /* an element arrow counts its element, like a move: more on a Kin weak to it, less on one that shrugs it off */
+  const bite = ITEMS[ammo].arrow * (unaware ? 2 : 1) * eff * (hit.power || 1); const before = e.kin.hp; /* an element arrow counts its element, like a move: more on a Kin weak to it, less on one that shrugs it off. A full draw hits hardest */
   if (AE && eff >= 1.3) setTimeout(() => UI.toast(`${AE} against ${KIN.name(e.kin)}: it hits hard!`, 'good'), 200); else if (AE && eff <= 0.75) setTimeout(() => UI.toast(`${KIN.name(e.kin)} shrugs off the ${AE}.`), 200);
   const calm = ammo === 'arrow_sleep' || ammo === 'arrow_frost';
   Wild.strike(e, bite, { arrow: true, keepOne: true, quiet: calm }); // an arrow never takes the last point: it softens, and brings the Kin to you
   if (calm) { Wild.disengage(e, ammo === 'arrow_sleep' ? 12 : 5); e.ringT = 0; if (ammo === 'arrow_sleep') e.sleep = true; }
+  if (ammo === 'arrow_spark' && Math.random() < 0.5) { const dom = KIN.dominant(e.kin.sp.elem, 1)[0]; if (dom && ITEMS['ess_' + dom]) { p.add('ess_' + dom, 1); setTimeout(() => UI.toast(`The jolt shakes something loose: a ${dom} Essence drops, and you grab it.`, 'good'), 600); } } /* a Spark Arrow jolts a little Essence out of a Kin */
   this.stats.arrowHits = (this.stats.arrowHits || 0) + 1;
   if (e.high && Math.random() < 0.6) { p.add('feather', 1); setTimeout(() => UI.toast('A Sky Feather spins down to you.', 'good'), 400); }
   const pct = Math.round(e.kin.hp / st.hp * 100);
-  UI.sfx('hit'); UI.toast(`${unaware ? 'Clean shot! ' : 'Hit! '}${KIN.name(e.kin)} down to ${pct}% (${before - e.kin.hp} damage). ${e.kin.hp <= 1 ? 'It is barely standing.' : 'It is coming for you.'}`, 'good');
+  UI.sfx('hit'); UI.toast(`${unaware ? 'Clean shot! ' : 'Hit! '}${KIN.name(e.kin)} down to ${pct}% (${before - e.kin.hp} damage). ${e.kin.hp <= 1 ? 'It is barely standing.' : 'It is coming for you.'}`);
 };
 /* the ray gun: the bow's job without arrows. A bolt of light to whatever the crosshair is on */
 G.shootRay = function (bw) {
@@ -851,6 +851,7 @@ G.loop = function (t) {
         }
       }
       // mining / placing
+      if (typeof Archery !== 'undefined' && Archery.update(dt, input)) input = Object.assign({}, input, { mine: false }); /* holding a bow: the hold draws it instead of mining */
       if (input.mine && !p.blocking && p.cantMine && (!this.cantToastT || performance.now() - this.cantToastT > 2500)) { this.cantToastT = performance.now(); UI.toast(p.toolNeed(p.cantMine), 'bad'); }
       if (input.mine && !p.blocking) { const ev = p.mineTick(dt); if (ev) { UI.sfx('break'); if (Felling.isTrunk(ev.broke)) Felling.cut(ev.x, ev.y, ev.z, p);  if (ev.broke === B.CHEST) this.onChestBroken(ev.x, ev.y, ev.z); if (ev.drop) { if (!this.stats.dug) this.stats.dug = {}; this.stats.dug[ev.drop] = (this.stats.dug[ev.drop] || 0) + 1; } } else if (p.mineTarget && (this.frame % 12) === 0) UI.sfx('mine'); }
       else { p.mineTarget = null; p.mineProgress = 0; }
@@ -900,7 +901,7 @@ G.loop = function (t) {
   // render
   const eye = p.eye();
   const orbitCam = !inBattle && this.orbit && this.orbitMode(p);
-  let cam = { x: eye.x, y: eye.y, z: eye.z, yaw: orbitCam ? this.orbit.yaw : p.yaw, pitch: orbitCam ? this.orbit.pitch : p.pitch, fov: (this.mobile ? 75 : 70) * Math.PI / 180 };
+  let cam = { x: eye.x, y: eye.y, z: eye.z, yaw: orbitCam ? this.orbit.yaw : p.yaw, pitch: orbitCam ? this.orbit.pitch : p.pitch, fov: (this.mobile ? 75 : 70) * Math.PI / 180 * (1 - 0.38 * (this.aimZoom || 0)) }; /* drawing a bow narrows the view: the longer the draw, the closer it looks */
   if (!inBattle && p.mount) { // riding: the camera sits back and up, further for bigger mounts, so the mount never fills the view
     const mm = KIN.model(p.mount.sp, p.mount.stage); const size = Math.max(mm.height, mm.radius * 1.4);
     const tk = Taming.active ? Math.min(1, Taming.state.t / 0.9) : 0, te = tk * tk * (3 - 2 * tk); // breaking it in: the camera comes in close behind you, so the animal fills the middle of the view behind the gauge
@@ -964,7 +965,7 @@ G.loop = function (t) {
   const showMe = !this.hideMe && !p.flying && !(this.shipBoard && performance.now() - this.shipBoard.t0 > 700) && !Battle.net && (inBattle || (this.thirdPerson && !(this.camNear && !p.mount)) || this.talkK > 0 || !!p.mount || this.grassCamOn); // hideMe: he has gone inside something (a railway carriage)
   if (showMe) { const me = Avatar.entity(p, Math.hypot(p.vx, p.vz) > 0.6); if (p.mount) { const mm = KIN.model(p.mount.sp, p.mount.stage); const st = seatOf(mm); const f = U.forwardVec(p.yaw, 0); const along = 0.5 + st.zc - 0.06; me.x = p.x + f[0] * along; me.z = p.z + f[2] * along; me.y = G.mountBase(p) + st.top - hipOf(me.model) * (me.scale || 1) + 0.1; me._an.cross = 1; /* sat cross-legged on top: fits a pony and a T-rex alike */ me.seatY = hipOf(me.model) * (me.scale || 1); } me.M = null; ents.push(me); this.meEnt = me; } else this.meEnt = null;
   if (p.mount) { const k = p.mount; const m = KIN.dress(KIN.model(k.sp, k.stage), k.wear); const fwd = U.forwardVec(p.yaw, 0); if (!k._an) k._an = { ph: 0, mv: 0, lx: p.x, lz: p.z, ly: p.y, lt: performance.now(), vy: 0, seed: 5, air: 0 }; k._an.swim = p.mountMode === 'water' ? 1 : 0; const mt = { x: p.x + fwd[0] * 0.5, y: G.mountBase(p), z: p.z + fwd[2] * 0.5, yaw: p.yaw + Math.PI, model: m, mesh: R.entityMesh(KIN.meshKey(k.sp, k.stage) + KIN.wearKey(k.wear), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: 0, skyMul: 1, isMount: true, flying: p.mountMode === 'air' && !p.onGround, _an: k._an }; ents.push(mt); if (Taming.active) Taming.pose(mt, this.meEnt, cam.yaw); /* it bucks, and you with it */ }
-  ents.push(...Battle.fxEntities()); ents.push(...Sky.puffEntities()); ents.push(...Wild.dropEntities()); ents.push(...Gems.entities()); ents.push(...Buddy.entities()); ents.push(...First.entities()); ents.push(...Cine.entities()); ents.push(...Wood.entities()); ents.push(...Arena.entities()); ents.push(...Roads.entities()); ents.push(...Garrison.entities()); ents.push(...Sky.entities()); ents.push(...Ruins.entities()); ents.push(...Fields.entities()); ents.push(...Harvest.entities()); ents.push(...Hub.entities()); ents.push(...Side.entities()); ents.push(...Farms.entities()); ents.push(...Felling.entities()); ents.push(...Combat.entities()); ents.push(...Hazards.entities()); ents.push(...Npcs.entities());
+  if (typeof Archery !== 'undefined') ents.push(...Archery.entities()); ents.push(...Battle.fxEntities()); ents.push(...Sky.puffEntities()); ents.push(...Wild.dropEntities()); ents.push(...Gems.entities()); ents.push(...Buddy.entities()); ents.push(...First.entities()); ents.push(...Cine.entities()); ents.push(...Wood.entities()); ents.push(...Arena.entities()); ents.push(...Roads.entities()); ents.push(...Garrison.entities()); ents.push(...Sky.entities()); ents.push(...Ruins.entities()); ents.push(...Fields.entities()); ents.push(...Harvest.entities()); ents.push(...Hub.entities()); ents.push(...Side.entities()); ents.push(...Farms.entities()); ents.push(...Felling.entities()); ents.push(...Combat.entities()); ents.push(...Hazards.entities()); ents.push(...Npcs.entities());
   /* in a film the one speaking is whoever stands where the view is put: their mouth works, as it does across a counter */
   { const sa = Cine.speakAt, tt = performance.now() / 1000; for (const e of ents) { if (!e || !e.model) continue; const o = e.src || e, on = !!sa && Math.abs(e.x - sa.x) < 0.9 && Math.abs(e.z - sa.z) < 0.9 && Math.abs(e.y - sa.y) < 3; if (on) { o.talkOpen = Math.abs(Math.sin(tt * 11.5)) * (0.35 + 0.65 * Math.abs(Math.sin(tt * 3.3 + 1))); o._said = true; } else if (o._said) { o._said = false; o.talkOpen = 0; } } }
   if (typeof GLB !== 'undefined') GLB.dressAll(ents); /* the cast who have models from files wear them (see glb.js) */
@@ -1024,7 +1025,7 @@ G.onTap = function () {
   { const be = Buddy.entity; const h0 = p.raycast(5.5); const useBlock = h0 && [B.CAMPFIRE, B.FUSION, B.DARKTABLE, B.CHEST, B.BED, B.DOOR, B.DOOR_OPEN, B.PORTAL, B.INCUBATOR, B.BOOKS].includes(h0.id);
     const buddyFirst = !(useBlock && be && Math.hypot(be.x - p.x, be.z - p.z) > h0.dist - 0.3); // a fire or table right in front of you wins over your Kin standing beside it
     if (buddyFirst && Buddy.pick(p) && !Wild.pick(p)) { Buddy.tap(); return; } }
-  { const sel0 = p.selected(); const ai = sel0 && ITEMS[sel0]; if (ai && ai.arrow && Combat.anyBow()) { this.shoot(sel0); return; } }
+  { const sel0 = p.selected(); const ai = sel0 && ITEMS[sel0]; if (ai && ai.arrow && Combat.anyBow()) { this.pickAmmo(sel0); this.shoot(sel0); return; } }
   const e = (p.selected() && (p.itemInfo(p.selected()) || {}).bow) ? null : Wild.pick(p);
   const hit = p.raycast(5.5);
   // with a weapon in hand, a tap on something you use (the camp fire, a table, a door, a chest, a bed) still uses it; anything else is a swing

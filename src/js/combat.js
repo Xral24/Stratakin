@@ -76,11 +76,11 @@ const Combat = (() => {
     arrow: { dmg: 10, name: 'Arrow' },
     arrow_ember: { dmg: 13, burn: 6, name: 'Ember Arrow', elem: 'Flame' },
     /* element arrows made from Essence: against a wild Kin the element counts, like a move does (more on a weak one, less on a resistant one) */
-    arrow_tide: { dmg: 10, knock: 2.2, douse: true, name: 'Tide Arrow', col: '#3ca8ff', kin: 0.24, elem: 'Tide', desc: 'Bursts into a slap of water: knocks a warrior back and puts out anything burning. On a wild Kin, a quarter of its health, more on Flame and Stone Kin. Wood, a frond and a Tide Essence.', needs: { wood: 1, ess_Tide: 1, frond: 1 } },
+    arrow_tide: { dmg: 10, knock: 2.2, douse: true, slip: 1.6, name: 'Tide Arrow', col: '#3ca8ff', kin: 0.24, elem: 'Tide', desc: 'Bursts into a slap of water: knocks a warrior back and puts out anything burning. On a wild Kin, a quarter of its health, more on Flame and Stone Kin. Wood, a frond and a Tide Essence.', needs: { wood: 1, ess_Tide: 1, frond: 1 } },
     arrow_gale: { dmg: 8, knock: 4.5, name: 'Gale Arrow', col: '#9fd8e8', kin: 0.2, elem: 'Gale', desc: 'Carries a gust: throws a warrior well back. On a wild Kin, a fifth of its health, more on Bloom Kin. Wood, a frond and a Gale Essence.', needs: { wood: 1, ess_Gale: 1, frond: 1 } },
     arrow_bloom: { dmg: 9, slow: 3, bleed: 4, name: 'Thorn Arrow', col: '#58c45a', kin: 0.24, elem: 'Bloom', desc: 'Sprouts thorny vines: a warrior is slowed and scratched for a few seconds. On a wild Kin, a quarter of its health, more on Tide and Stone Kin. Wood, a frond and a Bloom Essence.', needs: { wood: 1, ess_Bloom: 1, frond: 1 } },
-    arrow_frost: { dmg: 10, slow: 4, elem: 'Frost', name: 'Frost Arrow', col: '#9fe0ff', kin: 0.24, desc: 'Chills: a struck warrior slows for four seconds. On a wild Kin, a quarter of its health and it forgets you for a moment.', needs: { wood: 1, snow: 2, frond: 1 }, n: 4 },
-    arrow_spark: { dmg: 8, stun: 1.6, elem: 'Spark', name: 'Spark Arrow', col: '#ffe94a', kin: 0.2, desc: 'Stuns a warrior for a second and a half. On a wild Kin, a fifth of its health.', needs: { wood: 1, copper: 1, frond: 1 }, n: 4 },
+    arrow_frost: { dmg: 10, slow: 6, frost: true, elem: 'Frost', name: 'Frost Arrow', col: '#9fe0ff', kin: 0.24, desc: 'Chills: a struck warrior slows for four seconds. On a wild Kin, a quarter of its health and it forgets you for a moment.', needs: { wood: 1, snow: 2, frond: 1 }, n: 4 },
+    arrow_spark: { dmg: 8, stun: 1.6, disarm: true, elem: 'Spark', name: 'Spark Arrow', col: '#ffe94a', kin: 0.2, desc: 'Stuns a warrior for a second and a half. On a wild Kin, a fifth of its health.', needs: { wood: 1, copper: 1, frond: 1 }, n: 4 },
     arrow_barbed: { dmg: 9, bleed: 8, name: 'Barbed Arrow', col: '#c04040', kin: 0.26, desc: 'Barbed: keeps hurting a warrior for a few seconds. On a wild Kin, a quarter of its health.', needs: { wood: 1, iron: 1, frond: 1 }, n: 5 },
     arrow_heavy: { dmg: 18, knock: 2.5, shieldBreak: true, name: 'Heavy Arrow', col: '#6a6a72', kin: 0.3, desc: 'Heavy: knocks a warrior back and goes through a raised shield. On a wild Kin, nearly a third of its health.', needs: { wood: 1, iron: 2, stone: 1 }, n: 4 },
     arrow_sleep: { dmg: 2, sleep: true, name: 'Sleep Dart', col: '#b0a0ff', kin: 0.05, desc: 'Drops a warrior who has not seen you straight to his knees. On a wild Kin, it does little harm but it forgets you were there.', needs: { wood: 1, berry: 3, glowworm: 1 }, n: 3 },
@@ -217,13 +217,26 @@ const Combat = (() => {
   const shots = []; // the archers' arrows
   const bolts = []; /* your own ray gun's bolts: light only, the hit is decided the moment you fire */
   function beam(a, b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1, v = 70; for (let k = 0; k < 3; k++) bolts.push({ x: a[0], y: a[1], z: a[2], vx: (b[0] - a[0]) / d * v, vy: (b[1] - a[1]) / d * v, vz: (b[2] - a[2]) / d * v, t: -k * 0.018, life: d / v }); }
+  /* what he fights with, handed over: his sword, axe, shield or bow, as good as his rank (one you already carry turns into shards). On a knockout,
+     or the moment a Spark Arrow jolts it out of his hands */
+  function lootWeapon(f, P) { let msg = ''; f.looted = true;
+    const takes = { guard: ['sword'], axeman: ['axe'], brute: ['axe'], lancer: ['sword'], shield: ['shield'], captain: ['sword', 'shield'], archer: ['bow'], trooper: ['raygun'] }[f.kind] || [];
+    for (const kind of takes) {
+      if (kind === 'raygun') { if (!P.has('raygun')) { P.add('raygun', 1); msg += ' You take his ray gun. It needs no arrows: hold it and tap.'; } continue; }
+      if (kind === 'bow') { if (!P.has('bow')) { P.add('bow', 1); msg += ' You take his bow.'; } else { P.add('arrow', 4); msg += ' You take his arrows.'; } continue; }
+      const pool = Object.values(GEAR).filter(g => g.kind === kind && g.tier <= Math.max(1, f.lv) && g.tier >= Math.max(0, f.lv - 2)); const g = pool[Math.floor(Math.random() * pool.length)]; if (!g) continue;
+      if (P.has(g.id)) { const extra = Math.max(6, Math.round(g.price / 4 || 10)); G.shards += extra; msg += ` His ${g.name} is like yours: +${extra} shards for it.`; }
+      else { P.add(g.id, 1); msg += ` You take his ${g.name}.`; }
+    }
+    if (UI.renderHotbar) UI.renderHotbar(); return msg; }
   function down(f, how) {
     f.state = 'down'; f.hp = 0; f.t = 0; f.hover = -0.55; UI.sfx('win'); G.knockout(f.x, f.y, f.z);
     const P = G.player; const gold = weapon() && weapon().fx === 'loot' ? 2 : 1; const sh = Math.round((8 + f.lv * 6) * gold * (f.kind === 'captain' ? 3 : 1)); G.shards += sh;
     let msg = `${f.name} drops to his knees, dazed. +${sh} shards.`;
     // what he fought with is yours: his sword, axe, shield or bow, as good as his rank (one you already carry turns into shards)
-    const takes = { guard: ['sword'], axeman: ['axe'], brute: ['axe'], lancer: ['sword'], shield: ['shield'], captain: ['sword', 'shield'], archer: ['bow'], trooper: ['raygun'] }[f.kind] || [];
-    for (const kind of takes) {
+    let msg2 = f.looted ? '' : lootWeapon(f, P); msg += msg2;
+    const takes0 = { guard: ['sword'], axeman: ['axe'], brute: ['axe'], lancer: ['sword'], shield: ['shield'], captain: ['sword', 'shield'], archer: ['bow'], trooper: ['raygun'] }[f.kind] || [];
+    for (const kind of []) {
       if (kind === 'raygun') { if (!P.has('raygun')) { P.add('raygun', 1); msg += ' You take his ray gun. It needs no arrows: hold it and tap.'; if (UI.renderHotbar) UI.renderHotbar(); } continue; }
       if (kind === 'bow') { if (!P.has('bow')) { P.add('bow', 1); msg += ' You take his bow.'; } else { P.add('arrow', 4); msg += ' You take his arrows.'; } continue; }
       const pool = Object.values(GEAR).filter(g => g.kind === kind && g.tier <= Math.max(1, f.lv) && g.tier >= Math.max(0, f.lv - 2)); const g = pool[Math.floor(Math.random() * pool.length)]; if (!g) continue;
@@ -242,6 +255,9 @@ const Combat = (() => {
     if (f.block && facing && f.state !== 'stun' && !opts.pierce) { const half = opts.halfPierce ? 0.5 : 1; d = Math.round(d * (1 - f.block * half)); }
     if (!f.aware) { d *= 2; f.aware = true; } // caught unawares: double
     f.hp -= Math.max(1, d); f.hitT = 0.25; f.aware = true; UI.floater(f.x, f.y + 2.1, f.z, String(Math.max(1, Math.round(d))), d < dmg ? 'weak' : d > dmg ? 'crit' : '');
+    if (opts.disarm && !f.looted && f.state !== 'down') { f.disarmed = true; f.reach = Math.min(f.reach || 2, 2); const sh = Math.round(4 + f.lv * 3); G.shards += sh; const m = lootWeapon(f, G.player); UI.toast(`The jolt runs up his arm: ${f.name} drops everything. +${sh} shards.${m}`, 'good'); } /* a Spark Arrow: he lets go of it all, and fights on with his fists */
+    if (opts.slip) { f.state = 'stun'; f.t = Math.max(f.t || 0, opts.slip); f.slipping = opts.slip; } /* a Tide Arrow: the ground goes slick under him and he goes down for a moment */
+    if (opts.frost) f.slowMul = 0.2; /* a Frost Arrow: half frozen, he barely moves */
     if (opts.burn) f.burn = Math.max(f.burn, opts.burn); if (opts.slow) f.slowT = Math.max(f.slowT, opts.slow); if (opts.bleed) f.bleed = Math.max(f.bleed, opts.bleed);
     if (opts.stun) { f.state = 'stun'; f.t = opts.stun; }
     if (opts.knock) { const a = Math.atan2(f.x - G.player.x, f.z - G.player.z); f.x += Math.sin(a) * opts.knock; f.z += Math.cos(a) * opts.knock; }
@@ -338,6 +354,9 @@ const Combat = (() => {
     p.damage(dmg, cause); G.shake = Math.max(G.shake || 0, 0.35); return { result: 'hit', dealt: dmg };
   }
   // an arrow from your bow: does it hit a warrior before anything else?
+  /* a real arrow reached a foe (archery.js): the same hurt as before, by element and kind */
+  function hitFoe(ammo, f) { if (!f || f.state === 'down') return false; const A = ARROWS[ammo] || ARROWS.arrow; f.wasAware = f.aware; if (A.douse) f.burn = 0; hurt(f, A.dmg, { burn: A.burn || 0, slow: A.slow || 0, stun: A.stun || 0, bleed: A.bleed || 0, knock: A.knock || 0, pierce: !!(A.pierce || A.shieldBreak), sleep: !!A.sleep, disarm: !!A.disarm, slip: A.slip || 0, frost: !!A.frost }); return true; }
+  function foeList() { return foes; }
   function arrowHit(ammo, maxDist) {
     const p = G.player; const eye = p.eye(); const f0 = U.forwardVec(p.yaw, p.pitch); let best = null, bt = maxDist;
     for (const f of foes) { if (f.state === 'down') continue; const cx = f.x, cy = f.y + 1, cz = f.z; const ox = eye.x - cx, oy = eye.y - cy, oz = eye.z - cz; const b = ox * f0[0] + oy * f0[1] + oz * f0[2], c = ox * ox + oy * oy + oz * oz - 0.8; const disc = b * b - c; if (disc < 0) continue; const t = -b - Math.sqrt(disc); if (t > 0 && t < bt) { bt = t; best = f; } }
@@ -383,7 +402,7 @@ const Combat = (() => {
       if (Battle.active) { continue; } // a Kin duel is on: his men stand back
       if (!f.aware || p.dead) { f.yaw += Math.sin(performance.now() / 2000 + f.hx) * dt * 0.3; continue; }
       const want = Math.atan2(dx, dz); let dy = want - f.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; f.yaw += dy * Math.min(1, dt * 6);
-      const spd = f.speed * (f.slowT > 0 ? 0.45 : 1);
+      const spd = f.speed * (f.slowT > 0 ? (f.slowMul || 0.45) : 1); if (f.slowT <= 0) f.slowMul = 0;
       if (f.state === 'idle' || f.state === 'chase') {
         const keep = f.archer ? 8 : f.reach * 0.8;
         if (d > keep + 0.3 && !(f.archer && d < 12)) { const nx = f.x + dx / d * spd * dt, nz = f.z + dz / d * spd * dt; const gy = G.world.groundY(Math.floor(nx), Math.floor(nz), Math.floor(f.y) + 2); if (gy != null && Math.abs(gy + 1 - f.y) < 1.2) { f.x = nx; f.z = nz; f.y += (gy + 1 - f.y) * Math.min(1, dt * 10); } }
@@ -393,9 +412,9 @@ const Combat = (() => {
         if (f.t <= 0) {
           f.hover = 0;
           f.strikeT = 0.22;
-          if (f.archer) { const tt = d / (f.ray ? 24 : 16); shots.push({ hex: f.hex, ray: f.ray, x: f.x, y: f.y + 1.4, z: f.z, vx: dx / tt, vy: (p.y + 1.2 - f.y - 1.4) / tt + 3 * tt, vz: dz / tt, t: 0, dmg: f.dmg }); UI.sfx(f.ray ? 'zap' : 'miss'); }
+          if (f.archer && !f.disarmed) { const tt = d / (f.ray ? 24 : 16); shots.push({ hex: f.hex, ray: f.ray, x: f.x, y: f.y + 1.4, z: f.z, vx: dx / tt, vy: (p.y + 1.2 - f.y - 1.4) / tt + 3 * tt, vz: dz / tt, t: 0, dmg: f.dmg }); UI.sfx(f.ray ? 'zap' : 'miss'); }
           else if (d <= f.reach + 0.5) {
-            const r = takeBlow(f.dmg, f.x, f.z, 'warrior', f);
+            const r = takeBlow(f.disarmed ? Math.max(1, Math.round(f.dmg * 0.4)) : f.dmg, f.x, f.z, 'warrior', f); /* disarmed: he swings with his fists */
             if (r.result === 'parry') { f.state = 'stun'; f.t = 1.2; continue; }
           }
           f.state = 'chase'; f.t = f.rest;
@@ -419,5 +438,5 @@ const Combat = (() => {
     return null;
   }
   function reset() { foes.length = 0; shots.length = 0; bolts.length = 0; }
-  return { ARROWS, slashEntity, cond, broken, use, bow, anyBow, mend, mendQuote, lifeOf, BOWS, rack, ARMOUR, worn, armourPts, armourCut, wornPerk, init, GEAR, ARROWS, armoury, weapon, shield, chopTier, spawn, beam, warriorModel, swing, arrowHit, takeBlow, nearestFoe, hurtFoe, update, entities, forHold, clearHold, standingIn, focusText, focus, reset, blocking, KINDS };
+  return { ARROWS, hitFoe, foeList, slashEntity, cond, broken, use, bow, anyBow, mend, mendQuote, lifeOf, BOWS, rack, ARMOUR, worn, armourPts, armourCut, wornPerk, init, GEAR, ARROWS, armoury, weapon, shield, chopTier, spawn, beam, warriorModel, swing, arrowHit, takeBlow, nearestFoe, hurtFoe, update, entities, forHold, clearHold, standingIn, focusText, focus, reset, blocking, KINDS };
 })();

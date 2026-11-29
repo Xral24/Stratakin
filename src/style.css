@@ -722,3 +722,8 @@ body.cine-on #hud, body.cine-on #crosshair, body.cine-on #compass, body.cine-on 
 .stonehint { color: #9fd0ff; background: #0f2233; border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
 .qsteps { list-style: none; padding: 0; margin: 6px 0; font-size: 12.5px; } .qsteps li { padding: 3px 0; color: var(--dim); } .qsteps li.done { color: #7dd88a; text-decoration: line-through; opacity: .8; } .qsteps li.now { color: #fff; font-weight: 700; }
 .btn.danger { background: #5a1a1a; border-color: #ff6a5a; color: #ffd0c8; }
+#drawgauge { position: fixed; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); width: 150px; height: 8px; background: #0008; border: 1px solid #fff6; border-radius: 6px; z-index: 25; pointer-events: none; }
+#drawgauge i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd27a, #ff8a3c); border-radius: 6px; }
+#drawgauge.full i { background: linear-gradient(90deg, #ffef9a, #ff5a3c); box-shadow: 0 0 10px #ff8a3c; }
+#drawgauge span { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000; }
+#drawgauge.hidden { display: none; }
