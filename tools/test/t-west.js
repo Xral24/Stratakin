@@ -1,4 +1,12 @@
 const { open } = require('./harness');
-(async () => { const h = await open(); const { page, ev } = h; await h.newGame('look-3'); await h.calm();
-  console.log(JSON.stringify(await ev(async () => { R.render = () => {}; const w = G.world, p = G.player; { const r = 0, x = -2090, z = 2822; w.ensureAround(Math.floor(x / CH), Math.floor(z / CH), 4, 99999); if (w.biomeAt(x, z) === BIOME.DESERT) { w.ensureAround(Math.floor(x / CH), Math.floor(z / CH), 4, 99999); p.x = x + 0.5; p.z = z + 0.5; p.y = w.groundY(x, z, 120) + 1.2; p.vy = 0; await new Promise(q => setTimeout(q, 2500)); const st = G.stats.boardsRead = {}; for (let i = 0; i < 7; i++) st[i] = 1; const rr = { x: Math.floor(p.x) + 1, y: Math.floor(p.y), z: Math.floor(p.z), l: 0, w: 1, c: [] }; G.stats.ruins[Math.floor(p.x / 80) + ',' + Math.floor(p.z / 80)] = rr; p.yaw = Math.atan2(-1, 0); const ok = Ruins.tapBoard(p); for (let k = 0; k < 8 && Dialogue.active(); k++) { document.getElementById('dialogue').click(); await new Promise(q => setTimeout(q, 60)); } return { r, weeds: Ruins.weeds.length, cacti: Ruins.entities().length, ok, lariat: p.count('lariat'), done: G.stats.boardsDone }; } } return null; })), h.errors[0] || '');
-  await h.close(); })();
+(async () => { const h = await open(); const { ev, page } = h; await h.newGame(process.argv[2] || 'alex'); await h.calm();
+  await page.setViewportSize({ width: 412, height: 860 });
+  const info = await ev(() => { const sites = Village.planned().filter(v => v && v.type === 'land'); const fr = sites.filter(v => v.style === 'frontier');
+    const desert = (v) => G.world.colInfo(U.mod(v.x, WORLD_W), U.mod(v.z, WORLD_W)).biome === BIOME.DESERT;
+    const before = [G.player.x, G.player.z]; G.designerJump('west');
+    const p = G.player, toasts = [...document.querySelectorAll('.toast')].map(t => t.textContent).slice(-2);
+    return { nSites: sites.length, frontier: fr.map(v => ({ name: v.name, size: v.size, desert: desert(v), d: Math.round(Math.hypot(v.x - before[0], v.z - before[1])) })), at: [p.x, p.y, p.z].map(v => +v.toFixed(1)), biome: G.world.colInfo(Math.floor(U.mod(p.x, WORLD_W)), Math.floor(U.mod(p.z, WORLD_W))).biome, toasts }; });
+  console.log(JSON.stringify(info));
+  await page.waitForTimeout(25000); await page.screenshot({ path: '/home/claude/scratch/west1.png', timeout: 120000 });
+  console.log('after', JSON.stringify(await ev(() => ({ at: [G.player.x, G.player.y, G.player.z].map(v => +v.toFixed(1)), hp: G.player.hp, siege: Village.townList().some(v => v.siege), battle: Battle.active }))));
+  console.log('errors', JSON.stringify(h.errors)); await h.close(); })().catch(e => { console.log('ERR', e.message); process.exit(1); });

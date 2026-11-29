@@ -13632,6 +13632,21 @@ const Village = (() => {
       for (const v of byD) { if (got >= n) break; if (v.dist < lo || v.dist > hi || PLAN.has(v.id) || !far(v, size === 'city' ? 500 : 300)) continue;
         if (size === 'hamlet' && v.type !== 'land') continue; if (v.type !== 'land') { if (sea >= (size === 'town' ? 2 : 1)) continue; sea++; }
         PLAN.set(v.id, size); taken.push(v); got++; } }
+    /* the West has to exist in every world. Desert towns are frontier towns, and so are some on the plains, but most worlds are mostly sea and many have no desert town at all,
+       which left most players with no Wild West to find. So every Earth gets at least three frontier places: the driest ones, close together so the West is a region,
+       with one early place among them so it is reachable soon. A place you have already been to or freed keeps the look you know */
+    if (world.preset.id === 'earth' && STYLE === 'land') { try {
+      const land = taken.filter(v => v.type === 'land' && !v.atlantis), isFr = (v) => v.style === 'frontier';
+      const touched = (v) => { const st = (G.villageState || {})[v.id]; return !!(st && (st.stamped || st.freed)); };
+      const dry = (v) => { if (v._dry != null) return v._dry; let d = 0, n = 0; for (const r of [30, 80, 150, 230]) for (let k = 0; k < 12; k++) { const b = world.colInfo(U.mod(Math.round(v.x + Math.cos(k / 12 * 6.283) * r), WORLD_W), U.mod(Math.round(v.z + Math.sin(k / 12 * 6.283) * r), WORLD_W)).biome; n++; d += b === BIOME.DESERT ? 3 : b === BIOME.PLAINS ? 1 : b === BIOME.MOUNTAIN ? 0.3 : (b === BIOME.SNOW || b === BIOME.SWAMP) ? -2 : b === BIOME.OCEAN ? -0.5 : 0; } return (v._dry = d / n); };
+      const own = (v) => world.colInfo(U.mod(v.x, WORLD_W), U.mod(v.z, WORLD_W)).biome, fits = (v) => !isFr(v) && !touched(v) && own(v) !== BIOME.SNOW && own(v) !== BIOME.SWAMP;
+      let have = land.filter(isFr), pool = land.filter(fits);
+      const promote = (v) => { v.style = 'frontier'; v.name = nameFor(v.id, 'frontier'); have.push(v); pool = pool.filter(o => o !== v); };
+      if (have.length < 3 && pool.length) {
+        const early = (v) => (PLAN.get(v.id) === 'hamlet' ? 1.2 : 0) - v.dist / 1500;
+        if (!have.length) promote(pool.slice().sort((a, b) => (dry(b) + early(b)) - (dry(a) + early(a)))[0]); /* where the West starts: the driest early place */
+        const A = have[0]; while (have.length < 3 && pool.length) promote(pool.slice().sort((a, b) => (dry(b) - Math.hypot(wd(b.x - A.x), wd(b.z - A.z)) / 400) - (dry(a) - Math.hypot(wd(a.x - A.x), wd(a.z - A.z)) / 400))[0]); }
+    } catch (e) { console.warn('frontier plan:', e.message); } }
     { const seen = new Set(), PRE = ['Far ', 'Upper ', 'Lower ', 'New ']; let k = 0; for (const v of taken) { if (v.atlantis) continue; if (seen.has(v.name)) v.name = (PLAN.get(v.id) === 'city' ? 'Old ' : PRE[k++ % 4]) + v.name; seen.add(v.name); } } /* a small pool of names off Earth: no two places on the map share one */
     PLANNED = taken.slice();
     const specs = ['stables', 'aerie', 'sanctuary']; let si = 0; for (const v of byD) if (PLAN.get(v.id) === 'town' && v.type === 'land' && si < specs.length) SPECIAL.set(v.id, specs[si++]);
@@ -13823,7 +13838,7 @@ const Village = (() => {
     }
     if (M === MATS.alien) for (let d = -5; d <= 5; d++) { push(vx + d, vy + 2, vz - 6, B.GLOWLINE); push(vx + d, vy + 2, vz + 6, B.GLOWLINE); push(vx - 6, vy + 2, vz + d, B.GLOWLINE); push(vx + 6, vy + 2, vz + d, B.GLOWLINE); }
     if (M.houses || M === MATS.halo) { // the square is dressed for a fair: bunting round its four sides, pots at the inner corners, and in a town two stalls with their wares
-      for (let d = -5; d <= 5; d++) { push(vx + d, vy + 2, vz - 6, B.BUNTING); push(vx + d, vy + 2, vz + 6, B.BUNTING); push(vx - 6, vy + 2, vz + d, B.BUNTING); push(vx + 6, vy + 2, vz + d, B.BUNTING); }
+      for (let d = -5; d <= 5; d++) { push(vx + d, vy + 3, vz - 6, B.BUNTING); push(vx + d, vy + 3, vz + 6, B.BUNTING); push(vx - 6, vy + 3, vz + d, B.BUNTING); push(vx + 6, vy + 3, vz + d, B.BUNTING); } /* strung a block higher than it was: at head height the flags hung right across the camera as you walked into the square */
       if (M.houses) for (const [a, b] of [[5, 5], [5, -5], [-5, -5]]) push(vx + a, vy, vz + b, B.PLANTER);
       if (!city) for (const [sx, sz, wares] of [[4, -3, B.CRATE], [-4, -3, B.BARREL]]) { const x = vx + sx, z = vz + sz;
         push(x, vy, z, B.CHEST); push(x + Math.sign(sx) * 2, vy, z, wares); push(x, vy, z - 1, wares === B.CRATE ? B.BARREL : B.CRATE);
@@ -14313,7 +14328,7 @@ const Village = (() => {
     }
     for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) set(vx + dx, vy - 1, vz + dz, (Math.abs(dx) === 3 || Math.abs(dz) === 3) ? M.plazaEdge : M.plaza);
     set(vx, vy, vz, B.FUSION); if (M.houses && world.preset.id === 'earth') set(vx - 2, vy, vz + 3, B.SIGNPOST);
-    if (M === MATS.alien || M === MATS.halo) { const L = M === MATS.alien ? B.GLOWLINE : B.BUNTING; for (let d = -3; d <= 3; d++) { set(vx + d, vy + 2, vz - 4, L); set(vx + d, vy + 2, vz + 4, L); set(vx - 4, vy + 2, vz + d, L); set(vx + 4, vy + 2, vz + d, L); } } // lamps strung round the square on the Moon, pennants on Halo
+    if (M === MATS.alien || M === MATS.halo) { const L = M === MATS.alien ? B.GLOWLINE : B.BUNTING; for (let d = -3; d <= 3; d++) { set(vx + d, vy + 3, vz - 4, L); set(vx + d, vy + 3, vz + 4, L); set(vx - 4, vy + 3, vz + d, L); set(vx + 4, vy + 3, vz + d, L); } } // lamps strung round the square on the Moon, pennants on Halo
     const lamp = (x, z) => { if (M.lamp) set(x, vy, z, M.lamp); else { set(x, vy, z, M.post); set(x, vy + 1, z, M.light); } };
     for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) lamp(vx + dx, vz + dz);
     const build = (M.pod || M.hut) ? pod : house;
@@ -20997,8 +21012,8 @@ const UI = (() => {
       <p class="small">Graphics: <b>full</b> is shadows, dense grass and a sharp picture; <b>balanced</b> thins the grass and the pixels; <b>light</b> drops the shadows and most of the grass for a steadier frame rate. The number in the corner of the screen is frames per second.</p>
       <div class="settings"><button class="btn ghost tog on" id="m-camera">Camera <span>${G.thirdPerson ? 'third person' : 'first person'}</span></button><button class="btn ghost tog on" id="m-skins">Skin <span>${Avatar.skin().name}</span></button></div>
       <h4>Designer shortcuts</h4>
-      <p class="small">For looking at new work without making the journey. These two move you, nothing else: no quest is skipped and nothing is given.</p>
-      <div class="settings"><button class="btn ghost" id="m-go-atl">Go to Atlantis</button><button class="btn ghost" id="m-go-home">Back to the first village</button></div>
+      <p class="small">For looking at new work without making the journey. These three move you, nothing else: no quest is skipped and nothing is given. <b>Wild West</b> takes you to the nearest frontier town, a desert one if there is one, and sets you down on the sand outside it, looking at it.</p>
+      <div class="settings"><button class="btn ghost" id="m-go-atl">Go to Atlantis</button><button class="btn ghost" id="m-go-west">Go to the Wild West</button><button class="btn ghost" id="m-go-home">Back to the first village</button></div>
       <p class="small"><b>Land on the Moon</b> is different, because nobody lasts up there empty-handed: it gives you the Space Suit, the Starlark, six Kin at level 95, cartridges and tonics, and sets you down on the pad at the Starwell with Professor Finch's greeting still to come. <b>Four hearts</b> puts the Starwell's missing hearts in your bag, so you can seat them and light it without doing the four tests.</p>
       <div class="settings"><button class="btn" id="m-go-moon">Land on the Moon</button><button class="btn ghost" id="m-go-hearts">Four hearts</button></div>
       <p class="small"><b>Land on Halo</b> does the same for the last world: six Kin at level 150, the Breather Collar, the Starwell already lit behind you, and you are set down outside the Pit. <b>Banners and the Rex</b> hangs five banners so Varga will open every gate, and puts the Tyrannorex in your party for the ending.</p>
@@ -21019,8 +21034,8 @@ const UI = (() => {
     </div>`;
     q('m-save').addEventListener('click', () => { toast(G.save() ? `Saved${G.gameName ? ' · ' + G.gameName : ''}.` : 'Saving is not available here.'); });
     q('m-games').addEventListener('click', () => G.toGames(false));
-    { const ab = q('m-arrows'); if (ab) ab.addEventListener('click', () => { const p = G.player; if (!p.has('bow')) p.add('bow', 1); for (const k of ['arrow', 'arrow_ember', 'arrow_frost', 'arrow_spark', 'arrow_tide', 'arrow_gale', 'arrow_bloom', 'arrow_barbed', 'arrow_heavy', 'arrow_sleep', 'arrow_void']) if (ITEMS[k]) p.add(k, 20); renderHotbar(); closePanel(); toast('A bow and 20 of every arrow. Pick an arrow in your bar and tap a Kin or a bandit to fire that kind. Element arrows hit harder on a Kin weak to their element.', 'good'); }); }
-    q('m-go-atl').addEventListener('click', () => G.designerJump('atlantis')); q('m-go-lost').addEventListener('click', () => G.designerLost()); q('m-go-home').addEventListener('click', () => G.designerJump('home')); q('m-go-moon').addEventListener('click', () => G.designerMoon()); q('m-go-hearts').addEventListener('click', () => { closePanel(); Hub.giveAll(); }); q('m-go-halo').addEventListener('click', () => G.designerHalo()); q('m-go-pit').addEventListener('click', () => G.designerPit());
+    { const ab = q('m-arrows'); if (ab) ab.addEventListener('click', () => { const p = G.player; if (!p.has('bow')) p.add('bow', 1); for (const k of ['arrow', 'arrow_ember', 'arrow_frost', 'arrow_spark', 'arrow_tide', 'arrow_gale', 'arrow_bloom', 'arrow_barbed', 'arrow_heavy', 'arrow_sleep', 'arrow_void']) if (ITEMS[k]) p.add(k, 20); renderHotbar(); closePanel(); toast('A bow and 20 of every arrow. Pick the bow or an arrow in your bar, hold to draw, let go to loose. Element arrows hit harder on a Kin weak to their element.', 'good'); }); }
+    q('m-go-atl').addEventListener('click', () => G.designerJump('atlantis')); { const wb = q('m-go-west'); if (wb) wb.addEventListener('click', () => G.designerJump('west')); } q('m-go-lost').addEventListener('click', () => G.designerLost()); q('m-go-home').addEventListener('click', () => G.designerJump('home')); q('m-go-moon').addEventListener('click', () => G.designerMoon()); q('m-go-hearts').addEventListener('click', () => { closePanel(); Hub.giveAll(); }); q('m-go-halo').addEventListener('click', () => G.designerHalo()); q('m-go-pit').addEventListener('click', () => G.designerPit());
     q('m-sound').addEventListener('click', () => { soundOn = !soundOn; if (!soundOn) Music.stop(); renderMenu(); });
     q('m-music').addEventListener('click', () => { Music.setEnabled(!Music.enabled); renderMenu(); });
     q('m-map').addEventListener('click', () => { setMinimap(!MM.on); renderMenu(); });
@@ -25143,10 +25158,26 @@ G.designerJump = function (where) {
   const p = this.player, w = this.world; if (Battle.active || Taming.active) return; let x, y = null, z, say;
   if (where === 'atlantis') { if (this.worldId !== 'earth') { UI.toast('Atlantis is on Earth.'); return; } const a = Village.atlantis(); if (!a) { UI.toast('This world has no water deep and wide enough for Atlantis.', 'bad'); return; } x = a.x + 0.5; z = a.z + 15.5; y = a.y + 0.1; say = 'Atlantis. The ring is in front of you, the gates are at the foot of the dome, and the way out is up the falls.'; }
   else if (where === 'lost') { if (this.worldId !== 'earth' || !w.lost) { UI.toast('The Lost World is on Earth.'); return; } x = w.lost.x + 62.5; z = w.lost.z + 0.5; say = 'The Lost World. The tyrant\'s clearing is in the middle: keep out of it unless you mean it.'; }
+  else if (where === 'west') { /* the Wild West: the nearest frontier town, desert ones first. You are put down out on the sand, just past where its guards would see you, looking at it */
+    if (this.worldId !== 'earth') { UI.toast('The frontier towns are on Earth.'); return; }
+    const W2 = WORLD_W, wdd = (d) => U.mod(d + W2 / 2, W2) - W2 / 2; let sites = []; try { sites = Village.planned().filter(v => v && v.style === 'frontier' && v.type === 'land'); } catch (e) { sites = []; }
+    if (!sites.length) { UI.toast('This world has no frontier towns: no desert near enough to home grew one.', 'bad'); return; }
+    const desert = (v) => { try { return w.colInfo(U.mod(v.x, W2), U.mod(v.z, W2)).biome === BIOME.DESERT; } catch (e) { return false; } }, freedV = (v) => !!((this.villageState || {})[v.id] || {}).freed;
+    const rank = (v) => Math.hypot(wdd(v.x - p.x), wdd(v.z - p.z)) + (desert(v) ? 0 : 4000) + (v.size === 'city' ? 3000 : v.size === 'town' ? 900 : 0) - (freedV(v) ? 5000 : 0); /* a desert hamlet near you beats a plains one; one you already freed beats them all, since there you can walk straight in */
+    const v = sites.sort((a, b) => rank(a) - rank(b))[0]; const free = freedV(v);
+    let ax = wdd(p.x - v.x), az = wdd(p.z - v.z), al = Math.hypot(ax, az); if (al < 1) { ax = 0; az = 1; al = 1; } ax /= al; az /= al; /* the side of town facing where you came from, which is where the trail from home runs in */
+    const away = free ? (v.R || 40) + 6 : 64; let best = null;
+    for (let i = 0; i < 24 && !best; i++) { const ang = Math.atan2(ax, az) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.22, cx = v.x + Math.sin(ang) * away, cz = v.z + Math.cos(ang) * away; w.ensureAround(Math.floor(cx / CH), Math.floor(cz / CH), 1, 9999);
+      const gy = w.groundY(Math.floor(cx), Math.floor(cz)); const f = w.getBlock(Math.floor(cx), gy + 1, Math.floor(cz)), u = w.getBlock(Math.floor(cx), gy, Math.floor(cz));
+      if (gy > SEA && !isSolid(f) && f !== B.WATER && u !== B.WATER && u !== B.LAVA && u !== B.CACTUS && !(typeof isLeaf === 'function' && isLeaf(u)) && !(typeof isTrunk === 'function' && isTrunk(u))) best = { x: Math.floor(cx) + 0.5, z: Math.floor(cz) + 0.5, y: gy + 1.05 }; }
+    if (!best) { UI.toast('Could not find open ground outside ' + v.name + '.', 'bad'); return; }
+    x = best.x; z = best.z; y = best.y; this._westFace = { x: v.x, z: v.z };
+    const lvl = Village.bossLevel ? Village.bossLevel(v) : null, kind = v.size === 'hamlet' ? 'frontier village' : v.size === 'town' ? 'frontier town' : 'frontier city';
+    say = free ? `${v.name}, a ${kind}, free and open. The Saloon, Doc's, the General Store and the Sheriff are all inside.` : `${v.name}, a ${kind}${desert(v) ? ' out in the desert' : ''}. Outlaws hold it${lvl ? ' (the tyrant is level ' + lvl + ')' : ''}: walk in and the guards come for you one at a time, then the boss. Free it and the Saloon, Doc's and the Sheriff open their doors.`; }
   else { const s = (this.worldId === 'earth' && this.village) ? { x: this.village.x + 0.5, z: this.village.z + 4.5 } : w.spawn; x = s.x; z = s.z; say = 'Back at the first village.'; }
   p.mount = null; p.flying = false; p.gliding = false; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.frozen = false;
   w.ensureAround(Math.floor(x / CH), Math.floor(z / CH), 2, 9999); if (y == null) y = w.groundY(Math.floor(x), Math.floor(z)) + 1.2;
-  p.x = x; p.y = y; p.z = z; p.breath = 1; UI.closePanel(); if (this.meshPass) this.meshPass(80); UI.toast(say, 'good');
+  p.x = x; p.y = y; p.z = z; p.breath = 1; if (this._westFace) { const fx = this._westFace; this._westFace = null; p.yaw = Math.atan2(-(U.mod(fx.x - x + WORLD_W / 2, WORLD_W) - WORLD_W / 2), -(U.mod(fx.z - z + WORLD_W / 2, WORLD_W) - WORLD_W / 2)); p.pitch = 0; if (this.orbit) { this.orbit.yaw = p.yaw; this.orbit.pitch = -0.08; } } UI.closePanel(); if (this.meshPass) this.meshPass(80); UI.toast(say, 'good');
 };
 /* a designer's way to the Moon without playing Earth through. Unlike the other shortcuts this one has to give things, because nobody lasts a minute up there without them:
    the suit, the Starlark, a party of six at level 95, nets and tonics. It also puts the professor's greeting back, so the landing can be watched as often as wanted */

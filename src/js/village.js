@@ -303,6 +303,21 @@ const Village = (() => {
       for (const v of byD) { if (got >= n) break; if (v.dist < lo || v.dist > hi || PLAN.has(v.id) || !far(v, size === 'city' ? 500 : 300)) continue;
         if (size === 'hamlet' && v.type !== 'land') continue; if (v.type !== 'land') { if (sea >= (size === 'town' ? 2 : 1)) continue; sea++; }
         PLAN.set(v.id, size); taken.push(v); got++; } }
+    /* the West has to exist in every world. Desert towns are frontier towns, and so are some on the plains, but most worlds are mostly sea and many have no desert town at all,
+       which left most players with no Wild West to find. So every Earth gets at least three frontier places: the driest ones, close together so the West is a region,
+       with one early place among them so it is reachable soon. A place you have already been to or freed keeps the look you know */
+    if (world.preset.id === 'earth' && STYLE === 'land') { try {
+      const land = taken.filter(v => v.type === 'land' && !v.atlantis), isFr = (v) => v.style === 'frontier';
+      const touched = (v) => { const st = (G.villageState || {})[v.id]; return !!(st && (st.stamped || st.freed)); };
+      const dry = (v) => { if (v._dry != null) return v._dry; let d = 0, n = 0; for (const r of [30, 80, 150, 230]) for (let k = 0; k < 12; k++) { const b = world.colInfo(U.mod(Math.round(v.x + Math.cos(k / 12 * 6.283) * r), WORLD_W), U.mod(Math.round(v.z + Math.sin(k / 12 * 6.283) * r), WORLD_W)).biome; n++; d += b === BIOME.DESERT ? 3 : b === BIOME.PLAINS ? 1 : b === BIOME.MOUNTAIN ? 0.3 : (b === BIOME.SNOW || b === BIOME.SWAMP) ? -2 : b === BIOME.OCEAN ? -0.5 : 0; } return (v._dry = d / n); };
+      const own = (v) => world.colInfo(U.mod(v.x, WORLD_W), U.mod(v.z, WORLD_W)).biome, fits = (v) => !isFr(v) && !touched(v) && own(v) !== BIOME.SNOW && own(v) !== BIOME.SWAMP;
+      let have = land.filter(isFr), pool = land.filter(fits);
+      const promote = (v) => { v.style = 'frontier'; v.name = nameFor(v.id, 'frontier'); have.push(v); pool = pool.filter(o => o !== v); };
+      if (have.length < 3 && pool.length) {
+        const early = (v) => (PLAN.get(v.id) === 'hamlet' ? 1.2 : 0) - v.dist / 1500;
+        if (!have.length) promote(pool.slice().sort((a, b) => (dry(b) + early(b)) - (dry(a) + early(a)))[0]); /* where the West starts: the driest early place */
+        const A = have[0]; while (have.length < 3 && pool.length) promote(pool.slice().sort((a, b) => (dry(b) - Math.hypot(wd(b.x - A.x), wd(b.z - A.z)) / 400) - (dry(a) - Math.hypot(wd(a.x - A.x), wd(a.z - A.z)) / 400))[0]); }
+    } catch (e) { console.warn('frontier plan:', e.message); } }
     { const seen = new Set(), PRE = ['Far ', 'Upper ', 'Lower ', 'New ']; let k = 0; for (const v of taken) { if (v.atlantis) continue; if (seen.has(v.name)) v.name = (PLAN.get(v.id) === 'city' ? 'Old ' : PRE[k++ % 4]) + v.name; seen.add(v.name); } } /* a small pool of names off Earth: no two places on the map share one */
     PLANNED = taken.slice();
     const specs = ['stables', 'aerie', 'sanctuary']; let si = 0; for (const v of byD) if (PLAN.get(v.id) === 'town' && v.type === 'land' && si < specs.length) SPECIAL.set(v.id, specs[si++]);
@@ -494,7 +509,7 @@ const Village = (() => {
     }
     if (M === MATS.alien) for (let d = -5; d <= 5; d++) { push(vx + d, vy + 2, vz - 6, B.GLOWLINE); push(vx + d, vy + 2, vz + 6, B.GLOWLINE); push(vx - 6, vy + 2, vz + d, B.GLOWLINE); push(vx + 6, vy + 2, vz + d, B.GLOWLINE); }
     if (M.houses || M === MATS.halo) { // the square is dressed for a fair: bunting round its four sides, pots at the inner corners, and in a town two stalls with their wares
-      for (let d = -5; d <= 5; d++) { push(vx + d, vy + 2, vz - 6, B.BUNTING); push(vx + d, vy + 2, vz + 6, B.BUNTING); push(vx - 6, vy + 2, vz + d, B.BUNTING); push(vx + 6, vy + 2, vz + d, B.BUNTING); }
+      for (let d = -5; d <= 5; d++) { push(vx + d, vy + 3, vz - 6, B.BUNTING); push(vx + d, vy + 3, vz + 6, B.BUNTING); push(vx - 6, vy + 3, vz + d, B.BUNTING); push(vx + 6, vy + 3, vz + d, B.BUNTING); } /* strung a block higher than it was: at head height the flags hung right across the camera as you walked into the square */
       if (M.houses) for (const [a, b] of [[5, 5], [5, -5], [-5, -5]]) push(vx + a, vy, vz + b, B.PLANTER);
       if (!city) for (const [sx, sz, wares] of [[4, -3, B.CRATE], [-4, -3, B.BARREL]]) { const x = vx + sx, z = vz + sz;
         push(x, vy, z, B.CHEST); push(x + Math.sign(sx) * 2, vy, z, wares); push(x, vy, z - 1, wares === B.CRATE ? B.BARREL : B.CRATE);
@@ -984,7 +999,7 @@ const Village = (() => {
     }
     for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) set(vx + dx, vy - 1, vz + dz, (Math.abs(dx) === 3 || Math.abs(dz) === 3) ? M.plazaEdge : M.plaza);
     set(vx, vy, vz, B.FUSION); if (M.houses && world.preset.id === 'earth') set(vx - 2, vy, vz + 3, B.SIGNPOST);
-    if (M === MATS.alien || M === MATS.halo) { const L = M === MATS.alien ? B.GLOWLINE : B.BUNTING; for (let d = -3; d <= 3; d++) { set(vx + d, vy + 2, vz - 4, L); set(vx + d, vy + 2, vz + 4, L); set(vx - 4, vy + 2, vz + d, L); set(vx + 4, vy + 2, vz + d, L); } } // lamps strung round the square on the Moon, pennants on Halo
+    if (M === MATS.alien || M === MATS.halo) { const L = M === MATS.alien ? B.GLOWLINE : B.BUNTING; for (let d = -3; d <= 3; d++) { set(vx + d, vy + 3, vz - 4, L); set(vx + d, vy + 3, vz + 4, L); set(vx - 4, vy + 3, vz + d, L); set(vx + 4, vy + 3, vz + d, L); } } // lamps strung round the square on the Moon, pennants on Halo
     const lamp = (x, z) => { if (M.lamp) set(x, vy, z, M.lamp); else { set(x, vy, z, M.post); set(x, vy + 1, z, M.light); } };
     for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) lamp(vx + dx, vz + dz);
     const build = (M.pod || M.hut) ? pod : house;

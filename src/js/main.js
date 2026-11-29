@@ -224,10 +224,26 @@ G.designerJump = function (where) {
   const p = this.player, w = this.world; if (Battle.active || Taming.active) return; let x, y = null, z, say;
   if (where === 'atlantis') { if (this.worldId !== 'earth') { UI.toast('Atlantis is on Earth.'); return; } const a = Village.atlantis(); if (!a) { UI.toast('This world has no water deep and wide enough for Atlantis.', 'bad'); return; } x = a.x + 0.5; z = a.z + 15.5; y = a.y + 0.1; say = 'Atlantis. The ring is in front of you, the gates are at the foot of the dome, and the way out is up the falls.'; }
   else if (where === 'lost') { if (this.worldId !== 'earth' || !w.lost) { UI.toast('The Lost World is on Earth.'); return; } x = w.lost.x + 62.5; z = w.lost.z + 0.5; say = 'The Lost World. The tyrant\'s clearing is in the middle: keep out of it unless you mean it.'; }
+  else if (where === 'west') { /* the Wild West: the nearest frontier town, desert ones first. You are put down out on the sand, just past where its guards would see you, looking at it */
+    if (this.worldId !== 'earth') { UI.toast('The frontier towns are on Earth.'); return; }
+    const W2 = WORLD_W, wdd = (d) => U.mod(d + W2 / 2, W2) - W2 / 2; let sites = []; try { sites = Village.planned().filter(v => v && v.style === 'frontier' && v.type === 'land'); } catch (e) { sites = []; }
+    if (!sites.length) { UI.toast('This world has no frontier towns: no desert near enough to home grew one.', 'bad'); return; }
+    const desert = (v) => { try { return w.colInfo(U.mod(v.x, W2), U.mod(v.z, W2)).biome === BIOME.DESERT; } catch (e) { return false; } }, freedV = (v) => !!((this.villageState || {})[v.id] || {}).freed;
+    const rank = (v) => Math.hypot(wdd(v.x - p.x), wdd(v.z - p.z)) + (desert(v) ? 0 : 4000) + (v.size === 'city' ? 3000 : v.size === 'town' ? 900 : 0) - (freedV(v) ? 5000 : 0); /* a desert hamlet near you beats a plains one; one you already freed beats them all, since there you can walk straight in */
+    const v = sites.sort((a, b) => rank(a) - rank(b))[0]; const free = freedV(v);
+    let ax = wdd(p.x - v.x), az = wdd(p.z - v.z), al = Math.hypot(ax, az); if (al < 1) { ax = 0; az = 1; al = 1; } ax /= al; az /= al; /* the side of town facing where you came from, which is where the trail from home runs in */
+    const away = free ? (v.R || 40) + 6 : 64; let best = null;
+    for (let i = 0; i < 24 && !best; i++) { const ang = Math.atan2(ax, az) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.22, cx = v.x + Math.sin(ang) * away, cz = v.z + Math.cos(ang) * away; w.ensureAround(Math.floor(cx / CH), Math.floor(cz / CH), 1, 9999);
+      const gy = w.groundY(Math.floor(cx), Math.floor(cz)); const f = w.getBlock(Math.floor(cx), gy + 1, Math.floor(cz)), u = w.getBlock(Math.floor(cx), gy, Math.floor(cz));
+      if (gy > SEA && !isSolid(f) && f !== B.WATER && u !== B.WATER && u !== B.LAVA && u !== B.CACTUS && !(typeof isLeaf === 'function' && isLeaf(u)) && !(typeof isTrunk === 'function' && isTrunk(u))) best = { x: Math.floor(cx) + 0.5, z: Math.floor(cz) + 0.5, y: gy + 1.05 }; }
+    if (!best) { UI.toast('Could not find open ground outside ' + v.name + '.', 'bad'); return; }
+    x = best.x; z = best.z; y = best.y; this._westFace = { x: v.x, z: v.z };
+    const lvl = Village.bossLevel ? Village.bossLevel(v) : null, kind = v.size === 'hamlet' ? 'frontier village' : v.size === 'town' ? 'frontier town' : 'frontier city';
+    say = free ? `${v.name}, a ${kind}, free and open. The Saloon, Doc's, the General Store and the Sheriff are all inside.` : `${v.name}, a ${kind}${desert(v) ? ' out in the desert' : ''}. Outlaws hold it${lvl ? ' (the tyrant is level ' + lvl + ')' : ''}: walk in and the guards come for you one at a time, then the boss. Free it and the Saloon, Doc's and the Sheriff open their doors.`; }
   else { const s = (this.worldId === 'earth' && this.village) ? { x: this.village.x + 0.5, z: this.village.z + 4.5 } : w.spawn; x = s.x; z = s.z; say = 'Back at the first village.'; }
   p.mount = null; p.flying = false; p.gliding = false; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.frozen = false;
   w.ensureAround(Math.floor(x / CH), Math.floor(z / CH), 2, 9999); if (y == null) y = w.groundY(Math.floor(x), Math.floor(z)) + 1.2;
-  p.x = x; p.y = y; p.z = z; p.breath = 1; UI.closePanel(); if (this.meshPass) this.meshPass(80); UI.toast(say, 'good');
+  p.x = x; p.y = y; p.z = z; p.breath = 1; if (this._westFace) { const fx = this._westFace; this._westFace = null; p.yaw = Math.atan2(-(U.mod(fx.x - x + WORLD_W / 2, WORLD_W) - WORLD_W / 2), -(U.mod(fx.z - z + WORLD_W / 2, WORLD_W) - WORLD_W / 2)); p.pitch = 0; if (this.orbit) { this.orbit.yaw = p.yaw; this.orbit.pitch = -0.08; } } UI.closePanel(); if (this.meshPass) this.meshPass(80); UI.toast(say, 'good');
 };
 /* a designer's way to the Moon without playing Earth through. Unlike the other shortcuts this one has to give things, because nobody lasts a minute up there without them:
    the suit, the Starlark, a party of six at level 95, nets and tonics. It also puts the professor's greeting back, so the landing can be watched as often as wanted */
