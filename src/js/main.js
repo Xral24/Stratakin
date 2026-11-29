@@ -529,18 +529,36 @@ G.arrowLand = function (ammo, hit) {
     if (wall.id === B.TARGET) { UI.sfx('hit'); Builds.onShot('target', wall, p); return; }
     return; }
   const e = hit.kin; if (!e || !e.kin) return;
+  if (e.dazed > 0) { UI.sfx('hit'); UI.toast(`${KIN.name(e.kin)} is dazed and can't take more. Walk up and link it now.`, 'good'); return; }
   const st = KIN.stats(e.kin); const unaware = !e.chase && (e.alert || 0) < 0.6;
   const AE = (typeof Combat !== 'undefined' && Combat.ARROWS && Combat.ARROWS[ammo] && Combat.ARROWS[ammo].elem) || null; let eff = 1; try { if (AE) eff = U.clamp(KIN.effectiveness(AE, e.kin), 0.5, 2); } catch (er) { eff = 1; }
   const bite = ITEMS[ammo].arrow * (unaware ? 2 : 1) * eff * (hit.power || 1); const before = e.kin.hp; /* an element arrow counts its element, like a move: more on a Kin weak to it, less on one that shrugs it off. A full draw hits hardest */
   if (AE && eff >= 1.3) setTimeout(() => UI.toast(`${AE} against ${KIN.name(e.kin)}: it hits hard!`, 'good'), 200); else if (AE && eff <= 0.75) setTimeout(() => UI.toast(`${KIN.name(e.kin)} shrugs off the ${AE}.`), 200);
-  const calm = ammo === 'arrow_sleep' || ammo === 'arrow_frost';
+  const calm = ammo === 'arrow_sleep';
+  const hard = Wild.unfinishable && Wild.unfinishable(e);
   Wild.strike(e, bite, { arrow: true, keepOne: true, quiet: calm }); // an arrow never takes the last point: it softens, and brings the Kin to you
-  if (calm) { Wild.disengage(e, ammo === 'arrow_sleep' ? 12 : 5); e.ringT = 0; if (ammo === 'arrow_sleep') e.sleep = true; }
-  if (ammo === 'arrow_spark' && Math.random() < 0.5) { const dom = KIN.dominant(e.kin.sp.elem, 1)[0]; if (dom && ITEMS['ess_' + dom]) { p.add('ess_' + dom, 1); setTimeout(() => UI.toast(`The jolt shakes something loose: a ${dom} Essence drops, and you grab it.`, 'good'), 600); } } /* a Spark Arrow jolts a little Essence out of a Kin */
+  if (calm) { Wild.disengage(e, 12); e.ringT = 0; e.sleep = true; }
+  this.kinFocus = e; this.kinFocusT = 25; /* hit it once and its health stays up over it while you fight */
+  const name = KIN.name(e.kin), said = (t, k) => setTimeout(() => UI.toast(t, k || 'good'), 350);
+  /* what each element does to a Kin. Each one's "loot" comes off a given Kin only once: hitting it again does the rest, not the drop */
+  const once = (tag) => { e._arrowOnce = e._arrowOnce || {}; if (e._arrowOnce[tag]) return false; e._arrowOnce[tag] = true; return true; };
+  const shove = (dist) => { const dx = e.x - p.x, dz = e.z - p.z, L = Math.hypot(dx, dz) || 1; for (let s = dist; s > 0.2; s -= 0.3) { const nx = e.x + dx / L * s, nz = e.z + dz / L * s, b = this.world.getBlock(Math.floor(nx), Math.floor(e.y + 0.5), Math.floor(nz)); if (!(b && BLOCKS[b] && BLOCKS[b].solid)) { e.x = nx; e.z = nz; break; } } };
+  const essOf = () => { const dom = KIN.dominant(e.kin.sp.elem, 1)[0]; return dom && ITEMS['ess_' + dom] ? dom : null; };
+  if (e.kin.hp > 1 || hard) switch (ammo) {
+    case 'arrow_spark': e.stunT = Math.max(e.stunT || 0, 1.6); if (once('spark')) { const d = essOf(); if (d) { p.add('ess_' + d, 1); said(`The jolt locks ${name} up and shakes loose a ${d} Essence. You grab it.`); } } else said(`${name} jerks rigid for a moment.`, ''); break;
+    case 'arrow_frost': e.stunT = Math.max(e.stunT || 0, 4); e.frostT = 4; if (once('frost')) { p.add('snow', 2); said(`${name} freezes solid for a few seconds. Frost flakes off it: 2 Snow.`); } else said(`${name} freezes solid again.`, ''); break;
+    case 'arrow_tide': e.stunT = Math.max(e.stunT || 0, 1.8); shove(1.2); if (once('tide')) { this.shards = (this.shards || 0) + 4; said(`The wave knocks ${name} off its feet and washes up 4 shards at yours.`); } else said(`${name} slips and goes down.`, ''); break;
+    case 'arrow_gale': shove(3.5); e.stunT = Math.max(e.stunT || 0, 0.8); if (once('gale')) { if (ITEMS.feather) p.add('feather', 1); said(`The gust throws ${name} back${ITEMS.feather ? ', and a feather comes loose' : ''}.`); } else said(`Blown back again.`, ''); break;
+    case 'arrow_bloom': e.stunT = Math.max(e.stunT || 0, 3); if (once('bloom')) { p.add('frond', 2); said(`Thorny vines pin ${name} where it stands. You pull 2 Fronds off them.`); } else said(`Vines hold ${name} again.`, ''); break;
+    case 'arrow_ember': e.burnT = 3; e.burnTick = 1; if (once('ember')) { p.add('ember', 1); said(`${name} catches fire and burns for a few seconds. A glowing Ember drops.`); } break;
+  }
+  if (ammo === 'arrow_sleep' && e.kin.hp > 1) said(`${name} slumps asleep.`, '');
   this.stats.arrowHits = (this.stats.arrowHits || 0) + 1;
-  if (e.high && Math.random() < 0.6) { p.add('feather', 1); setTimeout(() => UI.toast('A Sky Feather spins down to you.', 'good'), 400); }
+  if (e.high && once('feather') && Math.random() < 0.6) { p.add('feather', 1); setTimeout(() => UI.toast('A Sky Feather spins down to you.', 'good'), 400); }
   const pct = Math.round(e.kin.hp / st.hp * 100);
-  UI.sfx('hit'); UI.toast(`${unaware ? 'Clean shot! ' : 'Hit! '}${KIN.name(e.kin)} down to ${pct}% (${before - e.kin.hp} damage). ${e.kin.hp <= 1 ? 'It is barely standing.' : 'It is coming for you.'}`);
+  /* the last point: arrows never finish a Kin. Brought down to it, a Kin goes down dazed, and that is your moment to link it */
+  if (e.kin.hp <= 1 && !hard && !(e.dazed > 0) && Wild.daze) { Wild.daze(e); return; }
+  UI.sfx('hit'); UI.toast(`${unaware ? 'Clean shot! ' : 'Hit! '}${name} down to ${pct}%. ${pct <= 25 ? 'One more and it goes down: then link it!' : calm ? '' : 'It is coming for you.'}`);
 };
 /* the ray gun: the bow's job without arrows. A bolt of light to whatever the crosshair is on */
 G.shootRay = function (bw) {
@@ -978,6 +996,7 @@ G.loop = function (t) {
   }
   for (const e of ents) if (e.isStatue || e.isFx || e.isMount || e.isBuddy || e.isFoe || !e.model) { /* static */ } else if (e.chase || e.dazed > 0 || e.stunT > 0 || e.flee > 0) { /* the live fight sets its own stance */ } else if (e.hitT > 0) { e.hover = (e.model.hover || 0) + Math.sin(e.hitT * 60) * 0.08; } else if (e.breach == null) e.hover = e.model.hover + (e.flying ? Math.sin((e.bob || 0) * 2) * 0.08 : 0);
   const held = (!inBattle && !this.thirdPerson && !p.mount && !p.flying && this.talkK <= 0 && !this.grassCamOn) ? Held.describe(p, dt, input) : null; if (held) { const top = w.topAt(Math.floor(p.x), Math.floor(p.z)); held.skyMul = eye.y >= top ? 1 : Math.max(0.2, 1 - (top - eye.y) * 0.11); }
+  this.camNow = cam; /* the bow aims down the middle of what you see */
   R.render(w, p, ents, cam, { lights, lines, held, sprites: Battle.fxSprites ? Battle.fxSprites() : null });
   if ((this.frame & 3) === 0) UI.renderHud(dt);
   UI.floatersTick(dt);

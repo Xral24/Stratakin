@@ -727,3 +727,19 @@ body.cine-on #hud, body.cine-on #crosshair, body.cine-on #compass, body.cine-on 
 #drawgauge.full i { background: linear-gradient(90deg, #ffef9a, #ff5a3c); box-shadow: 0 0 10px #ff8a3c; }
 #drawgauge span { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000; }
 #drawgauge.hidden { display: none; }
+/* the bow's scope: edges blurred and dimmed, a ring that tightens as you draw */
+#scope { position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .15s; --k: 0; }
+#scope.on { opacity: 1; }
+#scope .sc-blur { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, transparent calc(34vmin - 10vmin * var(--k)), rgba(6,8,14,calc(0.25 + 0.4 * var(--k))) calc(44vmin - 8vmin * var(--k))); -webkit-backdrop-filter: blur(calc(2px + 5px * var(--k))); backdrop-filter: blur(calc(2px + 5px * var(--k)));
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent calc(30vmin - 10vmin * var(--k)), #000 calc(42vmin - 8vmin * var(--k))); mask-image: radial-gradient(circle at 50% 50%, transparent calc(30vmin - 10vmin * var(--k)), #000 calc(42vmin - 8vmin * var(--k))); }
+#scope .sc-ring { position: absolute; left: 50%; top: 50%; width: calc(84px - 40px * var(--k)); height: calc(84px - 40px * var(--k)); transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,.85); border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.35), inset 0 0 0 1px rgba(0,0,0,.25); }
+#scope .sc-ring i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+#scope .sc-ring b { position: absolute; inset: -9px; background: linear-gradient(#fff,#fff) 50% 0/2px 7px no-repeat, linear-gradient(#fff,#fff) 50% 100%/2px 7px no-repeat, linear-gradient(#fff,#fff) 0 50%/7px 2px no-repeat, linear-gradient(#fff,#fff) 100% 50%/7px 2px no-repeat; }
+#scope.hit .sc-ring { animation: schit .45s ease-out; }
+@keyframes schit { 0% { border-color: #ff4a3a; transform: translate(-50%,-50%) scale(1.35); } 100% { border-color: rgba(255,255,255,.85); transform: translate(-50%,-50%) scale(1); } }
+body.scoped #crosshair { opacity: 0 !important; }
+#hitmark { position: fixed; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; z-index: 5; opacity: 0;
+  background: linear-gradient(45deg, transparent 44%, #ff3b2f 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #ff3b2f 44% 56%, transparent 56%); -webkit-mask: radial-gradient(circle, transparent 7px, #000 8px); mask: radial-gradient(circle, transparent 7px, #000 8px); }
+#hitmark.go { animation: hitmk .55s ease-out; }
+@keyframes hitmk { 0% { opacity: 1; transform: scale(1.5); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+body.scoped #drawgauge { top: calc(50% + 26vmin) !important; } /* below the scope, not across what you aim at */

@@ -552,7 +552,7 @@ const Wild = (() => {
     if (e.chase && !opts.arrow) { e.chase.foe = 'player'; e.chase.foeT = 4; }
     if (opts.fromX != null && (e.model.radius || 0.6) * e.scale < 1.3 && !opts.arrow) { const ddx = e.x - opts.fromX, ddz = e.z - opts.fromZ, dl = Math.hypot(ddx, ddz) || 1; const push = opts.push == null ? 0.35 : opts.push; const nx = e.x + ddx / dl * push, nz = e.z + ddz / dl * push; const gy = findGround(nx, e.y, nz, e); if (gy != null && Math.abs(gy - e.y) < 1.6) { e.x = nx; e.z = nz; } }
     if (e.chase && e.chase.phase === 'wind' && (opts.heavy || Math.random() < 0.5)) { e.chase.phase = 'rest'; e.chase.pt = 0.5; e.chase.hitCd = 0.6; } // a hit in the wind-up puts it off its stroke
-    G.kinFocus = e; G.kinFocusT = 3.5;
+    G.kinFocusT = G.kinFocus === e ? Math.max(G.kinFocusT || 0, 3.5) : 3.5; G.kinFocus = e;
     { const hy = e.y + (e.hover || 0) + (e.model ? e.model.height * e.scale : 1) + 0.2; UI.floater(e.x, hy, e.z, String(Math.max(0, before - Math.max(e.kin.hp, 0))), hard ? 'weak' : ''); }
     if (keepOne && before - dmg < 1 && hard && !e.shrugTold) { e.shrugTold = true; UI.toast(`${KIN.name(e.kin)} shrugs off your steel. Only a Kin can finish it: Deploy.`, 'bad'); }
     if (e.kin.hp <= 0) { daze(e); return { dmg: before, pct: 0, dazed: true }; }
