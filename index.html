@@ -5690,6 +5690,16 @@ const GLB = (() => {
           case 'brow': { const f = e.face || autoFace(e, m, a, t, seed), L = (b.side || 1) < 0, on = b.on != null; const hf = !on && HF(m, a); set(i, b.piv, 0, 0, (b.side || 1) * ((L ? f.tl : f.tr) || 0) * 0.55, 0, (on || hf ? 0 : bob) + ((L ? f.bl : f.br) || 0) * (b.amp || 0.03) * sc, 0); if (on) under(i, b.on); else if (hf) under(i, 1); break; }
           case 'lid': { const f = e.face || autoFace(e, m, a, t, seed), bl = ((t * 0.21 + seed * 0.37) % 1) < 0.028 ? 1 : 0, c = Math.max(f.lid || 0, bl); if (b.squash) { set(i, b.piv, 0, 0, 0, 0, 0, 0, 1, 0.04 + 0.96 * c, 1); if (b.on != null) under(i, b.on); } else { const hf = HF(m, a); set(i, b.piv, 0, 0, 0, 0, (hf ? 0 : bob) - c * (b.amp || 0.05) * sc, 0); if (hf) under(i, 1); } break; } /* squash: a lid that is drawn shut and pressed flat against the top of the eye when it is open */
           case 'mouth': { const o = Math.max(0, Math.min(1, (e.src || e).talkOpen || 0)); set(i, b.piv, 0, 0, 0, 0, 0, 0, 0.55 + 0.45 * o, 0.02 + 0.98 * o, 0.3 + 0.7 * o); under(i, 1); break; } /* opens and shuts as they talk, and goes where the head goes */
+          /* a part with a life of its own, whatever the creature is doing: smoke that puffs out, drifts up and thins to nothing, an ember that pulses, a flame that licks,
+             a sprig that nods. f is cycles a second, ph where in the cycle it starts; it goes with the bone it sits on (b.on, the body unless told) */
+          case 'life': { const f = b.f || 0.5, u = (((t * f + (b.ph || 0) + seed * 0.13) % 1) + 1) % 1, w = t * f * 6.2832 + (b.ph || 0) * 6.2832 + seed;
+            if (b.mode === 'puff') { const env = Math.min(1, u * 6) * Math.min(1, (1 - u) * 2.2), s0 = b.s0 == null ? 0.4 : b.s0, s1 = b.s1 == null ? 1.5 : b.s1, g = Math.max(0.001, (s0 + (s1 - s0) * u) * env), wb = Math.sin(t * 1.3 + seed + (b.ph || 0) * 9) * (b.wob || 0) * u;
+              set(i, b.piv, 0, t * 0.5 + (b.ph || 0) * 6, 0, (b.dx || 0) * u + wb, (b.rise || 0) * u, (b.dz || 0) * u, g, g, g); }
+            else if (b.mode === 'pulse') { const g = 1 + (b.amp || 0.12) * Math.sin(w); set(i, b.piv, 0, 0, 0, 0, 0, 0, g, g, g); }
+            else if (b.mode === 'flame') { const g = 1 + (b.amp || 0.25) * (0.6 * Math.sin(w) + 0.4 * Math.sin(w * 2.7 + 1)), q = 1 / Math.sqrt(g); set(i, b.piv, 0, 0, Math.sin(w * 0.63) * 0.14, 0, 0, 0, q, g, q); }
+            else if (b.mode === 'orbit') { set(i, b.piv, 0, w, 0, 0, Math.sin(w * 2) * (b.amp || 0), 0); }
+            else set(i, b.piv, Math.sin(w) * (b.amp || 0.1), 0, Math.sin(w * 0.81 + 1) * (b.amp || 0.1), 0, 0, 0);
+            under(i, b.on == null ? 0 : b.on); break; }
           case 'ear': { set(i, b.piv, 0, 0, (b.side || 1) * (Math.sin(t * 2.7 + seed + phs) * 0.06 + mv * 0.15), 0, bob, 0); break; }
           case 'body': default: {
             if (m.kind === 'blob') { const sq = 1 + Math.sin(ph) * 0.09 * mv + Math.sin(t * 2.2 + seed) * 0.025; set(i, b.piv || [0, 0, 0], 0, 0, 0, 0, Math.abs(Math.sin(ph)) * 0.12 * mv * sc, 0, 1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)); }
@@ -6886,6 +6896,7 @@ const KIN = (() => {
   const SP = 'Surface', PL = 'Plains';
   const KEPT = {
     earth: [
+      ['k_kilnip', 'Flame', 'quadruped', 0, [[SP, 'Plains'], [SP, 'Desert'], [SP, 'Forest']], { names: ['Kilnip', 'Kilnback', 'Furnacorn'], colors: { body: '#d8ad76', belly: '#f1dfba', accent: '#ffb238', dark: '#5a4034', eye: '#5a3418' } }],
       ['land|Bloom|0', 'Bloom', 'blob', 0, [[SP, 'Plains'], [SP, 'Forest'], [SP, 'Swamp'], [SP, 'Ocean']]],            // seed pod > sprout > walking oak
       ['land|Spark|2', 'Spark', 'blob', 0, [[SP, 'Plains'], ['Mines', PL]]],                                          // battery beetle > stag beetle > hercules titan
       ['floater|Tide|0', 'Tide', 'floater', 0, [[SP, 'Plains'], [SP, 'Swamp'], [SP, 'Ocean'], ['Sky', PL]]],           // raindrop > fountain sprite > tide moon
@@ -6954,6 +6965,7 @@ const KIN = (() => {
         sp = species(U.combine(SPECIES_SEED[b], 0xD3C5, U.strHash(key), 1), [el], 0, { primary: el, shape, rarity: rar, total: 300 + LAYER_HARD[home[0]] + BODY_HARD[b] + RARITY[rar].stat + (dino ? 120 : 0) + (i % 5) * 8, neon: b !== 'earth' });
         if (dino) { sp.dino = true; sp.size *= 1.25; sp.natPick = key; }
         else if (key === 'steed') sp.steed = true;
+        else if (key.startsWith('k_')) { sp.natPick = key; sp.baseSet = true; } /* the base set: a body of its own, in its own colours, under its own names */
         else if (b === 'earth') sp.lineRef = key.split('|').map((x, k) => k === 2 ? +x : x);
         else sp.natPick = key; }
       if (extra) Object.assign(sp, extra);
@@ -7289,7 +7301,7 @@ const KIN = (() => {
   NATIVE.lost = { horned: ['d_trike', 'd_anky', 'd_stego'], longneck: ['d_bronto', 'd_brachio', 'd_para'], raptor: ['d_raptor', 'd_pachy'], serpent: ['d_titano'] }; /* the Lost World's dinosaurs: lines of their own, like the other worlds' natives */
   NAT_COL.lost = { Bloom: ['#5f9a4a', '#d4ff7a'], Stone: ['#a08a66', '#ffd88a'], Flame: ['#b8553a', '#ffb04a'], Gale: ['#5fa8a0', '#d8fff0'], Tide: ['#3f7fb0', '#8fe0ff'], Frost: ['#7ab0c8', '#d8fbff'], Spark: ['#b89a3a', '#fff06a'], Void: ['#5a4070', '#d08aff'], Light: ['#d8c070', '#fff6c0'] };
   const LEGEND = { 'earth|Core': 'l_core', 'earth|Sky': 'l_sky', 'earth|Lost World': 'l_amber', 'moon|Crater': 'lm_crater', 'moon|Core': 'lm_core', 'moon|Sky': 'lm_sky', 'halo|Core': 'lh_core', 'halo|Sky': 'lh_sky' }; /* habitat legendaries by where they live: 'body|layer or biome' -> a body of their own */
-  const NATP = new Set(Object.keys(NAT_STEM).concat(['d_trike', 'd_anky', 'd_stego', 'd_bronto', 'd_brachio', 'd_para', 'd_raptor', 'd_pachy', 'd_titano', 'x_rex', 'x_mosa', 'x_tyrant', 'x_tyr_liz', 'x_tyr_toad', 'w_toad', 'w_hare', 'w_stork', 'w_moth', 'w_cock', 'w_spider', 'w_fox', 'w_tort', 'x_tyr_moon', 'x_tyr_halo', 'x_tyr_sea', 'x_mantle', 'x_warden', 'l_core', 'l_sky', 'l_amber', 'lm_crater', 'lm_core', 'lm_sky', 'lh_core', 'lh_sky', 'lw_selenaut', 'lw_ring'])); const NATL = {};
+  const NATP = new Set(Object.keys(NAT_STEM).concat(['d_trike', 'd_anky', 'd_stego', 'd_bronto', 'd_brachio', 'd_para', 'd_raptor', 'd_pachy', 'd_titano', 'x_rex', 'x_mosa', 'x_tyrant', 'x_tyr_liz', 'x_tyr_toad', 'w_toad', 'w_hare', 'w_stork', 'w_moth', 'w_cock', 'w_spider', 'w_fox', 'w_tort', 'x_tyr_moon', 'x_tyr_halo', 'x_tyr_sea', 'x_mantle', 'x_warden', 'l_core', 'l_sky', 'l_amber', 'lm_crater', 'lm_core', 'lm_sky', 'lh_core', 'lh_sky', 'lw_selenaut', 'lw_ring', 'k_kilnip'])); const NATL = {};
   function nativeLine(id, shape) { const k = id + '|' + shape; return NATL[k] || (NATL[k] = [[shape, id, ''], [shape, id, ''], [shape, id, '']]); }
   function nativeBody(sp) { return (sp.home && sp.home.body) || (sp.recipe && sp.recipe.body) || null; }
   function nativeId(sp) { if (!sp) return null; if (sp.natId !== undefined) return sp.natId;
@@ -7301,7 +7313,7 @@ const KIN = (() => {
     const b = v === 1 ? hexMix(c[0], moon ? '#6a78c8' : '#b8602a', 0.22) : v === 2 ? hexMix(c[0], moon ? '#f2ecff' : '#fff6e0', 0.3) : c[0];
     const v2 = (seed >>> 9) % 3, a = v2 === 1 ? hexMix(c[1], '#ffffff', 0.45) : v2 === 2 ? hexMix(c[1], moon ? '#c58bff' : '#ff9a5a', 0.4) : c[1];
     return { body: b, belly: hexMix(b, '#ffffff', 0.5), accent: a, dark: hexMix(b, moon ? '#141230' : '#3a1c10', 0.62), eye: '#ffffff' }; }
-  function nativize(sp) { if (!nativeId(sp)) return sp; if (sp.natId !== undefined && !sp.natCol) { sp.dims = { w: 1, l: 1, h: 1 }; return sp; } /* the great ones keep the colours they were given */ if (sp.dino && !sp._big && (sp.rarity || 0) < 4) { sp._big = true; sp.size *= 1.6; } sp.colors = nativeColors(sp.dino || !nativeBody(sp) || nativeBody(sp) === 'earth' ? 'lost' : nativeBody(sp), dominant(sp.elem || [], 1)[0], sp.seed); const j = ((sp.seed >>> 7) % 5 - 2) * 0.02; sp.dims = { w: 1 + j, l: 1 + j, h: 1 + j }; return sp; } /* a native wears its world's colours and keeps its proportions (the shapes are built to fit together) */
+  function nativize(sp) { if (!nativeId(sp)) return sp; if (sp.baseSet) { sp.dims = { w: 1, l: 1, h: 1 }; return sp; } if (sp.natId !== undefined && !sp.natCol) { sp.dims = { w: 1, l: 1, h: 1 }; return sp; } /* the great ones keep the colours they were given */ if (sp.dino && !sp._big && (sp.rarity || 0) < 4) { sp._big = true; sp.size *= 1.6; } sp.colors = nativeColors(sp.dino || !nativeBody(sp) || nativeBody(sp) === 'earth' ? 'lost' : nativeBody(sp), dominant(sp.elem || [], 1)[0], sp.seed); const j = ((sp.seed >>> 7) % 5 - 2) * 0.02; sp.dims = { w: 1 + j, l: 1 + j, h: 1 + j }; return sp; } /* a native wears its world's colours and keeps its proportions (the shapes are built to fit together) */
   function nativeNames(sp) { const id = nativeId(sp); if (!id || !NAT_STEM[id]) return null; const tok = (NAT_TOK[nativeBody(sp)] || {})[dominant(sp.elem || [], 1)[0]] || 'Astro', st = NAT_STEM[id]; return (sp.rarity || 0) >= 4 ? [tok + st[2], tok + st[2], tok + st[2]] : st.map(x => tok + x); }
   const LAND_LINE = new Set(['quadruped', 'blob']); // two-legged Kin get lines of their own next, built on two-legged bodies
   const FAM_OF = { biped: 'biped', bird: 'bird', serpent: 'serpent', floater: 'floater', fish: 'water' };
@@ -7891,7 +7903,83 @@ const KIN = (() => {
       /* a ball with a lit side and a dark side (a phase of the moon): lit where the surface faces +x beyond thr */
       const phaseOrb = (cx, cy, cz, r, lit, dark, thr) => { const p = [], rr = [], L = rgb(lit), D = rgb(dark); for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i / 10 * Math.PI; p.push([cx, cy + Math.sin(a) * r, cz]); rr.push(Math.max(0.002, Math.cos(a) * r)); } tube(p, rr, lit, { segs: 16, cap0: 'none', cap1: 'none', shade: (q, nx, ny) => ny * 0.85 - nx * 0.5 > thr ? L : D }); };
 
-      if (P === 'm_tardi') { // a water bear, the one animal that shrugs off the vacuum: eight stub legs, a snout, and in the end a crater of its own on its back
+      /* a part with a life of its own (Anim 'life'): smoke, embers, a pulsing glow, a nodding sprig. Distances are in the creature's own units */
+      const LIFE = (i, piv, o = {}) => { bones[i] = Object.assign({ kind: 'life', piv: P3(piv) }, o, { rise: (o.rise || 0) * SY, dx: (o.dx || 0) * SX, dz: (o.dz || 0) * SZ, wob: (o.wob || 0) * SX }); bone = i; };
+      /* ================= THE BASE SET (Stratakin Base Set doc; drawn from art/turnarounds) =================
+         Each is built by hand from its turnaround sheet, every stage its own creature, with the parts that should move given a life of their own. */
+      if (P === 'k_kilnip') { /* Kilnip > Kilnback > Furnacorn. A stout grazer in a crust of fired clay that bakes the seeds it eats in a hollow on its back.
+           Young: a tiled dome with a glowing bowl of seeds. Grown: a brick kiln with an oven door and a smoking chimney. Full: six legs under a whole pottery town */
+        kind = 'quadruped'; const fur = '#d8ad76', cream = '#f1dfba', spot = '#c57a41', clay = '#b4683f', clay2 = '#c98458', clayD = '#8a4a2c', glowC = '#ffb238', hot = '#ffe08a', nose = '#6b5b57', moss = '#7d9b3c', leaf = '#5d8a36', glaze = '#4f6fc4', gold = '#e2b23c', smoke = '#b9b2ac';
+        const legY = [0.19, 0.3, 0.34][t], L = [0.8, 0.98, 1.3][t], w = [0.33, 0.37, 0.43][t], top = legY + [0.44, 0.46, 0.5][t], zc = -0.04;
+        const th = [0.078, 0.092, 0.1][t];
+        { for (const [sd, lz, bi, ph] of (t < 2 ? [[-1, L * 0.3, 2, 0], [1, L * 0.3, 3, Math.PI], [-1, -L * 0.3, 4, Math.PI], [1, -L * 0.3, 5, 0]] : [[-1, L * 0.36, 2, 0], [1, L * 0.36, 3, Math.PI], [-1, 0, 7, Math.PI], [1, 0, 8, 0], [-1, -L * 0.36, 4, 0], [1, -L * 0.36, 5, Math.PI]])) { B(bi, 'leg', [sd * w * 0.66, legY, lz], { phase: ph, len: legY, amp: 0.42 });
+            tube([[sd * w * 0.66, legY + 0.04, lz], [sd * w * 0.7, legY * 0.5, lz + 0.02], [sd * w * 0.7, 0.07, lz]], [th * 1.15, th, th * 0.9], fur, { cap0: 'round', cap1: 'none', segs: 10 }); blob(sd * w * 0.7 - th * 1.3, 0, lz - th * 1.15, sd * w * 0.7 + th * 1.3, th * 1.5, lz + th * 1.75, 1, hexMix(fur, nose, 0.5), { n: 3 }); for (const a of [-0.6, 0, 0.6]) ball(sd * w * 0.7 + a * th, 0.03, lz + th * 1.6, th * 0.3, nose, { n: 3 }); } bone = 0; legLen = legY; }
+        /* the body: a barrel of pale fur, lighter underneath, freckled along the flanks like glaze spatter */
+        blob(-w, legY - 0.07, -L / 2, w, top, L / 2 - 0.04, 1, fur, { under: cream, n: 4 });
+        blob(-w * 0.72, legY - 0.09, -L / 2 - 0.03, w * 0.72, legY + 0.26, -L / 2 + 0.22, 1, cream, { n: 3 }); // the pale rump
+        for (let i = 0; i < 9 + t * 4; i++) { const q = U.hash3(i, 7, t, 91), q2 = U.hash3(i, 8, t, 92), z = -L * 0.42 + q * L * 0.72, y = legY + 0.02 + q2 * 0.2; const fr = 0.026 + 0.02 * U.hash3(i, 9, t, 93), k = Math.sqrt(Math.max(0.05, 1 - Math.pow((y - (legY - 0.07 + top) / 2) / ((top - legY + 0.07) / 2), 2))) * Math.sqrt(Math.max(0.05, 1 - Math.pow(z / (L / 2), 2))); for (const sd of [-1, 1]) blob(sd * (w * k * 0.975 - 0.02), y - fr, z + sd * 0.03 - fr, sd * (w * k * 0.975 + 0.012), y + fr, z + sd * 0.03 + fr, 1, spot, { n: 4 }); }
+        if (t === 2) for (let i = 0; i < 7; i++) { const a = (i - 3) / 3; for (let j = 0; j < 3; j++) ball(a * w * 0.62, legY + 0.24 - j * 0.11 - Math.abs(a) * 0.04, L / 2 - 0.02 - Math.abs(a) * 0.07 - j * 0.02, 0.085 - j * 0.012, (i + j) % 2 ? cream : hexMix(cream, fur, 0.35), { n: 3 }); } // the mane down its chest
+        /* the crust: a glow underneath that shows between the tiles, and the tiles laid over it in rows */
+        const dy0 = top - 0.2, RX = w * 1.08, RY = [0.36, 0.4, 0.42][t], RZ = L * 0.5;
+        blob(-RX * 0.93, dy0 - 0.02, zc - RZ * 0.93, RX * 0.93, dy0 + RY * 0.93, zc + RZ * 0.93, 1, t ? hexMix(glowC, clayD, 0.45) : glowC, { emis: true, n: 4 });
+        const rows = t === 0 ? [[0.1, 11], [0.42, 9], [0.72, 7]] : [[0.1, 11 + t * 2], [0.42, 9 + t * 2], [0.74, 7 + t], [1.05, 5]];
+        rows.forEach(([e, n], r) => { for (let i = 0; i < n; i++) { const a = (i + (r % 2) * 0.5) / n * 6.2832, ce = Math.cos(e), x = Math.cos(a) * ce * RX, y = dy0 + Math.sin(e) * RY, z = zc + Math.sin(a) * ce * RZ, hs = Math.min(0.125, 2.6 * ce * RX / n + 0.03), blue = t > 0 && r === 1 && (i % 3 === 0); if (t === 1 && r < 2 && Math.abs(Math.sin(a)) < 0.34) continue; /* the oven doors go here */
+            blob(x - hs * 1.08, y - 0.06, z - hs * 1.2, x + hs * 1.08, y + 0.06, z + hs * 1.2, 0.9, blue ? glaze : (i + r) % 3 === 0 ? clay2 : (i + r) % 3 === 1 ? clay : hexMix(clay, clayD, 0.35), { n: 3 });
+            if (blue) ball(x * 1.04, y + 0.01, z * 1.02 + (z > zc ? 0.01 : -0.01), hs * 0.4, '#e8eefc', { n: 3 }); } });
+        /* moss and sprigs along the edge of the crust, nodding as it walks */
+        const sprig = (x, y, z, k, lean) => { tube([[x, y, z], [x + lean * 0.05 * k, y + 0.1 * k, z]], [0.012 * k, 0.008 * k], leaf, { segs: 4, cap1: 'round' }); for (const [dx, dy, dzz] of [[0, 0.13, 0], [0.05, 0.08, 0.02], [-0.05, 0.09, -0.02], [0.03, 0.05, -0.04], [-0.03, 0.04, 0.04]]) blob(x + (dx + lean * 0.04) * k - 0.03 * k, y + dy * k - 0.014 * k, z + dzz * k - 0.045 * k, x + (dx + lean * 0.04) * k + 0.03 * k, y + dy * k + 0.014 * k, z + dzz * k + 0.045 * k, 1, (dx > 0) ? leaf : hexMix(leaf, '#b6d05a', 0.4), { n: 3 }); };
+        const flower = (x, y, z, r) => { for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; ball(x + Math.cos(a) * r, y, z + Math.sin(a) * r, r * 0.62, '#fbf7ea', { n: 3 }); } ball(x, y + r * 0.2, z, r * 0.5, gold, { n: 3 }); };
+        for (let i = 0; i < 8 + t * 4; i++) { const a = U.hash3(i, 3, t, 55) * 6.283; ball(Math.cos(a) * RX * 0.98, dy0 + 0.02 + U.hash3(i, 4, t, 56) * 0.07, zc + Math.sin(a) * RZ * 0.98, 0.04 + 0.02 * U.hash3(i, 5, t, 57), i % 2 ? moss : hexMix(moss, '#a8bf52', 0.5), { n: 3 }); }
+        if (t < 2) LIFE(13, [0, dy0 + 0.05, zc], { f: 0.33, amp: 0.035 });
+        if (t === 0) { sprig(RX * 0.82, dy0 + 0.12, zc + 0.02, 1, 1); sprig(-RX * 0.82, dy0 + 0.12, zc + 0.02, 1, -1); flower(RX * 0.74, dy0 + 0.2, zc + RZ * 0.42, 0.03); flower(-RX * 0.78, dy0 + 0.17, zc + RZ * 0.3, 0.026); }
+        else for (const [sx, sz, k] of (t === 1 ? [[0.9, 0.1, 1.5], [-0.9, 0.1, 1.5], [0.6, -0.6, 1.3], [-0.6, -0.6, 1.3], [0.55, 0.55, 1.1], [-0.55, 0.55, 1.1]] : [[0.95, 0.3, 1.3], [-0.95, 0.3, 1.3], [0.9, -0.5, 1.4], [-0.9, -0.5, 1.4]])) { sprig(sx * RX * 0.86, dy0 + 0.16, zc + sz * RZ, k, Math.sign(sx)); if (t === 2) flower(sx * RX * 0.98, dy0 + 0.06, zc + sz * RZ * 0.6, 0.028); }
+        bone = 0;
+        const domeTop = dy0 + RY;
+        const mouth = (x, y, z, r, sd, bi) => { /* an oven mouth in the side of a kiln: a brick arch, the fire behind it, loaves on the floor */ const pts = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; pts.push([x + sd * 0.012, y + Math.sin(a) * r * 1.05, z + Math.cos(a) * r]); } tube([[x + sd * 0.012, y - r * 0.5, z + r]].concat(pts, [[x + sd * 0.012, y - r * 0.5, z - r]]), pts.map(() => r * 0.2).concat([r * 0.2, r * 0.2]), clay2, { segs: 5, cap0: 'round', cap1: 'round' });
+          const hold = bone; bone = bi; blob(x - sd * 0.03 - 0.035, y - r * 0.5, z - r * 0.85, x - sd * 0.03 + 0.035, y + r * 0.9, z + r * 0.85, 1, glowC, { emis: true, n: 3 }); blob(x - 0.03, y - r * 0.35, z - r * 0.5, x + 0.03, y + r * 0.4, z + r * 0.5, 1, hot, { emis: true, n: 3 }); bone = hold;
+          for (const dz2 of [-0.4, 0, 0.4]) ball(x + sd * 0.01, y - r * 0.36, z + dz2 * r, r * 0.17, '#7a3c20', { n: 3 }); };
+        const chimney = (x, y, z, h, r) => { tube([[x, y, z], [x, y + h * 0.75, z], [x, y + h, z]], [r * 1.25, r, r * 0.95], clay, { segs: 8, cap0: 'none', cap1: 'flat' }); hring(x, y + h, z, r * 0.98, r * 0.24, clayD); hring(x, y + h * 0.42, z, r * 1.14, r * 0.18, clay2); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + 0.4; blob(x + Math.cos(a) * r * 1.05 - r * 0.2, y + h * 0.5, z + Math.sin(a) * r * 1.05 - r * 0.2, x + Math.cos(a) * r * 1.05 + r * 0.2, y + h * 0.86, z + Math.sin(a) * r * 1.05 + r * 0.2, 1, glowC, { emis: true, n: 1 }); } ball(x, y + h - r * 0.2, z, r * 0.8, '#3a2a24', { n: 3 }); };
+        const puffs = (x, y, z, r, list) => { for (const [bi, ph] of list) { LIFE(bi, [x, y, z], { mode: 'puff', f: 0.3, ph, rise: 0.62 + r * 2, dz: -0.3, wob: 0.07, s0: 0.45, s1: 1.9 }); ball(x, y, z, r, smoke, { n: 3 }); ball(x + r * 0.7, y + r * 0.3, z - r * 0.3, r * 0.75, hexMix(smoke, '#ffffff', 0.3), { n: 3 }); ball(x - r * 0.6, y + r * 0.45, z + r * 0.2, r * 0.65, hexMix(smoke, '#ffffff', 0.12), { n: 3 }); } bone = 0; };
+        if (t === 0) { /* the hollow: a ring of fired bricks round a bowl of embers, and the seeds baking in it */
+          for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; blob(Math.cos(a) * 0.165 - 0.06, domeTop - 0.1, zc + Math.sin(a) * 0.165 - 0.06, Math.cos(a) * 0.165 + 0.06, domeTop + 0.085, zc + Math.sin(a) * 0.165 + 0.06, 0.9, i % 2 ? clay2 : clay, { n: 3 }); }
+          LIFE(7, [0, domeTop + 0.01, zc], { mode: 'pulse', f: 0.45, amp: 0.1 }); blob(-0.14, domeTop - 0.03, zc - 0.14, 0.14, domeTop + 0.06, zc + 0.14, 1, glowC, { emis: true, n: 3 }); blob(-0.08, domeTop + 0.02, zc - 0.08, 0.08, domeTop + 0.075, zc + 0.08, 1, hot, { emis: true, n: 3 }); bone = 0;
+          for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.5; ball(Math.cos(a) * 0.075 * (i % 2 ? 1 : 0.4), domeTop + 0.075, zc + Math.sin(a) * 0.075 * (i % 2 ? 1 : 0.4), 0.03, gold, { n: 3 }); }
+          for (const [bi, ph, ox] of [[8, 0, 0.04], [9, 0.37, -0.05], [6, 0.71, 0.0]]) { LIFE(bi, [ox, domeTop + 0.06, zc + ox * 0.5], { mode: 'puff', f: 0.42, ph, rise: 0.34, wob: 0.06, s0: 1, s1: 0.35 }); ball(ox, domeTop + 0.06, zc + ox * 0.5, 0.017, hot, { emis: true, n: 1 }); } bone = 0; }
+        else if (t === 1) { /* a kiln: brick courses rising to a chimney, an oven door each side with the fire going, smoke */
+          const ky = domeTop - 0.1; tube([[0, ky, zc], [0, ky + 0.2, zc], [0, ky + 0.36, zc]], [0.25, 0.17, 0.12], clay, { segs: 10, cap0: 'none', cap1: 'none' }); for (const [yy, rr] of [[ky + 0.06, 0.235], [ky + 0.17, 0.19], [ky + 0.28, 0.145]]) hring(0, yy, zc, rr, 0.022, clay2);
+          chimney(0, ky + 0.34, zc, 0.24, 0.085);
+          LIFE(7, [0, dy0 + 0.2, zc], { mode: 'pulse', f: 0.6, amp: 0.07 }); bone = 0; for (const sd of [-1, 1]) { blob(sd * RX * 0.8 - 0.08, dy0 - 0.02, zc - 0.2, sd * RX * 0.8 + 0.08, dy0 + 0.36, zc + 0.16, 1, clay, { n: 4 }); mouth(sd * (RX * 0.8 + 0.085), dy0 + 0.14, zc - 0.02, 0.115, sd, 7); }
+          puffs(0, ky + 0.62, zc, 0.06, [[8, 0], [9, 0.34], [6, 0.67]]); }
+        else { /* a pottery town: the great kiln and two lesser ones, their chimneys, shelves of pots down both flanks, glazed plates hung along the eaves, bushes between */
+          const ky = domeTop - 0.12;
+          blob(-0.2, ky, zc - 0.05, 0.2, ky + 0.34, zc + 0.3, 1, clay, { n: 4 }); hring(0, ky + 0.1, zc + 0.125, 0.19, 0.02, clay2); // the great kiln
+          for (const [sx, sz, r] of [[0.22, -0.3, 0.13], [-0.22, -0.28, 0.12], [0.24, 0.3, 0.1], [-0.25, 0.26, 0.1]]) blob(sx - r, ky - 0.03, zc + sz - r, sx + r, ky + r * 1.5, zc + sz + r, 1, sx > 0 ? clay2 : clay, { n: 3 });
+          LIFE(6, [0, ky + 0.1, zc], { mode: 'pulse', f: 0.55, amp: 0.06 }); bone = 0;
+          { const hold = bone; bone = 6; blob(-0.1, ky + 0.03, zc + 0.26, 0.1, ky + 0.22, zc + 0.33, 1, glowC, { emis: true, n: 3 }); blob(-0.06, ky + 0.04, zc + 0.3, 0.06, ky + 0.15, zc + 0.34, 1, hot, { emis: true, n: 3 }); for (const [sx, sz, r] of [[0.22, -0.3, 0.13], [-0.22, -0.28, 0.12], [0.24, 0.3, 0.1], [-0.25, 0.26, 0.1]]) blob(sx + Math.sign(sx) * r * 0.75 - 0.03, ky + 0.0, zc + sz - r * 0.5, sx + Math.sign(sx) * r * 0.75 + 0.03, ky + r * 0.85, zc + sz + r * 0.5, 1, glowC, { emis: true, n: 3 }); bone = hold; }
+          { const pts = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; pts.push([Math.cos(a) * 0.115, ky + 0.04 + Math.sin(a) * 0.2, zc + 0.315]); } tube(pts, pts.map(() => 0.026), clay2, { segs: 5, cap0: 'round', cap1: 'round' }); }
+          chimney(0.14, ky + 0.3, zc - 0.02, 0.3, 0.06); chimney(-0.13, ky + 0.3, zc - 0.06, 0.26, 0.055); chimney(0.25, ky + 0.12, zc - 0.34, 0.2, 0.04);
+          puffs(0.14, ky + 0.64, zc - 0.02, 0.05, [[9, 0], [13, 0.5]]); { const b9 = bones[9], b13 = bones[13]; bone = 9; ball(-0.13, ky + 0.6, zc - 0.06, 0.045, smoke, { n: 3 }); ball(-0.1, ky + 0.62, zc - 0.09, 0.035, hexMix(smoke, '#ffffff', 0.25), { n: 3 }); bone = 13; ball(-0.13, ky + 0.6, zc - 0.06, 0.045, smoke, { n: 3 }); ball(0.25, ky + 0.36, zc - 0.34, 0.035, smoke, { n: 3 }); bone = 0; }
+          for (const sd of [-1, 1]) { /* shelves of pots, and the plates hung over them */
+            for (const [yy, n] of [[dy0 + 0.02, 6], [dy0 + 0.13, 5]]) { blob(sd * RX * 0.92 - 0.035, yy - 0.012, zc - RZ * 0.62, sd * RX * 0.92 + 0.035, yy + 0.012, zc + RZ * 0.3, 0.4, clayD, { n: 3 }); for (let i = 0; i < n; i++) { const z = zc - RZ * 0.56 + i * RZ * 0.84 / (n - 1 || 1); blob(sd * RX * 0.93 - 0.032, yy + 0.01, z - 0.032, sd * RX * 0.93 + 0.032, yy + 0.085, z + 0.032, 1, i % 2 ? '#d9a878' : '#e6c39a', { n: 3 }); ball(sd * RX * 0.93, yy + 0.085, z, 0.016, clayD, { n: 3 }); } }
+            for (let i = 0; i < 6; i++) { const a = i / 5, z = zc - RZ * 0.7 + a * RZ * 1.25, y = dy0 + 0.25 - Math.abs(a - 0.45) * 0.1, r = 0.085 - Math.abs(a - 0.5) * 0.03, c = i % 2 ? glaze : gold; blob(sd * (RX * 1.0) - 0.02, y - r, z - r * 1.05, sd * (RX * 1.0) + 0.02, y + r, z + r * 1.05, 1, c, { n: 3 }); blob(sd * (RX * 1.02) - 0.014, y - r * 0.5, z - r * 0.25, sd * (RX * 1.02) + 0.014, y + r * 0.55, z + r * 0.25, 1, i % 2 ? '#e8eefc' : '#f6e2a0', { n: 3 }); } }
+          for (const [bx, bz, r] of [[0.3, 0.05, 0.085], [-0.31, 0.02, 0.09], [0.1, -0.42, 0.08], [-0.12, 0.44, 0.07], [0.32, -0.2, 0.06]]) { tube([[bx, ky - 0.04, zc + bz], [bx, ky + 0.1, zc + bz]], [0.014, 0.01], '#6a4a2c', { segs: 4 }); ball(bx, ky + 0.14, zc + bz, r, leaf, { n: 3 }); ball(bx + r * 0.5, ky + 0.17, zc + bz - r * 0.3, r * 0.7, hexMix(leaf, '#b6d05a', 0.4), { n: 3 }); } }
+        /* the head: wide and low, a pale muzzle with soot on it, small round ears, whiskers */
+        const hk = [1, 1.06, 1.12][t], hy = legY + [0.17, 0.2, 0.24][t], hz = L / 2 + [0.0, 0.06, 0.1][t];
+        if (t > 0) tube([[0, legY + 0.2, L / 2 - 0.16], [0, hy, hz - 0.08]], [0.24 * hk, 0.2 * hk], fur, { cap0: 'none', cap1: 'none' });
+        B(1, 'head', [0, hy, hz - 0.12]);
+        blob(-0.25 * hk, hy - 0.2 * hk, hz - 0.14 * hk, 0.25 * hk, hy + 0.23 * hk, hz + 0.26 * hk, 1, fur, { under: cream, n: 4 });
+        for (const sd of [-1, 1]) { ball(sd * 0.19 * hk, hy - 0.08 * hk, hz + 0.1 * hk, 0.1 * hk, cream, { n: 3 }); // cheek fluff
+          ball(sd * 0.19 * hk, hy + 0.2 * hk, hz + 0.02 * hk, 0.065 * hk, fur, { n: 3 }); ball(sd * 0.19 * hk, hy + 0.2 * hk, hz + 0.055 * hk, 0.04 * hk, hexMix(cream, '#e8a890', 0.4), { n: 3 }); // ears
+          ball(sd * 0.125 * hk, hy + 0.125 * hk, hz + 0.21 * hk, 0.045 * hk, cream, { n: 3 }); // a pale brow
+          for (const [dy, dz2] of [[0.02, 0.0], [-0.03, -0.02], [-0.07, -0.01]]) tube([[sd * 0.12 * hk, hy - 0.08 * hk + dy, hz + 0.3 * hk], [sd * 0.3 * hk, hy - 0.07 * hk + dy * 2.4, hz + 0.26 * hk + dz2]], [0.004, 0.002], '#fff8e8', { segs: 3 }); }
+        blob(-0.15 * hk, hy - 0.17 * hk, hz + 0.16 * hk, 0.15 * hk, hy + 0.04 * hk, hz + 0.37 * hk, 1, cream, { n: 3 }); // the muzzle
+        blob(-0.085 * hk, hy - 0.03 * hk, hz + 0.24 * hk, 0.085 * hk, hy + 0.07 * hk, hz + 0.375 * hk, 1, hexMix(cream, nose, 0.4), { n: 3 }); // soot up the snout
+        blob(-0.06 * hk, hy - 0.04 * hk, hz + 0.33 * hk, 0.06 * hk, hy + 0.04 * hk, hz + 0.4 * hk, 1, nose, { n: 3 }); ball(-0.02 * hk, hy + 0.015 * hk, hz + 0.39 * hk, 0.012 * hk, '#a39590', { n: 3 });
+        tube([[0, hy - 0.04 * hk, hz + 0.385 * hk], [0, hy - 0.085 * hk, hz + 0.37 * hk]], [0.006, 0.006], dk, { segs: 3 }); smile(hy - 0.13 * hk, hz + 0.362 * hk, 0.045 * hk);
+        if (t === 1) { bone = 1; for (const [dx, dy, r] of [[0, -0.2, 0.035], [0.04, -0.25, 0.03], [-0.04, -0.26, 0.032], [0.01, -0.31, 0.028], [-0.02, -0.16, 0.025]]) blob((dx - r) * hk, hy + (dy - r * 0.5) * hk, hz + 0.34 * hk - r * 0.4, (dx + r) * hk, hy + (dy + r * 0.5) * hk, hz + 0.34 * hk + r * 0.4, 1, dx > 0 ? leaf : hexMix(leaf, '#b6d05a', 0.4), { n: 3 }); } // something green it is still chewing
+        look(0.115 * hk, hy + 0.045 * hk, hz + 0.235 * hk, [0.034, 0.03, 0.028][t] * hk, { col: '#5a3418' });
+        bone = 0;
+      } else if (P === 'm_tardi') { // a water bear, the one animal that shrugs off the vacuum: eight stub legs, a snout, and in the end a crater of its own on its back
         kind = 'quadruped'; const n = 3 + t, L = 0.62 + t * 0.2, w = 0.22 + t * 0.04, h = 0.4 + t * 0.07, y0 = 0.1 + t * 0.02;
         for (let i = 0; i < n; i++) { const z = -L / 2 + (i + 0.5) * L / n, k = 0.82 + 0.18 * Math.sin((i + 0.5) / n * Math.PI); blob(-w * k, y0, z - L / n * 0.62, w * k, y0 + h * k, z + L / n * 0.62, 1, bd, { under: bl }); if (i > 0) ring(0, y0 + h * k * 0.5, z - L / n * 0.5, w * k * 0.97, h * k * 0.49, 0.012, dk);
           if (t > 0) blob(-w * k * 0.8, y0 + h * k * 0.62, z - L / n * 0.4, w * k * 0.8, y0 + h * k * 1.04, z + L / n * 0.4, 0.8, rock, { n: 3 }); }
@@ -21304,8 +21392,8 @@ const UI = (() => {
       <div class="settings"><button class="btn ghost tog on" id="m-camera">Camera <span>${G.thirdPerson ? 'third person' : 'first person'}</span></button><button class="btn ghost tog on" id="m-skins">Skin <span>${Avatar.skin().name}</span></button></div>
       <h4>Designer shortcuts</h4>
       <p class="small">For looking at new work without making the journey. These three move you, nothing else: no quest is skipped and nothing is given. <b>Wild West</b> takes you to the nearest frontier town, a desert one if there is one, and sets you down on the sand outside it, looking at it.</p>
-      <div class="settings"><button class="btn ghost" id="m-kin3d">${G.showcase && G.showcase.length ? 'Put the 3D Kin test away' : 'See the 3D Kin test'}</button></div>
-      <p class="small"><b>3D Kin test</b> stands Cindrel, made into a 3D model from its drawing, in front of you beside one of your own Kin drawn in code, so you can judge the two side by side. It spends nothing.</p>
+      <div class="settings"><button class="btn ghost" id="m-kin3d">${G.showcase && G.showcase.length ? 'Put the new Kin away' : 'See the new Kin'}</button></div>
+      <p class="small"><b>The new Kin</b>, built in code from their drawings, stood in front of you at every stage so you can judge them. Built so far: ${G.NEW_KIN.join(', ')}.</p>
       <div class="settings"><button class="btn ghost" id="m-go-atl">Go to Atlantis</button><button class="btn ghost" id="m-go-west">Go to the Wild West</button><button class="btn ghost" id="m-go-home">Back to the first village</button></div>
       <p class="small"><b>Land on the Moon</b> is different, because nobody lasts up there empty-handed: it gives you the Space Suit, the Starlark, six Kin at level 32, cartridges and tonics, and sets you down on the pad at the Starwell with Professor Finch's greeting still to come. <b>Four hearts</b> puts the Starwell's missing hearts in your bag, so you can seat them and light it without doing the four tests.</p>
       <div class="settings"><button class="btn" id="m-go-moon">Land on the Moon</button><button class="btn ghost" id="m-go-hearts">Four hearts</button></div>
@@ -21328,7 +21416,7 @@ const UI = (() => {
     q('m-save').addEventListener('click', () => { toast(G.save() ? `Saved${G.gameName ? ' · ' + G.gameName : ''}.` : 'Saving is not available here.'); });
     q('m-games').addEventListener('click', () => G.toGames(false));
     { const ab = q('m-arrows'); if (ab) ab.addEventListener('click', () => { const p = G.player; if (!p.has('bow')) p.add('bow', 1); for (const k of ['arrow', 'arrow_ember', 'arrow_frost', 'arrow_spark', 'arrow_tide', 'arrow_gale', 'arrow_bloom', 'arrow_barbed', 'arrow_heavy', 'arrow_sleep', 'arrow_void']) if (ITEMS[k]) p.add(k, 20); renderHotbar(); closePanel(); toast('A bow and 20 of every arrow. Pick the bow or an arrow in your bar, hold to draw, let go to loose. Element arrows hit harder on a Kin weak to their element.', 'good'); }); }
-    q('m-go-atl').addEventListener('click', () => G.designerJump('atlantis')); { const wb = q('m-go-west'); if (wb) wb.addEventListener('click', () => G.designerJump('west')); } { const kb = q('m-kin3d'); if (kb) kb.addEventListener('click', () => G.showKinTest()); } q('m-go-lost').addEventListener('click', () => G.designerLost()); q('m-go-home').addEventListener('click', () => G.designerJump('home')); q('m-go-moon').addEventListener('click', () => G.designerMoon()); q('m-go-hearts').addEventListener('click', () => { closePanel(); Hub.giveAll(); }); q('m-go-halo').addEventListener('click', () => G.designerHalo()); q('m-go-pit').addEventListener('click', () => G.designerPit());
+    q('m-go-atl').addEventListener('click', () => G.designerJump('atlantis')); { const wb = q('m-go-west'); if (wb) wb.addEventListener('click', () => G.designerJump('west')); } { const kb = q('m-kin3d'); if (kb) kb.addEventListener('click', () => G.showNewKin()); } q('m-go-lost').addEventListener('click', () => G.designerLost()); q('m-go-home').addEventListener('click', () => G.designerJump('home')); q('m-go-moon').addEventListener('click', () => G.designerMoon()); q('m-go-hearts').addEventListener('click', () => { closePanel(); Hub.giveAll(); }); q('m-go-halo').addEventListener('click', () => G.designerHalo()); q('m-go-pit').addEventListener('click', () => G.designerPit());
     q('m-sound').addEventListener('click', () => { soundOn = !soundOn; if (!soundOn) Music.stop(); renderMenu(); });
     q('m-music').addEventListener('click', () => { Music.setEnabled(!Music.enabled); renderMenu(); });
     q('m-map').addEventListener('click', () => { setMinimap(!MM.on); renderMenu(); });
@@ -25449,23 +25537,17 @@ function seatOf(m) { if (m._seat) return m._seat; const bp = m.boxes.filter(b =>
 function hipOf(m) { if (m._hip != null) return m._hip; const leg = (m.bones || []).find(b => b && b.kind === 'leg'); return (m._hip = leg ? leg.piv[1] : 0.7); }
 // where the mount's feet are drawn: on the ground it stands on the visible surface, in the water it sits low like a swimmer
 G.mountBase = function (p) { return p.inWater ? p.y - 0.95 : p.y + p.drawLift(); };
-/* the 3D Kin test (29 Nov 2026): Cindrel, made into a 3D model from its turnaround drawing, stood in front of you beside one of your own Kin drawn in code,
-   the same height, both turning slowly so every side shows. The same button puts them away, and so does walking off. Nothing is spent and nothing is kept */
-G.showKinTest = function () {
-  const p = this.player; UI.closePanel(); if (this.showcase && this.showcase.length) { this.showcase = null; UI.toast('The 3D test is put away.'); return; }
-  const k = (this.kin || []).find(q => q && q.sp) || (this.storage || []).find(q => q && q.sp); if (!k) { UI.toast('Catch a Kin first: the test stands it beside the 3D one.'); return; }
-  const st = k.stage || 1, m = KIN.model(k.sp, st), H = Math.max(0.8, m.height || 1), w = this.world;
-  const f = U.forwardVec(p.yaw, 0), rx = f[2], rz = -f[0], cx = p.x + f[0] * 3.2, cz = p.z + f[2] * 3.2, yaw = Math.atan2(p.x - cx, p.z - cz);
-  const gy = (x, z) => w.groundY(Math.floor(x), Math.floor(z), Math.floor(p.y) + 4) + 1;
-  const code = { x: cx - rx * 0.62, z: cz - rz * 0.62, yaw, yaw0: yaw, model: m, mesh: R.entityMesh(KIN.meshKey(k.sp, st), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: m.hover || 0, skyMul: 1, _an: { ph: 0, mv: 0, lx: 0, lz: 0, ly: 0, lt: 0, vy: 0, seed: 7, air: 0 } }; code.y = gy(code.x, code.z);
-  const g3 = { x: cx + rx * 0.62, z: cz + rz * 0.62, yaw, yaw0: yaw, scale: 1, hover: 0, skyMul: 1, isStatue: true, name: 'cindrel_test' }; g3.y = gy(g3.x, g3.z);
-  this.showcase = [code]; this.showcaseWorld = this.worldId; this.showcaseT0 = performance.now(); UI.toast('Loading Cindrel in 3D…');
-  const file = 'assets/cindrel_test.glb', url = (window.STRATAKIN_ASSETS && window.STRATAKIN_ASSETS[file]) || file;
-  GLB.load('cindrel_test', url, { height: H * 1.05 }).then(md => { if (!this.showcase || this.showcase[0] !== code) return; if (!md) { UI.toast('The 3D model could not be loaded. Check the connection and try again.', 'bad'); this.showcase = null; return; }
-    GLB.dress(g3, 'cindrel_test'); this.showcase.push(g3); this.showcaseT0 = performance.now(); UI.sfx && UI.sfx('gift');
-    { const ex = cx - f[0] * 3.3, ez = cz - f[2] * 3.3; let best = null; for (let i = 0; i < 360; i++) { const yw = i / 360 * 6.2832, q = U.forwardVec(yw, 0), d = (cx - ex) * q[0] + (cz - ez) * q[2]; if (!best || d > best.d) best = { d, yw }; }
-      this.cutCam = this.showcaseCam = { x: ex, y: code.y + 1.25, z: ez, yaw: best.yw, pitch: -0.22 }; this.showcaseCamEnd = performance.now() + 6500; } /* a few seconds framed on the pair, then the camera is yours again */
-    UI.toast('Left: Cindrel, a 3D model made from its drawing. Right: ' + KIN.name(k) + ', drawn in code. They turn after a moment; walk round them too. Same button puts them away.', 'good'); });
+/* the new Kin, to look at (Designer shortcuts): every stage of each line of the base set that has been built so far, stood in a row in front of you,
+   alive (they breathe, blink, smoke) and turning slowly. The same button puts them away, and so does walking off */
+G.NEW_KIN = ['Kilnip'];
+G.showNewKin = function () {
+  const p = this.player; UI.closePanel(); if (this.showcase && this.showcase.length) { this.showcase = null; UI.toast('Put away.'); return; }
+  const dex = KIN.dex('earth').concat(KIN.dex('moon'), KIN.dex('halo')), i = (this._newKinI = ((this._newKinI == null ? -1 : this._newKinI) + 1) % this.NEW_KIN.length), sp = dex.find(q => q.names[0] === this.NEW_KIN[i]); if (!sp) { UI.toast('Not built yet.'); return; }
+  const w = this.world, f = U.forwardVec(p.yaw, 0), rx = f[2], rz = -f[0], n = KIN.maxStage(sp), ms = [], gy = (x, z) => { const g = w.groundY(Math.floor(x), Math.floor(z), Math.floor(p.y) + 1) + 1; return Math.abs(g - p.y) < 2.2 ? g : p.y; }; /* never up a tree or down a hole: beside you, on your own level */
+  for (let st = 1; st <= n; st++) ms.push(KIN.model(sp, st)); const gaps = ms.map(m => Math.max(0.9, m.radius * 2 + 0.5)), total = gaps.reduce((a, b) => a + b, 0), dist = 3 + total * 0.35, cx = p.x + f[0] * dist, cz = p.z + f[2] * dist, yaw = Math.atan2(-f[0], -f[2]);
+  let off = -total / 2; const out = []; ms.forEach((m, k) => { off += gaps[k] / 2; const x = cx + rx * off, z = cz + rz * off; out.push({ x, z, y: gy(x, z), yaw, yaw0: yaw, model: m, mesh: R.entityMesh(KIN.meshKey(sp, k + 1), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: m.hover || 0, skyMul: 1, _an: { ph: 0, mv: 0, lx: x, lz: z, ly: 0, lt: performance.now(), vy: 0, seed: k + 1, air: 0 } }); off += gaps[k] / 2; });
+  this.showcase = out; this.showcaseWorld = this.worldId; this.showcaseT0 = performance.now(); UI.sfx && UI.sfx('gift');
+  UI.toast(sp.names.slice(0, n).join(', then ') + '. Walk round them. Same button puts them away' + (this.NEW_KIN.length > 1 ? ', and pressing it again after shows the next line.' : '.'), 'good');
 };
 // designer shortcuts (in the menu): stand somewhere without making the journey, to look at new work. They only move you
 G.designerJump = function (where) {
@@ -26227,8 +26309,7 @@ G.loop = function (t) {
   { const sl = typeof Combat !== 'undefined' && Combat.slashEntity ? Combat.slashEntity() : null; if (sl) ents.push(sl); } /* the blade's trail while a swing is going through */
   if (this.extraEnts && this.extraEnts.length) ents.push(...this.extraEnts); /* figures set into the world from outside the usual lists: models from files while they are being tried out */
   ents.push(...Village.entities());
-  if (this.showcaseCam && (performance.now() > this.showcaseCamEnd || !this.showcase)) { if (this.cutCam === this.showcaseCam) this.cutCam = null; this.showcaseCam = null; }
-  if (this.showcase && this.showcase.length) { const s0 = this.showcase[0]; if (Math.hypot(s0.x - p.x, s0.z - p.z) > 60 || this.worldId !== this.showcaseWorld) this.showcase = null; /* walk away and the test is put away */
+    if (this.showcase && this.showcase.length) { const s0 = this.showcase[0]; if (Math.hypot(s0.x - p.x, s0.z - p.z) > 60 || this.worldId !== this.showcaseWorld) this.showcase = null; /* walk away and the test is put away */
     else { const tt = (performance.now() - (this.showcaseT0 || performance.now())) / 1000; for (const e of this.showcase) { e.yaw = e.yaw0 + Math.max(0, tt - 4) * 0.35; if (e.glb) e.glb.ry = e.yaw; } ents.push(...this.showcase); } } /* the 3D Kin test: face on for four seconds, then turning slowly */
   /* the Starlark. Professor Finch built ships for an observatory before he built them for anyone else, and it shows: a cream hull banded in brass, a
      domed canopy that swings up on its hinge, feathered wings like the bird she is named for, a telescope slung under the nose, three engine bells.

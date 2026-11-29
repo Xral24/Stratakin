@@ -42,6 +42,20 @@ Suggested order: fusion-only evolution first (it changes the numbers everything 
 - Old saves load with every Kin at 50 or under.
 - The level numbers on Earth, Moon and Halo still rise sensibly.
 
+## 0. THE BASE SET IS NOT IN THE GAME YET (found 29 Nov, Fable). Read this before jobs 2 to 7
+
+The game still runs on the old Kindex (KEPT in kin.js: real-animal lines). The 41 Earth lines, 12 Moon and 12 Halo lines of the design doc exist only as drawings (art/turnarounds, art/turnarounds_moonhalo). Episodes unlock those Kin by name, so the Kin come first. Dude agreed (29 Nov): Kin stay drawn in code, built by hand from the turnarounds, each with moving parts; no generated 3D models.
+
+**How a base-set Kin is built (Kilnip line is the worked example, v83):**
+- kin.js, inside the native-plan chain: `if (P === 'k_kilnip') {...}`. `t` is stage 0..2; write each stage as its own creature. Helpers: blob/ball/tube/cone/hring/plate, `look()` for eyes (gives lids and brows that move), `B(i, kind, pivot)` for bones (0 body, 1 head, 2-5 legs, 6 tail, 7-9 and 13 free; 10-12 are the face).
+- `LIFE(i, pivot, {mode})` is new (geo.js Anim 'life'): 'puff' (smoke: rises, swells, thins away), 'pulse' (a glow breathing), 'flame', 'orbit', default a gentle sway. Parts drawn after it ride that bone.
+- Register: add the key to NATP, and a row in KEPT with `{ names: [...], colors: {...} }`. Keys starting `k_` get `sp.baseSet` (own colours, own names, body on any world).
+- Use `{ n: 3 }` or more on anything visible: n 1 or 2 renders as a chamfered cube.
+- Look at it: `node /home/claude/strata-test/t-kinview.js <Name> <yaw> <stage>` writes /home/claude/scratch/kv_<Name>_<stage>.png. In the game: Settings > Designer shortcuts > See the new Kin (`G.NEW_KIN` in main.js lists what is built).
+- When a line is built, take its old stand-in out of KEPT.
+
+**Built so far:** Kilnip, Kilnback, Furnacorn. **Next, in this order:** the other open commons (Burrball, Fluffseed, Grubble, Ribbonfry, Flicket), the starter, then episode order: Drizzlet, Pebblub, Dewlet, Paddlet, Knotlet, Husklet, Snapkin, Trimble, Cindrel, Zaplet, Rimelet...
+
 ## 2. Episodes, and Kin locked until their episode
 
 **Asked:** Every segment of the story works like a Pokémon episode: a little story, a new Kin met. Kin only become catchable once you've done the episode that introduces them, in order. Six commons are open from the start. Earth has 20 episodes (season one), the Moon 6, Halo 6. The first is The Dry Spell. The full episode list is in the doc.

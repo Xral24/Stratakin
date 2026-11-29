@@ -808,3 +808,6 @@ js/linkdown.js. Every town's games hall now has Linkdown with a local player (LD
 
 ## Evolution by fusion, levels shown to 50 (29 Nov, v82)
 See SUNDAY.md job 1 for how. KIN.lv(k) is the shown level; k.level stays the inner 1-200 strength. Kin grow up only at the Fusion Table (two of a kind, same stage, a stone of their element). Wild Kin are young; rare grown ones are shy.
+
+## The base set begins: Kilnip line in code, living parts (29 Nov, v83)
+See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sprigs. Kilnip/Kilnback/Furnacorn built from art/turnarounds/kilnip_*.jpg and live in the wild as a common. The 3D model test is gone (button now shows the new Kin).

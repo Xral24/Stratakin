@@ -273,6 +273,16 @@
           case 'brow': { const f = e.face || autoFace(e, m, a, t, seed), L = (b.side || 1) < 0, on = b.on != null; const hf = !on && HF(m, a); set(i, b.piv, 0, 0, (b.side || 1) * ((L ? f.tl : f.tr) || 0) * 0.55, 0, (on || hf ? 0 : bob) + ((L ? f.bl : f.br) || 0) * (b.amp || 0.03) * sc, 0); if (on) under(i, b.on); else if (hf) under(i, 1); break; }
           case 'lid': { const f = e.face || autoFace(e, m, a, t, seed), bl = ((t * 0.21 + seed * 0.37) % 1) < 0.028 ? 1 : 0, c = Math.max(f.lid || 0, bl); if (b.squash) { set(i, b.piv, 0, 0, 0, 0, 0, 0, 1, 0.04 + 0.96 * c, 1); if (b.on != null) under(i, b.on); } else { const hf = HF(m, a); set(i, b.piv, 0, 0, 0, 0, (hf ? 0 : bob) - c * (b.amp || 0.05) * sc, 0); if (hf) under(i, 1); } break; } /* squash: a lid that is drawn shut and pressed flat against the top of the eye when it is open */
           case 'mouth': { const o = Math.max(0, Math.min(1, (e.src || e).talkOpen || 0)); set(i, b.piv, 0, 0, 0, 0, 0, 0, 0.55 + 0.45 * o, 0.02 + 0.98 * o, 0.3 + 0.7 * o); under(i, 1); break; } /* opens and shuts as they talk, and goes where the head goes */
+          /* a part with a life of its own, whatever the creature is doing: smoke that puffs out, drifts up and thins to nothing, an ember that pulses, a flame that licks,
+             a sprig that nods. f is cycles a second, ph where in the cycle it starts; it goes with the bone it sits on (b.on, the body unless told) */
+          case 'life': { const f = b.f || 0.5, u = (((t * f + (b.ph || 0) + seed * 0.13) % 1) + 1) % 1, w = t * f * 6.2832 + (b.ph || 0) * 6.2832 + seed;
+            if (b.mode === 'puff') { const env = Math.min(1, u * 6) * Math.min(1, (1 - u) * 2.2), s0 = b.s0 == null ? 0.4 : b.s0, s1 = b.s1 == null ? 1.5 : b.s1, g = Math.max(0.001, (s0 + (s1 - s0) * u) * env), wb = Math.sin(t * 1.3 + seed + (b.ph || 0) * 9) * (b.wob || 0) * u;
+              set(i, b.piv, 0, t * 0.5 + (b.ph || 0) * 6, 0, (b.dx || 0) * u + wb, (b.rise || 0) * u, (b.dz || 0) * u, g, g, g); }
+            else if (b.mode === 'pulse') { const g = 1 + (b.amp || 0.12) * Math.sin(w); set(i, b.piv, 0, 0, 0, 0, 0, 0, g, g, g); }
+            else if (b.mode === 'flame') { const g = 1 + (b.amp || 0.25) * (0.6 * Math.sin(w) + 0.4 * Math.sin(w * 2.7 + 1)), q = 1 / Math.sqrt(g); set(i, b.piv, 0, 0, Math.sin(w * 0.63) * 0.14, 0, 0, 0, q, g, q); }
+            else if (b.mode === 'orbit') { set(i, b.piv, 0, w, 0, 0, Math.sin(w * 2) * (b.amp || 0), 0); }
+            else set(i, b.piv, Math.sin(w) * (b.amp || 0.1), 0, Math.sin(w * 0.81 + 1) * (b.amp || 0.1), 0, 0, 0);
+            under(i, b.on == null ? 0 : b.on); break; }
           case 'ear': { set(i, b.piv, 0, 0, (b.side || 1) * (Math.sin(t * 2.7 + seed + phs) * 0.06 + mv * 0.15), 0, bob, 0); break; }
           case 'body': default: {
             if (m.kind === 'blob') { const sq = 1 + Math.sin(ph) * 0.09 * mv + Math.sin(t * 2.2 + seed) * 0.025; set(i, b.piv || [0, 0, 0], 0, 0, 0, 0, Math.abs(Math.sin(ph)) * 0.12 * mv * sc, 0, 1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)); }
