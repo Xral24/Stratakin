@@ -180,7 +180,7 @@ The full version is in the doc's story section and its open questions.
 
 ## Small open choices to ask Dude
 
-- **The Kin-loss scene (his idea, 29 Nov, after the Pokémon shipwreck episode):** proposed spot is the Halo Pit, where Umbrarch shrugs off your Kin (job 4): it goes to unweave someone you know, your two closest Kin (by bond, not level, so it can't be dodged by leaving them at home) both step forward, you tap the one who stays, and it comes apart into thread while you escape. It leaves its signature move to the other. Nobody says it can come back, but its cartridge stays in the binder, dark not blank, flickering now and then. When the Loom reopens at the end it is the first Kin out, in a form nobody else can catch. He liked the idea; he has **not** yet said yes to this spot. Ask before building.
+- **The Kin-loss scene (his idea, 29 Nov, after the Pokémon shipwreck episode):** proposed spot is the Halo Pit, where Umbrarch shrugs off your Kin (job 4): it goes to unweave someone you know, your two closest Kin (by bond, not level, so it can't be dodged by leaving them at home) both step forward, you tap the one who stays, and it comes apart into thread while you escape. It leaves its signature move to the other. Nobody says it can come back, but its cartridge stays in the binder, dark not blank, flickering now and then. When the Loom reopens at the end it is the first Kin out, in a form nobody else can catch. **Dude said yes to the Halo Pit (29 Nov, 20:30).** Build it as part of job 4.
 
 - The away-from-home rule on the Linkdown table is 75%. Real fights use half. Should the table match?
 
