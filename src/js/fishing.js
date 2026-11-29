@@ -65,7 +65,7 @@ const Fishing = (() => {
     const kin = KIN.create(sp, Math.min(level, KIN.capOf(sp)));
     G.addKin(kin); G.stats.caught++; G.stats.fished = (G.stats.fished || 0) + 1;
     end(null); UI.sfx('caught');
-    UI.openPanel('reveal', { kind: 'kin', kin, parents: [], n: 0, caught: `Pulled from the water at Lv ${kin.level}${r > 0 ? ' · ' + KIN.RARITY[r].name : ''}.` });
+    UI.openPanel('reveal', { kind: 'kin', kin, parents: [], n: 0, caught: `Pulled from the water at Lv ${KIN.lv(kin)}${r > 0 ? ' · ' + KIN.RARITY[r].name : ''}.` });
     return true;
   }
   function end(msg) { state = null; el.classList.add('hidden'); G.player.frozen = false; if (msg) UI.toast(msg); }

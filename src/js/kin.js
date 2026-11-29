@@ -54,6 +54,14 @@ const KIN = (() => {
     { name: 'legendary', w: 0.03, lvl: 10, stat: 130, catch: 0.3, xp: 3.5 },
   ];
   const MAX_LEVEL = 200; // the ceiling: the Halo legendary sits right at it
+  /* THE LEVEL YOU SEE TOPS OUT AT 50 (Alexander, Nov 2026: no ridiculous levels). Inside, a Kin still carries its strength as k.level on the old
+     1 to 200 scale, which every fight, wild zone, tyrant and cap in the game is tuned on. What is shown anywhere is KIN.lv(k): the same up to 10,
+     then squeezed, so Earth runs to about 22, the Moon to the low thirties and Halo to 50. KIN.fromLv goes back the other way. Never print k.level */
+  const LV_MAP = [[1, 1], [10, 10], [30, 17], [50, 22], [95, 32], [150, 42], [200, 50]];
+  function lv(x) { const L = Math.max(1, typeof x === 'number' ? x : (x && x.level) || 1); for (let i = 1; i < LV_MAP.length; i++) { const [a0, b0] = LV_MAP[i - 1], [a1, b1] = LV_MAP[i]; if (L <= a1) return Math.round(b0 + (b1 - b0) * (L - a0) / (a1 - a0)); } return 50; }
+  function fromLv(shown) { let L = 1; while (L < MAX_LEVEL && lv(L) < shown) L++; return L; } /* the first inside level that shows as this */
+  /* how far a Kin is toward the next level you can see, 0 to 1, and the xp in hand and needed for it */
+  function xpProgress(k) { const cur = lv(k.level); let lo = k.level; while (lo > 1 && lv(lo - 1) === cur) lo--; let hi = k.level; while (hi < MAX_LEVEL && lv(hi + 1) === cur) hi++; let have = k.xp || 0, need = 0; for (let L = lo; L <= hi; L++) { need += xpToNext(L); if (L < k.level) have += xpToNext(L); } return { have: Math.round(have), need, t: need ? Math.min(1, have / need) : 0 }; }
   function growth(level) { return 1 + 0.06 * level + 0.0015 * level * level; }
   function xpToNext(level) { return Math.floor(20 + 12 * Math.pow(level, 1.4) * (1 + level / 150)); } // steeper the higher you go
   function dominant(elem, n = 2) { return elem.map((w, i) => [w, i]).sort((a, b) => b[0] - a[0]).slice(0, n).filter(x => x[0] > 0.12).map(x => E[x[1]]); }
@@ -787,21 +795,20 @@ const KIN = (() => {
     const t = ((sp.seed >>> 5) % 1000) / 1000; const skew = (sp.rarity || 0) === 0 ? t * t : t; // most commons sit low in their range
     return Math.min(MAX_LEVEL, Math.round(lo + (hi - lo) * skew) + (CAP_BODY[h.body] || 0) + (CAP_HAB[h.layer] || 0) + (h.biome === 'Lost World' ? 15 : 0));
   }
+  /* a grown Kin has further to go than a young one of its kind: each stage past the first lifts its ceiling, so growing up at the table is also what lets it keep levelling */
+  function capFor(k) { return Math.min(MAX_LEVEL, capOf(k.sp) + (k.sp.legend || k.sp.mythic || k.sp.apex || maxStage(k.sp) < 2 ? 0 : 12 * (Math.max(1, k.stage || 1) - 1))); }
   function gainXp(k, amount) {
     const events = [];
     k.xp += amount;
-    const cap = Math.min(MAX_LEVEL, capOf(k.sp));
-    if (k.level >= cap) { if (!k.peaked) { k.peaked = true; events.push({ type: 'peak', level: k.level }); } k.xp = 0; return events; }
+    const cap = capFor(k);
+    if (k.level >= cap) { if (!k.peaked) { k.peaked = true; events.push({ type: 'peak', level: lv(k.level) }); } k.xp = 0; return events; }
     while (k.xp >= xpToNext(k.level) && k.level < cap) {
       k.xp -= xpToNext(k.level); k.level++;
       const before = stats(k).hp;
-      events.push({ type: 'level', level: k.level });
-      if (k.stage < maxStage(k.sp) && k.level >= k.sp.evolveAt[k.stage - 1]) {
-        k.stage++; events.push({ type: 'evolve', name: name(k) });
-      }
+      if (lv(k.level) !== lv(k.level - 1)) events.push({ type: 'level', level: lv(k.level) }); /* growing up is the Fusion Table's work now (evolveBy): levels only make it stronger */
       const after = stats(k).hp; k.hp = Math.min(after, k.hp + (after - before));
     }
-    if (k.level >= cap) { k.xp = 0; if (!k.peaked) { k.peaked = true; events.push({ type: 'peak', level: k.level }); } }
+    if (k.level >= cap) { k.xp = 0; if (!k.peaked) { k.peaked = true; events.push({ type: 'peak', level: lv(k.level) }); } }
     return events;
   }
   // ---- fusion ----
@@ -832,6 +839,18 @@ const KIN = (() => {
     const lv = Math.round(avg * 4), cap = Math.min(MAX_LEVEL, capOf(k.sp)), before = k.level; k.level = Math.min(cap, k.level + lv); k.xp = 0;
     const pct = 0.08 * avg; for (const key of STAT_KEYS) k.iv[key] = Math.min(1.3, k.iv[key] * (1 + pct));
     k.fusedBond = { avg: Math.round(avg * 100), lv: k.level - before, pct: Math.round(pct * 100) }; return k; }
+  /* ---- growing up is done at the Fusion Table (Alexander, 25 and 28 Nov 2026): two of the same kind at the same stage, the stronger one old enough,
+     and a stone of their element. The stronger one is the one that grows: it keeps its name, its bond, its cartridge and everything it has learned,
+     takes the better of the two in every stat, and the other goes into it ---- */
+  function evolveCheck(kins) { if (!kins || kins.length !== 2) return null; const [a, b] = kins; if (a.sp.seed !== b.sp.seed) return null; const n = maxStage(a.sp);
+    if (n < 2) return { no: `${a.sp.names[0]} has one form. It grows stronger, not different.` };
+    if (a.stage !== b.stage) return { no: 'Two of the same kind only fuse when both are at the same stage.' };
+    if (a.stage >= n) return { no: `${name(a)} is in its final form. Two of them make nothing more.` };
+    const lead = b.level > a.level ? b : a, at = Math.min(a.sp.evolveAt[a.stage - 1], capOf(a.sp)), stone = dominant(a.sp.elem, 1)[0] || 'Stone';
+    return { lead, other: lead === a ? b : a, at, stone, ready: lead.level >= at, next: a.sp.names[lookOf(a.sp, a.stage + 1) - 1] || a.sp.names[0] }; }
+  function evolveBy(kins) { const c = evolveCheck(kins); if (!c || c.no || !c.ready) return null; const { lead, other } = c;
+    const k = Object.assign({}, lead, { stage: lead.stage + 1, status: null, equip: null, peaked: false }); k.iv = {}; for (const key of STAT_KEYS) k.iv[key] = Math.max(lead.iv[key], other.iv[key]);
+    k.level = Math.min(MAX_LEVEL, lead.level + 1); k.xp = 0; k.grewFrom = name(lead); k.hp = stats(k).hp; return k; }
   function fuse(kins, elemItems) {
     const n = kins.length;
     const sorted = kins.slice().sort((a, b) => (a.sp.seed - b.sp.seed) || (a.level - b.level));
@@ -4776,7 +4795,7 @@ const KIN = (() => {
     const scale = 0.85 + Math.min(1.2, kin.level / 50);
     return {
       id: Math.floor(Math.random() * 1e9), kind: 'statue', name: glow ? `${mat.name} Lamp of ${nm}` : `${mat.name} Statue of ${nm}`,
-      col: glow ? '#ffd36a' : mat.body, desc: glow ? `A lamp in the shape of ${nm}, Lv ${kin.level}. Lights ${radius} blocks around it.` : `A ${mat.name.toLowerCase()} statue of ${nm}, Lv ${kin.level}.`,
+      col: glow ? '#ffd36a' : mat.body, desc: glow ? `A lamp in the shape of ${nm}, Lv ${lv(kin)}. Lights ${radius} blocks around it.` : `A ${mat.name.toLowerCase()} statue of ${nm}, Lv ${lv(kin)}.`,
       sp, stage: kin.stage, level: kin.level, glow, radius, scale, material: mat.name, items: items.slice(), shards: shardsFor(kin),
     };
   }
@@ -5100,5 +5119,5 @@ const KIN = (() => {
   function serialize(k) { return { id: k.id, sp: k.sp, level: k.level, xp: k.xp, iv: k.iv, stage: k.stage, hp: k.hp, nick: k.nick, shiny: k.shiny || undefined, equip: k.equip || null, tech: k.tech || null, wear: k.wear || null, trust: k.trust || 0, bond: k.bond || 0, tamed: k.tamed || false, card: k.card || undefined, bondT: k.bondT || undefined, bonded: k.bonded || undefined }; }
   function deserialize(d) { return Object.assign({ status: null }, d); }
 
-  return { AIR, awayOf, homeBody, ROLES, roleOf, NATIVE, NAT_STEM, nativeLine, nativeColors, nativeId, nativize, childify, formName, LINES, lineOf, maxStage, lookOf, formOf, partHelpers, dress, tyrSuit, landmarks, wearKey, E, EI, CHART, STAT_KEYS, STAT_NAMES, growth, xpToNext, dominant, species, speciesForContext, dex, bySeed, keptFor, migrateKin, migrateSeed, lives, KEPT, habitat, HABITATS, capOf, recipes, findRecipe, fuseRecipe, mythicSpecies, legendSpecies, apexSpecies, woodSpecies, WOODKIN, wardenSpecies, MAX_LEVEL, TECH, techFor, techByName, temperOf, starters, create, stats, name, moves, effectiveness, gainXp, fuse, fusionLevel, TRAITS, RARITY, roster, buildUniverse, decorate, makeStatue, statueModel, shardsFor, model, buildMesh, meshKey, portrait, serialize, deserialize, UTIL_DESC, eggModel, eggPortrait };
+  return { capFor, lv, fromLv, xpProgress, evolveCheck, evolveBy, AIR, awayOf, homeBody, ROLES, roleOf, NATIVE, NAT_STEM, nativeLine, nativeColors, nativeId, nativize, childify, formName, LINES, lineOf, maxStage, lookOf, formOf, partHelpers, dress, tyrSuit, landmarks, wearKey, E, EI, CHART, STAT_KEYS, STAT_NAMES, growth, xpToNext, dominant, species, speciesForContext, dex, bySeed, keptFor, migrateKin, migrateSeed, lives, KEPT, habitat, HABITATS, capOf, recipes, findRecipe, fuseRecipe, mythicSpecies, legendSpecies, apexSpecies, woodSpecies, WOODKIN, wardenSpecies, MAX_LEVEL, TECH, techFor, techByName, temperOf, starters, create, stats, name, moves, effectiveness, gainXp, fuse, fusionLevel, TRAITS, RARITY, roster, buildUniverse, decorate, makeStatue, statueModel, shardsFor, model, buildMesh, meshKey, portrait, serialize, deserialize, UTIL_DESC, eggModel, eggPortrait };
 })();

@@ -196,7 +196,7 @@ G.toggleRide = function () {
   if (mode === 'water' && !p.inWater) { UI.toast(`${KIN.name(k)} carries you in the water. Get in first.`); return; }
   if (mode === 'air' && this.noKinFlight()) { UI.toast(this.world.preset.airless ? `There is no air here for ${KIN.name(k)} to fly in.` : `No room down here for ${KIN.name(k)} to spread its wings.`); return; }
   p.mount = k; p.mountMode = mode; UI.sfx('util');
-  UI.toast(mode === 'air' ? (k.level >= 20 ? `You climb onto ${KIN.name(k)}. Jump, then hold ▲ to climb, hold ▼ to come down, let go to hover. It lands you softly.` : `You climb onto ${KIN.name(k)}. It glides; at Lv 20 it will fly.`) : mode === 'water' ? `You climb onto ${KIN.name(k)}. It floats you; hold ▼ to dive.` : `You climb onto ${KIN.name(k)}.`, 'good');
+  UI.toast(mode === 'air' ? (k.level >= 20 ? `You climb onto ${KIN.name(k)}. Jump, then hold ▲ to climb, hold ▼ to come down, let go to hover. It lands you softly.` : `You climb onto ${KIN.name(k)}. It glides; at Lv 14 it will fly.`) : mode === 'water' ? `You climb onto ${KIN.name(k)}. It floats you; hold ▼ to dive.` : `You climb onto ${KIN.name(k)}.`, 'good');
 };
 // can your buddy carry you right now? The button only shows when the answer is yes (or when breaking it in is the next step), and says how: Ride, Fly or Swim
 G.rideable = function () {
@@ -257,14 +257,14 @@ G.designerJump = function (where) {
     if (!best) { UI.toast('Could not find open ground outside ' + v.name + '.', 'bad'); return; }
     x = best.x; z = best.z; y = best.y; this._westFace = { x: v.x, z: v.z };
     const lvl = Village.bossLevel ? Village.bossLevel(v) : null, kind = v.size === 'hamlet' ? 'frontier village' : v.size === 'town' ? 'frontier town' : 'frontier city';
-    say = free ? `${v.name}, a ${kind}, free and open. The Saloon, Doc's, the General Store and the Sheriff are all inside.` : `${v.name}, a ${kind}${desert(v) ? ' out in the desert' : ''}. Outlaws hold it${lvl ? ' (the tyrant is level ' + lvl + ')' : ''}: walk in and the guards come for you one at a time, then the boss. Free it and the Saloon, Doc's and the Sheriff open their doors.`; }
+    say = free ? `${v.name}, a ${kind}, free and open. The Saloon, Doc's, the General Store and the Sheriff are all inside.` : `${v.name}, a ${kind}${desert(v) ? ' out in the desert' : ''}. Outlaws hold it${lvl ? ' (the tyrant is level ' + KIN.lv(lvl) + ')' : ''}: walk in and the guards come for you one at a time, then the boss. Free it and the Saloon, Doc's and the Sheriff open their doors.`; }
   else { const s = (this.worldId === 'earth' && this.village) ? { x: this.village.x + 0.5, z: this.village.z + 4.5 } : w.spawn; x = s.x; z = s.z; say = 'Back at the first village.'; }
   p.mount = null; p.flying = false; p.gliding = false; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.frozen = false;
   w.ensureAround(Math.floor(x / CH), Math.floor(z / CH), 2, 9999); if (y == null) y = w.groundY(Math.floor(x), Math.floor(z)) + 1.2;
   p.x = x; p.y = y; p.z = z; p.breath = 1; if (this._westFace) { const fx = this._westFace; this._westFace = null; p.yaw = Math.atan2(-(U.mod(fx.x - x + WORLD_W / 2, WORLD_W) - WORLD_W / 2), -(U.mod(fx.z - z + WORLD_W / 2, WORLD_W) - WORLD_W / 2)); p.pitch = 0; if (this.orbit) { this.orbit.yaw = p.yaw; this.orbit.pitch = -0.08; } } UI.closePanel(); if (this.meshPass) this.meshPass(80); UI.toast(say, 'good');
 };
 /* a designer's way to the Moon without playing Earth through. Unlike the other shortcuts this one has to give things, because nobody lasts a minute up there without them:
-   the suit, the Starlark, a party of six at level 95, nets and tonics. It also puts the professor's greeting back, so the landing can be watched as often as wanted */
+   the suit, the Starlark, a party of six at level 32, nets and tonics. It also puts the professor's greeting back, so the landing can be watched as often as wanted */
 G.designerMoon = function () {
   if (Battle.active || Taming.active) return; const p = this.player, LV = 95; UI.closePanel(); if (typeof Cine !== 'undefined' && Cine.active()) Cine.stop(true);
   for (const k of this.kin) { const lv = Math.max(LV, k.level || 1), t = KIN.create(k.sp, lv); k.level = lv; k.stage = t.stage; k.xp = 0; k.status = null; k.hp = KIN.stats(k).hp; }
@@ -278,7 +278,7 @@ G.designerMoon = function () {
   if (this.worldId !== 'moon') this.travel('moon'); else { const w = this.world, pd = w.pad; if (pd) { w.ensureAround(Math.floor(pd.x / CH), Math.floor(pd.z / CH), 3, 9999); p.x = pd.x + 2.5; p.z = pd.z + 0.5; p.y = pd.y + 0.2; } }
   if (this.meshPass) this.meshPass(120); UI.renderHotbar(); UI.toast('Test jump: you are on the pad at the Starwell with the suit, the Starlark and six Kin at level 95.', 'good');
 };
-/* the same for Halo: the kit, six Kin at level 150, the collar, the Starwell lit and the Garrison taken behind you, and you are set down outside the Pit gate */
+/* the same for Halo: the kit, six Kin at level 42, the collar, the Starwell lit and the Garrison taken behind you, and you are set down outside the Pit gate */
 G.designerHalo = function () {
   if (Battle.active || Taming.active) return; const p = this.player, LV = 150; UI.closePanel(); if (typeof Cine !== 'undefined' && Cine.active()) Cine.stop(true);
   for (const k of this.kin) { const lv = Math.max(LV, k.level || 1), t = KIN.create(k.sp, lv); k.level = lv; k.stage = t.stage; k.xp = 0; k.status = null; k.hp = KIN.stats(k).hp; }
@@ -292,7 +292,7 @@ G.designerHalo = function () {
   if (Quests.skipTo) { Quests.skipTo({ main: 'halo', dark: 'laststand' }); this.questState.focus = 'haloarc'; }
   p.mount = null; p.flying = false; p.gliding = false; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.frozen = false; p.hp = p.maxHp;
   if (this.worldId !== 'halo') this.travel('halo'); const s = Arena.site(), w = this.world; if (s) { const x = s.x + 0.5 + Math.sin(s.ga) * (Arena.R + 12), z = s.z + 0.5 + Math.cos(s.ga) * (Arena.R + 12); w.ensureAround(Math.floor(x / CH), Math.floor(z / CH), 3, 9999); p.x = x; p.z = z; p.y = w.groundY(Math.floor(x), Math.floor(z)) + 1.2; p.yaw = Math.atan2(-(s.x - x), -(s.z - z)); }
-  if (this.meshPass) this.meshPass(120); UI.renderHotbar(); UI.toast('Test jump: you are outside the Pit on Halo with the collar and six Kin at level 150. The gate is under the skull.', 'good');
+  if (this.meshPass) this.meshPass(120); UI.renderHotbar(); UI.toast('Test jump: you are outside the Pit on Halo with the collar and six Kin at level 42. The gate is under the skull.', 'good');
 };
 /* the Lost World as the story reaches it: Halo done up to the night Umbrarch shrugged your Kin off, the Kinmaster's survey in your hand, the same kit and party as the Halo jump,
    and you are set down on Earth at the outside mouth of the tunnel, facing in, so the way through is yours to walk */
@@ -316,7 +316,7 @@ G.designerLost = function () {
     for (let dy = -3; dy <= 4; dy++) { const y = yy + dy, b0 = w.getBlock(Math.floor(x), y - 1, Math.floor(z)), b1 = w.getBlock(Math.floor(x), y, Math.floor(z)), b2 = w.getBlock(Math.floor(x), y + 1, Math.floor(z)); if (isSolid(b0) && b0 !== B.WATER && !isSolid(b1) && b1 !== B.WATER && !isSolid(b2) && b2 !== B.WATER) { spot = { x, y, z }; break; } } }
   if (!spot) spot = { x: T.ax + 0.5, y: T.ya + 1.2, z: T.az + 0.5 };
   p.x = spot.x; p.z = spot.z; p.y = spot.y + 0.02; p.yaw = Math.atan2(-T.ix, -T.iz); p.pitch = 0;
-  if (this.meshPass) this.meshPass(120); UI.renderHotbar(); UI.toast('Test jump: you are at the mouth of the tunnel into the Lost World with six Kin at level 150. The Tyrannorex is in the clearing at the middle.', 'good');
+  if (this.meshPass) this.meshPass(120); UI.renderHotbar(); UI.toast('Test jump: you are at the mouth of the tunnel into the Lost World with six Kin at level 42. The Tyrannorex is in the clearing at the middle.', 'good');
 };
 /* and what the Pit asks for, without the asking: five banners so Varga will open every gate, and the Tyrannorex for the day Umbrarch shrugs the others off */
 G.designerPit = function () { UI.closePanel(); if (this.worldId !== 'halo') { UI.toast('The Pit is on Halo. Use the Halo jump first.'); return; } const st = (this.stats.arena = this.stats.arena || { won: 0 }), names = (Village.planned ? Village.planned().map(v => v.name) : []).slice(0, 5); st.banners = (st.banners || []).slice(0, 5); for (const n of names) if (st.banners.length < 5 && !st.banners.includes(n)) st.banners.push(n);
@@ -392,10 +392,16 @@ G.previewGrid = function (slots) {
     }
   }
   // 2. fusion is a recipe: exactly two particular Kin and the right element stone
-  if (kins.some(k => k.sp.noFuse)) return { kind: 'none', msg: `${KIN.name(kins.find(k => k.sp.noFuse))} will not go in a table. It is what it is.` };
+  const growing = kins.length === 2 && kins[0].sp.seed === kins[1].sp.seed && KIN.maxStage(kins[0].sp) > 1; /* two of a kind growing up is not a fusion: even the ones no recipe takes can do it */
+  if (!growing && kins.some(k => k.sp.noFuse)) return { kind: 'none', msg: `${KIN.name(kins.find(k => k.sp.noFuse))} will not go in a table. It is what it is.` };
   if (kins.length > 4) return { kind: 'none', msg: 'No fusion takes more than four Kin.' };
   if (kins.length >= 2) {
     if (items.some(it => this.DARK.includes(it)) && !this.nearDarkTable()) return { kind: 'none', msg: this.DARK_MSG };
+    { const ev = KIN.evolveCheck(kins); /* two of a kind: this is how a Kin grows up */
+      if (ev) { if (ev.no) return { kind: 'none', msg: ev.no };
+        if (!ev.ready) return { kind: 'none', msg: `Two ${ev.lead.sp.names[0] === KIN.name(ev.lead) ? KIN.name(ev.lead) : ev.lead.sp.names[0]}: together they can become ${ev.next}, but not yet. One of them has to reach Lv ${KIN.lv(ev.at)} first (${KIN.name(ev.lead)} is Lv ${KIN.lv(ev.lead)}).` };
+        if (!items.includes('stone_' + ev.stone)) return { kind: 'none', msg: `Two of a kind, and ${KIN.name(ev.lead)} is ready. Put a ${ev.stone} Stone on the table too (3 ${ev.stone} essence and an iron) and it becomes ${ev.next}.` };
+        return { kind: 'fusion', evolve: ev, kin: KIN.evolveBy(kins), n: 2, items: 1, stone: ev.stone, essNote: `${KIN.name(ev.lead)} is the one that grows. It keeps its name, its bond and its cartridge; ${KIN.name(ev.other) === KIN.name(ev.lead) ? 'the other one' : KIN.name(ev.other)} goes into it for good.` }; } }
     const rc = KIN.findRecipe(kins.map(k => k.sp));
     if (!rc) return { kind: 'none', msg: `These ${kins.length} do not fuse. Only certain sets do: check the recipes you know.` };
     if (!this.knowsRecipe(rc)) return { kind: 'none', msg: 'Something stirs between them, but you do not know this fusion yet. Someone out there does.' };
@@ -439,6 +445,7 @@ G.DARK_MSG = 'Dark materials will not work on an ordinary table. Only the Kinmas
 // the party: eight slots, eggs take one each; anything more goes to storage, reached at any Fusion Table
 G.partyFull = function () { return this.kin.length + this.eggs.length >= this.MAX_KIN; };
 G.addKin = function (k) {
+  try { if (k && k.sp && KIN.maxStage(k.sp) > 1 && !(this.stats.toldGrow) && this.kin.some(q => q.sp.seed === k.sp.seed)) { this.stats.toldGrow = true; const c = KIN.evolveCheck([this.kin.find(q => q.sp.seed === k.sp.seed), k]); this.explain('Two of a kind', `Kin do not grow up by themselves. Put two ${k.sp.names[0]} on a Fusion Table with a ${KIN.dominant(k.sp.elem, 1)[0]} Stone, one of them Lv ${KIN.lv(Math.min(k.sp.evolveAt[0], KIN.capOf(k.sp)))} or more, and the stronger one becomes ${(c && c.next) || 'its next form'}. It keeps its name and its bond.`); } } catch (e) { /* the hint is not worth a failed catch */ }
   if (!this.partyFull()) { this.kin.push(k); return 'party'; }
   this.box.push(KIN.serialize(k)); UI.toast(`Your party is full (${this.MAX_KIN}). ${KIN.name(k)} went to storage: swap Kin at any Fusion Table.`); return 'box';
 };
@@ -483,7 +490,8 @@ G.fuseGrid = function (slots) {
   const items = slots.filter(s => s && s.item).map(s => s.item);
   if (pv.kind === 'fusion') {
     p.take('stone_' + (pv.stone || pv.recipe.stone), 1); // only the stone is used up; anything else stays
-    if (pv.recipe.alt) { if (!this.stats.forks) this.stats.forks = {}; this.stats.forks[pv.recipe.body + ':' + pv.recipe.i] = pv.branch; }
+    if (pv.evolve) this.stats.grown = (this.stats.grown || 0) + 1;
+    if (pv.recipe && pv.recipe.alt) { if (!this.stats.forks) this.stats.forks = {}; this.stats.forks[pv.recipe.body + ':' + pv.recipe.i] = pv.branch; }
     this.seenDex(pv.kin.sp, 'caught');
     const res = pv.kin;
     const firstIdx = Math.min(...kins.map(k => this.kin.indexOf(k)));
@@ -665,7 +673,7 @@ G.onBattleEnd = function (result, wildE, wild, mine, ambush) {
     if (mine && mine.hp > 0) {
       for (const o of this.kin) if (o !== mine && o.hp > 0) { const oe = KIN.gainXp(o, Math.floor(xp * 0.25)); for (const ev of oe) if (ev.type === 'level') UI.toast(`${KIN.name(o)} (watching) reached Lv ${ev.level}.`); } // the rest of the party learns a little by watching; the fainted learn nothing
       const evs = KIN.gainXp(mine, xp);
-      for (const ev of evs) { if (ev.type === 'peak') this.explain(`${KIN.name(mine)} has peaked`, `Lv ${ev.level} is as far as its kind goes. Only a fusion recipe can take it further.`); if (ev.type === 'level') UI.toast(`${KIN.name(mine)} reached Lv ${ev.level}.`, 'good'); if (ev.type === 'evolve') { UI.toast(`${ev.name}… it evolved into ${KIN.name(mine)}!`, 'good'); UI.sfx('level'); } }
+      for (const ev of evs) { if (ev.type === 'peak') this.explain(`${KIN.name(mine)} has peaked`, `Lv ${ev.level} is as far as it goes ${mine.stage < KIN.maxStage(mine.sp) ? 'at this stage. Fuse it with another of its kind at a Fusion Table and it grows up, with further to go' : 'now. Only a fusion recipe can take it further'}.`); if (ev.type === 'level') UI.toast(`${KIN.name(mine)} reached Lv ${ev.level}.`, 'good'); if (ev.type === 'evolve') { UI.toast(`${ev.name}… it evolved into ${KIN.name(mine)}!`, 'good'); UI.sfx('level'); } }
     }
     this.addTrainerXp(xp);
     this.stats.battlesWon++;
@@ -1056,7 +1064,7 @@ G.loop = function (t) {
     if (p.mount && !Taming.active && p.mountMode === 'air' && (this.frame & 15) === 0 && this.noKinFlight()) { p.mount = null; UI.toast('No room down here for wings that size. You climb off.'); }
   }
   if ((this.frame & 7) === 0 && !inBattle) { const npc = Village.pick(p); const rn = npc ? null : Npcs.pick(p); const we = (npc || rn) ? null : Wild.pick(p); const hit = (!npc && !we && !rn) ? p.raycast(5.5) : null; const campHit = hit && hit.id === B.CAMPFIRE;
-    UI.lookLabel(Side.label(p) ? Side.label(p) : rn ? Npcs.label(rn) + ' · tap' : Ruins.boardNear(p) ? 'Weathered board · tap to read' : Fields.label(p) ? Fields.label(p) : Harvest.label(p) ? Harvest.label(p) : Hub.label(p) ? Hub.label(p) : (hit && Ruins.stoneAt(hit.x, hit.y, hit.z)) ? 'Engraved stone · tap to read' : npc ? `${npc.name}${npc.shop ? ' · ' + (npc.shopTitle || Village.SHOPS[npc.shop].title) : npc.role === 'voodoo' ? ' · healer' : npc.role === 'elder' ? ' · village ledger' : npc.tag ? ' · ' + npc.tag : npc.role === 'traveller' ? ' · has something to trade' : npc.role === 'hermit' ? ' · hermit, has a job for you' : ''} · tap to talk` : we ? `${KIN.name(we.kin)} · Lv ${we.kin.level}${(we.kin.sp.rarity || 0) > 0 ? ' · ' + KIN.RARITY[we.kin.sp.rarity].name : ''}${we.raider ? ' · RAIDER' : we.isBoss ? ' · tyrant' : we.lieutenant ? " · the tyrant's guard" : ''}` : campHit ? 'Camp fire · tap to rest' : (hit && hit.id === B.BOOKS) ? 'Bookshelf · tap to read' : (hit && hit.id === B.STARMETAL) ? (this.worldId === 'moon' ? 'Return pad · tap to fly home' : 'Starmetal') : (hit && hit.id === B.FUSION) ? 'Fusion Table · tap' : (hit && hit.id === B.PORTAL) ? 'Portal · tap to travel' : (hit && hit.id === B.CHEST) ? 'Chest · tap to open' : (hit && hit.id === B.INCUBATOR) ? 'Incubator · tap' : (hit && (hit.id === B.DOOR || hit.id === B.DOOR_OPEN)) ? 'Door · tap' : (hit && hit.id === B.SNOW) ? 'Snow · hold to take (Frost Cloak needs 8)' : (hit && (hit.id === B.IRON || hit.id === B.COPPER || hit.id === B.EMBER || hit.id === B.VOID)) ? BLOCKS[hit.id].name + ' · hold to mine' : ''); }
+    UI.lookLabel(Side.label(p) ? Side.label(p) : rn ? Npcs.label(rn) + ' · tap' : Ruins.boardNear(p) ? 'Weathered board · tap to read' : Fields.label(p) ? Fields.label(p) : Harvest.label(p) ? Harvest.label(p) : Hub.label(p) ? Hub.label(p) : (hit && Ruins.stoneAt(hit.x, hit.y, hit.z)) ? 'Engraved stone · tap to read' : npc ? `${npc.name}${npc.shop ? ' · ' + (npc.shopTitle || Village.SHOPS[npc.shop].title) : npc.role === 'voodoo' ? ' · healer' : npc.role === 'elder' ? ' · village ledger' : npc.tag ? ' · ' + npc.tag : npc.role === 'traveller' ? ' · has something to trade' : npc.role === 'hermit' ? ' · hermit, has a job for you' : ''} · tap to talk` : we ? `${KIN.name(we.kin)} · Lv ${KIN.lv(we.kin)}${(we.kin.sp.rarity || 0) > 0 ? ' · ' + KIN.RARITY[we.kin.sp.rarity].name : ''}${we.raider ? ' · RAIDER' : we.isBoss ? ' · tyrant' : we.lieutenant ? " · the tyrant's guard" : ''}` : campHit ? 'Camp fire · tap to rest' : (hit && hit.id === B.BOOKS) ? 'Bookshelf · tap to read' : (hit && hit.id === B.STARMETAL) ? (this.worldId === 'moon' ? 'Return pad · tap to fly home' : 'Starmetal') : (hit && hit.id === B.FUSION) ? 'Fusion Table · tap' : (hit && hit.id === B.PORTAL) ? 'Portal · tap to travel' : (hit && hit.id === B.CHEST) ? 'Chest · tap to open' : (hit && hit.id === B.INCUBATOR) ? 'Incubator · tap' : (hit && (hit.id === B.DOOR || hit.id === B.DOOR_OPEN)) ? 'Door · tap' : (hit && hit.id === B.SNOW) ? 'Snow · hold to take (Frost Cloak needs 8)' : (hit && (hit.id === B.IRON || hit.id === B.COPPER || hit.id === B.EMBER || hit.id === B.VOID)) ? BLOCKS[hit.id].name + ' · hold to mine' : ''); }
 };
 // third person and the saddle orbit the camera round you; the air, the glider, a fight and a chat do not
 G.orbitMode = function (p) { return (this.thirdPerson || !!p.mount) && !Battle.active && !p.gliding && !p.flying && !p.wingsOn && !(this.talkK > 0); };

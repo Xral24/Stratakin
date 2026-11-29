@@ -172,9 +172,9 @@ const Buddy = (() => {
     if (!e) return; const k = e.kin; hopT = 0.7; UI.sfx('click');
     const trust = k.trust || 0; const hp = Math.round(k.hp / KIN.stats(k).hp * 100);
     const tp = temper(k), bd = k.bond || 0, lv = bd < 0.15 ? 0 : bd < 0.5 ? 1 : 2; if (petT <= 0) { petT = 25; bond(k, 0.008); } // making a fuss of it counts, though not if you do nothing else
-    if (hp < 35) { feel('worry', 4, null); UI.toast(`${KIN.name(k)}, Lv ${k.level} · ${hp}% health. It is hurt and leans on you.`); return; }
+    if (hp < 35) { feel('worry', 4, null); UI.toast(`${KIN.name(k)}, Lv ${KIN.lv(k)} · ${hp}% health. It is hurt and leans on you.`); return; }
     feel('joy', 3.5, lv === 2 ? '♥' : lv === 1 ? '♪' : null, lv === 2 ? '#ff7a9a' : '#ffe27a');
-    UI.toast(`${KIN.name(k)}, Lv ${k.level} · ${hp}% health. A ${tp} one: it ${PET[tp][lv]}. ${k.bonded ? 'Bonded to you, for good' : BONDS[bd < 0.15 ? 0 : bd < 0.5 ? 1 : bd < 0.9 ? 2 : 3]}.`);
+    UI.toast(`${KIN.name(k)}, Lv ${KIN.lv(k)} · ${hp}% health. A ${tp} one: it ${PET[tp][lv]}. ${k.bonded ? 'Bonded to you, for good' : BONDS[bd < 0.15 ? 0 : bd < 0.5 ? 1 : bd < 0.9 ? 2 : 3]}.`);
   }
   return { init, update, entities, pick, tap, current, hurt, rally, get entity() { return e; } };
 })();

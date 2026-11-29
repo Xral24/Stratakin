@@ -58,7 +58,7 @@ const Wild = (() => {
     const zl = zoneLevel(cx, gy, cz, ctx, player.trainerLevel || G.trainerLevel || 1);
     const level = Math.max(1, Math.min(zl + KIN.RARITY[sp.rarity].lvl + 2 + Math.floor(Math.random() * 3), KIN.capOf(sp)));
     const alt = 17 + Math.random() * 9;
-    const e = makeEntity(sp, level, cx, Math.max(gy, SEA) + alt, cz, {}); e.high = true; e.elite = sp.rarity >= 2;
+    const e = makeEntity(sp, level, cx, Math.max(gy, SEA) + alt, cz, { wild: true }); e.high = true; e.elite = sp.rarity >= 2;
     e.orbit = { cx, cz, r: 7 + Math.random() * 7, w: (0.35 + Math.random() * 0.25) * (Math.random() < 0.5 ? -1 : 1), ph: Math.random() * 6.28, alt, gy: Math.max(gy, SEA), gyT: 0 };
     e.dropCd = 6 + Math.random() * 6; e.senseR = 3; list.push(e);
   }
@@ -146,7 +146,7 @@ const Wild = (() => {
       const n = list.filter(e => e.kin.sp.seed === h.sp.seed && Math.hypot(e.x - h.x, e.z - h.z) < 24).length; if (n >= 2) continue;
       for (let t = 0; t < 10; t++) { const x = Math.floor(h.x + (Math.random() - 0.5) * 12), z = Math.floor(h.z + (Math.random() - 0.5) * 12); const gy = world.groundY(x, z); if (gy == null || !standable(x, gy + 1, z, false)) continue;
         const lvl = Math.max(2, Math.min(KIN.capOf(h.sp), zoneLevel(x, gy + 1, z, contextAt(x, gy + 1, z), trainerLevel)));
-        const e = makeEntity(h.sp, lvl, x + 0.5, gy + 1, z + 0.5, {}); e.haunt = h.sp.seed; list.push(e); break; }
+        const e = makeEntity(h.sp, lvl, x + 0.5, gy + 1, z + 0.5, { wild: true }); e.haunt = h.sp.seed; list.push(e); break; }
     }
   }
   let leadCache = { t: 0, m: new Map() };
@@ -205,6 +205,9 @@ const Wild = (() => {
   const BARRIER = new Set([B.FENCE, B.PALISADE, B.IRONWALL, B.LAMP].filter(x => x != null));
   function makeEntity(sp, level, x, y, z, opts = {}) {
     const kin = KIN.create(sp, level);
+    /* out in the wild nearly everything is young: growing up is done at the Fusion Table. About one in twelve of those old enough is a grown one,
+       and it is shy: it hears you from further off, bolts sooner, and is harder to hold. Seeing one is an event (Alexander, 28 Nov 2026) */
+    let grown = false; if (opts.wild && kin.stage > 1) { if (Math.random() < 0.92) { kin.stage = 1; kin.hp = KIN.stats(kin).hp; } else grown = true; }
     if (!sp.boss && !sp.legend && !sp.mythic && !opts.elite && !opts.wear && !opts.plain && Math.random() < 0.02) { kin.shiny = true; if (G && G.player && Math.hypot(x - G.player.x, z - G.player.z) < 60 && typeof UI !== 'undefined') { UI.sfx('gift'); UI.toast('Something glints out there. A shining Kin is near.', 'good'); } } /* about one in fifty: the same Kin, but it shines, and it is a little better at everything */
     const st = KIN.stats(kin);
     const m = opts.wear ? KIN.dress(KIN.model(sp, kin.stage), opts.wear) : KIN.model(sp, kin.stage); // a Kin under the Binding wears its collar: the look is the entity's, not the Kin's own, so it is gone the day it is freed
@@ -215,6 +218,7 @@ const Wild = (() => {
       mesh: R.entityMesh(KIN.meshKey(sp, kin.stage) + KIN.wearKey(opts.wear), (mb) => KIN.buildMesh(mb, m)),
       skyMul: 1, elite: !!opts.elite, patrol: opts.patrol || null, sleep: !!opts.sleep, isMythic: !!opts.isMythic, isWarden: !!opts.isWarden, isLegend: !!opts.isLegend, isApex: opts.isApex || null, skyT: 0
     };
+    if (grown) e.grown = true;
     return e;
   }
   function trySpawn(player, trainerLevel) {
@@ -247,7 +251,7 @@ const Wild = (() => {
       if (typeof First !== 'undefined' && First.quiet(x, z)) continue; /* nothing wild wanders into the camp while you are still finding your first Kin */
       if (typeof Keeps !== 'undefined' && Keeps.near(x, z, 24).length) continue; // nothing wild walks into a hold
       const r = roll(x + 0.5, y, z + 0.5, trainerLevel);
-      const e = makeEntity(r.sp, r.level, x + 0.5, y, z + 0.5, { aquatic, elite: r.elite });
+      const e = makeEntity(r.sp, r.level, x + 0.5, y, z + 0.5, { aquatic, elite: r.elite, wild: true });
       if (e.kin.sp.rarity >= 4) { e.speed *= 0.5; e.senseR = 3.5; e.legend = true; if (aquatic) { e.breach = Math.random() * 10; e.sleep = true; } }
       if (!aquatic && layer !== 'Surface' && Math.random() < 0.3) {
         // patrols along a short line
@@ -293,7 +297,7 @@ const Wild = (() => {
     legendRef.speed = 0.6; legendRef.elite = true; legendRef.legend = true;
     legendRef.patrol = { ax: lx - 4.5, az: lz + 0.5, bx: lx + 5.5, bz: lz + 0.5, period: 14, phase: 0 };
     list.push(legendRef);
-    UI.toast(`${sp.names[0]}. Lv ${world.preset.legend.level}. It has seen you.`, 'bad');
+    UI.toast(`${sp.names[0]}. Lv ${KIN.lv(world.preset.legend.level)}. It has seen you.`, 'bad');
   }
   // the Lost World's giants: Tyrannorex walks the middle of the plateau, Abyssaurus circles the nearest deep water
   const apexRefs = { rex: null, mosa: null };
@@ -331,7 +335,7 @@ const Wild = (() => {
       e.patrol = mosa ? { ax: ax - 14, az: az + 0.5, bx: ax + 14, bz: az + 0.5, period: 26, phase: 0 } : { ax: ax - 6, az: az - 3, bx: ax + 6, bz: az + 3, period: 22, phase: 0 };
       if (mosa) e.breach = 0;
       apexRefs[kind] = e; list.push(e);
-      UI.toast(mosa ? `Something huge moves under the water. ${sp.names[0]}, Lv ${APEX_LV[kind]}.` : `The ground shakes. ${sp.names[0]}, Lv ${APEX_LV[kind]}, rules the Lost World.`, 'bad');
+      UI.toast(mosa ? `Something huge moves under the water. ${sp.names[0]}, Lv ${KIN.lv(APEX_LV[kind])}.` : `The ground shakes. ${sp.names[0]}, Lv ${KIN.lv(APEX_LV[kind])}, rules the Lost World.`, 'bad');
     }
   }
   // settle a walker's height: a step up is taken at once (no foot sunk in bare rock while it catches up), a step down is eased
@@ -471,7 +475,7 @@ const Wild = (() => {
       if (player.flying) { e.alert = Math.max(0, e.alert - dt); e.hunt = 0; continue; } // nothing reaches you in the Starship
       if (G.repelUntil > performance.now() && !e.isBoss && !e.lieutenant && !e.raider) { e.alert = 0; e.hunt = 0; continue; } // hushed: they do not notice you
       /* every wild Kin meets you as the creature it is. A shy one hears you from further off, is only fooled by the slowest creep, and bolts sooner than fight. A cross one is on you the moment it sees you and does not give up. A bright one comes to look and takes its time deciding. A drowsy one barely stirs. A steady one is as it always was */
-      const tq = (e.isBoss || e.lieutenant || e.raider || !e.model) ? 0 : (e.model.temper || 0) % 5, pvs = Math.hypot(player.vx, player.vz);
+      const tq = (e.isBoss || e.lieutenant || e.raider || !e.model) ? 0 : e.grown ? 1 : (e.model.temper || 0) % 5, pvs = Math.hypot(player.vx, player.vz);
       const senseR = (tq === 1 ? 1.35 : tq === 2 ? 1.15 : tq === 4 ? 0.7 : 1) * e.senseR * (sneaking ? (inTallGrass() ? 0.38 : 0.7) : 1) * (player.senseMul || 1) * (typeof Wood !== 'undefined' && Wood.has('fox') ? 0.5 : 1) * (player.wingsOn && player.y - e.y > 2.5 ? 0.15 : 1); // silent wings overhead
       if (dist < senseR + 0.5) {
         const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw);
@@ -597,12 +601,12 @@ const Wild = (() => {
     if (k && k.hp > 0) {
       for (const o of G.kin) if (o !== k && o.hp > 0) { const oe = KIN.gainXp(o, Math.floor(baseXp * 0.25)); for (const ev of oe) if (ev.type === 'level') UI.toast(`${KIN.name(o)} (watching) reached Lv ${ev.level}.`); }
       const evs = KIN.gainXp(k, baseXp);
-      for (const ev of evs) { if (ev.type === 'peak') G.explain(`${KIN.name(k)} has peaked`, `Lv ${ev.level} is as far as its kind goes. Only a fusion recipe can take it further.`); if (ev.type === 'level') UI.toast(`${KIN.name(k)} reached Lv ${ev.level}.`, 'good'); if (ev.type === 'evolve') { UI.toast(`${ev.name}… it evolved into ${KIN.name(k)}!`, 'good'); UI.sfx('level'); } }
+      for (const ev of evs) { if (ev.type === 'peak') G.explain(`${KIN.name(k)} has peaked`, `Lv ${ev.level} is as far as it goes ${k.stage < KIN.maxStage(k.sp) ? 'at this stage. Fuse it with another of its kind at a Fusion Table and it grows up, with further to go' : 'now. Only a fusion recipe can take it further'}.`); if (ev.type === 'level') UI.toast(`${KIN.name(k)} reached Lv ${ev.level}.`, 'good'); if (ev.type === 'evolve') { UI.toast(`${ev.name}… it evolved into ${KIN.name(k)}!`, 'good'); UI.sfx('level'); } }
       G.addTrainerXp(baseXp);
     } else G.addTrainerXp(Math.floor(baseXp * 0.5));
     G.stats.battlesWon++; { const dom0 = KIN.dominant(wild.sp.elem, 1)[0]; if (!G.stats.beatElem) G.stats.beatElem = {}; G.stats.beatElem[dom0] = (G.stats.beatElem[dom0] || 0) + 1; }
   }
-  function focusText() { const e = G.kinFocus; if (!e || !(G.kinFocusT > 0)) return null; if (e.dazed > 0) return `${KIN.name(e.kin)}: dazed`; return `${KIN.name(e.kin)} Lv ${e.kin.level}: ${Math.max(0, Math.round(e.kin.hp / KIN.stats(e.kin).hp * 100))}%`; }
+  function focusText() { const e = G.kinFocus; if (!e || !(G.kinFocusT > 0)) return null; if (e.dazed > 0) return `${KIN.name(e.kin)}: dazed`; return `${KIN.name(e.kin)} Lv ${KIN.lv(e.kin)}: ${Math.max(0, Math.round(e.kin.hp / KIN.stats(e.kin).hp * 100))}%`; }
   // the hostile Kin nearest you, for the Deploy button
   function engagedNear(player, maxD = 16) { let best = null, bd = maxD; for (const e of list) { if (!e.chase && !(e.dazed > 0)) continue; const d = Math.hypot(e.x - player.x, e.z - player.z); if (d < bd) { bd = d; best = e; } } return best; }
   function remove(e) { const i = list.indexOf(e); if (i >= 0) list.splice(i, 1); if (api.chaser === e) api.chaser = list.find(o => o.chase && o !== e) || null; e.chase = null; if (e === mythicRef) mythicRef = null; if (e === legendRef) legendRef = null; if (e.isApex && apexRefs[e.isApex] === e) apexRefs[e.isApex] = null; }

@@ -6797,6 +6797,14 @@ const KIN = (() => {
     { name: 'legendary', w: 0.03, lvl: 10, stat: 130, catch: 0.3, xp: 3.5 },
   ];
   const MAX_LEVEL = 200; // the ceiling: the Halo legendary sits right at it
+  /* THE LEVEL YOU SEE TOPS OUT AT 50 (Alexander, Nov 2026: no ridiculous levels). Inside, a Kin still carries its strength as k.level on the old
+     1 to 200 scale, which every fight, wild zone, tyrant and cap in the game is tuned on. What is shown anywhere is KIN.lv(k): the same up to 10,
+     then squeezed, so Earth runs to about 22, the Moon to the low thirties and Halo to 50. KIN.fromLv goes back the other way. Never print k.level */
+  const LV_MAP = [[1, 1], [10, 10], [30, 17], [50, 22], [95, 32], [150, 42], [200, 50]];
+  function lv(x) { const L = Math.max(1, typeof x === 'number' ? x : (x && x.level) || 1); for (let i = 1; i < LV_MAP.length; i++) { const [a0, b0] = LV_MAP[i - 1], [a1, b1] = LV_MAP[i]; if (L <= a1) return Math.round(b0 + (b1 - b0) * (L - a0) / (a1 - a0)); } return 50; }
+  function fromLv(shown) { let L = 1; while (L < MAX_LEVEL && lv(L) < shown) L++; return L; } /* the first inside level that shows as this */
+  /* how far a Kin is toward the next level you can see, 0 to 1, and the xp in hand and needed for it */
+  function xpProgress(k) { const cur = lv(k.level); let lo = k.level; while (lo > 1 && lv(lo - 1) === cur) lo--; let hi = k.level; while (hi < MAX_LEVEL && lv(hi + 1) === cur) hi++; let have = k.xp || 0, need = 0; for (let L = lo; L <= hi; L++) { need += xpToNext(L); if (L < k.level) have += xpToNext(L); } return { have: Math.round(have), need, t: need ? Math.min(1, have / need) : 0 }; }
   function growth(level) { return 1 + 0.06 * level + 0.0015 * level * level; }
   function xpToNext(level) { return Math.floor(20 + 12 * Math.pow(level, 1.4) * (1 + level / 150)); } // steeper the higher you go
   function dominant(elem, n = 2) { return elem.map((w, i) => [w, i]).sort((a, b) => b[0] - a[0]).slice(0, n).filter(x => x[0] > 0.12).map(x => E[x[1]]); }
@@ -7530,21 +7538,20 @@ const KIN = (() => {
     const t = ((sp.seed >>> 5) % 1000) / 1000; const skew = (sp.rarity || 0) === 0 ? t * t : t; // most commons sit low in their range
     return Math.min(MAX_LEVEL, Math.round(lo + (hi - lo) * skew) + (CAP_BODY[h.body] || 0) + (CAP_HAB[h.layer] || 0) + (h.biome === 'Lost World' ? 15 : 0));
   }
+  /* a grown Kin has further to go than a young one of its kind: each stage past the first lifts its ceiling, so growing up at the table is also what lets it keep levelling */
+  function capFor(k) { return Math.min(MAX_LEVEL, capOf(k.sp) + (k.sp.legend || k.sp.mythic || k.sp.apex || maxStage(k.sp) < 2 ? 0 : 12 * (Math.max(1, k.stage || 1) - 1))); }
   function gainXp(k, amount) {
     const events = [];
     k.xp += amount;
-    const cap = Math.min(MAX_LEVEL, capOf(k.sp));
-    if (k.level >= cap) { if (!k.peaked) { k.peaked = true; events.push({ type: 'peak', level: k.level }); } k.xp = 0; return events; }
+    const cap = capFor(k);
+    if (k.level >= cap) { if (!k.peaked) { k.peaked = true; events.push({ type: 'peak', level: lv(k.level) }); } k.xp = 0; return events; }
     while (k.xp >= xpToNext(k.level) && k.level < cap) {
       k.xp -= xpToNext(k.level); k.level++;
       const before = stats(k).hp;
-      events.push({ type: 'level', level: k.level });
-      if (k.stage < maxStage(k.sp) && k.level >= k.sp.evolveAt[k.stage - 1]) {
-        k.stage++; events.push({ type: 'evolve', name: name(k) });
-      }
+      if (lv(k.level) !== lv(k.level - 1)) events.push({ type: 'level', level: lv(k.level) }); /* growing up is the Fusion Table's work now (evolveBy): levels only make it stronger */
       const after = stats(k).hp; k.hp = Math.min(after, k.hp + (after - before));
     }
-    if (k.level >= cap) { k.xp = 0; if (!k.peaked) { k.peaked = true; events.push({ type: 'peak', level: k.level }); } }
+    if (k.level >= cap) { k.xp = 0; if (!k.peaked) { k.peaked = true; events.push({ type: 'peak', level: lv(k.level) }); } }
     return events;
   }
   // ---- fusion ----
@@ -7575,6 +7582,18 @@ const KIN = (() => {
     const lv = Math.round(avg * 4), cap = Math.min(MAX_LEVEL, capOf(k.sp)), before = k.level; k.level = Math.min(cap, k.level + lv); k.xp = 0;
     const pct = 0.08 * avg; for (const key of STAT_KEYS) k.iv[key] = Math.min(1.3, k.iv[key] * (1 + pct));
     k.fusedBond = { avg: Math.round(avg * 100), lv: k.level - before, pct: Math.round(pct * 100) }; return k; }
+  /* ---- growing up is done at the Fusion Table (Alexander, 25 and 28 Nov 2026): two of the same kind at the same stage, the stronger one old enough,
+     and a stone of their element. The stronger one is the one that grows: it keeps its name, its bond, its cartridge and everything it has learned,
+     takes the better of the two in every stat, and the other goes into it ---- */
+  function evolveCheck(kins) { if (!kins || kins.length !== 2) return null; const [a, b] = kins; if (a.sp.seed !== b.sp.seed) return null; const n = maxStage(a.sp);
+    if (n < 2) return { no: `${a.sp.names[0]} has one form. It grows stronger, not different.` };
+    if (a.stage !== b.stage) return { no: 'Two of the same kind only fuse when both are at the same stage.' };
+    if (a.stage >= n) return { no: `${name(a)} is in its final form. Two of them make nothing more.` };
+    const lead = b.level > a.level ? b : a, at = Math.min(a.sp.evolveAt[a.stage - 1], capOf(a.sp)), stone = dominant(a.sp.elem, 1)[0] || 'Stone';
+    return { lead, other: lead === a ? b : a, at, stone, ready: lead.level >= at, next: a.sp.names[lookOf(a.sp, a.stage + 1) - 1] || a.sp.names[0] }; }
+  function evolveBy(kins) { const c = evolveCheck(kins); if (!c || c.no || !c.ready) return null; const { lead, other } = c;
+    const k = Object.assign({}, lead, { stage: lead.stage + 1, status: null, equip: null, peaked: false }); k.iv = {}; for (const key of STAT_KEYS) k.iv[key] = Math.max(lead.iv[key], other.iv[key]);
+    k.level = Math.min(MAX_LEVEL, lead.level + 1); k.xp = 0; k.grewFrom = name(lead); k.hp = stats(k).hp; return k; }
   function fuse(kins, elemItems) {
     const n = kins.length;
     const sorted = kins.slice().sort((a, b) => (a.sp.seed - b.sp.seed) || (a.level - b.level));
@@ -11519,7 +11538,7 @@ const KIN = (() => {
     const scale = 0.85 + Math.min(1.2, kin.level / 50);
     return {
       id: Math.floor(Math.random() * 1e9), kind: 'statue', name: glow ? `${mat.name} Lamp of ${nm}` : `${mat.name} Statue of ${nm}`,
-      col: glow ? '#ffd36a' : mat.body, desc: glow ? `A lamp in the shape of ${nm}, Lv ${kin.level}. Lights ${radius} blocks around it.` : `A ${mat.name.toLowerCase()} statue of ${nm}, Lv ${kin.level}.`,
+      col: glow ? '#ffd36a' : mat.body, desc: glow ? `A lamp in the shape of ${nm}, Lv ${lv(kin)}. Lights ${radius} blocks around it.` : `A ${mat.name.toLowerCase()} statue of ${nm}, Lv ${lv(kin)}.`,
       sp, stage: kin.stage, level: kin.level, glow, radius, scale, material: mat.name, items: items.slice(), shards: shardsFor(kin),
     };
   }
@@ -11843,7 +11862,7 @@ const KIN = (() => {
   function serialize(k) { return { id: k.id, sp: k.sp, level: k.level, xp: k.xp, iv: k.iv, stage: k.stage, hp: k.hp, nick: k.nick, shiny: k.shiny || undefined, equip: k.equip || null, tech: k.tech || null, wear: k.wear || null, trust: k.trust || 0, bond: k.bond || 0, tamed: k.tamed || false, card: k.card || undefined, bondT: k.bondT || undefined, bonded: k.bonded || undefined }; }
   function deserialize(d) { return Object.assign({ status: null }, d); }
 
-  return { AIR, awayOf, homeBody, ROLES, roleOf, NATIVE, NAT_STEM, nativeLine, nativeColors, nativeId, nativize, childify, formName, LINES, lineOf, maxStage, lookOf, formOf, partHelpers, dress, tyrSuit, landmarks, wearKey, E, EI, CHART, STAT_KEYS, STAT_NAMES, growth, xpToNext, dominant, species, speciesForContext, dex, bySeed, keptFor, migrateKin, migrateSeed, lives, KEPT, habitat, HABITATS, capOf, recipes, findRecipe, fuseRecipe, mythicSpecies, legendSpecies, apexSpecies, woodSpecies, WOODKIN, wardenSpecies, MAX_LEVEL, TECH, techFor, techByName, temperOf, starters, create, stats, name, moves, effectiveness, gainXp, fuse, fusionLevel, TRAITS, RARITY, roster, buildUniverse, decorate, makeStatue, statueModel, shardsFor, model, buildMesh, meshKey, portrait, serialize, deserialize, UTIL_DESC, eggModel, eggPortrait };
+  return { capFor, lv, fromLv, xpProgress, evolveCheck, evolveBy, AIR, awayOf, homeBody, ROLES, roleOf, NATIVE, NAT_STEM, nativeLine, nativeColors, nativeId, nativize, childify, formName, LINES, lineOf, maxStage, lookOf, formOf, partHelpers, dress, tyrSuit, landmarks, wearKey, E, EI, CHART, STAT_KEYS, STAT_NAMES, growth, xpToNext, dominant, species, speciesForContext, dex, bySeed, keptFor, migrateKin, migrateSeed, lives, KEPT, habitat, HABITATS, capOf, recipes, findRecipe, fuseRecipe, mythicSpecies, legendSpecies, apexSpecies, woodSpecies, WOODKIN, wardenSpecies, MAX_LEVEL, TECH, techFor, techByName, temperOf, starters, create, stats, name, moves, effectiveness, gainXp, fuse, fusionLevel, TRAITS, RARITY, roster, buildUniverse, decorate, makeStatue, statueModel, shardsFor, model, buildMesh, meshKey, portrait, serialize, deserialize, UTIL_DESC, eggModel, eggPortrait };
 })();
 
 </script>
@@ -11981,7 +12000,7 @@ const Wild = (() => {
     const zl = zoneLevel(cx, gy, cz, ctx, player.trainerLevel || G.trainerLevel || 1);
     const level = Math.max(1, Math.min(zl + KIN.RARITY[sp.rarity].lvl + 2 + Math.floor(Math.random() * 3), KIN.capOf(sp)));
     const alt = 17 + Math.random() * 9;
-    const e = makeEntity(sp, level, cx, Math.max(gy, SEA) + alt, cz, {}); e.high = true; e.elite = sp.rarity >= 2;
+    const e = makeEntity(sp, level, cx, Math.max(gy, SEA) + alt, cz, { wild: true }); e.high = true; e.elite = sp.rarity >= 2;
     e.orbit = { cx, cz, r: 7 + Math.random() * 7, w: (0.35 + Math.random() * 0.25) * (Math.random() < 0.5 ? -1 : 1), ph: Math.random() * 6.28, alt, gy: Math.max(gy, SEA), gyT: 0 };
     e.dropCd = 6 + Math.random() * 6; e.senseR = 3; list.push(e);
   }
@@ -12069,7 +12088,7 @@ const Wild = (() => {
       const n = list.filter(e => e.kin.sp.seed === h.sp.seed && Math.hypot(e.x - h.x, e.z - h.z) < 24).length; if (n >= 2) continue;
       for (let t = 0; t < 10; t++) { const x = Math.floor(h.x + (Math.random() - 0.5) * 12), z = Math.floor(h.z + (Math.random() - 0.5) * 12); const gy = world.groundY(x, z); if (gy == null || !standable(x, gy + 1, z, false)) continue;
         const lvl = Math.max(2, Math.min(KIN.capOf(h.sp), zoneLevel(x, gy + 1, z, contextAt(x, gy + 1, z), trainerLevel)));
-        const e = makeEntity(h.sp, lvl, x + 0.5, gy + 1, z + 0.5, {}); e.haunt = h.sp.seed; list.push(e); break; }
+        const e = makeEntity(h.sp, lvl, x + 0.5, gy + 1, z + 0.5, { wild: true }); e.haunt = h.sp.seed; list.push(e); break; }
     }
   }
   let leadCache = { t: 0, m: new Map() };
@@ -12128,6 +12147,9 @@ const Wild = (() => {
   const BARRIER = new Set([B.FENCE, B.PALISADE, B.IRONWALL, B.LAMP].filter(x => x != null));
   function makeEntity(sp, level, x, y, z, opts = {}) {
     const kin = KIN.create(sp, level);
+    /* out in the wild nearly everything is young: growing up is done at the Fusion Table. About one in twelve of those old enough is a grown one,
+       and it is shy: it hears you from further off, bolts sooner, and is harder to hold. Seeing one is an event (Alexander, 28 Nov 2026) */
+    let grown = false; if (opts.wild && kin.stage > 1) { if (Math.random() < 0.92) { kin.stage = 1; kin.hp = KIN.stats(kin).hp; } else grown = true; }
     if (!sp.boss && !sp.legend && !sp.mythic && !opts.elite && !opts.wear && !opts.plain && Math.random() < 0.02) { kin.shiny = true; if (G && G.player && Math.hypot(x - G.player.x, z - G.player.z) < 60 && typeof UI !== 'undefined') { UI.sfx('gift'); UI.toast('Something glints out there. A shining Kin is near.', 'good'); } } /* about one in fifty: the same Kin, but it shines, and it is a little better at everything */
     const st = KIN.stats(kin);
     const m = opts.wear ? KIN.dress(KIN.model(sp, kin.stage), opts.wear) : KIN.model(sp, kin.stage); // a Kin under the Binding wears its collar: the look is the entity's, not the Kin's own, so it is gone the day it is freed
@@ -12138,6 +12160,7 @@ const Wild = (() => {
       mesh: R.entityMesh(KIN.meshKey(sp, kin.stage) + KIN.wearKey(opts.wear), (mb) => KIN.buildMesh(mb, m)),
       skyMul: 1, elite: !!opts.elite, patrol: opts.patrol || null, sleep: !!opts.sleep, isMythic: !!opts.isMythic, isWarden: !!opts.isWarden, isLegend: !!opts.isLegend, isApex: opts.isApex || null, skyT: 0
     };
+    if (grown) e.grown = true;
     return e;
   }
   function trySpawn(player, trainerLevel) {
@@ -12170,7 +12193,7 @@ const Wild = (() => {
       if (typeof First !== 'undefined' && First.quiet(x, z)) continue; /* nothing wild wanders into the camp while you are still finding your first Kin */
       if (typeof Keeps !== 'undefined' && Keeps.near(x, z, 24).length) continue; // nothing wild walks into a hold
       const r = roll(x + 0.5, y, z + 0.5, trainerLevel);
-      const e = makeEntity(r.sp, r.level, x + 0.5, y, z + 0.5, { aquatic, elite: r.elite });
+      const e = makeEntity(r.sp, r.level, x + 0.5, y, z + 0.5, { aquatic, elite: r.elite, wild: true });
       if (e.kin.sp.rarity >= 4) { e.speed *= 0.5; e.senseR = 3.5; e.legend = true; if (aquatic) { e.breach = Math.random() * 10; e.sleep = true; } }
       if (!aquatic && layer !== 'Surface' && Math.random() < 0.3) {
         // patrols along a short line
@@ -12216,7 +12239,7 @@ const Wild = (() => {
     legendRef.speed = 0.6; legendRef.elite = true; legendRef.legend = true;
     legendRef.patrol = { ax: lx - 4.5, az: lz + 0.5, bx: lx + 5.5, bz: lz + 0.5, period: 14, phase: 0 };
     list.push(legendRef);
-    UI.toast(`${sp.names[0]}. Lv ${world.preset.legend.level}. It has seen you.`, 'bad');
+    UI.toast(`${sp.names[0]}. Lv ${KIN.lv(world.preset.legend.level)}. It has seen you.`, 'bad');
   }
   // the Lost World's giants: Tyrannorex walks the middle of the plateau, Abyssaurus circles the nearest deep water
   const apexRefs = { rex: null, mosa: null };
@@ -12254,7 +12277,7 @@ const Wild = (() => {
       e.patrol = mosa ? { ax: ax - 14, az: az + 0.5, bx: ax + 14, bz: az + 0.5, period: 26, phase: 0 } : { ax: ax - 6, az: az - 3, bx: ax + 6, bz: az + 3, period: 22, phase: 0 };
       if (mosa) e.breach = 0;
       apexRefs[kind] = e; list.push(e);
-      UI.toast(mosa ? `Something huge moves under the water. ${sp.names[0]}, Lv ${APEX_LV[kind]}.` : `The ground shakes. ${sp.names[0]}, Lv ${APEX_LV[kind]}, rules the Lost World.`, 'bad');
+      UI.toast(mosa ? `Something huge moves under the water. ${sp.names[0]}, Lv ${KIN.lv(APEX_LV[kind])}.` : `The ground shakes. ${sp.names[0]}, Lv ${KIN.lv(APEX_LV[kind])}, rules the Lost World.`, 'bad');
     }
   }
   // settle a walker's height: a step up is taken at once (no foot sunk in bare rock while it catches up), a step down is eased
@@ -12394,7 +12417,7 @@ const Wild = (() => {
       if (player.flying) { e.alert = Math.max(0, e.alert - dt); e.hunt = 0; continue; } // nothing reaches you in the Starship
       if (G.repelUntil > performance.now() && !e.isBoss && !e.lieutenant && !e.raider) { e.alert = 0; e.hunt = 0; continue; } // hushed: they do not notice you
       /* every wild Kin meets you as the creature it is. A shy one hears you from further off, is only fooled by the slowest creep, and bolts sooner than fight. A cross one is on you the moment it sees you and does not give up. A bright one comes to look and takes its time deciding. A drowsy one barely stirs. A steady one is as it always was */
-      const tq = (e.isBoss || e.lieutenant || e.raider || !e.model) ? 0 : (e.model.temper || 0) % 5, pvs = Math.hypot(player.vx, player.vz);
+      const tq = (e.isBoss || e.lieutenant || e.raider || !e.model) ? 0 : e.grown ? 1 : (e.model.temper || 0) % 5, pvs = Math.hypot(player.vx, player.vz);
       const senseR = (tq === 1 ? 1.35 : tq === 2 ? 1.15 : tq === 4 ? 0.7 : 1) * e.senseR * (sneaking ? (inTallGrass() ? 0.38 : 0.7) : 1) * (player.senseMul || 1) * (typeof Wood !== 'undefined' && Wood.has('fox') ? 0.5 : 1) * (player.wingsOn && player.y - e.y > 2.5 ? 0.15 : 1); // silent wings overhead
       if (dist < senseR + 0.5) {
         const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw);
@@ -12520,12 +12543,12 @@ const Wild = (() => {
     if (k && k.hp > 0) {
       for (const o of G.kin) if (o !== k && o.hp > 0) { const oe = KIN.gainXp(o, Math.floor(baseXp * 0.25)); for (const ev of oe) if (ev.type === 'level') UI.toast(`${KIN.name(o)} (watching) reached Lv ${ev.level}.`); }
       const evs = KIN.gainXp(k, baseXp);
-      for (const ev of evs) { if (ev.type === 'peak') G.explain(`${KIN.name(k)} has peaked`, `Lv ${ev.level} is as far as its kind goes. Only a fusion recipe can take it further.`); if (ev.type === 'level') UI.toast(`${KIN.name(k)} reached Lv ${ev.level}.`, 'good'); if (ev.type === 'evolve') { UI.toast(`${ev.name}… it evolved into ${KIN.name(k)}!`, 'good'); UI.sfx('level'); } }
+      for (const ev of evs) { if (ev.type === 'peak') G.explain(`${KIN.name(k)} has peaked`, `Lv ${ev.level} is as far as it goes ${k.stage < KIN.maxStage(k.sp) ? 'at this stage. Fuse it with another of its kind at a Fusion Table and it grows up, with further to go' : 'now. Only a fusion recipe can take it further'}.`); if (ev.type === 'level') UI.toast(`${KIN.name(k)} reached Lv ${ev.level}.`, 'good'); if (ev.type === 'evolve') { UI.toast(`${ev.name}… it evolved into ${KIN.name(k)}!`, 'good'); UI.sfx('level'); } }
       G.addTrainerXp(baseXp);
     } else G.addTrainerXp(Math.floor(baseXp * 0.5));
     G.stats.battlesWon++; { const dom0 = KIN.dominant(wild.sp.elem, 1)[0]; if (!G.stats.beatElem) G.stats.beatElem = {}; G.stats.beatElem[dom0] = (G.stats.beatElem[dom0] || 0) + 1; }
   }
-  function focusText() { const e = G.kinFocus; if (!e || !(G.kinFocusT > 0)) return null; if (e.dazed > 0) return `${KIN.name(e.kin)}: dazed`; return `${KIN.name(e.kin)} Lv ${e.kin.level}: ${Math.max(0, Math.round(e.kin.hp / KIN.stats(e.kin).hp * 100))}%`; }
+  function focusText() { const e = G.kinFocus; if (!e || !(G.kinFocusT > 0)) return null; if (e.dazed > 0) return `${KIN.name(e.kin)}: dazed`; return `${KIN.name(e.kin)} Lv ${KIN.lv(e.kin)}: ${Math.max(0, Math.round(e.kin.hp / KIN.stats(e.kin).hp * 100))}%`; }
   // the hostile Kin nearest you, for the Deploy button
   function engagedNear(player, maxD = 16) { let best = null, bd = maxD; for (const e of list) { if (!e.chase && !(e.dazed > 0)) continue; const d = Math.hypot(e.x - player.x, e.z - player.z); if (d < bd) { bd = d; best = e; } } return best; }
   function remove(e) { const i = list.indexOf(e); if (i >= 0) list.splice(i, 1); if (api.chaser === e) api.chaser = list.find(o => o.chase && o !== e) || null; e.chase = null; if (e === mythicRef) mythicRef = null; if (e === legendRef) legendRef = null; if (e.isApex && apexRefs[e.isApex] === e) apexRefs[e.isApex] = null; }
@@ -13036,7 +13059,7 @@ const Linkdown = (() => {
     if (hidden) return `<div class="ld-c ld-back ld-def ${opts.cls || ''}" data-id="${c.id}" ${opts.data || ''} style="background-image:url('${BACK()}')"><span>DEF</span></div>`;
     const face = FACE[faceKey(c.k)];
     if (face) return `<div class="ld-c ld-face ld-${c.fin} ${c.k.bonded ? 'bonded' : ''} ${c.pos === 'def' ? 'ld-def' : ''} ${opts.cls || ''} ${c.stun ? 'stun' : ''}" data-id="${c.id}" ${opts.data || ''} style="--ec:${ECOL[c.el] || '#aaa'};background-image:url('${face}')">
-      <div class="ld-bond ${c.k.bonded ? 'full' : ''}"><i style="width:${Math.round(bondOf(c.k) * 100)}%"></i></div><span class="ld-lv">Lv ${c.k.level}</span>${c.away ? `<span class="ld-away" title="Wrong air: plays at ${Math.round(airHit(c.k) * 100)}% here">×${airHit(c.k)}</span>` : ''}<span class="ld-role r-${c.role}" title="${ROLE_TXT[c.role]}">${ROLE_ICON[c.role]}</span><div class="ld-ad"><b class="${c.pos === 'atk' ? 'on' : ''}">⚔${a}</b><b class="${c.pos === 'def' ? 'on' : ''}">⛨${c.def}</b></div></div>`;
+      <div class="ld-bond ${c.k.bonded ? 'full' : ''}"><i style="width:${Math.round(bondOf(c.k) * 100)}%"></i></div><span class="ld-lv">Lv ${KIN.lv(c.k)}</span>${c.away ? `<span class="ld-away" title="Wrong air: plays at ${Math.round(airHit(c.k) * 100)}% here">×${airHit(c.k)}</span>` : ''}<span class="ld-role r-${c.role}" title="${ROLE_TXT[c.role]}">${ROLE_ICON[c.role]}</span><div class="ld-ad"><b class="${c.pos === 'atk' ? 'on' : ''}">⚔${a}</b><b class="${c.pos === 'def' ? 'on' : ''}">⛨${c.def}</b></div></div>`;
     return `<div class="ld-c ld-${c.fin} ${c.pos === 'def' ? 'ld-def' : ''} ${opts.cls || ''} ${c.stun ? 'stun' : ''}" data-id="${c.id}" ${opts.data || ''} style="--ec:${ECOL[c.el] || '#aaa'}">
       <div class="ld-bond ${c.k.bonded ? 'full' : ''}" title="bond"><i style="width:${Math.round(bondOf(c.k) * 100)}%"></i></div><img src="${picOf(c.k)}" alt=""><div class="ld-n">${KIN.name(c.k)}</div><div class="ld-ad"><b class="${c.pos === 'atk' ? 'on' : ''}">⚔${a}</b><b class="${c.pos === 'def' ? 'on' : ''}">⛨${c.def}</b></div><i>${c.el}</i></div>`;
   }
@@ -13064,8 +13087,8 @@ const Linkdown = (() => {
     onFaces = () => { if (!st && box) draw(); }; warmFaces([...mine.slice().sort((a, b) => power(b) - power(a)).slice(0, 8), ...foe.kin]);
     function draw() {
       const tcount = Object.values(tpick).reduce((a, b) => a + b, 0);
-      ui.stage.innerHTML = `${P ? `<div class="ld-diff">${[['Easy', 0, 0.25], ['Town', 2, 0.5], ['Champion', 4, 0.85]].map(([n, t, k]) => `<button class="btn ${o.tier === t ? '' : 'ghost'}" data-diff="${t}" data-sk="${k}">${n}</button>`).join('')}</div><p class="small ld-note">Practice table: nothing's won or lost, and you can borrow every Thread.${mine.some(k => k.loaner) ? ' The table has lent you a few Kin to make up a deck.' : ''}</p>` : ''}${mine.some(isAway) ? `<p class="small ld-note">This table is on ${tableWorld === 'moon' ? 'the Moon' : tableWorld === 'halo' ? 'Halo' : 'Earth'}. ${tableWorld === 'moon' ? 'Almost no pull here: Earth Kin play at half, Halo Kin at about half.' : tableWorld === 'halo' ? 'Heavy air here: Earth Kin play at half, Moon Kin at a fifth.' : 'Moon and Halo Kin play at half here.'}</p>` : ''}<p class="small ld-note">Up to five Kin and three Threads. The table reads each cartridge's bond: the closer a Kin is to you, the harder it plays, and bonded Kin add to your life. ${o.mode === 'stake' ? `${o.rematch ? `They won't stake a Kin again. They put up a Thread: <b>${THREADS[o.thread].name}</b> (${RAR[THREADS[o.thread].rar]}).` : `${o.prize ? 'Their prize' : 'They put up'}: <b>${KIN.name(aiStake)}</b>, Lv ${aiStake.level}.`} Tap one of your chosen Kin again to stake it (not your starter, not a bonded Kin).` : ''}</p>
-        <div class="ld-pick">${mine.map(k => `<div class="ld-pk ${pick.has(k.id) ? 'on' : ''} ${stake === k.id ? 'stake' : ''}" data-k="${k.id}">${kinHTML(kinCard(k))}<small>Lv ${k.level}${k.bonded ? ' · bonded' : ''}${stake === k.id ? ' · STAKED' : ''}</small></div>`).join('')}</div>
+      ui.stage.innerHTML = `${P ? `<div class="ld-diff">${[['Easy', 0, 0.25], ['Town', 2, 0.5], ['Champion', 4, 0.85]].map(([n, t, k]) => `<button class="btn ${o.tier === t ? '' : 'ghost'}" data-diff="${t}" data-sk="${k}">${n}</button>`).join('')}</div><p class="small ld-note">Practice table: nothing's won or lost, and you can borrow every Thread.${mine.some(k => k.loaner) ? ' The table has lent you a few Kin to make up a deck.' : ''}</p>` : ''}${mine.some(isAway) ? `<p class="small ld-note">This table is on ${tableWorld === 'moon' ? 'the Moon' : tableWorld === 'halo' ? 'Halo' : 'Earth'}. ${tableWorld === 'moon' ? 'Almost no pull here: Earth Kin play at half, Halo Kin at about half.' : tableWorld === 'halo' ? 'Heavy air here: Earth Kin play at half, Moon Kin at a fifth.' : 'Moon and Halo Kin play at half here.'}</p>` : ''}<p class="small ld-note">Up to five Kin and three Threads. The table reads each cartridge's bond: the closer a Kin is to you, the harder it plays, and bonded Kin add to your life. ${o.mode === 'stake' ? `${o.rematch ? `They won't stake a Kin again. They put up a Thread: <b>${THREADS[o.thread].name}</b> (${RAR[THREADS[o.thread].rar]}).` : `${o.prize ? 'Their prize' : 'They put up'}: <b>${KIN.name(aiStake)}</b>, Lv ${KIN.lv(aiStake)}.`} Tap one of your chosen Kin again to stake it (not your starter, not a bonded Kin).` : ''}</p>
+        <div class="ld-pick">${mine.map(k => `<div class="ld-pk ${pick.has(k.id) ? 'on' : ''} ${stake === k.id ? 'stake' : ''}" data-k="${k.id}">${kinHTML(kinCard(k))}<small>Lv ${KIN.lv(k)}${k.bonded ? ' · bonded' : ''}${stake === k.id ? ' · STAKED' : ''}</small></div>`).join('')}</div>
         <h4 class="ld-h4">Threads <small>${tcount}/3</small></h4><div class="ld-pick">${TIDS.filter(t => own[t]).map(t => `<div class="ld-pk ${tpick[t] ? 'on' : ''} ${ready(t) ? '' : 'cool'}" data-t="${t}">${threadHTML(threadCard(t))}<small>${ready(t) ? `${tpick[t] || 0} of ${ready(t)}` : ''}${(cds()[t] || []).length ? `${ready(t) ? ' · ' : ''}cooling ${Math.min(...cds()[t])} game${Math.min(...cds()[t]) > 1 ? 's' : ''}` : ''}</small></div>`).join('') || '<p class="small">No Threads yet. Win games to earn them. Each one you play cools down after: commons for a game, uncommons two, rares three, ultras five.</p>'}</div>`;
       ui.stage.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => { o.tier = +b.dataset.diff; o.skill = +b.dataset.sk; foe = deckFor(o); aiStake = foe.kin[0]; warmFaces(foe.kin); draw(); }));
       ui.stage.querySelectorAll('[data-k]').forEach(el => el.addEventListener('click', () => { const k = mine.find(x => x.id == el.dataset.k);
@@ -13450,7 +13473,7 @@ const Village = (() => {
   };
   const SLOTS = [[-11, -11], [11, -11], [-11, 11], [11, 11], [-15, -5], [-15, 5], [15, -5], [15, 5], [-5, -15], [5, -15], [-5, 15], [5, 15]]; // house sites in the expanded ring
   const VILLAGER_LINES = [
-    'The bakery\'s bread heals a tired traveller.', 'Kin on the outskirts are stronger. The old paths stay gentle.', 'Void Crystal glows purple below y 22. Bring a torch.',
+    'The bakery\'s bread heals a tired traveller.', 'A Kin does not grow up alone. Two of a kind on a Fusion Table, and a stone of their element.', 'Nearly everything wild is young. If you see a grown one out there, go quietly: they are shy, and hard to hold.', 'Kin on the outskirts are stronger. The old paths stay gentle.', 'Void Crystal glows purple below y 22. Bring a torch.',
     'Never swim far without a Breathing Bulb.', 'Sixteen Kin in the table at once. Nobody here has dared.', 'The Core is lava. Suit up first.', 'Berries grow back. Pick them freely.',
     'Sneak up behind a Kin and it never sees you coming.', 'A statue of your best Kin would look fine in our square.', 'They say the Mantlewyrm sleeps on Starmetal.',
     'Every freed village pays its share. Ask the headman.', 'My cousin swears a man once walked straight into an Indian camp at noon. Dressed as one of them, he said. Never told me where he got the clothes.', 'Those Indian camps: every one keeps a strip of its own cloth in a tent. Take one from each and you would have quite a coat. If anyone could sew it.', 'Zazu, in the city, can stitch anything from anything. Even disguises, they say.', 'The Indian camps keep a paddock of Windmanes. Fastest horses I ever saw. They will only carry one of their own, and they always go home.', 'There are villages out on the water, and under it. Nobody here has seen the deep ones.',
@@ -13525,7 +13548,7 @@ const Village = (() => {
     const pool = KIN.dex('earth').filter(sp => !sp.fusion && sp.home && sp.home.layer !== 'Core' && (sp.rarity || 0) <= (parade ? 3 : 1));
     const out = []; const n = parade ? 6 : 4; const PR = [150, 420, 1600, 6500];
     for (let i = 0; i < n * 4 && out.length < n; i++) { const sp = pool[r.int(pool.length)]; const rar = sp.rarity || 0; if (!parade && rar > 1) continue; if (parade && i < 2 && rar < 2) continue; if (out.some(o => o.seed === sp.seed)) continue;
-      const lv = Math.max(2, Math.min(KIN.capOf(sp), Math.round((G.trainerLevel || 1) * (0.6 + r() * 0.5)))); out.push({ service: 'kin', seed: sp.seed, level: lv, name: `${sp.names[0]}, Lv ${lv} · ${KIN.RARITY[rar].name} · from the ${sp.home.layer === 'Surface' ? sp.home.biome : sp.home.layer}`, price: Math.round(PR[rar] * (1 + lv / 40)) }); }
+      const lv = Math.max(2, Math.min(KIN.capOf(sp), Math.round((G.trainerLevel || 1) * (0.6 + r() * 0.5)))); out.push({ service: 'kin', seed: sp.seed, level: lv, name: `${sp.names[0]}, Lv ${KIN.lv(lv)} · ${KIN.RARITY[rar].name} · from the ${sp.home.layer === 'Surface' ? sp.home.biome : sp.home.layer}`, price: Math.round(PR[rar] * (1 + lv / 40)) }); }
     const sd = (G.stats.sealedDay === day); /* one sealed cartridge a day: nobody knows what is on it until it goes in the Link */
     out.unshift({ service: 'sealed', icon: 'snare', name: 'Sealed cartridge', sub: sd ? 'Sold. Briggs only gets one a day.' : 'Nobody knows what is on it. One a day. Odds on the wall: common 72%, uncommon 25%, rare 3%.', price: 900, btn: sd ? 'Sold' : 'Buy', locked: sd });
     return out;
@@ -15553,7 +15576,7 @@ const Village = (() => {
     // once he has had his say there is no walking away from it: step inside the reach of his voice and when he has finished speaking he comes for you. Every tyrant, the first one included
     if (b.fightAt && performance.now() > b.fightAt && d < 22 && !b.lurk) { b.fightAt = 0; b.patrol = null; b.alert = 1; b.cool = 0; const p = player; if (d > 5) { b.x = p.x + (b.x - p.x) * (4.5 / d); b.z = p.z + (b.z - p.z) * (4.5 / d); b.y = standY(b.x, b.y, b.z) ?? b.y; } b.yaw = Math.atan2(p.x - b.x, p.z - b.z); Battle.start(b, false); return; }
     if (b.scene) return sceneTick(v, b, player, dt);
-    if (d > 13) { if (d > 30) b.fought = false; if (d < 42 && !b.warned && !b.fought && G.kin && G.kin.length) { b.warned = true; const best = Math.max(...G.kin.map(k => k.level || 1)); if (best + 5 < b.kin.level) UI.toast(`${KIN.name(b.kin)} is level ${b.kin.level}. Your best Kin is level ${best}. Once you step into the square there is no walking away.`, 'bad'); } return; } // get right away from him and he will have his say again before he comes for you
+    if (d > 13) { if (d > 30) b.fought = false; if (d < 42 && !b.warned && !b.fought && G.kin && G.kin.length) { b.warned = true; const best = Math.max(...G.kin.map(k => k.level || 1)); if (best + 5 < b.kin.level) UI.toast(`${KIN.name(b.kin)} is level ${KIN.lv(b.kin)}. Your best Kin is level ${KIN.lv(best)}. Once you step into the square there is no walking away.`, 'bad'); } return; } // get right away from him and he will have his say again before he comes for you
     if (b.fought || b.lurk || Dialogue.active() || UI.panelOpen || player.flying || player.mount) return;
     /* you have walked into his reach, and that is that. You stop. The view goes to him. He turns, looks straight at you, says his piece with his whole face, throws his head back and laughs, and then it is the fight. There is no walking off in the middle */
     if (!b.hailed) b.persona = tyrantVoice(v, b.kin.sp.tyrMood || 0, b.vh, b.cast0); /* he may have met you somewhere else since he was put here */
@@ -16766,10 +16789,10 @@ const Battle = (() => {
     log(isAmbush ? `You caught ${n} off guard!` : `${n} noticed you!`, isAmbush ? 'good' : 'bad');
     if (wild.sp.mythic) log('The Heart stirs. This is the Mythic of the Core.', 'bad');
     if (wildE.isBoss) log(wildE.persona ? `${n}: "${wildE.persona.fight}"` : `${n} blocks the square.`, 'bad');
-    if (wildE.isLegend) log(`${n}, the legend of this world. Lv ${wild.level}.`, 'bad');
-    if (wildE.isApex) log(`${n}. Lv ${wild.level}. Run, or be very, very sure.`, 'bad');
-    if (wildE.keepBoss) log(`${n}, the warlord of this hold. Lv ${wild.level}.`, 'bad');
-    if (wildE.finalBoss) log(`${n}, left behind to hold you. Lv ${wild.level}. Beat it, or cage a legend.`, 'bad');
+    if (wildE.isLegend) log(`${n}, the legend of this world. Lv ${KIN.lv(wild)}.`, 'bad');
+    if (wildE.isApex) log(`${n}. Lv ${KIN.lv(wild)}. Run, or be very, very sure.`, 'bad');
+    if (wildE.keepBoss) log(`${n}, the warlord of this hold. Lv ${KIN.lv(wild)}.`, 'bad');
+    if (wildE.finalBoss) log(`${n}, left behind to hold you. Lv ${KIN.lv(wild)}. Beat it, or cage a legend.`, 'bad');
     camState = null;
     stealth = !!opts.stealth;
     if (stealth) { el.log.innerHTML = ''; log(solo ? `${n} has not seen you. Your Kin are all knocked out, so this is down to you: one try, and if it fails it runs.` : `${n} has not seen you. Link it before it does.`, 'good'); renderActions(); busy = false; beginSnare(); return; }
@@ -16841,7 +16864,7 @@ const Battle = (() => {
     const f = card.querySelector('.hpfill'); const frac = Math.max(0, k.hp / st.hp);
     f.style.width = (frac * 100) + '%'; f.style.background = frac > 0.5 ? '#5ad66a' : frac > 0.22 ? '#f0c040' : '#f05040';
     card.querySelector('.elems').innerHTML = elemBadges(k) + `<span class="hpnum">${Math.max(0, Math.round(k.hp))}/${st.hp}</span>`;
-    if (showXp) { const xf = card.querySelector('.xpfill'); if (xf) xf.style.width = (100 * k.xp / KIN.xpToNext(k.level)) + '%'; }
+    if (showXp) { const xf = card.querySelector('.xpfill'); if (xf) xf.style.width = (100 * KIN.xpProgress(k).t) + '%'; }
   }
   // ---- lasting hurts: some moves leave something behind that goes on working after the blow. Burn, frostbite, poison and curse take a share of
   // health at the end of every turn; shock sometimes costs a turn. One at a time, and it wears off.
@@ -17028,7 +17051,7 @@ const Battle = (() => {
     const party = G.healthyKin().filter(k => k !== mine);
     if (!party.length) { if (!forced) G.toast('No other Kin ready.'); return; }
     let html = '<div class="swaplist">' + (forced ? '<p>Choose your next Kin</p>' : '<p>Swap to…</p>');
-    party.forEach((k, i) => { const st = KIN.stats(k); html += `<button class="act swapk" data-i="${G.kin.indexOf(k)}"><b>${KIN.name(k)}</b><small>Lv ${k.level} · ${Math.round(k.hp)}/${st.hp}</small></button>`; });
+    party.forEach((k, i) => { const st = KIN.stats(k); html += `<button class="act swapk" data-i="${G.kin.indexOf(k)}"><b>${KIN.name(k)}</b><small>Lv ${KIN.lv(k)} · ${Math.round(k.hp)}/${st.hp}</small></button>`; });
     if (!forced) html += '<button class="act" data-a="back"><b>Back</b></button>';
     html += '</div>';
     el.actions.innerHTML = html;
@@ -17053,6 +17076,7 @@ const Battle = (() => {
     // the level gap: a little above you is fair, 20% above is a long shot, twice your level and nothing holds it
     const grip = 2 * Math.max(1, G.trainerLevel || 1); // net strength: twice your trainer level, not your Kin's level
     if (wildE && wildE.woodKin) c *= 1.4;
+    if (wildE && wildE.grown) c *= 0.6; /* a grown one met in the wild is wary: harder to hold */
     const gap = wildE && wildE.woodKin ? Math.min(1, wild.level / grip) : wild.level / grip; /* the wood's creatures are never too strong to hold: getting close enough is the whole difficulty */
     if (gap >= 2) return { chance: 0, item, gap, grip, hopeless: true };
     if (gap > 1.2) c *= 0.55 * Math.pow((2 - gap) / 0.8, 3);
@@ -17079,7 +17103,7 @@ const Battle = (() => {
     log(`${KIN.name(wild)} staggers, stunned! Link it now, or let it fall.`, 'good'); G.sfx('win'); if (G.knockout) G.knockout();
     stunned = true; let left = 4.0;
     const rule = snareRule(); const can = rule.list.length > 0; const cc = can ? catchChance() : null;
-    const what = !can ? rule.why : cc.hopeless ? `too strong to hold yet (Lv ${wild.level}; raise your trainer level)` : `${ITEMS[rule.list[0]].name} · about ${Math.max(1, Math.round(Math.min(1, cc.chance * (bossKin() ? 1 : 1.8)) * 100))}%${bossKin() ? ' · one chance' : ''}`;
+    const what = !can ? rule.why : cc.hopeless ? `too strong to hold yet (Lv ${KIN.lv(wild)}; raise your trainer level)` : `${ITEMS[rule.list[0]].name} · about ${Math.max(1, Math.round(Math.min(1, cc.chance * (bossKin() ? 1 : 1.8)) * 100))}%${bossKin() ? ' · one chance' : ''}`;
     el.actions.innerHTML = `<button class="act snare stun" data-a="stunsnare" ${can && !cc.hopeless ? '' : 'disabled'}><b>Link it!</b><small>${what} · <span id="stun-left">4</span>s</small><i class="stunbar"><i id="stun-fill"></i></i></button><button class="act" data-a="finish"><b>Finish it</b><small>win the fight</small></button>`;
     const fill = document.getElementById('stun-fill');
     const done = (snare) => { if (!stunned) return; stunned = false; clearInterval(stunTimer); stunTimer = null; if (snare) { busy = false; beginSnare(); } else finishBlow(); };
@@ -17690,10 +17714,10 @@ const QUESTS = [
   { id: 'job', title: 'Odd Jobs', desc: 'People sit by little fires all over the world, and the Moon and Halo too, each with a job: fetch this, beat that, carry a parcel, clear a den. Yellow dots on the map. Some of them pay in amulets, which nobody sells.', hint: 'Do a job for someone on the road', check: G => (G.stats.questsDone || 0) >= 1 ? 1 : 0, reward: { xp: 120 } },
   { id: 'lab', title: 'The Splice', desc: 'Somewhere out there an apprentice waits by a tent: her master is shut in his own lab with the thing he made. Find her, follow ⚗ to the hatch, and beat or link what is down there. The incubator is the reward: Kin grow fast in it and learn techniques.', hint: 'Find the apprentice by the tent and rescue the maker', check: G => (G.stats.labDone || 0) >= 1 ? 1 : 0, reward: { xp: 400 , items: { draught: 1 } } },
   { id: 'skyroot', title: 'The Skyroot', desc: 'The elder of the first village you freed told you about a tree taller than the hills, the Skyroot (🌳 on the map), with a ladder nailed up its trunk. The folk who climbed it came back talking about the Tangle: scraps of cloud on rope bridges one block wide, climbing and dropping and doubling back, and something nesting at the far end. Climb it, cross it, beat what lives there.', hint: 'Climb the Skyroot and cross the Tangle', check: G => ((G.stats.sky || {}).tangleDone) ? 1 : 0, reward: { xp: 250, items: { windcharm: 1, tonic_heal: 2 } } },
-  { id: 'sky', title: 'Highmere', desc: 'Captain Merrow at the Flying School says there is a city above the clouds, Highmere, and no glider and no train will get you there. Only wings. Raise a flying Kin to level 20 (you need trainer level 18 to ride one), then fly it up to the city (☁ on the map).', hint: 'Fly a level 20 Kin up to Highmere', check: G => (G.stats.sky || {}).seen_highmere ? 1 : 0, reward: { xp: 150 } },
+  { id: 'sky', title: 'Highmere', desc: 'Captain Merrow at the Flying School says there is a city above the clouds, Highmere, and no glider and no train will get you there. Only wings. Raise a flying Kin to level 14 (you need trainer level 18 to ride one), then fly it up to the city (☁ on the map).', hint: 'Fly a level 20 Kin up to Highmere', check: G => (G.stats.sky || {}).seen_highmere ? 1 : 0, reward: { xp: 150 } },
   { id: 'lost', title: 'The Lost World', desc: 'On Hask\'s table at the Garrison lay the Kinmaster\'s own survey: a ring of cliffs on the far side of Earth, a jungle inside it, and the tunnel he used to take animals out. That is where the dinosaur in Barnaby Quill\'s menagerie (🦎 on the map) came from, though Quill never knew. Go home and follow 🦖.', hint: 'Back on Earth, follow 🦖 to the tunnel into the Lost World', check: G => G.stats.lostFound ? 1 : 0, reward: { xp: 500 } },
-  { id: 'abyss', title: 'Abyssaurus', desc: 'Something circles the deep water outside the Lost World cliffs, level 160, and comes up for air now and then. A water mount helps.', hint: 'Beat or link Abyssaurus in the sea by the Lost World', check: G => (G.stats.apex || {}).mosa ? 1 : 0, reward: { xp: 5000 } },
-  { id: 'rex', title: 'The Tyrant', desc: 'This is the animal the Kinmaster could never link, and the only thing that can face his Umbrarch on Halo. In the clearing at the middle of the Lost World stands Tyrannorex, level 170. Beating it is not enough: it limps off and comes back in about ten days. Link it. Your link strength is twice your trainer level, and nothing above twice that will stay held: you need trainer level 43 to have any chance, and more like 70 for real odds.', hint: 'Link Tyrannorex in the Lost World', check: G => (G.stats.apex || {}).rex === true ? 1 : 0, reward: { xp: 5000 , items: { draught: 1 } } },
+  { id: 'abyss', title: 'Abyssaurus', desc: 'Something circles the deep water outside the Lost World cliffs, level 44, and comes up for air now and then. A water mount helps.', hint: 'Beat or link Abyssaurus in the sea by the Lost World', check: G => (G.stats.apex || {}).mosa ? 1 : 0, reward: { xp: 5000 } },
+  { id: 'rex', title: 'The Tyrant', desc: 'This is the animal the Kinmaster could never link, and the only thing that can face his Umbrarch on Halo. In the clearing at the middle of the Lost World stands Tyrannorex, level 45. Beating it is not enough: it limps off and comes back in about ten days. Link it. Your link strength is twice your trainer level, and nothing above twice that will stay held: you need trainer level 43 to have any chance, and more like 70 for real odds.', hint: 'Link Tyrannorex in the Lost World', check: G => (G.stats.apex || {}).rex === true ? 1 : 0, reward: { xp: 5000 , items: { draught: 1 } } },
   { id: 'holds', title: 'The Twelve Holds', desc: 'The Kinmaster bound his warriors with a crystal and broke it into twelve shards, one in each of his Holds: eleven under grey skies out across Earth, one on the lava in the Core. Take every hold: fight his warriors on foot, then beat the warlord\'s Kin. Each one gives you a shard.', hint: 'Take the Holds (☠ on the map)', check: G => (G.stats.crystal || 0) / Math.max(1, Keeps.sites().length), reward: { xp: 3000 } },
   { id: 'storm', title: 'Stormspire', desc: 'Lady Aurelle of Highmere says the Storm Warden, one of the Kinmaster\'s own, holds a fortress on the clouds far out from the city, and his storm creeps closer. Fly there, beat his warriors on foot, then his Kin.', hint: 'Take Stormspire (⛈ on the map)', check: G => (G.stats.sky || {}).fortTaken ? 1 : 0, reward: { xp: 800 , items: { draught: 1 } } },
   { id: 'citadel', title: 'The Black Citadel', desc: 'The whole crystal knows where he is. Sable at Thornhold will read it for you. Then the Citadel: glide the chasm, burn the thorns, wake the dead gate, swim the flooded hall, break the rubble, shoot the three targets, and end him.', hint: 'End the Kinmaster in the Black Citadel', check: G => G.stats.lightReturned ? 1 : 0, reward: { xp: 6000 } },
@@ -17709,7 +17733,7 @@ const QUESTS = [
   { id: 'garrison', title: 'The Garrison', desc: 'The three did not come up alone. Their master\'s troopers hold a walled landing post outside the nearest Moon city: white walls, a dome in the middle, barricades across the yard. They shoot bolts of light. Use the barricades, put one trooper down and take his ray gun, clear the yard, then beat Commander Hask\'s Kin.', hint: 'Take the Garrison (outside the nearest Moon city)', check: G => (G.stats.garrison || {}).taken ? 1 : 0, reward: { xp: 2500, items: { tonic_heal: 4 } } },
   { id: 'laststand', title: 'Nowhere Past Halo', desc: 'He left the Moon for Halo, and there is nowhere past Halo. He waits in the top row of the Pit and comes down only for its champion. His last Kin is Umbrarch, and nothing that has ever belonged to a person can mark it. One animal was never anybody\'s: the Tyrannorex, in the Lost World on Earth, the valley on his own survey. Link it, bring it back in your party, and stand on the mark.', hint: 'Champion of the Pit, with the Tyrannorex in your party: stand on the mark', check: G => G.stats.kmEnded ? 1 : 0, reward: { xp: 12000 } },
   { id: 'starwell', title: 'Four Hearts', desc: 'Professor Finch flew up behind you and set down at the Starwell, the Moon folk\'s old reactor, where the Starlark lands. The garrison pulled its four hearts. Each one is the prize of a test: take the Garrison for the Regulator, free two places on the Moon for the Glide Coil, beat a town champion at Signal for the Signal Key, and bring the professor four Stardust for the Dust Heart. Seat all four in the sockets round the well and it throws a road of light to Halo.', hint: 'Light the Starwell (talk to Professor Finch where you land on the Moon)', check: G => ((G.stats.hub || {}).lit || (G.stats.reached || {}).halo) ? 1 : Object.keys((G.stats.hub || {}).in || {}).length / 4.001, reward: { xp: 2000 } },
-  { id: 'moontown', title: 'Two, and No Air', desc: 'The three followed their master up. On the Moon a town is two of them in pressure rigs, level 95 and climbing, and its gates stay shut until both are out. The Glide will take you between the docks you have relit.', hint: 'Free a town on the Moon', check: G => (((G.stats.freedW || {}).moon || {}).town || 0) >= 1 ? 1 : 0, reward: { xp: 1200, items: { snare2: 3, tonic_heal: 4 } } },
+  { id: 'moontown', title: 'Two, and No Air', desc: 'The three followed their master up. On the Moon a town is two of them in pressure rigs, level 32 and climbing, and its gates stay shut until both are out. The Glide will take you between the docks you have relit.', hint: 'Free a town on the Moon', check: G => (((G.stats.freedW || {}).moon || {}).town || 0) >= 1 ? 1 : 0, reward: { xp: 1200, items: { snare2: 3, tonic_heal: 4 } } },
   { id: 'mooncity', title: 'The Great Domes', desc: 'Four cities under glass, each held by all three together. Bigmouth says his suit squeaks when he laughs. Make him laugh.', hint: 'Free a city on the Moon', check: G => (((G.stats.freedW || {}).moon || {}).city || 0) >= 1 ? 1 : 0, reward: { xp: 2000 } },
   { id: 'moonall', title: 'The Lit Side', desc: 'Eight towns and four cities. Free them all and every dome on the Moon has its lights on again.', hint: 'Free every town and city on the Moon', check: G => ((((G.stats.freedW || {}).moon || {}).town || 0) + (((G.stats.freedW || {}).moon || {}).city || 0)) / 12, reward: { xp: 5000 } },
   { id: 'longhang', title: 'Count to Fifteen', desc: 'The children of the Moon climb the needle crags with a sheet, jump, and count how long they hang. Your glider does the same thing up here: it will not carry you, it only lets you down slowly. Find somewhere high, hold ▲, pull back on the stick, and hang for fifteen seconds in one fall.', hint: 'Glide for 15 seconds in one fall on the Moon', check: G => Math.min(1, ((G.stats.side || {}).hang || 0) / 15), reward: { xp: 900, items: { selenite: 4, tonic_heal: 2 } } },
@@ -17717,10 +17741,10 @@ const QUESTS = [
   { id: 'heartrun', title: 'The Heart Run', desc: 'A heart blown at the Starwell had to reach the nearest dome before it cooled. Wellhand Teth, inside the Starwell, still keeps the times. Talk to her and she lets go of the lamp: then it is you, the clock, and the nearest Moon town. On foot or on a Kin. Nothing wild touches whoever carries the heart-lamp.', hint: 'Talk to Wellhand Teth at the Starwell and reach the nearest town inside the bronze time', check: G => (((G.stats.side || {}).run || {}).best ? 1 : 0), reward: { xp: 1200 } },
   { id: 'dusthull', title: 'What the Dust Kept', desc: 'Marisol the diver, on the square of a Moon town, has found a hull under the dust sea, broken in three. She has floated a lamp over each piece and lent you her grapple. Drop it at a lamp, wait for the bite, haul on the beat three times. Things live down there. Whatever is in the hold, she says, is yours.', hint: 'Raise three pieces of hull at Marisol\'s floats, then go back to her', check: G => { const h = (G.stats.side || {}).hull || {}; return h.done ? 1 : Object.keys(h.got || {}).length / 4; }, reward: { xp: 2200 } },
   { id: 'moonwing', title: 'A Wing for No Air', desc: 'Your glider does nothing on the Moon but let you down slowly. Maren, the weaver from the brook, is on the square of a Moon town and says the dust that falls here will carry a wing sewn for it. She wants Stardust from the catch bowls and selenite for the hem.', hint: 'Bring Maren 6 Stardust and 4 selenite (talk to her twice)', check: G => (G.stats.wingKit || {}).moon ? 1 : 0, reward: { xp: 900 } },
-  { id: 'halofree', title: 'Under the Rings', desc: 'Halo is the far end of the road: scrap walls, dome huts dug into the sand, the Rig hauling between the yards. The three are here too, in road leathers, level 126 and up. Free one place and the caravan people will know your name.', hint: 'Free a place on Halo', check: G => Object.values(((G.stats.freedW || {}).halo || {})).reduce((a, b) => a + b, 0) >= 1 ? 1 : 0, reward: { xp: 1500, items: { snare2: 3 } } },
+  { id: 'halofree', title: 'Under the Rings', desc: 'Halo is the far end of the road: scrap walls, dome huts dug into the sand, the Rig hauling between the yards. The three are here too, in road leathers, level 19 and up. Free one place and the caravan people will know your name.', hint: 'Free a place on Halo', check: G => Object.values(((G.stats.freedW || {}).halo || {})).reduce((a, b) => a + b, 0) >= 1 ? 1 : 0, reward: { xp: 1500, items: { snare2: 3 } } },
   { id: 'pit1', title: 'Sand in Your Teeth', desc: 'Outside the nearest city stands the Pit: a ring of scrap under the ribs of something enormous. Pit Boss Varga runs five bouts against the biggest animals on Halo. Walk in through the tusks, hear him out, and stand on the mark.', hint: 'Win a bout in the Pit, outside the nearest Halo city (a place you have freed must put you forward)', check: G => ((G.stats.arena || {}).won || 0) >= 1 ? 1 : 0, reward: { xp: 900 } },
   { id: 'pit', title: 'Champion of the Pit', desc: 'The Pit stands inside the ribs of something that died here, and it is the middle of everything on Halo. Five beasts, five banners: each bout needs a place you have freed to put you forward. A beaten beast is meant to go down the Maw, to feed what he keeps under the sand. You pen it instead. Five in the pens and the Pit is yours.', hint: 'Win all five bouts in the Pit', check: G => ((G.stats.arena || {}).won || 0) / 5, reward: { xp: 4000 } },
-  { id: 'halocity', title: 'The Scrap Cities', desc: 'Halo has four cities and all three hold each one, past level 150. This is as strong as they get anywhere.', hint: 'Free a city on Halo', check: G => (((G.stats.freedW || {}).halo || {}).city || 0) >= 1 ? 1 : 0, reward: { xp: 3000 } },
+  { id: 'halocity', title: 'The Scrap Cities', desc: 'Halo has four cities and all three hold each one, past level 42. This is as strong as they get anywhere.', hint: 'Free a city on Halo', check: G => (((G.stats.freedW || {}).halo || {}).city || 0) >= 1 ? 1 : 0, reward: { xp: 3000 } },
   { id: 'haloall', title: 'The Open Sand', desc: 'Every town and every city on Halo, free. After this there is nowhere left for the three to go.', hint: 'Free every town and city on Halo', check: G => ((((G.stats.freedW || {}).halo || {}).town || 0) + (((G.stats.freedW || {}).halo || {}).city || 0)) / 12, reward: { xp: 8000 } },
   { id: 'howlers', title: 'The Rig Runs Free', desc: 'The Howlers who hold up the Rig camp in the dunes past the Pit, on the side away from the city, behind an arch of tusks. Their chief, Big Howl Brakk, fights anybody who walks in: three of his beasts, one after another, no rest between. Put all three on the sand and nobody holds up a Rig you are riding.', hint: 'Find the Howler camp beyond the Pit and beat Brakk\'s three', check: G => (((G.stats.side || {}).howl || {}).done ? 1 : 0), reward: { xp: 2400 } },
   { id: 'halowing', title: 'A Hen in Soup', desc: 'Halo\'s dust makes your glider slow and heavy. Trapper Jo, on the square of a Halo town with Old Sela, has watched the riders rib their kites with charged wire and glaze them with amber. Jo will do the same to yours.', hint: 'Bring Trapper Jo 3 Storm Cells and 4 amber (talk to her twice)', check: G => (G.stats.wingKit || {}).halo ? 1 : 0, reward: { xp: 1100 } },
@@ -17731,9 +17755,9 @@ const QUESTS = [
   /* the old stones, and the country */
   /* the Moon's own chapter and Halo's: the same three, further from home each time */
   { id: 'town', title: 'Two of Them', desc: 'Keychain did not go far. The towns are bigger than your village and each is held by two of the three: Keychain with his keys, Stonewall with his walls, Bigmouth with his pies. Beat one and his part of the town opens; beat both and it is free. The wild Kin round a held town are theirs and nearly as strong, so train there first. Old Brannock and the pedlars know how strong each one is.', hint: 'Free a town: two tyrants hold it', check: G => freedOf(G, 'town') >= 1 ? 1 : 0, reward: { items: { snare2: 2, tonic_heal: 3 }, xp: 300 } },
-  { id: 'city', title: 'All Three', desc: 'The cities are the top of the world and all three of them hold each one together, level 38 and up. They will tell you they remember you. They will have a plan. Take your best six and plenty of tonics.', hint: 'Free a city: all three tyrants hold it', check: G => freedOf(G, 'city') >= 1 ? 1 : 0, reward: { items: { snare2: 4, tonic_revive: 2 }, xp: 1500 } },
+  { id: 'city', title: 'All Three', desc: 'The cities are the top of the world and all three of them hold each one together, level 19 and up. They will tell you they remember you. They will have a plan. Take your best six and plenty of tonics.', hint: 'Free a city: all three tyrants hold it', check: G => freedOf(G, 'city') >= 1 ? 1 : 0, reward: { items: { snare2: 4, tonic_revive: 2 }, xp: 1500 } },
   { id: 'towns', title: 'The Open Road', desc: 'Every town you free stays free as long as you look in on it: stay away twelve days and they walk back in. Free every town and the roads between them are yours.', hint: 'Free every town', check: G => Math.min(1, freedOf(G, 'town') / Math.max(1, countOf('town'))), reward: { items: { tonic_revive: 2 }, xp: 800 } },
-  { id: 'cities', title: 'The Free Land', desc: 'Each city you free makes the next one harder, up to level 50. When every one is free there is nowhere left on Earth for the three to stand.', hint: 'Free every city', check: G => Math.min(1, freedOf(G, 'city') / Math.max(1, countOf('city'))), reward: { xp: 4000 } },
+  { id: 'cities', title: 'The Free Land', desc: 'Each city you free makes the next one harder, up to level 22. When every one is free there is nowhere left on Earth for the three to stand.', hint: 'Free every city', check: G => Math.min(1, freedOf(G, 'city') / Math.max(1, countOf('city'))), reward: { xp: 4000 } },
   { id: 'woodfind', title: 'The Dark Wood', desc: 'Maren spoke of an old wood where the trees shut over your head and the light goes green. Things live in it that live nowhere else. It is marked ♣ on your map once somebody has told you where it is.', hint: 'Find the dark wood (ask Maren)', check: G => G.stats.woodSeen ? 1 : 0, reward: { items: { snare: 3 }, xp: 150 } },
   { id: 'woodone', title: 'Something With a Lamp', desc: 'Every couple of minutes one of the wood\'s creatures is somewhere near, and you are told before you see it. They do not fight and they do not wait. Go slowly, let your Kin touch it once, and throw. Each one caught is good for one thing, for as long as it is in your party.', hint: 'Catch a creature of the dark wood', check: G => Object.keys(G.stats.woodCaught || {}).length >= 1 ? 1 : 0, reward: { items: { snare2: 2 }, xp: 300 } },
   { id: 'harvest', title: 'A Year on the Land', desc: 'The fields round the towns turn with the seasons. Help a farmer sow in spring or pick in autumn and he pays you; every fourth day is market day, when the cart drives in and the farmers sell from the square. Wheat bakes into bread at a fire.', hint: 'Help a farmer in the fields round a town', check: G => (G.stats.fieldJobs || 0) >= 1 ? 1 : 0, reward: { items: { bread: 2 }, xp: 120 } },
@@ -18000,7 +18024,7 @@ const Fishing = (() => {
     const kin = KIN.create(sp, Math.min(level, KIN.capOf(sp)));
     G.addKin(kin); G.stats.caught++; G.stats.fished = (G.stats.fished || 0) + 1;
     end(null); UI.sfx('caught');
-    UI.openPanel('reveal', { kind: 'kin', kin, parents: [], n: 0, caught: `Pulled from the water at Lv ${kin.level}${r > 0 ? ' · ' + KIN.RARITY[r].name : ''}.` });
+    UI.openPanel('reveal', { kind: 'kin', kin, parents: [], n: 0, caught: `Pulled from the water at Lv ${KIN.lv(kin)}${r > 0 ? ' · ' + KIN.RARITY[r].name : ''}.` });
     return true;
   }
   function end(msg) { state = null; el.classList.add('hidden'); G.player.frozen = false; if (msg) UI.toast(msg); }
@@ -20978,8 +21002,8 @@ const UI = (() => {
     setTitle('Starship · where to?');
     const bodies = [
       { id: 'earth', name: 'Earth', col: '#2f7fe0', desc: 'Home. Green land, the sea, your villages and your camp.' },
-      { id: 'moon', name: 'the Moon', col: '#b4b4bc', desc: 'Low gravity, no air (Space Suit). Alien settlements, selenite and tycho in the rock, worms under the Mare. Wild Kin from Lv 30.' },
-      { id: 'halo', name: 'Halo', col: '#d9b464', desc: (typeof Hub !== 'undefined' && !Hub.haloOpen() ? 'Too far for the Starlark alone. Light the Starwell on the Moon and she can ride its road. ' : '') + 'The ringed world. The air is dust (Breather Collar), brine that burns, stones falling from the ring. Scrap towns, amber and sulfur. Wild Kin from Lv 110.' },
+      { id: 'moon', name: 'the Moon', col: '#b4b4bc', desc: 'Low gravity, no air (Space Suit). Alien settlements, selenite and tycho in the rock, worms under the Mare. Wild Kin from Lv 17.' },
+      { id: 'halo', name: 'Halo', col: '#d9b464', desc: (typeof Hub !== 'undefined' && !Hub.haloOpen() ? 'Too far for the Starlark alone. Light the Starwell on the Moon and she can ride its road. ' : '') + 'The ringed world. The air is dust (Breather Collar), brine that burns, stones falling from the ring. Scrap towns, amber and sulfur. Wild Kin from Lv 35.' },
     ];
     el['panel-body'].innerHTML = `<p class="note">The world lets go of the ship. Pick a body and hold on.</p>` + bodies.map(b => `<div class="shop-row"><div class="ico big" style="background:${b.col}"></div><div class="rinfo"><b>${b.name}${b.id === G.worldId ? ' · you are here' : ''}</b><div class="small">${b.desc}</div></div><button class="btn" data-dest="${b.id}" ${b.id === G.worldId || (b.id === 'halo' && typeof Hub !== 'undefined' && !Hub.haloOpen()) ? 'disabled' : ''}>${b.id === 'halo' && typeof Hub !== 'undefined' && !Hub.haloOpen() ? 'Too far' : 'Fly'}</button></div>`).join('') + `<div class="row"><button class="btn ghost" data-dest="back">Turn back</button></div>`;
     el['panel-body'].querySelectorAll('[data-dest]').forEach(b => b.addEventListener('click', () => G.chooseDestination(b.dataset.dest)));
@@ -21008,12 +21032,12 @@ const UI = (() => {
   function drawPortraits(root) { root.querySelectorAll('canvas.eggpic').forEach(cv => { const sp = KIN.bySeed(+cv.dataset.seed); if (sp) KIN.eggPortrait(cv, sp, 64); }); root.querySelectorAll('canvas.portrait').forEach(cv => { const k = G.kin.find(x => x.id == cv.dataset.kid) || (fusionState && fusionState.preview && fusionState.preview.kin && fusionState.preview.kin.id == cv.dataset.kid ? fusionState.preview.kin : null); if (k) KIN.portrait(cv, k.sp, k.stage, +cv.dataset.size); }); }
   function kinCard(k, extra = '') {
     const st = KIN.stats(k); const frac = k.hp / st.hp;
-    return `<div class="kcard" data-kid="${k.id}">${portraitHtml(k)}<div class="kinfo"><div class="krow"><b>${KIN.name(k)}</b>${(k.sp.rarity || 0) > 0 ? `<span class="rar r${k.sp.rarity}">${KIN.RARITY[k.sp.rarity].name}</span>` : ''}${k === G.activeKin() ? '<span class="tag">active</span>' : ''}${k.sp.mythic ? '<span class="tag myth">mythic</span>' : ''}${k.hp <= 0 ? '<span class="tag down">fainted</span>' : ''}<span class="tag role r-${KIN.roleOf(k.sp)}" title="${KIN.ROLES[KIN.roleOf(k.sp)].txt}">${KIN.ROLES[KIN.roleOf(k.sp)].name}</span><span class="lv">Lv ${k.level}<span style="opacity:.55">/${KIN.capOf(k.sp)}</span></span>${(k.tamed || k.sp.tame) ? `<span class="tag" title="trust">♞ ${Math.round((k.trust || 0) * 100)}%</span>` : ""}</div><div class="hpbar"><div class="hpfill" style="width:${frac * 100}%;background:${frac > 0.5 ? '#5ad66a' : frac > 0.22 ? '#f0c040' : '#f05040'}"></div></div><div class="kbond ${k.bonded ? 'full' : ''}">♥<div class="bb"><i style="width:${k.bonded ? 100 : Math.round((k.bond || 0) * 100)}%"></i></div><span>${k.bonded ? 'Bonded' : 'Bond ' + Math.round((k.bond || 0) * 100) + '%'}</span></div><div class="krow small">${KIN.dominant(k.sp.elem, 2).map(e => `<span class="badge" style="background:${ELEM_COLOR[e]}">${e}</span>`).join('')}<span>${Math.round(k.hp)}/${st.hp}</span>${(k.sp.gen || 0) > 0 ? `<span class="gen">fusion g${k.sp.gen}</span>` : ''}<span class="temper">${['steady', 'shy', 'cross', 'bright', 'drowsy'][KIN.temperOf(k.sp)]}${(k.bond || 0) >= 0.5 ? ', close to you' : (k.bond || 0) >= 0.15 ? ', warming to you' : ''}</span></div>${extra}</div></div>`;
+    return `<div class="kcard" data-kid="${k.id}">${portraitHtml(k)}<div class="kinfo"><div class="krow"><b>${KIN.name(k)}</b>${(k.sp.rarity || 0) > 0 ? `<span class="rar r${k.sp.rarity}">${KIN.RARITY[k.sp.rarity].name}</span>` : ''}${k === G.activeKin() ? '<span class="tag">active</span>' : ''}${k.sp.mythic ? '<span class="tag myth">mythic</span>' : ''}${k.hp <= 0 ? '<span class="tag down">fainted</span>' : ''}<span class="tag role r-${KIN.roleOf(k.sp)}" title="${KIN.ROLES[KIN.roleOf(k.sp)].txt}">${KIN.ROLES[KIN.roleOf(k.sp)].name}</span><span class="lv">Lv ${KIN.lv(k)}<span style="opacity:.55">/${KIN.lv(KIN.capFor(k))}</span></span>${(k.tamed || k.sp.tame) ? `<span class="tag" title="trust">♞ ${Math.round((k.trust || 0) * 100)}%</span>` : ""}</div><div class="hpbar"><div class="hpfill" style="width:${frac * 100}%;background:${frac > 0.5 ? '#5ad66a' : frac > 0.22 ? '#f0c040' : '#f05040'}"></div></div><div class="kbond ${k.bonded ? 'full' : ''}">♥<div class="bb"><i style="width:${k.bonded ? 100 : Math.round((k.bond || 0) * 100)}%"></i></div><span>${k.bonded ? 'Bonded' : 'Bond ' + Math.round((k.bond || 0) * 100) + '%'}</span></div><div class="krow small">${KIN.dominant(k.sp.elem, 2).map(e => `<span class="badge" style="background:${ELEM_COLOR[e]}">${e}</span>`).join('')}<span>${Math.round(k.hp)}/${st.hp}</span>${(k.sp.gen || 0) > 0 ? `<span class="gen">fusion g${k.sp.gen}</span>` : ''}<span class="temper">${['steady', 'shy', 'cross', 'bright', 'drowsy'][KIN.temperOf(k.sp)]}${(k.bond || 0) >= 0.5 ? ', close to you' : (k.bond || 0) >= 0.15 ? ', warming to you' : ''}</span></div>${extra}</div></div>`;
   }
   // Deploy: which Kin fights beside you. Tap one and it is at your side and on the foe
   function renderDeploy(foe) {
     setTitle('Deploy');
-    const who = foe && foe.kin ? `${KIN.name(foe.kin)} Lv ${foe.kin.level}` : 'the one on you';
+    const who = foe && foe.kin ? `${KIN.name(foe.kin)} Lv ${KIN.lv(foe.kin)}` : 'the one on you';
     const lead = G.activeKin(); const out = Buddy.current();
     el['panel-body'].innerHTML = `<p class="note">Who takes on ${who}? Your lead Kin fights beside you on its own; pick another to send it in instead.</p>` +
       G.kin.map(k => kinCard(k, k.hp > 0 ? `<div class="row"><button class="btn ${k === lead ? 'ghost' : ''}" data-send="${k.id}">${k === lead ? (out ? 'Already at your side · rally' : 'Call it to your side') : 'Send in'}</button></div>` : '')).join('') +
@@ -21051,7 +21075,7 @@ const UI = (() => {
     const nm = (d) => d.nick || d.sp.names[(d.stage || 1) - 1];
     if (swapIn != null && (!atTable || !G.box[swapIn])) swapIn = null;
     const full = G.partyFull();
-    const box = !G.box.length ? (atTable ? '<h4>Storage</h4><p class="note">Nothing stored yet. Tap Store on any Kin above to leave it here.</p>' : '<p class="note">To store Kin, open this next to a Fusion Table (or use the table\'s Storage tab): a Store button appears on every Kin. Tap a Kin to release it back to the wild.</p>') : `<h4>Storage (${G.box.length})</h4>` + (atTable ? G.box.map((d, i) => `<div class="recipe"><div class="rinfo"><b>${nm(d)}</b> <span class="small">Lv ${d.level}</span></div><button class="btn" data-unbox="${i}">${full ? 'Swap in' : 'Take'}</button></div>`).join('') : '<p class="note">Your stored Kin wait at the Fusion Tables. Stand at any table to swap them.</p>');
+    const box = !G.box.length ? (atTable ? '<h4>Storage</h4><p class="note">Nothing stored yet. Tap Store on any Kin above to leave it here.</p>' : '<p class="note">To store Kin, open this next to a Fusion Table (or use the table\'s Storage tab): a Store button appears on every Kin. Tap a Kin to release it back to the wild.</p>') : `<h4>Storage (${G.box.length})</h4>` + (atTable ? G.box.map((d, i) => `<div class="recipe"><div class="rinfo"><b>${nm(d)}</b> <span class="small">Lv ${KIN.lv(d.level)}</span></div><button class="btn" data-unbox="${i}">${full ? 'Swap in' : 'Take'}</button></div>`).join('') : '<p class="note">Your stored Kin wait at the Fusion Tables. Stand at any table to swap them.</p>');
     const swapNote = swapIn != null ? `<div class="swapbar"><b>Bringing ${nm(G.box[swapIn])}.</b> Who goes into storage? Tap Swap on one. <button class="btn ghost" id="k-swapx">Cancel</button></div>` : '';
     const tableNote = atTable && swapIn == null ? '<p class="note"><b>You are at a table.</b> Store sends a Kin to storage. Take or Swap in brings one back, and if you are full it asks who to trade.</p>' : '';
     const storeBtn = (k) => !atTable || G.kin.length <= 1 ? '' : swapIn != null ? `<button class="kstore swap" data-swapout="${k.id}">Swap</button>` : `<button class="kstore" data-store="${k.id}">Store</button>`;
@@ -21102,13 +21126,13 @@ const UI = (() => {
     setTitle(KIN.name(k));
     const mv = KIN.moves(k);
     const elems = k.sp.elem.map((w, i) => ({ e: KIN.E[i], w })).filter(x => x.w > 0.04).sort((a, b) => b.w - a.w);
-    const next = k.stage < KIN.maxStage(k.sp) ? `Evolves at Lv ${k.sp.evolveAt[k.stage - 1]}` : KIN.maxStage(k.sp) === 1 ? 'A single form: it grows stronger, not different' : 'Final form';
+    const next = k.stage < KIN.maxStage(k.sp) ? `Grows up at a Fusion Table: two ${k.sp.names[0]} at this stage, one of them Lv ${KIN.lv(Math.min(k.sp.evolveAt[k.stage - 1], KIN.capOf(k.sp)))} or more, and a ${KIN.dominant(k.sp.elem, 1)[0]} Stone` : KIN.maxStage(k.sp) === 1 ? 'A single form: it grows stronger, not different' : 'Final form';
     const st0 = KIN.stats(k); const lead = k === G.activeKin();
     el['panel-body'].innerHTML = `<div class="detail">${portraitHtml(k, 132)}<div class="dhead">
-      <div class="krow"><b>Lv ${k.level}</b> · stage ${k.stage}${lead ? ' <span class="tag">lead</span>' : ''}</div>
+      <div class="krow"><b>Lv ${KIN.lv(k)}</b> · stage ${k.stage}${lead ? ' <span class="tag">lead</span>' : ''}</div>
       <div class="small dim">${next}</div>
       <div class="dbar"><span>HP</span><div class="sbar hp"><div style="width:${Math.round(100 * k.hp / st0.hp)}%"></div></div><b>${Math.round(k.hp)}/${st0.hp}</b></div>
-      <div class="dbar"><span>XP</span><div class="sbar xp"><div style="width:${Math.round(100 * k.xp / KIN.xpToNext(k.level))}%"></div></div><b>${k.xp}/${KIN.xpToNext(k.level)}</b></div>
+      <div class="dbar"><span>XP</span><div class="sbar xp"><div style="width:${Math.round(100 * KIN.xpProgress(k).t)}%"></div></div><b>${KIN.xpProgress(k).have}/${KIN.xpProgress(k).need}</b></div>
       <div class="elemmix">${elems.map(x => `<span class="badge" style="background:${ELEM_COLOR[x.e]};flex:${x.w}">${x.e} ${Math.round(x.w * 100)}%</span>`).join('')}</div>
       ${k.sp.climber ? '<div class="small">Climber: ridden, it leaps two blocks at a time and never minds a fall. Half as cold on its back.</div>' : ''}
       ${(k.sp.gen || 0) > 0 ? `<div class="small">Fusion generation ${k.sp.gen}${k.sp.fusedFrom ? ' (from ' + k.sp.fusedFrom + ' Kin)' : ''}: +${Math.round((Math.pow(1.08, k.sp.gen) - 1) * 100)}% stats</div>` : ''}
@@ -21283,9 +21307,9 @@ const UI = (() => {
       <div class="settings"><button class="btn ghost" id="m-kin3d">${G.showcase && G.showcase.length ? 'Put the 3D Kin test away' : 'See the 3D Kin test'}</button></div>
       <p class="small"><b>3D Kin test</b> stands Cindrel, made into a 3D model from its drawing, in front of you beside one of your own Kin drawn in code, so you can judge the two side by side. It spends nothing.</p>
       <div class="settings"><button class="btn ghost" id="m-go-atl">Go to Atlantis</button><button class="btn ghost" id="m-go-west">Go to the Wild West</button><button class="btn ghost" id="m-go-home">Back to the first village</button></div>
-      <p class="small"><b>Land on the Moon</b> is different, because nobody lasts up there empty-handed: it gives you the Space Suit, the Starlark, six Kin at level 95, cartridges and tonics, and sets you down on the pad at the Starwell with Professor Finch's greeting still to come. <b>Four hearts</b> puts the Starwell's missing hearts in your bag, so you can seat them and light it without doing the four tests.</p>
+      <p class="small"><b>Land on the Moon</b> is different, because nobody lasts up there empty-handed: it gives you the Space Suit, the Starlark, six Kin at level 32, cartridges and tonics, and sets you down on the pad at the Starwell with Professor Finch's greeting still to come. <b>Four hearts</b> puts the Starwell's missing hearts in your bag, so you can seat them and light it without doing the four tests.</p>
       <div class="settings"><button class="btn" id="m-go-moon">Land on the Moon</button><button class="btn ghost" id="m-go-hearts">Four hearts</button></div>
-      <p class="small"><b>Land on Halo</b> does the same for the last world: six Kin at level 150, the Breather Collar, the Starwell already lit behind you, and you are set down outside the Pit. <b>Banners and the Rex</b> hangs five banners so Varga will open every gate, and puts the Tyrannorex in your party for the ending.</p>
+      <p class="small"><b>Land on Halo</b> does the same for the last world: six Kin at level 42, the Breather Collar, the Starwell already lit behind you, and you are set down outside the Pit. <b>Banners and the Rex</b> hangs five banners so Varga will open every gate, and puts the Tyrannorex in your party for the ending.</p>
       <div class="settings"><button class="btn" id="m-go-halo">Land on Halo</button><button class="btn ghost" id="m-go-pit">Banners and the Rex</button></div>
       <p class="small"><b>The Lost World</b> is where the story sends you after Umbrarch shrugs your Kin off: the same kit and party as Halo, the survey in your hand, and you are put down on Earth at the outside mouth of the tunnel, facing in.</p>
       <div class="settings"><button class="btn" id="m-go-lost">Go to the Lost World</button></div>
@@ -21508,7 +21532,7 @@ const UI = (() => {
       const bestLv = Math.max(0, ...d.parents.map(p => p.level));
       setTitle(d.caught ? 'Caught!' : 'A new Kin is born');
       body.innerHTML = `<div class="reveal"><div class="reveal-hero">${portraitHtml(k, 170)}</div><h3>${KIN.name(k)}</h3>
-        <div class="small">${d.caught ? d.caught : `Fused from ${d.n} Kin (${d.parents.map(p => KIN.name(p)).join(', ')}) · Lv ${k.level}${bestLv ? ' (best parent Lv ' + bestLv + ')' : ''} · generation g${k.sp.gen || 0}${(k.sp.rarity || 0) > 0 ? ' · ' + KIN.RARITY[k.sp.rarity].name : ''}`}</div>
+        <div class="small">${d.caught ? d.caught : `Fused from ${d.n} Kin (${d.parents.map(p => KIN.name(p)).join(', ')}) · Lv ${KIN.lv(k)}${bestLv ? ' (best parent Lv ' + KIN.lv(bestLv) + ')' : ''} · generation g${k.sp.gen || 0}${(k.sp.rarity || 0) > 0 ? ' · ' + KIN.RARITY[k.sp.rarity].name : ''}`}</div>
         <div class="elemmix">${KIN.dominant(k.sp.elem, 3).map(e => `<span class="badge" style="background:${ELEM_COLOR[e]}">${e}</span>`).join('')}</div>
         ${d.caught ? '<h4>Stats</h4>' : '<h4>Against the strongest you put in</h4>'}
         ${KIN.STAT_KEYS.map(key => { const dv = d.caught ? 0 : st[key] - best[key]; return `<div class="stat"><span>${KIN.STAT_NAMES[key]}</span><div class="sbar"><div style="width:${Math.min(100, 100 * st[key] / Math.max(1, Math.max(st[key], best[key]) * 1.15))}%"></div></div><b>${st[key]} <span class="${dv >= 0 ? 'ok' : 'no'}">${dv >= 0 ? '+' : ''}${dv}</span></b></div>`; }).join('')}
@@ -21557,8 +21581,8 @@ const UI = (() => {
     setTitle(`${v.name} · level ${L.lvl}`);
     const prog = L.next ? `<div class="qbar"><div style="width:${Math.round(100 * U.clamp(st.earned / L.next, 0, 1))}%"></div></div><div class="small">◆ ${st.earned} earned of ${L.next} for level ${L.lvl + 1}</div>` : '<div class="small">Top level.</div>';
     const defence = L.def >= L.raid ? `<span class="ok">Holds against raids</span>` : `<span class="no">Would fall to a raid (${Math.round(L.def)} of ${Math.round(L.raid)} needed)</span>`;
-    const tyr = Village.levelOf(st) && (L.guards.reduce((a, g) => a + g.power, 0) >= L.need) ? `<span class="ok">Guards can turn the tyrant away</span>` : `<span class="no">The tyrant (Lv ${L.tyrant}) would retake it: guards worth ${Math.round(L.need)} needed, you have ${Math.round(L.guards.reduce((a, g) => a + g.power, 0))}</span>`;
-    const guardRows = L.guards.map(g => `<div class="shop-row"><div class="rinfo"><b>${KIN.name(g.k)}</b> <span class="small">Lv ${g.k.level} · strength ${g.power.toFixed(1)}${g.k.hp <= 0 ? ' · <span class="no">fainted</span>' : ''}</span></div><button class="btn ghost" data-recall="${g.i}">Recall</button></div>`).join('');
+    const tyr = Village.levelOf(st) && (L.guards.reduce((a, g) => a + g.power, 0) >= L.need) ? `<span class="ok">Guards can turn the tyrant away</span>` : `<span class="no">The tyrant (Lv ${KIN.lv(L.tyrant)}) would retake it: guards worth ${Math.round(L.need)} needed, you have ${Math.round(L.guards.reduce((a, g) => a + g.power, 0))}</span>`;
+    const guardRows = L.guards.map(g => `<div class="shop-row"><div class="rinfo"><b>${KIN.name(g.k)}</b> <span class="small">Lv ${KIN.lv(g.k)} · strength ${g.power.toFixed(1)}${g.k.hp <= 0 ? ' · <span class="no">fainted</span>' : ''}</span></div><button class="btn ghost" data-recall="${g.i}">Recall</button></div>`).join('');
     let wall = '';
     if (L.wall.founded) wall = `<p class="small">Wall: ${L.wall.name}, built by you (+${L.wall.bonus.toFixed(0)} defence). Stone, Iron Wall or Voidsteel Wall blocks around the edge raise it.</p>`;
     else if (v.type !== 'land') wall = `<p class="small">${L.wall.name} keeps most raiders out (+${L.wall.bonus.toFixed(0)} defence).</p>`;
@@ -21628,13 +21652,14 @@ const UI = (() => {
     }
     const cell = (s, i) => {
       if (!s) return `<div class="fcell empty" data-i="${i}">+</div>`;
-      if (s.kin) return `<div class="fcell" data-i="${i}">${portraitHtml(s.kin, 56)}<span class="flv">L${s.kin.level}</span></div>`;
+      if (s.kin) return `<div class="fcell" data-i="${i}">${portraitHtml(s.kin, 56)}<span class="flv">L${KIN.lv(s.kin)}</span></div>`;
       return `<div class="fcell item" data-i="${i}"><div class="ico big" style="${Icons.style(s.item)}"></div><span class="flv">${ITEMS[s.item].name}</span></div>`;
     };
     const pv = fs.preview;
     let resultHtml = '';
     if (pv) {
-      if (pv.kind === 'fusion') resultHtml = `<h4>Result: ${pv.kin.sp.names[0]}, Kindex #${pv.kin.sp.dex}</h4>${kinCard(pv.kin)}${pv.kin.fusedBond ? `<p class="small fuse-bond">♥ The bond goes in with them: average ${pv.kin.fusedBond.avg}%. It comes out at ${Math.round(pv.kin.bond * 100)}% bond${pv.kin.fusedBond.lv ? `, +${pv.kin.fusedBond.lv} level${pv.kin.fusedBond.lv > 1 ? 's' : ''}` : ''}${pv.kin.fusedBond.pct ? ` and +${pv.kin.fusedBond.pct}% on every stat` : ''}.</p>` : ''}<div class="stats">${statBars(pv.kin)}</div>${(pv.kin.sp.traits || []).map(t => `<div class="trait"><b>${t}</b> ${KIN.TRAITS[t]}</div>`).join('')}<p class="small">${pv.n < 6 ? 'Six or more Kin in one fusion grant a trait; twelve grant two. ' : ''}${pv.essNote || ''}</p>`;
+      if (pv.kind === 'fusion' && pv.evolve) resultHtml = `<h4>It grows up: ${KIN.name(pv.kin)}</h4>${kinCard(pv.kin)}<div class="stats">${statBars(pv.kin)}</div><p class="small">${pv.essNote}</p><p class="small">The ${pv.stone} Stone is used up.</p>`;
+      else if (pv.kind === 'fusion') resultHtml = `<h4>Result: ${pv.kin.sp.names[0]}, Kindex #${pv.kin.sp.dex}</h4>${kinCard(pv.kin)}${pv.kin.fusedBond ? `<p class="small fuse-bond">♥ The bond goes in with them: average ${pv.kin.fusedBond.avg}%. It comes out at ${Math.round(pv.kin.bond * 100)}% bond${pv.kin.fusedBond.lv ? `, +${pv.kin.fusedBond.lv} level${pv.kin.fusedBond.lv > 1 ? 's' : ''}` : ''}${pv.kin.fusedBond.pct ? ` and +${pv.kin.fusedBond.pct}% on every stat` : ''}.</p>` : ''}<div class="stats">${statBars(pv.kin)}</div>${(pv.kin.sp.traits || []).map(t => `<div class="trait"><b>${t}</b> ${KIN.TRAITS[t]}</div>`).join('')}<p class="small">${pv.n < 6 ? 'Six or more Kin in one fusion grant a trait; twelve grant two. ' : ''}${pv.essNote || ''}</p>`;
       else if (pv.kind === 'statue') resultHtml = `<h4>Result: object</h4><div class="recipe can"><div class="ico big" style="background:${pv.obj.col}"></div><div class="rinfo"><b>${pv.obj.name}</b><div class="small">${pv.obj.desc} Place it anywhere. ${KIN.name(pv.kin)} is consumed.</div></div></div>`;
       else if (pv.kind === 'craft') resultHtml = `<h4>Result: craft</h4><div class="recipe can"><div class="ico big" style="${Icons.style(pv.out)}"></div><div class="rinfo"><b>${ITEMS[pv.out].name}${pv.n > 1 ? ' ×' + pv.n : ''}${pv.mark ? ' · marked by ' + pv.mark : ''}</b><div class="small">${ITEMS[pv.out].desc}${pv.mark ? ` The Kin ${pv.kins.length > 1 ? 'are' : 'is'} consumed: ${ITEMS[pv.out].gear ? 'the gear works ' + Math.round((pv.power - 1) * 100) + '% better' : 'you get ' + Math.round((pv.power - 1) * 100) + '% more'}.` : ''}</div></div></div>${pv.leftover ? `<p class="small">Unused: ${pv.leftover}</p>` : ''}<p class="small">Anything the table makes cannot go back in. Only raw materials, essences and Kin.</p>`;
       else if (pv.kind === 'distill') resultHtml = `<h4>Result: distillation</h4><div class="recipe can"><div class="ico big" style="${Icons.style(pv.out)}"></div><div class="rinfo"><b>${ITEMS[pv.out].name}</b><div class="small">No recipe matches, so the table distils the strongest element out of the mix.</div></div></div>`;
@@ -21697,7 +21722,7 @@ const UI = (() => {
       const draw = () => {
         const sts = KIN.starters(seed);
         el.starters.innerHTML = `<button class="starter story" data-story="1" style="flex-basis:100%;padding:14px 10px"><b>Begin</b><small>You wake by a brook with no Kin. You will meet these three and choose one yourself.</small></button><div class="small" style="flex-basis:100%;opacity:.7;margin:6px 0 2px">Or skip the opening and take one now:</div>` + sts.map((sp, i) => `<button class="starter" data-i="${i}"><canvas width="96" height="96"></canvas><b>${sp.names[0]}</b><span class="badge" style="background:${ELEM_COLOR[KIN.dominant(sp.elem, 1)[0]]}">${KIN.dominant(sp.elem, 1)[0]}</span><small>${sp.shape}</small></button>`).join('');
-        el.starters.querySelector('[data-story]').insertAdjacentHTML('afterend', `<div class="small" style="flex-basis:100%;opacity:.7;margin:8px 0 2px">Or jump ahead to test (you get the kit and a full party):</div><button class="starter jump" data-jump="moon" style="flex:1 1 45%;padding:12px 8px"><b>Start on the Moon</b><small>The Starwell, Professor Finch, six Kin at level 95.</small></button><button class="starter jump" data-jump="halo" style="flex:1 1 45%;padding:12px 8px"><b>Start on Halo</b><small>Outside the Pit, six Kin at level 150.</small></button><button class="starter jump" data-jump="lost" style="flex:1 1 100%;padding:12px 8px"><b>Start at the Lost World</b><small>The tunnel mouth on Earth, after Halo, six Kin at level 150.</small></button>`);
+        el.starters.querySelector('[data-story]').insertAdjacentHTML('afterend', `<div class="small" style="flex-basis:100%;opacity:.7;margin:8px 0 2px">Or jump ahead to test (you get the kit and a full party):</div><button class="starter jump" data-jump="moon" style="flex:1 1 45%;padding:12px 8px"><b>Start on the Moon</b><small>The Starwell, Professor Finch, six Kin at level 32.</small></button><button class="starter jump" data-jump="halo" style="flex:1 1 45%;padding:12px 8px"><b>Start on Halo</b><small>Outside the Pit, six Kin at level 42.</small></button><button class="starter jump" data-jump="lost" style="flex:1 1 100%;padding:12px 8px"><b>Start at the Lost World</b><small>The tunnel mouth on Earth, after Halo, six Kin at level 42.</small></button>`);
         el.starters.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => { const sb = q('s-build'); window.__pickBuild = sb ? sb.value : 'man'; window.__jump = b.dataset.jump; onNew(seed, 0, q('s-name').value || (b.dataset.jump === 'moon' ? 'Moon test' : b.dataset.jump === 'lost' ? 'Lost World test' : 'Halo test')); }));
         el.starters.querySelector('[data-story]').addEventListener('click', () => { const sb = q('s-build'); window.__pickBuild = sb ? sb.value : 'man'; onNew(seed, -1, q('s-name').value); });
         el.starters.querySelectorAll('.starter:not(.story):not(.jump)').forEach((b, i) => { KIN.portrait(b.querySelector('canvas'), sts[i], 1, 96); b.addEventListener('click', () => { const sb = q('s-build'); window.__pickBuild = sb ? sb.value : 'man'; onNew(seed, i, q('s-name').value); }); });
@@ -22415,7 +22440,7 @@ const Combat = (() => {
   function focus() {
     const f = G.foeFocus; if (f && G.foeFocusT > 0) return { name: f.name, note: f.state === 'down' ? 'down' : '', frac: Math.max(0, Math.min(1, f.hp / f.max)), kind: 'foe' };
     const e = G.kinFocus; if (e && (!Wild.list.includes(e) || !e.kin || e.kin.hp <= 0 || (typeof Battle !== 'undefined' && Battle.active) || Math.hypot(e.x - G.player.x, e.z - G.player.z) > 40)) { G.kinFocus = null; G.kinFocusT = 0; } /* gone, beaten, caught or left behind: no bar */
-    if (e && G.kinFocus && G.kinFocusT > 0) { const st = KIN.stats(e.kin); return { name: `${KIN.name(e.kin)} Lv ${e.kin.level}`, note: e.dazed > 0 ? 'dazed' : (Wild.unfinishable && Wild.unfinishable(e) ? 'only a Kin can finish it' : ''), frac: Math.max(0, Math.min(1, e.kin.hp / st.hp)), kind: 'kin' }; }
+    if (e && G.kinFocus && G.kinFocusT > 0) { const st = KIN.stats(e.kin); return { name: `${KIN.name(e.kin)} Lv ${KIN.lv(e.kin)}`, note: e.dazed > 0 ? 'dazed' : (Wild.unfinishable && Wild.unfinishable(e) ? 'only a Kin can finish it' : ''), frac: Math.max(0, Math.min(1, e.kin.hp / st.hp)), kind: 'kin' }; }
     return null;
   }
   function reset() { foes.length = 0; shots.length = 0; bolts.length = 0; }
@@ -23622,9 +23647,9 @@ const Buddy = (() => {
     if (!e) return; const k = e.kin; hopT = 0.7; UI.sfx('click');
     const trust = k.trust || 0; const hp = Math.round(k.hp / KIN.stats(k).hp * 100);
     const tp = temper(k), bd = k.bond || 0, lv = bd < 0.15 ? 0 : bd < 0.5 ? 1 : 2; if (petT <= 0) { petT = 25; bond(k, 0.008); } // making a fuss of it counts, though not if you do nothing else
-    if (hp < 35) { feel('worry', 4, null); UI.toast(`${KIN.name(k)}, Lv ${k.level} · ${hp}% health. It is hurt and leans on you.`); return; }
+    if (hp < 35) { feel('worry', 4, null); UI.toast(`${KIN.name(k)}, Lv ${KIN.lv(k)} · ${hp}% health. It is hurt and leans on you.`); return; }
     feel('joy', 3.5, lv === 2 ? '♥' : lv === 1 ? '♪' : null, lv === 2 ? '#ff7a9a' : '#ffe27a');
-    UI.toast(`${KIN.name(k)}, Lv ${k.level} · ${hp}% health. A ${tp} one: it ${PET[tp][lv]}. ${k.bonded ? 'Bonded to you, for good' : BONDS[bd < 0.15 ? 0 : bd < 0.5 ? 1 : bd < 0.9 ? 2 : 3]}.`);
+    UI.toast(`${KIN.name(k)}, Lv ${KIN.lv(k)} · ${hp}% health. A ${tp} one: it ${PET[tp][lv]}. ${k.bonded ? 'Bonded to you, for good' : BONDS[bd < 0.15 ? 0 : bd < 0.5 ? 1 : bd < 0.9 ? 2 : 3]}.`);
   }
   return { init, update, entities, pick, tap, current, hurt, rally, get entity() { return e; } };
 })();
@@ -24138,7 +24163,7 @@ const Arena = (() => {
     if (st.won >= 5 && boutsToday >= 2) { UI.toast('Varga waves you off: no more bouts today.', 'bad'); told = performance.now() + 8000; return; }
     const dexH = KIN.dex('halo').filter(sp => !sp.legend && !sp.mythic), pk = dexH[(U.strHash(b.name) + st.won * 7) % dexH.length], best = Math.max(...G.kin.map(k => k.level || 1)), lv = st.won >= 5 ? Math.max(146, Math.min(168, best - 2)) : 146 + st.won * 3; /* 146, 149, 152, 155, 158: the step between Halo's towns (to 145) and its cities (150 to 159) */
     const a = Math.PI / 2 - s.ga + Math.PI, x = s.x + 0.5 + Math.cos(a) * 5, z = s.z + 0.5 + Math.sin(a) * 5; const e = Wild.makeEntity(pk, Math.min(199, lv), x, s.y + 1, z, { plain: true }); e.pit = true; e.fought = true; e.scale = (e.scale || 1) * b.size; e.pitName = b.name; e.kin.nick = b.name[0].toUpperCase() + b.name.slice(1); e.yaw = Math.atan2(p.x - x, p.z - z); Wild.list.push(e); beast = e;
-    UI.sfx('alert'); UI.toast(`The far gate drops. ${b.name[0].toUpperCase() + b.name.slice(1)} comes out. Lv ${e.kin.level}.`, 'bad'); for (const n of crowd) n.cheer = performance.now() + 4000; setTimeout(() => { if (beast === e && !(Battle.active)) Battle.start(e, false); }, 1400); }
+    UI.sfx('alert'); UI.toast(`The far gate drops. ${b.name[0].toUpperCase() + b.name.slice(1)} comes out. Lv ${KIN.lv(e.kin)}.`, 'bad'); for (const n of crowd) n.cheer = performance.now() + 4000; setTimeout(() => { if (beast === e && !(Battle.active)) Battle.start(e, false); }, 1400); }
   /* the end of the road. He ran from Earth to the Moon and from the Moon to here, and there is nowhere past Halo */
   /* the two of them on the sand: the man himself, and Umbrarch standing beside him. They are there for as long as he is talking, so the film has somebody in it */
   let stage = null, offMark = true, pens = null, banT = 0;
@@ -25002,7 +25027,7 @@ const Side = (() => {
     if (got < 3) { const nx = fl.find(f => !st.got[f.i]); if (nx) G.pin = { x: Math.round(nx.x), z: Math.round(nx.z) }; say(n, [got ? got + ' up. ' + (3 - got) + ' still under. The next lamp is on your compass.' : 'Three lamps, three pieces. The first is on your compass. Wait for the bite before you haul.']); return true; }
     const sp = hullKin(), lv = Math.min(KIN.capOf ? KIN.capOf(sp) : 199, Math.max(96, best() - 4)), kin = KIN.create(sp, lv); kin.shiny = true; kin.hp = KIN.stats(kin).hp;
     say(n, ['All three. I have had them on the square since dawn and I have not sat down.', 'It is a boat. A dust boat. The Moon folk sailed the mare, before the garrison, before anybody wrote anything down. Look at the sail: that cloth rode the Starfall.', 'And there was a jar in the hold, sealed with wax, as long as my arm. I opened it. I should not have opened it.', 'It has been asleep down there since before anyone you know was born. It woke when the air touched it and it has been following me round the square making a noise like a kettle. It will not go back in the jar. I think it is yours.'],
-      () => { st.done = true; G.addKin(kin); G.stats.caught = (G.stats.caught || 0) + 1; if (G.player.has('grapple')) G.player.take('grapple', 1); G.pin = null; UI.sfx('caught'); UI.renderHotbar && UI.renderHotbar(); UI.openPanel('reveal', { kind: 'kin', kin, parents: [], n: 0, caught: `Woken from the hold of the dust boat at Lv ${kin.level} · Shining.` }); }); return true; }
+      () => { st.done = true; G.addKin(kin); G.stats.caught = (G.stats.caught || 0) + 1; if (G.player.has('grapple')) G.player.take('grapple', 1); G.pin = null; UI.sfx('caught'); UI.renderHotbar && UI.renderHotbar(); UI.openPanel('reveal', { kind: 'kin', kin, parents: [], n: 0, caught: `Woken from the hold of the dust boat at Lv ${KIN.lv(kin)} · Shining.` }); }); return true; }
   const floatNear = (p) => { const fl = wid() === 'moon' && S().hull.on && !S().hull.done ? findFloats() : null; if (!fl) return null; for (const f of fl) if (Math.hypot(f.x - p.x, f.z - p.z) < 3.4 && Math.abs(f.y - p.y) < 5) return f; return null; };
   function sndBar(on) { if (!bar) return; bar.classList.toggle('hidden', !on); if (on && snd) { const z = bar.querySelector('.snare-zone'); z.style.left = ((snd.center - snd.zone / 2) * 100) + '%'; z.style.width = (snd.zone * 100) + '%'; } }
   function sndEnd(msg, kind) { snd = null; sndBar(false); G.player.frozen = false; if (msg) UI.toast(msg, kind); }
@@ -25401,7 +25426,7 @@ G.toggleRide = function () {
   if (mode === 'water' && !p.inWater) { UI.toast(`${KIN.name(k)} carries you in the water. Get in first.`); return; }
   if (mode === 'air' && this.noKinFlight()) { UI.toast(this.world.preset.airless ? `There is no air here for ${KIN.name(k)} to fly in.` : `No room down here for ${KIN.name(k)} to spread its wings.`); return; }
   p.mount = k; p.mountMode = mode; UI.sfx('util');
-  UI.toast(mode === 'air' ? (k.level >= 20 ? `You climb onto ${KIN.name(k)}. Jump, then hold ▲ to climb, hold ▼ to come down, let go to hover. It lands you softly.` : `You climb onto ${KIN.name(k)}. It glides; at Lv 20 it will fly.`) : mode === 'water' ? `You climb onto ${KIN.name(k)}. It floats you; hold ▼ to dive.` : `You climb onto ${KIN.name(k)}.`, 'good');
+  UI.toast(mode === 'air' ? (k.level >= 20 ? `You climb onto ${KIN.name(k)}. Jump, then hold ▲ to climb, hold ▼ to come down, let go to hover. It lands you softly.` : `You climb onto ${KIN.name(k)}. It glides; at Lv 14 it will fly.`) : mode === 'water' ? `You climb onto ${KIN.name(k)}. It floats you; hold ▼ to dive.` : `You climb onto ${KIN.name(k)}.`, 'good');
 };
 // can your buddy carry you right now? The button only shows when the answer is yes (or when breaking it in is the next step), and says how: Ride, Fly or Swim
 G.rideable = function () {
@@ -25462,14 +25487,14 @@ G.designerJump = function (where) {
     if (!best) { UI.toast('Could not find open ground outside ' + v.name + '.', 'bad'); return; }
     x = best.x; z = best.z; y = best.y; this._westFace = { x: v.x, z: v.z };
     const lvl = Village.bossLevel ? Village.bossLevel(v) : null, kind = v.size === 'hamlet' ? 'frontier village' : v.size === 'town' ? 'frontier town' : 'frontier city';
-    say = free ? `${v.name}, a ${kind}, free and open. The Saloon, Doc's, the General Store and the Sheriff are all inside.` : `${v.name}, a ${kind}${desert(v) ? ' out in the desert' : ''}. Outlaws hold it${lvl ? ' (the tyrant is level ' + lvl + ')' : ''}: walk in and the guards come for you one at a time, then the boss. Free it and the Saloon, Doc's and the Sheriff open their doors.`; }
+    say = free ? `${v.name}, a ${kind}, free and open. The Saloon, Doc's, the General Store and the Sheriff are all inside.` : `${v.name}, a ${kind}${desert(v) ? ' out in the desert' : ''}. Outlaws hold it${lvl ? ' (the tyrant is level ' + KIN.lv(lvl) + ')' : ''}: walk in and the guards come for you one at a time, then the boss. Free it and the Saloon, Doc's and the Sheriff open their doors.`; }
   else { const s = (this.worldId === 'earth' && this.village) ? { x: this.village.x + 0.5, z: this.village.z + 4.5 } : w.spawn; x = s.x; z = s.z; say = 'Back at the first village.'; }
   p.mount = null; p.flying = false; p.gliding = false; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.frozen = false;
   w.ensureAround(Math.floor(x / CH), Math.floor(z / CH), 2, 9999); if (y == null) y = w.groundY(Math.floor(x), Math.floor(z)) + 1.2;
   p.x = x; p.y = y; p.z = z; p.breath = 1; if (this._westFace) { const fx = this._westFace; this._westFace = null; p.yaw = Math.atan2(-(U.mod(fx.x - x + WORLD_W / 2, WORLD_W) - WORLD_W / 2), -(U.mod(fx.z - z + WORLD_W / 2, WORLD_W) - WORLD_W / 2)); p.pitch = 0; if (this.orbit) { this.orbit.yaw = p.yaw; this.orbit.pitch = -0.08; } } UI.closePanel(); if (this.meshPass) this.meshPass(80); UI.toast(say, 'good');
 };
 /* a designer's way to the Moon without playing Earth through. Unlike the other shortcuts this one has to give things, because nobody lasts a minute up there without them:
-   the suit, the Starlark, a party of six at level 95, nets and tonics. It also puts the professor's greeting back, so the landing can be watched as often as wanted */
+   the suit, the Starlark, a party of six at level 32, nets and tonics. It also puts the professor's greeting back, so the landing can be watched as often as wanted */
 G.designerMoon = function () {
   if (Battle.active || Taming.active) return; const p = this.player, LV = 95; UI.closePanel(); if (typeof Cine !== 'undefined' && Cine.active()) Cine.stop(true);
   for (const k of this.kin) { const lv = Math.max(LV, k.level || 1), t = KIN.create(k.sp, lv); k.level = lv; k.stage = t.stage; k.xp = 0; k.status = null; k.hp = KIN.stats(k).hp; }
@@ -25483,7 +25508,7 @@ G.designerMoon = function () {
   if (this.worldId !== 'moon') this.travel('moon'); else { const w = this.world, pd = w.pad; if (pd) { w.ensureAround(Math.floor(pd.x / CH), Math.floor(pd.z / CH), 3, 9999); p.x = pd.x + 2.5; p.z = pd.z + 0.5; p.y = pd.y + 0.2; } }
   if (this.meshPass) this.meshPass(120); UI.renderHotbar(); UI.toast('Test jump: you are on the pad at the Starwell with the suit, the Starlark and six Kin at level 95.', 'good');
 };
-/* the same for Halo: the kit, six Kin at level 150, the collar, the Starwell lit and the Garrison taken behind you, and you are set down outside the Pit gate */
+/* the same for Halo: the kit, six Kin at level 42, the collar, the Starwell lit and the Garrison taken behind you, and you are set down outside the Pit gate */
 G.designerHalo = function () {
   if (Battle.active || Taming.active) return; const p = this.player, LV = 150; UI.closePanel(); if (typeof Cine !== 'undefined' && Cine.active()) Cine.stop(true);
   for (const k of this.kin) { const lv = Math.max(LV, k.level || 1), t = KIN.create(k.sp, lv); k.level = lv; k.stage = t.stage; k.xp = 0; k.status = null; k.hp = KIN.stats(k).hp; }
@@ -25497,7 +25522,7 @@ G.designerHalo = function () {
   if (Quests.skipTo) { Quests.skipTo({ main: 'halo', dark: 'laststand' }); this.questState.focus = 'haloarc'; }
   p.mount = null; p.flying = false; p.gliding = false; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.frozen = false; p.hp = p.maxHp;
   if (this.worldId !== 'halo') this.travel('halo'); const s = Arena.site(), w = this.world; if (s) { const x = s.x + 0.5 + Math.sin(s.ga) * (Arena.R + 12), z = s.z + 0.5 + Math.cos(s.ga) * (Arena.R + 12); w.ensureAround(Math.floor(x / CH), Math.floor(z / CH), 3, 9999); p.x = x; p.z = z; p.y = w.groundY(Math.floor(x), Math.floor(z)) + 1.2; p.yaw = Math.atan2(-(s.x - x), -(s.z - z)); }
-  if (this.meshPass) this.meshPass(120); UI.renderHotbar(); UI.toast('Test jump: you are outside the Pit on Halo with the collar and six Kin at level 150. The gate is under the skull.', 'good');
+  if (this.meshPass) this.meshPass(120); UI.renderHotbar(); UI.toast('Test jump: you are outside the Pit on Halo with the collar and six Kin at level 42. The gate is under the skull.', 'good');
 };
 /* the Lost World as the story reaches it: Halo done up to the night Umbrarch shrugged your Kin off, the Kinmaster's survey in your hand, the same kit and party as the Halo jump,
    and you are set down on Earth at the outside mouth of the tunnel, facing in, so the way through is yours to walk */
@@ -25521,7 +25546,7 @@ G.designerLost = function () {
     for (let dy = -3; dy <= 4; dy++) { const y = yy + dy, b0 = w.getBlock(Math.floor(x), y - 1, Math.floor(z)), b1 = w.getBlock(Math.floor(x), y, Math.floor(z)), b2 = w.getBlock(Math.floor(x), y + 1, Math.floor(z)); if (isSolid(b0) && b0 !== B.WATER && !isSolid(b1) && b1 !== B.WATER && !isSolid(b2) && b2 !== B.WATER) { spot = { x, y, z }; break; } } }
   if (!spot) spot = { x: T.ax + 0.5, y: T.ya + 1.2, z: T.az + 0.5 };
   p.x = spot.x; p.z = spot.z; p.y = spot.y + 0.02; p.yaw = Math.atan2(-T.ix, -T.iz); p.pitch = 0;
-  if (this.meshPass) this.meshPass(120); UI.renderHotbar(); UI.toast('Test jump: you are at the mouth of the tunnel into the Lost World with six Kin at level 150. The Tyrannorex is in the clearing at the middle.', 'good');
+  if (this.meshPass) this.meshPass(120); UI.renderHotbar(); UI.toast('Test jump: you are at the mouth of the tunnel into the Lost World with six Kin at level 42. The Tyrannorex is in the clearing at the middle.', 'good');
 };
 /* and what the Pit asks for, without the asking: five banners so Varga will open every gate, and the Tyrannorex for the day Umbrarch shrugs the others off */
 G.designerPit = function () { UI.closePanel(); if (this.worldId !== 'halo') { UI.toast('The Pit is on Halo. Use the Halo jump first.'); return; } const st = (this.stats.arena = this.stats.arena || { won: 0 }), names = (Village.planned ? Village.planned().map(v => v.name) : []).slice(0, 5); st.banners = (st.banners || []).slice(0, 5); for (const n of names) if (st.banners.length < 5 && !st.banners.includes(n)) st.banners.push(n);
@@ -25597,10 +25622,16 @@ G.previewGrid = function (slots) {
     }
   }
   // 2. fusion is a recipe: exactly two particular Kin and the right element stone
-  if (kins.some(k => k.sp.noFuse)) return { kind: 'none', msg: `${KIN.name(kins.find(k => k.sp.noFuse))} will not go in a table. It is what it is.` };
+  const growing = kins.length === 2 && kins[0].sp.seed === kins[1].sp.seed && KIN.maxStage(kins[0].sp) > 1; /* two of a kind growing up is not a fusion: even the ones no recipe takes can do it */
+  if (!growing && kins.some(k => k.sp.noFuse)) return { kind: 'none', msg: `${KIN.name(kins.find(k => k.sp.noFuse))} will not go in a table. It is what it is.` };
   if (kins.length > 4) return { kind: 'none', msg: 'No fusion takes more than four Kin.' };
   if (kins.length >= 2) {
     if (items.some(it => this.DARK.includes(it)) && !this.nearDarkTable()) return { kind: 'none', msg: this.DARK_MSG };
+    { const ev = KIN.evolveCheck(kins); /* two of a kind: this is how a Kin grows up */
+      if (ev) { if (ev.no) return { kind: 'none', msg: ev.no };
+        if (!ev.ready) return { kind: 'none', msg: `Two ${ev.lead.sp.names[0] === KIN.name(ev.lead) ? KIN.name(ev.lead) : ev.lead.sp.names[0]}: together they can become ${ev.next}, but not yet. One of them has to reach Lv ${KIN.lv(ev.at)} first (${KIN.name(ev.lead)} is Lv ${KIN.lv(ev.lead)}).` };
+        if (!items.includes('stone_' + ev.stone)) return { kind: 'none', msg: `Two of a kind, and ${KIN.name(ev.lead)} is ready. Put a ${ev.stone} Stone on the table too (3 ${ev.stone} essence and an iron) and it becomes ${ev.next}.` };
+        return { kind: 'fusion', evolve: ev, kin: KIN.evolveBy(kins), n: 2, items: 1, stone: ev.stone, essNote: `${KIN.name(ev.lead)} is the one that grows. It keeps its name, its bond and its cartridge; ${KIN.name(ev.other) === KIN.name(ev.lead) ? 'the other one' : KIN.name(ev.other)} goes into it for good.` }; } }
     const rc = KIN.findRecipe(kins.map(k => k.sp));
     if (!rc) return { kind: 'none', msg: `These ${kins.length} do not fuse. Only certain sets do: check the recipes you know.` };
     if (!this.knowsRecipe(rc)) return { kind: 'none', msg: 'Something stirs between them, but you do not know this fusion yet. Someone out there does.' };
@@ -25644,6 +25675,7 @@ G.DARK_MSG = 'Dark materials will not work on an ordinary table. Only the Kinmas
 // the party: eight slots, eggs take one each; anything more goes to storage, reached at any Fusion Table
 G.partyFull = function () { return this.kin.length + this.eggs.length >= this.MAX_KIN; };
 G.addKin = function (k) {
+  try { if (k && k.sp && KIN.maxStage(k.sp) > 1 && !(this.stats.toldGrow) && this.kin.some(q => q.sp.seed === k.sp.seed)) { this.stats.toldGrow = true; const c = KIN.evolveCheck([this.kin.find(q => q.sp.seed === k.sp.seed), k]); this.explain('Two of a kind', `Kin do not grow up by themselves. Put two ${k.sp.names[0]} on a Fusion Table with a ${KIN.dominant(k.sp.elem, 1)[0]} Stone, one of them Lv ${KIN.lv(Math.min(k.sp.evolveAt[0], KIN.capOf(k.sp)))} or more, and the stronger one becomes ${(c && c.next) || 'its next form'}. It keeps its name and its bond.`); } } catch (e) { /* the hint is not worth a failed catch */ }
   if (!this.partyFull()) { this.kin.push(k); return 'party'; }
   this.box.push(KIN.serialize(k)); UI.toast(`Your party is full (${this.MAX_KIN}). ${KIN.name(k)} went to storage: swap Kin at any Fusion Table.`); return 'box';
 };
@@ -25688,7 +25720,8 @@ G.fuseGrid = function (slots) {
   const items = slots.filter(s => s && s.item).map(s => s.item);
   if (pv.kind === 'fusion') {
     p.take('stone_' + (pv.stone || pv.recipe.stone), 1); // only the stone is used up; anything else stays
-    if (pv.recipe.alt) { if (!this.stats.forks) this.stats.forks = {}; this.stats.forks[pv.recipe.body + ':' + pv.recipe.i] = pv.branch; }
+    if (pv.evolve) this.stats.grown = (this.stats.grown || 0) + 1;
+    if (pv.recipe && pv.recipe.alt) { if (!this.stats.forks) this.stats.forks = {}; this.stats.forks[pv.recipe.body + ':' + pv.recipe.i] = pv.branch; }
     this.seenDex(pv.kin.sp, 'caught');
     const res = pv.kin;
     const firstIdx = Math.min(...kins.map(k => this.kin.indexOf(k)));
@@ -25870,7 +25903,7 @@ G.onBattleEnd = function (result, wildE, wild, mine, ambush) {
     if (mine && mine.hp > 0) {
       for (const o of this.kin) if (o !== mine && o.hp > 0) { const oe = KIN.gainXp(o, Math.floor(xp * 0.25)); for (const ev of oe) if (ev.type === 'level') UI.toast(`${KIN.name(o)} (watching) reached Lv ${ev.level}.`); } // the rest of the party learns a little by watching; the fainted learn nothing
       const evs = KIN.gainXp(mine, xp);
-      for (const ev of evs) { if (ev.type === 'peak') this.explain(`${KIN.name(mine)} has peaked`, `Lv ${ev.level} is as far as its kind goes. Only a fusion recipe can take it further.`); if (ev.type === 'level') UI.toast(`${KIN.name(mine)} reached Lv ${ev.level}.`, 'good'); if (ev.type === 'evolve') { UI.toast(`${ev.name}… it evolved into ${KIN.name(mine)}!`, 'good'); UI.sfx('level'); } }
+      for (const ev of evs) { if (ev.type === 'peak') this.explain(`${KIN.name(mine)} has peaked`, `Lv ${ev.level} is as far as it goes ${mine.stage < KIN.maxStage(mine.sp) ? 'at this stage. Fuse it with another of its kind at a Fusion Table and it grows up, with further to go' : 'now. Only a fusion recipe can take it further'}.`); if (ev.type === 'level') UI.toast(`${KIN.name(mine)} reached Lv ${ev.level}.`, 'good'); if (ev.type === 'evolve') { UI.toast(`${ev.name}… it evolved into ${KIN.name(mine)}!`, 'good'); UI.sfx('level'); } }
     }
     this.addTrainerXp(xp);
     this.stats.battlesWon++;
@@ -26261,7 +26294,7 @@ G.loop = function (t) {
     if (p.mount && !Taming.active && p.mountMode === 'air' && (this.frame & 15) === 0 && this.noKinFlight()) { p.mount = null; UI.toast('No room down here for wings that size. You climb off.'); }
   }
   if ((this.frame & 7) === 0 && !inBattle) { const npc = Village.pick(p); const rn = npc ? null : Npcs.pick(p); const we = (npc || rn) ? null : Wild.pick(p); const hit = (!npc && !we && !rn) ? p.raycast(5.5) : null; const campHit = hit && hit.id === B.CAMPFIRE;
-    UI.lookLabel(Side.label(p) ? Side.label(p) : rn ? Npcs.label(rn) + ' · tap' : Ruins.boardNear(p) ? 'Weathered board · tap to read' : Fields.label(p) ? Fields.label(p) : Harvest.label(p) ? Harvest.label(p) : Hub.label(p) ? Hub.label(p) : (hit && Ruins.stoneAt(hit.x, hit.y, hit.z)) ? 'Engraved stone · tap to read' : npc ? `${npc.name}${npc.shop ? ' · ' + (npc.shopTitle || Village.SHOPS[npc.shop].title) : npc.role === 'voodoo' ? ' · healer' : npc.role === 'elder' ? ' · village ledger' : npc.tag ? ' · ' + npc.tag : npc.role === 'traveller' ? ' · has something to trade' : npc.role === 'hermit' ? ' · hermit, has a job for you' : ''} · tap to talk` : we ? `${KIN.name(we.kin)} · Lv ${we.kin.level}${(we.kin.sp.rarity || 0) > 0 ? ' · ' + KIN.RARITY[we.kin.sp.rarity].name : ''}${we.raider ? ' · RAIDER' : we.isBoss ? ' · tyrant' : we.lieutenant ? " · the tyrant's guard" : ''}` : campHit ? 'Camp fire · tap to rest' : (hit && hit.id === B.BOOKS) ? 'Bookshelf · tap to read' : (hit && hit.id === B.STARMETAL) ? (this.worldId === 'moon' ? 'Return pad · tap to fly home' : 'Starmetal') : (hit && hit.id === B.FUSION) ? 'Fusion Table · tap' : (hit && hit.id === B.PORTAL) ? 'Portal · tap to travel' : (hit && hit.id === B.CHEST) ? 'Chest · tap to open' : (hit && hit.id === B.INCUBATOR) ? 'Incubator · tap' : (hit && (hit.id === B.DOOR || hit.id === B.DOOR_OPEN)) ? 'Door · tap' : (hit && hit.id === B.SNOW) ? 'Snow · hold to take (Frost Cloak needs 8)' : (hit && (hit.id === B.IRON || hit.id === B.COPPER || hit.id === B.EMBER || hit.id === B.VOID)) ? BLOCKS[hit.id].name + ' · hold to mine' : ''); }
+    UI.lookLabel(Side.label(p) ? Side.label(p) : rn ? Npcs.label(rn) + ' · tap' : Ruins.boardNear(p) ? 'Weathered board · tap to read' : Fields.label(p) ? Fields.label(p) : Harvest.label(p) ? Harvest.label(p) : Hub.label(p) ? Hub.label(p) : (hit && Ruins.stoneAt(hit.x, hit.y, hit.z)) ? 'Engraved stone · tap to read' : npc ? `${npc.name}${npc.shop ? ' · ' + (npc.shopTitle || Village.SHOPS[npc.shop].title) : npc.role === 'voodoo' ? ' · healer' : npc.role === 'elder' ? ' · village ledger' : npc.tag ? ' · ' + npc.tag : npc.role === 'traveller' ? ' · has something to trade' : npc.role === 'hermit' ? ' · hermit, has a job for you' : ''} · tap to talk` : we ? `${KIN.name(we.kin)} · Lv ${KIN.lv(we.kin)}${(we.kin.sp.rarity || 0) > 0 ? ' · ' + KIN.RARITY[we.kin.sp.rarity].name : ''}${we.raider ? ' · RAIDER' : we.isBoss ? ' · tyrant' : we.lieutenant ? " · the tyrant's guard" : ''}` : campHit ? 'Camp fire · tap to rest' : (hit && hit.id === B.BOOKS) ? 'Bookshelf · tap to read' : (hit && hit.id === B.STARMETAL) ? (this.worldId === 'moon' ? 'Return pad · tap to fly home' : 'Starmetal') : (hit && hit.id === B.FUSION) ? 'Fusion Table · tap' : (hit && hit.id === B.PORTAL) ? 'Portal · tap to travel' : (hit && hit.id === B.CHEST) ? 'Chest · tap to open' : (hit && hit.id === B.INCUBATOR) ? 'Incubator · tap' : (hit && (hit.id === B.DOOR || hit.id === B.DOOR_OPEN)) ? 'Door · tap' : (hit && hit.id === B.SNOW) ? 'Snow · hold to take (Frost Cloak needs 8)' : (hit && (hit.id === B.IRON || hit.id === B.COPPER || hit.id === B.EMBER || hit.id === B.VOID)) ? BLOCKS[hit.id].name + ' · hold to mine' : ''); }
 };
 // third person and the saddle orbit the camera round you; the air, the glider, a fight and a chat do not
 G.orbitMode = function (p) { return (this.thirdPerson || !!p.mount) && !Battle.active && !p.gliding && !p.flying && !p.wingsOn && !(this.talkK > 0); };

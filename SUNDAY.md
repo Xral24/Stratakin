@@ -8,7 +8,16 @@ Suggested order: fusion-only evolution first (it changes the numbers everything 
 
 ---
 
-## 1. Evolution only through fusion, level 50 cap
+## 1. Evolution only through fusion, level 50 cap: DONE in v82 (Fable, 29 Nov)
+
+**How it was done (read before touching levels):**
+- `k.level` is still the old 1-200 strength scale that every fight, zone, tyrant and cap is tuned on. What the player sees is `KIN.lv(k)` (kin.js, LV_MAP): same up to 10, then squeezed: 30>17, 50>22, 95>32, 150>42, 200>50. `KIN.fromLv` inverts, `KIN.xpProgress(k)` is the bar to the next shown level. **Never print k.level.** Old saves need no migration.
+- `gainXp` no longer changes stage. `KIN.evolveCheck/evolveBy` + the branch in `G.previewGrid` (main.js): two of the same kind at the same stage, the stronger at `min(evolveAt, capOf)`, plus a stone of their element. The stronger one grows and keeps its name, bond, cartridge; best IVs of both. Works for noFuse kinds too.
+- `KIN.capFor(k)`: each stage past the first lifts the ceiling by 12 (old scale).
+- Wild spawns (`makeEntity` opts.wild): stage 1 except about 1 in 12 of those old enough, flagged `e.grown`: shy temper, link chance x0.6. Trainers', tyrants' and shop Kin still come grown by level (`create`).
+- Not done: trainer level is still its own 1-100ish number (quests say "trainer level 43"). Ask Dude if it should be squeezed too.
+
+**Original brief:**
 
 **Asked:** Kin don't evolve by levelling any more. You fuse to evolve. Level cap 50.
 

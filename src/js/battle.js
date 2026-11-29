@@ -43,10 +43,10 @@ const Battle = (() => {
     log(isAmbush ? `You caught ${n} off guard!` : `${n} noticed you!`, isAmbush ? 'good' : 'bad');
     if (wild.sp.mythic) log('The Heart stirs. This is the Mythic of the Core.', 'bad');
     if (wildE.isBoss) log(wildE.persona ? `${n}: "${wildE.persona.fight}"` : `${n} blocks the square.`, 'bad');
-    if (wildE.isLegend) log(`${n}, the legend of this world. Lv ${wild.level}.`, 'bad');
-    if (wildE.isApex) log(`${n}. Lv ${wild.level}. Run, or be very, very sure.`, 'bad');
-    if (wildE.keepBoss) log(`${n}, the warlord of this hold. Lv ${wild.level}.`, 'bad');
-    if (wildE.finalBoss) log(`${n}, left behind to hold you. Lv ${wild.level}. Beat it, or cage a legend.`, 'bad');
+    if (wildE.isLegend) log(`${n}, the legend of this world. Lv ${KIN.lv(wild)}.`, 'bad');
+    if (wildE.isApex) log(`${n}. Lv ${KIN.lv(wild)}. Run, or be very, very sure.`, 'bad');
+    if (wildE.keepBoss) log(`${n}, the warlord of this hold. Lv ${KIN.lv(wild)}.`, 'bad');
+    if (wildE.finalBoss) log(`${n}, left behind to hold you. Lv ${KIN.lv(wild)}. Beat it, or cage a legend.`, 'bad');
     camState = null;
     stealth = !!opts.stealth;
     if (stealth) { el.log.innerHTML = ''; log(solo ? `${n} has not seen you. Your Kin are all knocked out, so this is down to you: one try, and if it fails it runs.` : `${n} has not seen you. Link it before it does.`, 'good'); renderActions(); busy = false; beginSnare(); return; }
@@ -118,7 +118,7 @@ const Battle = (() => {
     const f = card.querySelector('.hpfill'); const frac = Math.max(0, k.hp / st.hp);
     f.style.width = (frac * 100) + '%'; f.style.background = frac > 0.5 ? '#5ad66a' : frac > 0.22 ? '#f0c040' : '#f05040';
     card.querySelector('.elems').innerHTML = elemBadges(k) + `<span class="hpnum">${Math.max(0, Math.round(k.hp))}/${st.hp}</span>`;
-    if (showXp) { const xf = card.querySelector('.xpfill'); if (xf) xf.style.width = (100 * k.xp / KIN.xpToNext(k.level)) + '%'; }
+    if (showXp) { const xf = card.querySelector('.xpfill'); if (xf) xf.style.width = (100 * KIN.xpProgress(k).t) + '%'; }
   }
   // ---- lasting hurts: some moves leave something behind that goes on working after the blow. Burn, frostbite, poison and curse take a share of
   // health at the end of every turn; shock sometimes costs a turn. One at a time, and it wears off.
@@ -305,7 +305,7 @@ const Battle = (() => {
     const party = G.healthyKin().filter(k => k !== mine);
     if (!party.length) { if (!forced) G.toast('No other Kin ready.'); return; }
     let html = '<div class="swaplist">' + (forced ? '<p>Choose your next Kin</p>' : '<p>Swap to…</p>');
-    party.forEach((k, i) => { const st = KIN.stats(k); html += `<button class="act swapk" data-i="${G.kin.indexOf(k)}"><b>${KIN.name(k)}</b><small>Lv ${k.level} · ${Math.round(k.hp)}/${st.hp}</small></button>`; });
+    party.forEach((k, i) => { const st = KIN.stats(k); html += `<button class="act swapk" data-i="${G.kin.indexOf(k)}"><b>${KIN.name(k)}</b><small>Lv ${KIN.lv(k)} · ${Math.round(k.hp)}/${st.hp}</small></button>`; });
     if (!forced) html += '<button class="act" data-a="back"><b>Back</b></button>';
     html += '</div>';
     el.actions.innerHTML = html;
@@ -330,6 +330,7 @@ const Battle = (() => {
     // the level gap: a little above you is fair, 20% above is a long shot, twice your level and nothing holds it
     const grip = 2 * Math.max(1, G.trainerLevel || 1); // net strength: twice your trainer level, not your Kin's level
     if (wildE && wildE.woodKin) c *= 1.4;
+    if (wildE && wildE.grown) c *= 0.6; /* a grown one met in the wild is wary: harder to hold */
     const gap = wildE && wildE.woodKin ? Math.min(1, wild.level / grip) : wild.level / grip; /* the wood's creatures are never too strong to hold: getting close enough is the whole difficulty */
     if (gap >= 2) return { chance: 0, item, gap, grip, hopeless: true };
     if (gap > 1.2) c *= 0.55 * Math.pow((2 - gap) / 0.8, 3);
@@ -356,7 +357,7 @@ const Battle = (() => {
     log(`${KIN.name(wild)} staggers, stunned! Link it now, or let it fall.`, 'good'); G.sfx('win'); if (G.knockout) G.knockout();
     stunned = true; let left = 4.0;
     const rule = snareRule(); const can = rule.list.length > 0; const cc = can ? catchChance() : null;
-    const what = !can ? rule.why : cc.hopeless ? `too strong to hold yet (Lv ${wild.level}; raise your trainer level)` : `${ITEMS[rule.list[0]].name} · about ${Math.max(1, Math.round(Math.min(1, cc.chance * (bossKin() ? 1 : 1.8)) * 100))}%${bossKin() ? ' · one chance' : ''}`;
+    const what = !can ? rule.why : cc.hopeless ? `too strong to hold yet (Lv ${KIN.lv(wild)}; raise your trainer level)` : `${ITEMS[rule.list[0]].name} · about ${Math.max(1, Math.round(Math.min(1, cc.chance * (bossKin() ? 1 : 1.8)) * 100))}%${bossKin() ? ' · one chance' : ''}`;
     el.actions.innerHTML = `<button class="act snare stun" data-a="stunsnare" ${can && !cc.hopeless ? '' : 'disabled'}><b>Link it!</b><small>${what} · <span id="stun-left">4</span>s</small><i class="stunbar"><i id="stun-fill"></i></i></button><button class="act" data-a="finish"><b>Finish it</b><small>win the fight</small></button>`;
     const fill = document.getElementById('stun-fill');
     const done = (snare) => { if (!stunned) return; stunned = false; clearInterval(stunTimer); stunTimer = null; if (snare) { busy = false; beginSnare(); } else finishBlow(); };
