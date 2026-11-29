@@ -172,7 +172,9 @@ Doc: https://claude.ai/artifact/6wc24xBmavcoddbsp8zf3k
 - Element arrows as world keys: Ember lights grass/braziers (updraft), Frost freezes water, Tide douses fire/lava vents, Gale spins fans, Thorn grows vine ladders, Spark powers old machines.
 - Each place = one episode with one named face; Kin line unlocks when it's done.
 
-## Wild West (29 Nov)
-- Every Earth now plans at least 3 frontier places (driest sites, clustered, one early). Before this most worlds had none.
-- Today a frontier town is a sand-street village (palisade, boardwalk, Saloon with swinging doors, Doc's, General Store, Sheriff, hatted folk). Desert ruins and tumbleweeds only appear on desert biome ground.
-- Needs a proper western look: false-front plank buildings with painted signs, a water tower, hitching posts, wanted posters with the outlaws' faces, a railway depot. Desert-feel ground round each frontier town even when the biome is plains or forest.
+## Wild West (29 Nov): DONE in v78, do not redo
+- Every Earth plans at least 3 frontier places (driest sites, clustered, one early).
+- v78 (Opus, 29 Nov) rebuilt the look in village.js: westHouse false-front plank buildings with boardwalks, porch roofs or striped awnings, two storeys with balconies for the saloon, hotel, sheriff and games parlour; westSpread sets lots back so the dirt main street is wide; westYard water tower, windpump, corral, freight, trough, hitching rails; westEnts painted trade boards on every false front and WANTED posters (Keychain, Bigmouth at the sheriff's, Stonewall at the depot); cacti and tumbleweed in and around frontier towns (ruins.js dryAt). See PROGRESS.md.
+- Still open: desert-feel ground in a ring round frontier towns that stand on plains or forest.
+
+## Also done today (29 Nov, v77): clean HUD (one menu button under the minimap), Atlantis seahorse Skerry in the ring pool, Atlantis collisions, traveller off the water. Do not redo.
