@@ -82,6 +82,9 @@ const UI = (() => {
         case 'hit': tone(240, 90, 0.18, 'sawtooth', 0.1); break;
         case 'zap': tone(1400, 260, 0.14, 'sawtooth', 0.06); tone(2200, 500, 0.1, 'square', 0.03); break; /* a ray gun */
         case 'hit2': tone(320, 70, 0.25, 'sawtooth', 0.12); tone(600, 200, 0.12, 'square', 0.05, 0.05); break;
+        case 'twang': tone(180, 95, 0.22, 'triangle', 0.11); tone(900, 300, 0.07, 'sawtooth', 0.035); break; /* a bowstring let go */
+        case 'thunk': tone(140, 60, 0.09, 'square', 0.06); break; /* an arrow going into wood or earth */
+        case 'creak': tone(90, 120, 0.12, 'triangle', 0.035); break; /* a bow coming to full draw */
         case 'miss': tone(500, 700, 0.12, 'sine', 0.05); break;
         case 'util': tone(440, 660, 0.2, 'triangle', 0.07); break;
         case 'win': tone(440, 440, 0.1, 'square', 0.07); tone(554, 554, 0.1, 'square', 0.07, 0.1); tone(659, 659, 0.25, 'square', 0.08, 0.2); break;

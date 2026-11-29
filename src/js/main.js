@@ -907,7 +907,8 @@ G.loop = function (t) {
     const tk = Taming.active ? Math.min(1, Taming.state.t / 0.9) : 0, te = tk * tk * (3 - 2 * tk); // breaking it in: the camera comes in close behind you, so the animal fills the middle of the view behind the gauge
     cam = Avatar.thirdCam(cam, p, w, (4.5 + size * 1.6) * (1 - 0.26 * te), (0.6 + mm.height * 0.45) * (1 - 0.1 * te));
   } else if (p.flying && !inBattle) { cam = Avatar.thirdCam(cam, p, w, 11.5, 0.1); this.camNear = false; } /* in the ship you are always looking at the ship */
-  else if (this.thirdPerson && !inBattle) { cam = Avatar.thirdCam(cam, p, w); this.camNear = !!cam.tooNear; }
+  else if (this.thirdPerson && !inBattle) { const ak = this.aimZoom || 0; cam = Avatar.thirdCam(cam, p, w, 4.2 - 0.9 * ak, 0.2 * ak); this.camNear = !!cam.tooNear;
+    if (ak > 0 && !cam.tooNear) { const r = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)], sd = 0.75 * ak; { const bb = w.getBlock(Math.floor(cam.x + r[0] * (sd + 0.3)), Math.floor(cam.y), Math.floor(cam.z + r[2] * (sd + 0.3))); if (!(bb && BLOCKS[bb] && BLOCKS[bb].solid)) { cam = Object.assign({}, cam, { x: cam.x + r[0] * sd, z: cam.z + r[2] * sd }); } } } } /* drawing a bow: the camera comes in over your right shoulder, so you look down the arrow and not at the back of your own head */
   if (this.cutCam && !inBattle) cam = Object.assign({}, cam, this.cutCam); // a little film is playing: the camera stands where the film put it
   // tall grass: the camera eases up and back over your shoulder (more when you crouch) so you see over the blades
   { const want = (!inBattle && !p.mount && !p.flying && Wild.inTallGrass()) ? (p.sneak ? 1 : 0.65) : 0; this.grassCamK = U.lerp(this.grassCamK || 0, want, Math.min(1, dt * 3));

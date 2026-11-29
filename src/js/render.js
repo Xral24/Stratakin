@@ -3017,9 +3017,12 @@ const R = (() => {
     // where the fist sits: low right (low left for a shield), pulled up and across in a swing, lifted square in front when blocking
     let px = (h.shieldy ? -0.55 : 0.6) * hx + bobX + idleX - sw * 0.16 * hx, py = -0.74 * hy + bobY + idleY - drop * 0.4 - bump * 0.03 + sw * 0.1 * hy, pz = d - bump * 0.04;
     if (h.shieldy && blk) { px = -0.1 * hx; py = -0.3 * hy; pz = d - 0.1; }
+    /* a bow: it comes up into the middle of the view, the hand pulls back toward you as it draws, and it kicks forward when you let go */
+    const bk = h.bowK || 0;
+    if (bk > 0.01) { const pull = h.pull || 0, ls = h.loose || 0; px += (0.3 * hx - px) * bk; py += ((-0.5 + 0.05 * pull) * hy - py) * bk; pz += ((d + 0.35 - 0.12 * pull + 0.08 * ls) - pz) * bk; }
     const pos = [cam.x + r[0] * px + u[0] * py + f[0] * pz, cam.y + r[1] * px + u[1] * py + f[1] * pz, cam.z + r[2] * px + u[2] * py + f[2] * pz];
     const base = new Float32Array([r[0], r[1], r[2], 0, u[0], u[1], u[2], 0, -f[0], -f[1], -f[2], 0, pos[0], pos[1], pos[2], 1]);
-    const local = m4rot(-sw * 1.3 - drop * 0.8 + (h.shieldy && blk ? 0.25 : 0), sw * 0.6 + (h.shieldy ? 0.35 : -0.25) + (h.shieldy && blk ? -0.6 : 0), sw * 0.35);
+    const local = m4rot(-sw * 1.3 - drop * 0.8 + (h.shieldy && blk ? 0.25 : 0) + 0.25 * bk, sw * 0.6 + (h.shieldy ? 0.35 : -0.25) + (h.shieldy && blk ? -0.6 : 0) + 0.25 * bk, sw * 0.35 - 0.35 * bk * (1 - 0.3 * (h.loose || 0)));
     const S = U.m4identity(); S[0] = S[5] = S[10] = 0.36; // the hand and what is in it, at a size that leaves the view clear
     const M = U.m4mul(U.m4mul(base, local), S);
     setEntityUniforms(U.m4mul(U.m4perspective(cam.fov, aspect, 0.03, 60), U.m4view(cam.x, cam.y, cam.z, cam.yaw, cam.pitch)), cam, L, LR);

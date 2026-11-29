@@ -108,8 +108,11 @@ const Held = (() => {
     const m = mesh(key, item, tone);
     // blocking with a weapon in hand: the shield from your bag comes up in the other hand
     st.blockK = st.blockK == null ? 0 : st.blockK + ((p.blocking && !key.startsWith('sh_') ? 1 : 0) - st.blockK) * Math.min(1, dt * 14);
+    let shown = m.mesh;
+    { const A = typeof Archery !== 'undefined' ? Archery : null, want = A && (A.drawing || A.loose > 0.3) ? 1 : 0; st.bowK = (st.bowK || 0) + (want - (st.bowK || 0)) * Math.min(1, dt * 12);
+      if (st.bowK > 0.05 && item.arrow && typeof Combat !== 'undefined') { const bw = Combat.bow(); if (bw && ITEMS[bw]) shown = mesh(bw, ITEMS[bw], tone).mesh; } } /* an arrow in your hand: it is the bow you see come up */
     let off = null; if (st.blockK > 0.02 && typeof Combat !== 'undefined') { const sh = Combat.shield(); if (sh && ITEMS[sh.id]) off = mesh(sh.id, ITEMS[sh.id], tone).mesh; }
-    return { mesh: m.mesh, bob: st.bobT, moving: moving ? 1 : 0, swing: st.swing, bump: st.bump, drop: st.switchT, block: p.blocking ? 1 : 0, shieldy: key.startsWith('sh_'), offhand: off, offK: st.blockK };
+    return { mesh: shown, bob: st.bobT, moving: moving ? 1 : 0, swing: st.swing, bump: st.bump, drop: st.switchT, block: p.blocking ? 1 : 0, shieldy: key.startsWith('sh_'), offhand: off, offK: st.blockK, bowK: st.bowK, pull: typeof Archery !== 'undefined' ? Archery.charge : 0, loose: typeof Archery !== 'undefined' ? Archery.loose : 0 };
   }
   return { describe, mesh, build };
 })();

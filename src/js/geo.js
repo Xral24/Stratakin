@@ -256,7 +256,13 @@
             else if (atk) { ax = shieldArm ? -atk * 0.3 : -atk * 1.9; az = shieldArm ? 0.2 * atk : 0; } /* others who fight: the weapon arm strikes, the other only stirs */
             const guard = blk * (1 - (used ? 0.6 : 0)); /* behind the shield: the left forearm comes up and across so the shield covers the chest and chin, the weapon hand drops back, ready */
             const rx = (-sw * amp * (used ? 0.3 : 1) + ax + idle * Math.sin(t * 1.3 + seed + phs) * 0.03) * (1 - sit) - 0.55 * sit - (shieldArm ? guard * 0.8 : -guard * 0.35 * (1 - (used ? 1 : 0)));
-            set(i, b.piv, rx, (shieldArm ? -guard * 0.3 : 0) - side * ay, side * (0.08 + air * 1.1 + az + guard * (shieldArm ? -0.32 : 0.45)), 0, bob, 0); break; }
+            let RX = rx, RY = (shieldArm ? -guard * 0.3 : 0) - side * ay, RZ = side * (0.08 + air * 1.1 + az + guard * (shieldArm ? -0.32 : 0.45));
+            const bk = a.bowK || 0; if (bk > 0.001) { /* a bow: the bow arm (right) straight out in front; the other hand at the string, coming back to the cheek as it draws, flung back as it lets go */
+              const pull = a.pull || 0, ls = a.loose || 0; let tx, ty, tz;
+              if (!shieldArm) { tx = -1.55 - 0.08 * ls; ty = -side * 0.12; tz = side * 0.05; }
+              else { tx = -1.5 + 0.45 * pull - 0.1 * ls + 0.5 * ls; ty = -side * (0.6 * (1 - pull) + 0.05 - 0.45 * ls); tz = side * (0.1 + 0.35 * pull + 0.4 * ls); }
+              RX += (tx - RX) * bk; RY += (ty - RY) * bk; RZ += (tz - RZ) * bk; }
+            set(i, b.piv, RX, RY, RZ, 0, bob, 0); break; }
           case 'head': { const look = a.look || 0, k = b.still ? 0 : 1; set(i, b.piv, (Math.sin(ph * 2) * 0.05 * mv + idle * Math.sin(t * 0.9 + seed) * 0.03) * k + (a.nod || 0), idle * Math.sin(t * 0.55 + seed * 2) * 0.16 * k + look, 0, 0, bob, 0); break; } /* still: a head whose face has parts of its own keeps steady, so they stay on it */
           case 'tail': { const sw = Math.sin(ph + 1.1) * 0.25 * mv + Math.sin(t * 1.6 + seed) * (0.09 + 0.1 * idle); set(i, b.piv, Math.sin(t * 1.1 + seed) * 0.04, sw * (b.amp || 1), 0, 0, bob, 0); break; }
           case 'tailfin': { const sw = Math.sin(t * (5 + 3 * mv) + seed) * (0.3 + 0.2 * mv); set(i, b.piv, 0, sw, 0, 0, bob, 0); break; }

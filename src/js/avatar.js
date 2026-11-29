@@ -79,6 +79,7 @@ const Avatar = (() => {
     const key = p && p.selected ? p.selected() : null; const item = key ? ITEMS[key] : null;
     let main = item ? key : null, off = null;
     if (main && main.startsWith('sh_')) { off = main; main = null; }
+    if (main && ITEMS[main] && ITEMS[main].arrow && typeof Combat !== 'undefined' && Combat.bow) { const bw = Combat.bow(); if (bw && bw !== 'raygun' && ITEMS[bw]) main = bw; } /* arrows picked: he holds the bow they go in */
     if (p && p.blocking && !off && typeof Combat !== 'undefined' && Combat.shield) { const sh = Combat.shield(); if (sh && ITEMS[sh.id]) off = sh.id; }
     return { main, off };
   }
@@ -116,6 +117,8 @@ const Avatar = (() => {
       an.flip = p.swingAir ? (u < 0.75 ? u / 0.75 : 1) * Math.PI * 2 : 0; if (an.flip >= Math.PI * 2 - 0.001) an.flip = 0; }
     else { an.atkU = null; an.atkKind = null; an.atkLean = 0; an.flip = 0; if (p.swingT > 0) an.attack = Math.sin(Math.min(1, p.swingT / 0.25) * Math.PI); }
     if (p.mount || p.flying) { an.mv = 0; an.sit = 1; } else an.sit = 0;
+    { const A = typeof Archery !== 'undefined' ? Archery : null, on = !!(A && A.drawing) && !p.mount && !p.flying; const now = performance.now(), dt = Math.min(0.1, (now - (an.bt || now)) / 1000); an.bt = now;
+      an.bowK = (an.bowK || 0) + ((on || (A && A.loose > 0.3) ? 1 : 0) - (an.bowK || 0)) * Math.min(1, dt * 12); an.pull = on ? A.charge : 0; an.loose = A ? A.loose : 0; } /* the bow comes up, the string comes back to the cheek, and snaps when you let go */
     an.hlean = p.mount || p.flying ? 0 : (p.hillLean || 0) + 0.12 * (an.crouch || 0); // into the hill, and a touch forward in a crouch
     // sneaking: knees bend and he sinks by just what the bend takes, so his boots stay on the ground
     { const want = (p.sneak && !p.mount && !p.flying && !p.inWater) ? 1 : an.flip ? 0.9 : p.blocking && !p.mount && !p.flying ? 0.3 : 0; /* tucked in a flip, knees a little bent behind a shield */ const now = performance.now(); const dt = Math.min(0.1, (now - (an.ct || now)) / 1000); an.ct = now; an.crouch = (an.crouch || 0) + (want - (an.crouch || 0)) * Math.min(1, dt * 10); }
