@@ -434,7 +434,8 @@ const Combat = (() => {
   // the same, as a target: name, state word and a 0..1 health fraction for the HUD bar
   function focus() {
     const f = G.foeFocus; if (f && G.foeFocusT > 0) return { name: f.name, note: f.state === 'down' ? 'down' : '', frac: Math.max(0, Math.min(1, f.hp / f.max)), kind: 'foe' };
-    const e = G.kinFocus; if (e && G.kinFocusT > 0) { const st = KIN.stats(e.kin); return { name: `${KIN.name(e.kin)} Lv ${e.kin.level}`, note: e.dazed > 0 ? 'dazed' : (Wild.unfinishable && Wild.unfinishable(e) ? 'only a Kin can finish it' : ''), frac: Math.max(0, Math.min(1, e.kin.hp / st.hp)), kind: 'kin' }; }
+    const e = G.kinFocus; if (e && (!Wild.list.includes(e) || !e.kin || e.kin.hp <= 0 || (typeof Battle !== 'undefined' && Battle.active) || Math.hypot(e.x - G.player.x, e.z - G.player.z) > 40)) { G.kinFocus = null; G.kinFocusT = 0; } /* gone, beaten, caught or left behind: no bar */
+    if (e && G.kinFocus && G.kinFocusT > 0) { const st = KIN.stats(e.kin); return { name: `${KIN.name(e.kin)} Lv ${e.kin.level}`, note: e.dazed > 0 ? 'dazed' : (Wild.unfinishable && Wild.unfinishable(e) ? 'only a Kin can finish it' : ''), frac: Math.max(0, Math.min(1, e.kin.hp / st.hp)), kind: 'kin' }; }
     return null;
   }
   function reset() { foes.length = 0; shots.length = 0; bolts.length = 0; }

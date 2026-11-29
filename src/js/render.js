@@ -214,7 +214,7 @@ const R = (() => {
   float hash3(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
   
 #define RK uFogSky
-  ${RANGES}vec3 skyFog(vec3 d){ float h = d.y; vec3 c = mix(uFog, uZenith, pow(clamp(h, 0.0, 1.0), 0.55)); if (h < 0.0) c = mix(uFog, uFog * 0.82, clamp(-h * 4.0, 0.0, 1.0)); c = farRanges(d, c, uFog, uZenith); return mix(uFog, c, min(uFogSky, 1.0)); }
+  ${RANGES}vec3 skyFog(vec3 d){ float h = d.y; vec3 c = mix(uFog, uZenith, pow(clamp(h, 0.0, 1.0), 0.55)); if (h < 0.0) c = mix(uFog, uFog * 0.82, clamp(-h * 4.0, 0.0, 1.0)); c = farRanges(d, c, uFog, uZenith); return mix(uFog, c, min(uFogSky, 1.0)); } vec3 hazeOf(vec3 d, float f){ vec3 c = mix(uFog, uZenith, pow(clamp(d.y, 0.0, 1.0), 0.55)); return mix(c, skyFog(d), smoothstep(0.92, 1.0, f)); } /* what fogged ground fades to: plain sky colour, so thick fog never paints the far mountains or the horizon line onto a cliff right in front of you; only the very far edge takes on the sky behind it */
   void main(){
     vec3 toCam = uCam - vWorld; float dist = length(toCam); vec3 V = toCam / max(dist, 0.0001);
     vec3 n = dot(vN, vN) > 0.1 ? normalize(vN) : normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (dot(n, V) < -0.2) n = -n;
@@ -457,7 +457,7 @@ const R = (() => {
     // haze: blue with distance, warm toward the sun
     float f = clamp((dist - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
     float toward = pow(max(dot(-V, uSun), 0.0), 6.0) * uSunAmt;
-    vec3 haze = mix(skyFog(-V), uSunCol, toward * 0.45); // far things fade into the sky behind them, whatever its colour up there
+    vec3 haze = mix(hazeOf(-V, f), uSunCol, toward * 0.45); // far things fade into the sky behind them, whatever its colour up there
     if (uFogSky > 0.5) haze *= 1.0 - 0.93 * (1.0 - smoothstep(0.02, 0.3, sky)) * (1.0 - emis); // but not what no daylight reaches: the mouth of a cave stays dark from far off. It used to pale into a window on the sky
     { int ms = int(vMat + 0.5); bool tf = ms == 1 || (ms >= 22 && ms <= 24); if (uSeason != 1.0 && (ms == 7 || tf)) { float lk = ms == 7 ? 1.0 - smoothstep(0.5, 0.62, vCol.b / max(vCol.g, 0.01)) : 0.0; /* needles keep their green the year round: they are told from leaves by the blue in them */
         if (ms == 7) { if (lk > 0.5) { if (uSeason > 2.5 && vn(vec2(vWorld.x * 7.0 + vWorld.y * 5.0, vWorld.z * 7.0 - vWorld.y * 4.0)) > 0.4) discard; col = seasonCol(col, uSeason, 1.0, vWorld.xz); } }
@@ -498,7 +498,7 @@ const R = (() => {
   float hash3(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
   
 #define RK uFogSky
-  ${RANGES}vec3 skyFog(vec3 d){ float h = d.y; vec3 c = mix(uFog, uZenith, pow(clamp(h, 0.0, 1.0), 0.55)); if (h < 0.0) c = mix(uFog, uFog * 0.82, clamp(-h * 4.0, 0.0, 1.0)); c = farRanges(d, c, uFog, uZenith); return mix(uFog, c, min(uFogSky, 1.0)); }
+  ${RANGES}vec3 skyFog(vec3 d){ float h = d.y; vec3 c = mix(uFog, uZenith, pow(clamp(h, 0.0, 1.0), 0.55)); if (h < 0.0) c = mix(uFog, uFog * 0.82, clamp(-h * 4.0, 0.0, 1.0)); c = farRanges(d, c, uFog, uZenith); return mix(uFog, c, min(uFogSky, 1.0)); } vec3 hazeOf(vec3 d, float f){ vec3 c = mix(uFog, uZenith, pow(clamp(d.y, 0.0, 1.0), 0.55)); return mix(c, skyFog(d), smoothstep(0.92, 1.0, f)); } /* what fogged ground fades to: plain sky colour, so thick fog never paints the far mountains or the horizon line onto a cliff right in front of you; only the very far edge takes on the sky behind it */
   void main(){
     vec3 toCam = uCam - vWorld; float dist = length(toCam); vec3 V = toCam / max(dist, 0.0001);
     float f = clamp((dist - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
@@ -531,7 +531,7 @@ const R = (() => {
       col = mix(col, coat * max(light, vec3(0.55)) * (0.85 + 0.7 * fr), 0.38 + 0.3 * fr) + vec3(1.0, 0.95, 0.8) * band * 0.35; }
     float toward = pow(max(dot(-V, uSun), 0.0), 6.0) * uSunAmt;
     if (uMist.y > 0.001) col = mix(col, vec3(0.8, 0.89, 0.85) * uMist.w, mistAt(vWorld, dist) * 0.8);
-    vec3 haze = mix(skyFog(-V), uSunCol, toward * 0.45); // far things fade into the sky behind them, whatever its colour up there
+    vec3 haze = mix(hazeOf(-V, f), uSunCol, toward * 0.45); // far things fade into the sky behind them, whatever its colour up there
     col = mix(col * uTint, haze, f);
     gl_FragColor = vec4(tonemap(col), uAlpha);
   }`;
@@ -684,7 +684,7 @@ const R = (() => {
   uniform vec3 uCam; uniform vec3 uFog; uniform float uFogNear; uniform float uFogFar; uniform vec3 uSun; uniform vec3 uSunCol; uniform float uSunAmt; uniform float uDay; uniform vec3 uTint; uniform vec3 uZenith; uniform float uFogSky;
   
 #define RK uFogSky
-  ${RANGES}vec3 skyFog(vec3 d){ float h = d.y; vec3 c = mix(uFog, uZenith, pow(clamp(h, 0.0, 1.0), 0.55)); if (h < 0.0) c = mix(uFog, uFog * 0.82, clamp(-h * 4.0, 0.0, 1.0)); c = farRanges(d, c, uFog, uZenith); return mix(uFog, c, min(uFogSky, 1.0)); }
+  ${RANGES}vec3 skyFog(vec3 d){ float h = d.y; vec3 c = mix(uFog, uZenith, pow(clamp(h, 0.0, 1.0), 0.55)); if (h < 0.0) c = mix(uFog, uFog * 0.82, clamp(-h * 4.0, 0.0, 1.0)); c = farRanges(d, c, uFog, uZenith); return mix(uFog, c, min(uFogSky, 1.0)); } vec3 hazeOf(vec3 d, float f){ vec3 c = mix(uFog, uZenith, pow(clamp(d.y, 0.0, 1.0), 0.55)); return mix(c, skyFog(d), smoothstep(0.92, 1.0, f)); } /* what fogged ground fades to: plain sky colour, so thick fog never paints the far mountains or the horizon line onto a cliff right in front of you; only the very far edge takes on the sky behind it */
   void main(){
     float dist = distance(vW, uCam); vec3 V = (uCam - vW) / max(dist, 0.001);
     float sh = shadowAt(vW, vec3(0.0, 1.0, 0.0));
@@ -696,7 +696,7 @@ const R = (() => {
     vec3 col = vS * light + vS * uSunCol * back * 0.5 + uSunCol * sheen * 0.35;
     if (uMist.y > 0.001) { float mg = 1.0 - vH * 0.22; col = mix(col, vec3(0.8, 0.89, 0.85) * uMist.w, mg * mg * smoothstep(3.0, 30.0, dist) * 0.8 * uMist.y); } // a blade stands on the ground: it is in the mist to its tip
     float f = clamp((dist - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
-    o = vec4(tonemap(mix(col * uTint, skyFog(-V), f)), 1.0);
+    o = vec4(tonemap(mix(col * uTint, hazeOf(-V, f), f)), 1.0);
   }`;
   let grassProg = null, gloc = {}, grassBuf = null, hmTex = null, hmData = null, hmCenter = null, hmT = 0;
   // the little map of the ground near you. The grass is planted by it, and the mist of the Lost World lies on it, so it is made whether or not there is grass.

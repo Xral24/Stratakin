@@ -346,7 +346,7 @@ class Player {
         this.onGround = true;
         if (this.fallStart != null && !inFluid) {
           const dist = this.fallStart - this.y;
-          if (dist > 4.5 && !(this.mount && (this.mount.sp.climber || mountShape === 'air')) && !(this.glideT > 0)) this.damage(Math.floor(dist - 3.5), 'fall');
+          if (dist > 4.5 && !(this.mount && (this.mount.sp.climber || mountShape === 'air')) && !(this.glideT > 0) && !(typeof G !== 'undefined' && G.battleEndT && performance.now() - G.battleEndT < 8000)) this.damage(Math.floor(dist - 3.5), 'fall'); /* just out of a fight, wherever it left you: no fall can kill you */
         }
         this.fallStart = null;
       }

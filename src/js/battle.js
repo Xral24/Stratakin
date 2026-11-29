@@ -54,7 +54,8 @@ const Battle = (() => {
     busy = false;
   }
   /* the floor to stand on at about this height: the block under your feet, with two of air over it. Works under a roof, in a cave or a cellar, where looking down from the sky would find the ceiling instead */
-  function floorAt(x, z, y0) { const w = G.world, X = Math.floor(x), Z = Math.floor(z), Y = Math.floor(y0); for (const y of [Y, Y + 1, Y - 1, Y + 2, Y - 2, Y - 3]) { const a = w.getBlock(X, y, Z), b = w.getBlock(X, y + 1, Z), c = w.getBlock(X, y - 1, Z); if (!isSolid(a) && a !== B.WATER && !isSolid(b) && isSolid(c)) return y - 1; } return null; }
+  const TREEY = new Set([B.LEAVES, B.BERRYLEAF, B.NEEDLES, B.FROND, B.LOG, B.BIRCHLOG, B.PALMLOG, B.JLOG].filter(v => v != null)); /* never stand someone on a tree: they walk off the crown and fall */
+  function floorAt(x, z, y0) { const w = G.world, X = Math.floor(x), Z = Math.floor(z), Y = Math.floor(y0); for (const y of [Y, Y + 1, Y - 1, Y + 2, Y - 2, Y - 3]) { const a = w.getBlock(X, y, Z), b = w.getBlock(X, y + 1, Z), c = w.getBlock(X, y - 1, Z); if (!isSolid(a) && a !== B.WATER && !isSolid(b) && isSolid(c) && !TREEY.has(c) && !TREEY.has(a) && !TREEY.has(b)) return y - 1; } return null; }
   /* the Lost World's leaves are not blocks: the plants and crowns there are drawn whole from each tree's place, so nothing that reads blocks can tell a frond is in the way.
      This says whether a point is inside the leaves of one, near enough: the paddles of a banana plant, the crown of a tree fern, the canopy of a great tree (the same sizes the mesher draws) */
   const jtCache = new Map();
@@ -550,8 +551,8 @@ const Battle = (() => {
     el.root.classList.add('hidden'); el.root.classList.remove('snaring');
     if (mine && mine.equip && mine.equip.charm && ITEMS[mine.equip.charm] && ITEMS[mine.equip.charm].relic) Relics.wear(mine.equip.charm, 0.01);
     if (result === 'won' && wildE && wildE.high) { G.player.add('feather', 2); UI.toast('Two Sky Feathers drift down.', 'good'); }
-    G.onBattleEnd(result, wildE, wild, mine, ambush);
-    if (preSpot) { const P = G.player, w = G.world; let open = true; for (let y = Math.floor(P.y) + 2; y <= Math.floor(P.y) + 6; y++) if (w.getBlock(Math.floor(P.x), y, Math.floor(P.z)) !== B.AIR) open = false; if (!open) { P.x = preSpot.x; P.y = preSpot.y; P.z = preSpot.z; P.yaw = preSpot.yaw; P.vx = P.vy = P.vz = 0; } preSpot = null; } camPick = null; /* if the fight left you under a roof you are put back where you stood */
+    G.onBattleEnd(result, wildE, wild, mine, ambush); G.battleEndT = performance.now(); if (G.kinFocus === wildE) { G.kinFocus = null; G.kinFocusT = 0; } /* the fight's over: its name bar goes */
+    if (preSpot) { const P = G.player, w = G.world; let open = true; { const under = w.getBlock(Math.floor(P.x), Math.floor(P.y) - 1, Math.floor(P.z)); if (TREEY.has(under) || under === B.AIR) open = false; } for (let y = Math.floor(P.y) + 2; y <= Math.floor(P.y) + 6; y++) if (w.getBlock(Math.floor(P.x), y, Math.floor(P.z)) !== B.AIR) open = false; if (!open) { P.x = preSpot.x; P.y = preSpot.y; P.z = preSpot.z; P.yaw = preSpot.yaw; P.vx = P.vy = P.vz = 0; } preSpot = null; } camPick = null; /* if the fight left you under a roof you are put back where you stood */
     wildE = null; mineE = null;
   }
   // ---- attacks you can watch. Every element throws something of its own, a physical move is a lunge and a slash,
