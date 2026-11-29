@@ -160,3 +160,14 @@ The full version is in the doc's story section and its open questions.
 ## Small open choices to ask Dude
 
 - The away-from-home rule on the Linkdown table is 75%. Real fights use half. Should the table match?
+
+## Story bible (29 Nov): roles and structure from Pokémon, Yu-Gi-Oh! and Zelda
+Doc: https://claude.ai/artifact/6wc24xBmavcoddbsp8zf3k
+- One big question: who is the player and why can they link with Kin (answer in Atlantis); every win nudges it.
+- Add a named main rival, always a step ahead, met on every world, turns ally before Halo.
+- Tyrants (Keychain, Bigmouth, Stonewall) are the Team Rocket role: between-village schemes, not only their own fights.
+- Mentor reveal like King Rhoam. Kinmaster/Umbrarch seen at a distance early, rarely met.
+- Start area = Great Plateau: small trials in any order, glider is the earned reward (not bought).
+- Moon reactor parts = Divine Beasts: four regions, four people, any order; skipped parts make the finale harder.
+- Element arrows as world keys: Ember lights grass/braziers (updraft), Frost freezes water, Tide douses fire/lava vents, Gale spins fans, Thorn grows vine ladders, Spark powers old machines.
+- Each place = one episode with one named face; Kin line unlocks when it's done.
