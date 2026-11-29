@@ -18974,7 +18974,7 @@ const Taming = (() => {
     if (!el) build(); el.classList.remove('hidden'); el.classList.toggle('endless', st.endless);
     /* a count in before it starts, on the ring and for your first rides anywhere: she stands still, the needle follows your thumb so you can feel
        which way it goes, then 3, 2, 1, go, and she starts gently (Alexander, 29 Nov 2026: it went from a message straight to full speed, and it was not clear it was the stick, not tilting the phone) */
-    const learn = !!opts.countdown || ((G.stats && G.stats.tames) || 0) < 2; if (G.stats) G.stats.tames = (G.stats.tames || 0) + 1; st.learn = learn; st.cd = learn ? 3.6 : 0;
+    const learn = !!opts.countdown || ((G.stats && G.stats.tames) || 0) < 2; if (G.stats && !opts.countdown) G.stats.tames = (G.stats.tames || 0) + 1; /* the ring always counts in, so its rides do not use up your first two wild ones */ st.learn = learn; st.cd = learn ? 3.6 : 0;
     hint.textContent = learn ? (Controls.isTouch ? 'Use the joystick, not the phone. When the needle swings one way, push the stick the other way to bring it back to the middle. Try it now.' : 'Use A and D. When the needle swings one way, press the other key to bring it back to the middle. Try it now.') : (Controls.isTouch ? 'Lean against it with the left stick' : 'Lean against it: A and D');
     draw(); UI.sfx('alert');
     if (!opts.quiet) UI.toast(KIN.name(k) + ' bucks! Keep the needle in the middle: push the stick against the side it goes to.');
