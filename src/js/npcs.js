@@ -146,8 +146,8 @@ const Npcs = (() => {
     if (q.kind === 'deliver') G.player.take('parcel', 1);
     G.shards += rw.shards; G.addTrainerXp(rw.xp);
     for (const k in rw.items) G.player.add(k, rw.items[k]);
-    if (rw.bow) { G.player.add('bow', 1); G.player.add('arrow', 24); UI.sfx('quest'); UI.openPanel('reveal', { kind: 'item', item: 'bow', n: 1 }); setTimeout(() => UI.toast('A bow, and a quiver of 24 arrows. Hold the bow and tap a Kin, even a long way off. Craft more arrows from wood, stone and fronds.', 'good'), 1200); }
-    else if (rw.amulet) { G.player.add(rw.amulet, 1); UI.sfx('quest'); UI.openPanel('reveal', { kind: 'item', item: rw.amulet, n: 1 }); }
+    if (rw.bow) { G.player.add('bow', 1); G.player.add('arrow', 24); UI.sfx('quest'); UI.openPanel('reveal', { kind: 'item', item: 'bow', n: 1, gift: true }); setTimeout(() => UI.toast('A bow, and a quiver of 24 arrows. Hold the bow and tap a Kin, even a long way off. Craft more arrows from wood, stone and fronds.', 'good'), 1200); }
+    else if (rw.amulet) { G.player.add(rw.amulet, 1); UI.sfx('quest'); UI.openPanel('reveal', { kind: 'item', item: rw.amulet, n: 1, gift: true }); }
     else UI.sfx('quest');
     st.done++; st.quest = null; q.done = true;
     if (world.preset.id === 'earth' && !G.stats.lostMap && (G.stats.garrison || {}).taken && !(G.stats.camp || {}).zooHeard && (G.stats.questsDone || 0) >= 1) { /* the Lost World is found from the Moon first: nobody on Earth talks of it until the survey has been seen */ setTimeout(() => { Campaign.C().zooHeard = true; Dialogue.show(w.name, ['One more thing. Did you hear? Somebody caught a dinosaur. A real one, a Kin with teeth like knives.', 'Barnaby Quill keeps it in his menagerie out past the hills. It is on your map now, if you want to see for yourself.']); }, 900); }

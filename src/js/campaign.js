@@ -16,7 +16,7 @@ const Campaign = (() => {
   // ---------- gear that only people give ----------
   const QUEST_GEAR = { shovel: 'village', hatchet: 'village', axe_iron: 'pick', pick_stone: 'pick', pick_iron: 'pick', rod: 'rod', bulb: 'bulb', glider: 'glider', frostcloak: 'frost', lavasuit: 'lava', spacesuit: 'ship', wings: 'halojobs' };
   function locked(item) { const k = QUEST_GEAR[item]; if (!k) return false; if (k === 'never') return true; return !C()['got_' + item] && !G.player.has(item); }
-  function give(item, n = 1) { G.player.add(item, n); C()['got_' + item] = true; UI.sfx('caught'); UI.openPanel('reveal', { kind: 'item', item, n }); }
+  function give(item, n = 1) { G.player.add(item, n); C()['got_' + item] = true; UI.sfx('caught'); UI.openPanel('reveal', { kind: 'item', item, n, gift: true }); }
 
   // ---------- finding the sites, once, and remembering them ----------
   const land = (x, z) => { const i = world.colInfo(x, z); return i.h > SEA + 2 && i.h < 78 && !i.lost; };

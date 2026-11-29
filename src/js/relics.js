@@ -81,7 +81,7 @@ const Relics = (() => {
     const c = Campaign.C(); if (!r.need(G, c)) { UI.toast(r.needTxt + ' first.', 'bad'); return; }
     if (G.shards < r.price) { UI.toast(`${r.price.toLocaleString()} shards. You have ${G.shards.toLocaleString()}.`, 'bad'); return; }
     G.shards -= r.price; if (!G.stats.relics) G.stats.relics = {}; G.stats.relics[r.id] = true;
-    G.player.add(r.id, 1); UI.sfx('quest'); UI.openPanel('reveal', { kind: 'item', item: r.id, n: 1 });
+    G.player.add(r.id, 1); UI.sfx('quest'); UI.openPanel('reveal', { kind: 'item', item: r.id, n: 1, gift: true });
   }
   function html(seller) {
     const c = Campaign.C();

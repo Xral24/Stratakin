@@ -18149,7 +18149,7 @@ const Campaign = (() => {
   // ---------- gear that only people give ----------
   const QUEST_GEAR = { shovel: 'village', hatchet: 'village', axe_iron: 'pick', pick_stone: 'pick', pick_iron: 'pick', rod: 'rod', bulb: 'bulb', glider: 'glider', frostcloak: 'frost', lavasuit: 'lava', spacesuit: 'ship', wings: 'halojobs' };
   function locked(item) { const k = QUEST_GEAR[item]; if (!k) return false; if (k === 'never') return true; return !C()['got_' + item] && !G.player.has(item); }
-  function give(item, n = 1) { G.player.add(item, n); C()['got_' + item] = true; UI.sfx('caught'); UI.openPanel('reveal', { kind: 'item', item, n }); }
+  function give(item, n = 1) { G.player.add(item, n); C()['got_' + item] = true; UI.sfx('caught'); UI.openPanel('reveal', { kind: 'item', item, n, gift: true }); }
 
   // ---------- finding the sites, once, and remembering them ----------
   const land = (x, z) => { const i = world.colInfo(x, z); return i.h > SEA + 2 && i.h < 78 && !i.lost; };
@@ -18913,8 +18913,8 @@ const Npcs = (() => {
     if (q.kind === 'deliver') G.player.take('parcel', 1);
     G.shards += rw.shards; G.addTrainerXp(rw.xp);
     for (const k in rw.items) G.player.add(k, rw.items[k]);
-    if (rw.bow) { G.player.add('bow', 1); G.player.add('arrow', 24); UI.sfx('quest'); UI.openPanel('reveal', { kind: 'item', item: 'bow', n: 1 }); setTimeout(() => UI.toast('A bow, and a quiver of 24 arrows. Hold the bow and tap a Kin, even a long way off. Craft more arrows from wood, stone and fronds.', 'good'), 1200); }
-    else if (rw.amulet) { G.player.add(rw.amulet, 1); UI.sfx('quest'); UI.openPanel('reveal', { kind: 'item', item: rw.amulet, n: 1 }); }
+    if (rw.bow) { G.player.add('bow', 1); G.player.add('arrow', 24); UI.sfx('quest'); UI.openPanel('reveal', { kind: 'item', item: 'bow', n: 1, gift: true }); setTimeout(() => UI.toast('A bow, and a quiver of 24 arrows. Hold the bow and tap a Kin, even a long way off. Craft more arrows from wood, stone and fronds.', 'good'), 1200); }
+    else if (rw.amulet) { G.player.add(rw.amulet, 1); UI.sfx('quest'); UI.openPanel('reveal', { kind: 'item', item: rw.amulet, n: 1, gift: true }); }
     else UI.sfx('quest');
     st.done++; st.quest = null; q.done = true;
     if (world.preset.id === 'earth' && !G.stats.lostMap && (G.stats.garrison || {}).taken && !(G.stats.camp || {}).zooHeard && (G.stats.questsDone || 0) >= 1) { /* the Lost World is found from the Moon first: nobody on Earth talks of it until the survey has been seen */ setTimeout(() => { Campaign.C().zooHeard = true; Dialogue.show(w.name, ['One more thing. Did you hear? Somebody caught a dinosaur. A real one, a Kin with teeth like knives.', 'Barnaby Quill keeps it in his menagerie out past the hills. It is on your map now, if you want to see for yourself.']); }, 900); }
@@ -19367,7 +19367,7 @@ const Mer = (() => {
     if (!S.met) { S.met = true; Dialogue.show(n.name, ['You caught us. Nothing on legs has, before.', lore, 'Take this, from the deep, for the trouble.'], () => { G.player.add('pearl', 2); G.player.add('coral', 4); UI.sfx('caught'); UI.toast('+2 Pearl, +4 Coral from the sea people.', 'good'); }); return; }
     if (!S.quest) { S.quest = { n: 8, taken: true }; Dialogue.show(n.name, ['Our gardens thin. Bring us eight coral from the floor and we will give you something no trader has.']); return; }
     if (!S.quest.done) {
-      if (G.player.count('coral') >= S.quest.n) { G.player.take('coral', S.quest.n); S.quest.done = true; const pool = Npcs.AMULET_KEYS.filter(k => !G.player.has(k)); const gift = pool.length ? pool[U.combine(U.strHash(s.id), 9) % pool.length] : null; Dialogue.show(n.name, ['Eight coral. The gardens will grow.', gift ? 'This came up from a wreck older than our city. It is yours.' : 'Pearls, then, since you want for nothing else.'], () => { if (gift) { G.player.add(gift, 1); UI.openPanel('reveal', { kind: 'item', item: gift, n: 1 }); } else G.player.add('pearl', 4); UI.sfx('quest'); }); }
+      if (G.player.count('coral') >= S.quest.n) { G.player.take('coral', S.quest.n); S.quest.done = true; const pool = Npcs.AMULET_KEYS.filter(k => !G.player.has(k)); const gift = pool.length ? pool[U.combine(U.strHash(s.id), 9) % pool.length] : null; Dialogue.show(n.name, ['Eight coral. The gardens will grow.', gift ? 'This came up from a wreck older than our city. It is yours.' : 'Pearls, then, since you want for nothing else.'], () => { if (gift) { G.player.add(gift, 1); UI.openPanel('reveal', { kind: 'item', item: gift, n: 1, gift: true }); } else G.player.add('pearl', 4); UI.sfx('quest'); }); }
       else Dialogue.show(n.name, [`Eight coral. You have ${G.player.count('coral')}. The floor is full of it.`]);
       return;
     }
@@ -21190,13 +21190,13 @@ const UI = (() => {
       q('rv-ok').addEventListener('click', () => { closePanel(); toast(`${d.obj.name} is in your bag. Tap a block to place it.`, 'good'); });
       return;
     }
-    const it = ITEMS[d.item];
-    setTitle(d.distilled ? 'Distilled' : it.gear ? 'New gear' : 'Crafted');
+    const it = ITEMS[d.item], atTbl = !!(d.fromCraft || d.distilled || (G.nearTable && G.nearTable() && !d.gift)); /* a gift from someone is not crafting: no 'back to the table' */
+    setTitle(d.distilled ? 'Distilled' : it.gear ? 'New gear' : atTbl ? 'Crafted' : 'You got');
     body.innerHTML = `<div class="reveal"><div class="reveal-hero"><div class="ico huge" style="${Icons.style(d.item)}"></div></div><h3>${it.name}${d.n > 1 ? ' ×' + d.n : ''}</h3>
       ${d.mark ? `<div class="small">Marked by ${d.mark}: ${it.gear ? 'it works ' + Math.round((d.power - 1) * 100) + '% better' : 'you got ' + Math.round((d.power - 1) * 100) + '% more'}.</div>` : ''}
       <p class="note">${it.desc}</p>${(() => { const how = GEAR_HOW[d.item] || (it.kinGear ? GEAR_HOW.claw : it.rod ? GEAR_HOW.rod : d.item.startsWith('bait_') ? 'Carry it; the next cast uses one. Void bait beats glow bait beats berry bait when you hold several.' : d.item.startsWith('kit_') ? KIT_HOW : ''); return how ? `<h4>What it does</h4><p class="small">${how}</p>` : ''; })()}${it.gear ? '<p class="small">Gear stays with you even if the wild beats you.</p>' : ''}
-      <div class="row"><button class="btn big" id="rv-ok">${d.fromCraft ? 'Back to crafting' : 'Back to the table'}</button><button class="btn ghost" id="rv-close">Close</button></div></div>`;
-    q('rv-ok').addEventListener('click', () => d.fromCraft ? openPanel('craft') : openPanel('fusion', fusionState && fusionState.table ? { table: fusionState.table } : undefined));
+      <div class="row">${atTbl ? `<button class="btn big" id="rv-ok">${d.fromCraft ? 'Back to crafting' : 'Back to the table'}</button><button class="btn ghost" id="rv-close">Close</button>` : '<button class="btn big" id="rv-close">Got it</button>'}</div></div>`;
+    if (q('rv-ok')) q('rv-ok').addEventListener('click', () => d.fromCraft ? openPanel('craft') : openPanel('fusion', fusionState && fusionState.table ? { table: fusionState.table } : undefined));
     q('rv-close').addEventListener('click', closePanel);
   }
   // ---------- portals ----------
@@ -21540,7 +21540,7 @@ const Relics = (() => {
     const c = Campaign.C(); if (!r.need(G, c)) { UI.toast(r.needTxt + ' first.', 'bad'); return; }
     if (G.shards < r.price) { UI.toast(`${r.price.toLocaleString()} shards. You have ${G.shards.toLocaleString()}.`, 'bad'); return; }
     G.shards -= r.price; if (!G.stats.relics) G.stats.relics = {}; G.stats.relics[r.id] = true;
-    G.player.add(r.id, 1); UI.sfx('quest'); UI.openPanel('reveal', { kind: 'item', item: r.id, n: 1 });
+    G.player.add(r.id, 1); UI.sfx('quest'); UI.openPanel('reveal', { kind: 'item', item: r.id, n: 1, gift: true });
   }
   function html(seller) {
     const c = Campaign.C();

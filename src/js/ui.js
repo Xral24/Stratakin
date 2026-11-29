@@ -768,13 +768,13 @@ const UI = (() => {
       q('rv-ok').addEventListener('click', () => { closePanel(); toast(`${d.obj.name} is in your bag. Tap a block to place it.`, 'good'); });
       return;
     }
-    const it = ITEMS[d.item];
-    setTitle(d.distilled ? 'Distilled' : it.gear ? 'New gear' : 'Crafted');
+    const it = ITEMS[d.item], atTbl = !!(d.fromCraft || d.distilled || (G.nearTable && G.nearTable() && !d.gift)); /* a gift from someone is not crafting: no 'back to the table' */
+    setTitle(d.distilled ? 'Distilled' : it.gear ? 'New gear' : atTbl ? 'Crafted' : 'You got');
     body.innerHTML = `<div class="reveal"><div class="reveal-hero"><div class="ico huge" style="${Icons.style(d.item)}"></div></div><h3>${it.name}${d.n > 1 ? ' ×' + d.n : ''}</h3>
       ${d.mark ? `<div class="small">Marked by ${d.mark}: ${it.gear ? 'it works ' + Math.round((d.power - 1) * 100) + '% better' : 'you got ' + Math.round((d.power - 1) * 100) + '% more'}.</div>` : ''}
       <p class="note">${it.desc}</p>${(() => { const how = GEAR_HOW[d.item] || (it.kinGear ? GEAR_HOW.claw : it.rod ? GEAR_HOW.rod : d.item.startsWith('bait_') ? 'Carry it; the next cast uses one. Void bait beats glow bait beats berry bait when you hold several.' : d.item.startsWith('kit_') ? KIT_HOW : ''); return how ? `<h4>What it does</h4><p class="small">${how}</p>` : ''; })()}${it.gear ? '<p class="small">Gear stays with you even if the wild beats you.</p>' : ''}
-      <div class="row"><button class="btn big" id="rv-ok">${d.fromCraft ? 'Back to crafting' : 'Back to the table'}</button><button class="btn ghost" id="rv-close">Close</button></div></div>`;
-    q('rv-ok').addEventListener('click', () => d.fromCraft ? openPanel('craft') : openPanel('fusion', fusionState && fusionState.table ? { table: fusionState.table } : undefined));
+      <div class="row">${atTbl ? `<button class="btn big" id="rv-ok">${d.fromCraft ? 'Back to crafting' : 'Back to the table'}</button><button class="btn ghost" id="rv-close">Close</button>` : '<button class="btn big" id="rv-close">Got it</button>'}</div></div>`;
+    if (q('rv-ok')) q('rv-ok').addEventListener('click', () => d.fromCraft ? openPanel('craft') : openPanel('fusion', fusionState && fusionState.table ? { table: fusionState.table } : undefined));
     q('rv-close').addEventListener('click', closePanel);
   }
   // ---------- portals ----------
