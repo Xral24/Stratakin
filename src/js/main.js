@@ -219,6 +219,24 @@ function seatOf(m) { if (m._seat) return m._seat; const bp = m.boxes.filter(b =>
 function hipOf(m) { if (m._hip != null) return m._hip; const leg = (m.bones || []).find(b => b && b.kind === 'leg'); return (m._hip = leg ? leg.piv[1] : 0.7); }
 // where the mount's feet are drawn: on the ground it stands on the visible surface, in the water it sits low like a swimmer
 G.mountBase = function (p) { return p.inWater ? p.y - 0.95 : p.y + p.drawLift(); };
+/* the 3D Kin test (29 Nov 2026): Cindrel, made into a 3D model from its turnaround drawing, stood in front of you beside one of your own Kin drawn in code,
+   the same height, both turning slowly so every side shows. The same button puts them away, and so does walking off. Nothing is spent and nothing is kept */
+G.showKinTest = function () {
+  const p = this.player; UI.closePanel(); if (this.showcase && this.showcase.length) { this.showcase = null; UI.toast('The 3D test is put away.'); return; }
+  const k = (this.kin || []).find(q => q && q.sp) || (this.storage || []).find(q => q && q.sp); if (!k) { UI.toast('Catch a Kin first: the test stands it beside the 3D one.'); return; }
+  const st = k.stage || 1, m = KIN.model(k.sp, st), H = Math.max(0.8, m.height || 1), w = this.world;
+  const f = U.forwardVec(p.yaw, 0), rx = f[2], rz = -f[0], cx = p.x + f[0] * 3.2, cz = p.z + f[2] * 3.2, yaw = Math.atan2(p.x - cx, p.z - cz);
+  const gy = (x, z) => w.groundY(Math.floor(x), Math.floor(z), Math.floor(p.y) + 4) + 1;
+  const code = { x: cx - rx * 0.62, z: cz - rz * 0.62, yaw, yaw0: yaw, model: m, mesh: R.entityMesh(KIN.meshKey(k.sp, st), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: m.hover || 0, skyMul: 1, _an: { ph: 0, mv: 0, lx: 0, lz: 0, ly: 0, lt: 0, vy: 0, seed: 7, air: 0 } }; code.y = gy(code.x, code.z);
+  const g3 = { x: cx + rx * 0.62, z: cz + rz * 0.62, yaw, yaw0: yaw, scale: 1, hover: 0, skyMul: 1, isStatue: true, name: 'cindrel_test' }; g3.y = gy(g3.x, g3.z);
+  this.showcase = [code]; this.showcaseWorld = this.worldId; this.showcaseT0 = performance.now(); UI.toast('Loading Cindrel in 3D…');
+  const file = 'assets/cindrel_test.glb', url = (window.STRATAKIN_ASSETS && window.STRATAKIN_ASSETS[file]) || file;
+  GLB.load('cindrel_test', url, { height: H * 1.05 }).then(md => { if (!this.showcase || this.showcase[0] !== code) return; if (!md) { UI.toast('The 3D model could not be loaded. Check the connection and try again.', 'bad'); this.showcase = null; return; }
+    GLB.dress(g3, 'cindrel_test'); this.showcase.push(g3); this.showcaseT0 = performance.now(); UI.sfx && UI.sfx('gift');
+    { const ex = cx - f[0] * 3.3, ez = cz - f[2] * 3.3; let best = null; for (let i = 0; i < 360; i++) { const yw = i / 360 * 6.2832, q = U.forwardVec(yw, 0), d = (cx - ex) * q[0] + (cz - ez) * q[2]; if (!best || d > best.d) best = { d, yw }; }
+      this.cutCam = this.showcaseCam = { x: ex, y: code.y + 1.25, z: ez, yaw: best.yw, pitch: -0.22 }; this.showcaseCamEnd = performance.now() + 6500; } /* a few seconds framed on the pair, then the camera is yours again */
+    UI.toast('Left: Cindrel, a 3D model made from its drawing. Right: ' + KIN.name(k) + ', drawn in code. They turn after a moment; walk round them too. Same button puts them away.', 'good'); });
+};
 // designer shortcuts (in the menu): stand somewhere without making the journey, to look at new work. They only move you
 G.designerJump = function (where) {
   const p = this.player, w = this.world; if (Battle.active || Taming.active) return; let x, y = null, z, say;
@@ -971,6 +989,9 @@ G.loop = function (t) {
   { const sl = typeof Combat !== 'undefined' && Combat.slashEntity ? Combat.slashEntity() : null; if (sl) ents.push(sl); } /* the blade's trail while a swing is going through */
   if (this.extraEnts && this.extraEnts.length) ents.push(...this.extraEnts); /* figures set into the world from outside the usual lists: models from files while they are being tried out */
   ents.push(...Village.entities());
+  if (this.showcaseCam && (performance.now() > this.showcaseCamEnd || !this.showcase)) { if (this.cutCam === this.showcaseCam) this.cutCam = null; this.showcaseCam = null; }
+  if (this.showcase && this.showcase.length) { const s0 = this.showcase[0]; if (Math.hypot(s0.x - p.x, s0.z - p.z) > 60 || this.worldId !== this.showcaseWorld) this.showcase = null; /* walk away and the test is put away */
+    else { const tt = (performance.now() - (this.showcaseT0 || performance.now())) / 1000; for (const e of this.showcase) { e.yaw = e.yaw0 + Math.max(0, tt - 4) * 0.35; if (e.glb) e.glb.ry = e.yaw; } ents.push(...this.showcase); } } /* the 3D Kin test: face on for four seconds, then turning slowly */
   /* the Starlark. Professor Finch built ships for an observatory before he built them for anyone else, and it shows: a cream hull banded in brass, a
      domed canopy that swings up on its hinge, feathered wings like the bird she is named for, a telescope slung under the nose, three engine bells.
      You climb in and the canopy shuts; from then on it is the ship you see, not him. Parked, the canopy stands open */
