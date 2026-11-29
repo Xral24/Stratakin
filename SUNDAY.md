@@ -2,6 +2,8 @@
 
 The big rebuilds saved for when Fable is back. Each one has: what Dude asked for, where it lives in the code now, a plan, and how to know it's done. Paths are under `src/` (working copy `/home/claude/strata`). Build, test, commit, publish exactly as in PROGRESS.md. The design doc "Stratakin Base Set" has the story and rules each of these must match.
 
+**State at handover (Sun 29 Nov, 20:30 Malta):** game v81 live. Artifact slug 95c42275-5e63-4850-a378-dd4d1b3950d6, latest base_version 1795973366-6d0b, sw.js VERSION stratakin-v81 (bump each build). Repo Xral24/Stratakin pushed, clean. Higgsfield: 275.78 credits left. Hard rule from Dude: never go over the plan's 3,000 credits and never buy anything (packs, top-ups, upgrades are an automatic no).
+
 Suggested order: fusion-only evolution first (it changes the numbers everything else is tuned on), then episodes and the lock, then the Lost World, then the ending, then the Rustcoats and road challengers. 3D models can run in parallel because they're mostly art.
 
 ---
@@ -155,9 +157,28 @@ The full version is in the doc's story section and its open questions.
 
 **Done when:** at least one starter line is shown in 3D in the world and in battle, with the procedural Kin unchanged for everything else, and no frame-rate drop on Dude's phone.
 
+**Update 29 Nov (Opus):** a zero-credit look is in the game: Settings > Designer shortcuts > See the 3D Kin test (`G.showKinTest` in main.js) stands Cindrel beside one of your own code-drawn Kin, framed for a few seconds, then turning. The model was slimmed to 600 KB by shrinking its texture to 1024 (`assets/cindrel_test.glb`, uploaded as an artifact asset and mapped in tools/single/assets.json). Dude has not given his verdict yet: **ask him before spending a single credit.** If yes: 275 credits buys 9 models at 30, which is the three starter lines and nothing more. Watch-outs he has been told: the model is static until it has a skeleton, and its face can't show expressions unless code-drawn eyes and mouth go on top.
+
+---
+
+## 7. The hidden Kin, Stratakin's Mew (Dude said yes, 29 Nov)
+
+**Asked:** one Kin hidden in the world that the game never mentions, found only by doing something strange, so players tell each other about it and their friends don't believe them. Why: Pokémon only took off when the rumour of Mew went round the playgrounds (slow sales until CoroCoro's Mew offer drew 78,000 entries). Dude is open to secrets but knows they end up online; that's fine, it's how Mew spread too.
+
+**Proposal (Fable to finish the design and show Dude):**
+- **Frayling**, a loose thread of the Loom that got out. Small, part stoat, part moth: a soft body with a stitched seam down its back, feathery antennae like frayed yarn, a tail that trails off into glowing threads, and edges that flicker as if not quite finished. It must feel like nature could have made it (design rule), not a real animal and not a pure monster. One stage, mythic, one signature move with its own effect (an "unravel", e.g. it undoes the last thing the other side did).
+- **Never mentioned:** no NPC line, no quest, no marker, no hint, no toast naming it before it's caught. The Kindex count must read complete without it; caught, it appears as one entry past the end with a half-unreadable page.
+- **Where and how:** the camp where you woke up at the start (the place the player came into the world, which fits the Bourne hook and the code/simulation hint). At night, with no Kin out, standing still for about a minute without touching anything, it climbs out of the brook's reflection. Rarely, from a distance at night, a thin glowing thread flickers there and is gone when you come near: the only clue, enough for someone idling to see it by accident.
+- **Catching:** the normal Kin-Link, but it flickers, so the tune-in stage is harder. Its cartridge is a misprint (offset art, doubled name), the rarest look a collector can have.
+- **Story:** when the Loom opens at the end, if you have it, it reacts (one line, one film shot). Nothing more is ever explained.
+
+**Done when:** it can be found and caught exactly as above, nothing in the game points to it, and the Kindex says complete without it.
+
 ---
 
 ## Small open choices to ask Dude
+
+- **The Kin-loss scene (his idea, 29 Nov, after the Pokémon shipwreck episode):** proposed spot is the Halo Pit, where Umbrarch shrugs off your Kin (job 4): it goes to unweave someone you know, your two closest Kin (by bond, not level, so it can't be dodged by leaving them at home) both step forward, you tap the one who stays, and it comes apart into thread while you escape. It leaves its signature move to the other. Nobody says it can come back, but its cartridge stays in the binder, dark not blank, flickering now and then. When the Loom reopens at the end it is the first Kin out, in a form nobody else can catch. He liked the idea; he has **not** yet said yes to this spot. Ask before building.
 
 - The away-from-home rule on the Linkdown table is 75%. Real fights use half. Should the table match?
 
