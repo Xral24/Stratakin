@@ -74,13 +74,17 @@ const Combat = (() => {
   // arrows: eight kinds, each with its own trick
   const ARROWS = {
     arrow: { dmg: 10, name: 'Arrow' },
-    arrow_ember: { dmg: 13, burn: 6, name: 'Ember Arrow' },
-    arrow_frost: { dmg: 10, slow: 4, name: 'Frost Arrow', col: '#9fe0ff', kin: 0.24, desc: 'Chills: a struck warrior slows for four seconds. On a wild Kin, a quarter of its health and it forgets you for a moment.', needs: { wood: 1, snow: 2, frond: 1 }, n: 4 },
-    arrow_spark: { dmg: 8, stun: 1.6, name: 'Spark Arrow', col: '#ffe94a', kin: 0.2, desc: 'Stuns a warrior for a second and a half. On a wild Kin, a fifth of its health.', needs: { wood: 1, copper: 1, frond: 1 }, n: 4 },
+    arrow_ember: { dmg: 13, burn: 6, name: 'Ember Arrow', elem: 'Flame' },
+    /* element arrows made from Essence: against a wild Kin the element counts, like a move does (more on a weak one, less on a resistant one) */
+    arrow_tide: { dmg: 10, knock: 2.2, douse: true, name: 'Tide Arrow', col: '#3ca8ff', kin: 0.24, elem: 'Tide', desc: 'Bursts into a slap of water: knocks a warrior back and puts out anything burning. On a wild Kin, a quarter of its health, more on Flame and Stone Kin. Wood, a frond and a Tide Essence.', needs: { wood: 1, ess_Tide: 1, frond: 1 } },
+    arrow_gale: { dmg: 8, knock: 4.5, name: 'Gale Arrow', col: '#9fd8e8', kin: 0.2, elem: 'Gale', desc: 'Carries a gust: throws a warrior well back. On a wild Kin, a fifth of its health, more on Bloom Kin. Wood, a frond and a Gale Essence.', needs: { wood: 1, ess_Gale: 1, frond: 1 } },
+    arrow_bloom: { dmg: 9, slow: 3, bleed: 4, name: 'Thorn Arrow', col: '#58c45a', kin: 0.24, elem: 'Bloom', desc: 'Sprouts thorny vines: a warrior is slowed and scratched for a few seconds. On a wild Kin, a quarter of its health, more on Tide and Stone Kin. Wood, a frond and a Bloom Essence.', needs: { wood: 1, ess_Bloom: 1, frond: 1 } },
+    arrow_frost: { dmg: 10, slow: 4, elem: 'Frost', name: 'Frost Arrow', col: '#9fe0ff', kin: 0.24, desc: 'Chills: a struck warrior slows for four seconds. On a wild Kin, a quarter of its health and it forgets you for a moment.', needs: { wood: 1, snow: 2, frond: 1 }, n: 4 },
+    arrow_spark: { dmg: 8, stun: 1.6, elem: 'Spark', name: 'Spark Arrow', col: '#ffe94a', kin: 0.2, desc: 'Stuns a warrior for a second and a half. On a wild Kin, a fifth of its health.', needs: { wood: 1, copper: 1, frond: 1 }, n: 4 },
     arrow_barbed: { dmg: 9, bleed: 8, name: 'Barbed Arrow', col: '#c04040', kin: 0.26, desc: 'Barbed: keeps hurting a warrior for a few seconds. On a wild Kin, a quarter of its health.', needs: { wood: 1, iron: 1, frond: 1 }, n: 5 },
     arrow_heavy: { dmg: 18, knock: 2.5, shieldBreak: true, name: 'Heavy Arrow', col: '#6a6a72', kin: 0.3, desc: 'Heavy: knocks a warrior back and goes through a raised shield. On a wild Kin, nearly a third of its health.', needs: { wood: 1, iron: 2, stone: 1 }, n: 4 },
     arrow_sleep: { dmg: 2, sleep: true, name: 'Sleep Dart', col: '#b0a0ff', kin: 0.05, desc: 'Drops a warrior who has not seen you straight to his knees. On a wild Kin, it does little harm but it forgets you were there.', needs: { wood: 1, berry: 3, glowworm: 1 }, n: 3 },
-    arrow_void: { dmg: 22, pierce: true, name: 'Void Arrow', col: '#7a2aa8', kin: 0.4, desc: 'Void-tipped: ignores shields entirely. On a wild Kin, two fifths of its health. Made only at a Dark Fusion Table.', needs: { wood: 1, void: 1, frond: 1 }, n: 3 },
+    arrow_void: { dmg: 22, pierce: true, elem: 'Void', name: 'Void Arrow', col: '#7a2aa8', kin: 0.4, desc: 'Void-tipped: ignores shields entirely. On a wild Kin, two fifths of its health. Made only at a Dark Fusion Table.', needs: { wood: 1, void: 1, frond: 1 }, n: 3 },
   };
   // ---------------- wear: blades, spears, bows, shields and armour all wear out and need mending ----------------
   const BOWS = { bow: { life: 170, price: 120 }, bow_painted: { life: 90, price: 60 }, raygun: { life: 260, price: 700, ray: true } }; /* the Moon garrison's sidearm: needs no arrows, and is the one you reach for once you have it */
@@ -118,7 +122,7 @@ const Combat = (() => {
     const forge = [['ar_padded_helm', { frond: 4, wood: 1 }], ['ar_padded_chest', { frond: 8, wood: 2 }], ['ar_padded_legs', { frond: 6, wood: 1 }], ['ar_padded_boots', { frond: 3, wood: 1 }], ['ar_iron_helm', { iron: 4 }], ['ar_iron_chest', { iron: 8 }], ['ar_iron_legs', { iron: 6 }], ['ar_iron_boots', { iron: 3 }], ['sw_wood_short', { wood: 4 }], ['sh_wood_buckler', { planks: 4 }], ['sw_stone_short', { wood: 1, stone: 4 }], ['sh_wood_round', { planks: 6, iron: 1 }], ['sw_iron_long', { wood: 1, iron: 5 }], ['ax_iron_hand', { wood: 2, iron: 4 }], ['sh_iron_heater', { iron: 6, planks: 2 }]];
     for (const [id, needs] of forge) if (!RECIPES.find(r => r.id === id)) RECIPES.push({ id, out: id, n: 1, needs, cat: 'arms' });
     if (typeof HOTBAR_ORDER !== 'undefined') { const melee = Object.values(GEAR).filter(g => g.kind !== 'shield').map(g => g.id); const at = Math.max(1, HOTBAR_ORDER.indexOf('torch') + 1); for (const k of melee.reverse()) if (!HOTBAR_ORDER.includes(k)) HOTBAR_ORDER.splice(at, 0, k); if (!HOTBAR_ORDER.includes('bow')) HOTBAR_ORDER.splice(at, 0, 'bow'); if (!HOTBAR_ORDER.includes('bow_painted')) HOTBAR_ORDER.splice(at + 1, 0, 'bow_painted'); }
-    if (typeof HOTBAR_ORDER !== 'undefined') for (const k of ['arrow_frost', 'arrow_spark', 'arrow_barbed', 'arrow_heavy', 'arrow_sleep', 'arrow_void']) if (!HOTBAR_ORDER.includes(k)) HOTBAR_ORDER.push(k);
+    if (typeof HOTBAR_ORDER !== 'undefined') for (const k of ['arrow_frost', 'arrow_spark', 'arrow_tide', 'arrow_gale', 'arrow_bloom', 'arrow_barbed', 'arrow_heavy', 'arrow_sleep', 'arrow_void']) if (!HOTBAR_ORDER.includes(k)) HOTBAR_ORDER.push(k);
   }
   // what a village trader keeps on the rack: a few pieces, never far above what that village could make
   const pool0 = () => Object.keys(GEAR).length > 0;
@@ -339,7 +343,7 @@ const Combat = (() => {
     for (const f of foes) { if (f.state === 'down') continue; const cx = f.x, cy = f.y + 1, cz = f.z; const ox = eye.x - cx, oy = eye.y - cy, oz = eye.z - cz; const b = ox * f0[0] + oy * f0[1] + oz * f0[2], c = ox * ox + oy * oy + oz * oz - 0.8; const disc = b * b - c; if (disc < 0) continue; const t = -b - Math.sqrt(disc); if (t > 0 && t < bt) { bt = t; best = f; } }
     if (!best) return null;
     const A = ARROWS[ammo] || ARROWS.arrow; best.wasAware = best.aware;
-    hurt(best, A.dmg, { burn: A.burn || 0, slow: A.slow || 0, stun: A.stun || 0, bleed: A.bleed || 0, knock: A.knock || 0, pierce: !!(A.pierce || A.shieldBreak), sleep: !!A.sleep });
+    if (A.douse) best.burn = 0; hurt(best, A.dmg, { burn: A.burn || 0, slow: A.slow || 0, stun: A.stun || 0, bleed: A.bleed || 0, knock: A.knock || 0, pierce: !!(A.pierce || A.shieldBreak), sleep: !!A.sleep });
     return { foe: best, dist: bt };
   }
   function blocking() { return !!(G.player.blocking && shield()); }
@@ -415,5 +419,5 @@ const Combat = (() => {
     return null;
   }
   function reset() { foes.length = 0; shots.length = 0; bolts.length = 0; }
-  return { slashEntity, cond, broken, use, bow, anyBow, mend, mendQuote, lifeOf, BOWS, rack, ARMOUR, worn, armourPts, armourCut, wornPerk, init, GEAR, ARROWS, armoury, weapon, shield, chopTier, spawn, beam, warriorModel, swing, arrowHit, takeBlow, nearestFoe, hurtFoe, update, entities, forHold, clearHold, standingIn, focusText, focus, reset, blocking, KINDS };
+  return { ARROWS, slashEntity, cond, broken, use, bow, anyBow, mend, mendQuote, lifeOf, BOWS, rack, ARMOUR, worn, armourPts, armourCut, wornPerk, init, GEAR, ARROWS, armoury, weapon, shield, chopTier, spawn, beam, warriorModel, swing, arrowHit, takeBlow, nearestFoe, hurtFoe, update, entities, forHold, clearHold, standingIn, focusText, focus, reset, blocking, KINDS };
 })();

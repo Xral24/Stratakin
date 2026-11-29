@@ -514,7 +514,7 @@ G.dismantle = function (entry) {
 // Balloons pop; targets count for archery jobs.
 G.shoot = function (pick) {
   const p = this.player;
-  const ammo = pick && p.has(pick) ? pick : (this.stats.ammo && p.has(this.stats.ammo)) ? this.stats.ammo : ['arrow_ember', 'arrow', 'arrow_barbed', 'arrow_frost', 'arrow_spark', 'arrow_heavy', 'arrow_void', 'arrow_sleep'].find(a => p.has(a)) || null; if (pick) this.stats.ammo = pick;
+  const ammo = pick && p.has(pick) ? pick : (this.stats.ammo && p.has(this.stats.ammo)) ? this.stats.ammo : ['arrow_ember', 'arrow', 'arrow_barbed', 'arrow_frost', 'arrow_spark', 'arrow_tide', 'arrow_gale', 'arrow_bloom', 'arrow_heavy', 'arrow_void', 'arrow_sleep'].find(a => p.has(a)) || null; if (pick) this.stats.ammo = pick;
   const bw = Combat.bow(); if (!bw) { UI.toast(Combat.anyBow() ? 'Your bow is broken. An armoury will mend it.' : 'You need a bow.', 'bad'); return; }
   if (bw === 'raygun') return this.shootRay(bw);
   if (!ammo) { UI.toast('No arrows. Craft them: 1 wood, 1 stone, 1 frond makes 6.', 'bad'); return; }
@@ -531,7 +531,9 @@ G.shoot = function (pick) {
   }
   if (!e) { UI.toast('Missed.'); return; }
   const st = KIN.stats(e.kin); const unaware = !e.chase && (e.alert || 0) < 0.6;
-  const bite = ITEMS[ammo].arrow * (unaware ? 2 : 1); const before = e.kin.hp;
+  const AE = (typeof Combat !== 'undefined' && Combat.ARROWS && Combat.ARROWS[ammo] && Combat.ARROWS[ammo].elem) || null; let eff = 1; try { if (AE) eff = U.clamp(KIN.effectiveness(AE, e.kin), 0.5, 2); } catch (er) { eff = 1; }
+  const bite = ITEMS[ammo].arrow * (unaware ? 2 : 1) * eff; const before = e.kin.hp; /* an element arrow counts its element, like a move: more on a Kin weak to it, less on one that shrugs it off */
+  if (AE && eff >= 1.3) setTimeout(() => UI.toast(`${AE} against ${KIN.name(e.kin)}: it hits hard!`, 'good'), 200); else if (AE && eff <= 0.75) setTimeout(() => UI.toast(`${KIN.name(e.kin)} shrugs off the ${AE}.`), 200);
   const calm = ammo === 'arrow_sleep' || ammo === 'arrow_frost';
   Wild.strike(e, bite, { arrow: true, keepOne: true, quiet: calm }); // an arrow never takes the last point: it softens, and brings the Kin to you
   if (calm) { Wild.disengage(e, ammo === 'arrow_sleep' ? 12 : 5); e.ringT = 0; if (ammo === 'arrow_sleep') e.sleep = true; }

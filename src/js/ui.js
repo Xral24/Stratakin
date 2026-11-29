@@ -533,6 +533,8 @@ const UI = (() => {
       <div class="settings"><button class="btn" id="m-go-halo">Land on Halo</button><button class="btn ghost" id="m-go-pit">Banners and the Rex</button></div>
       <p class="small"><b>The Lost World</b> is where the story sends you after Umbrarch shrugs your Kin off: the same kit and party as Halo, the survey in your hand, and you are put down on Earth at the outside mouth of the tunnel, facing in.</p>
       <div class="settings"><button class="btn" id="m-go-lost">Go to the Lost World</button></div>
+      <p class="small"><b>Archery kit</b> puts a bow in your bag with 20 of every arrow: plain, Ember, Frost, Spark, Tide, Gale, Thorn, Barbed, Heavy, Sleep and Void. For trying them out.</p>
+      <div class="settings"><button class="btn ghost" id="m-arrows">Archery kit</button></div>
       <h4>How to play</h4>
       <p class="small">${Controls.isTouch ? 'Left stick walks; drag anywhere on the right of the screen to turn the camera. <b>Hold</b> to mine, or to block when you hold a weapon; <b>tap</b> to place a block, swing, talk, or use a Fusion Table. ▲ jumps, ▼ crouches, hold ▲ in the air with a Glider to glide. In third person the camera orbits you: swing it round to see your face, or your Kin\'s.' : 'WASD to move, mouse to look, <b>hold left click</b> to mine or block, <b>right click</b> to place or use. Space jumps, Shift sneaks, 1-9 or the wheel pick an item. E opens Craft, Q opens Kin, J opens Quests, V switches the camera, F deploys a Kin or links one. Esc releases the mouse.'}</p>
       <p class="small">Chests (Craft › Blocks) keep what you store in them through anything. Amulets come from the people by the fires on the road; nobody sells them. Third person shows your skin: unlock more by playing.</p>
@@ -545,6 +547,7 @@ const UI = (() => {
     </div>`;
     q('m-save').addEventListener('click', () => { toast(G.save() ? `Saved${G.gameName ? ' · ' + G.gameName : ''}.` : 'Saving is not available here.'); });
     q('m-games').addEventListener('click', () => G.toGames(false));
+    { const ab = q('m-arrows'); if (ab) ab.addEventListener('click', () => { const p = G.player; if (!p.has('bow')) p.add('bow', 1); for (const k of ['arrow', 'arrow_ember', 'arrow_frost', 'arrow_spark', 'arrow_tide', 'arrow_gale', 'arrow_bloom', 'arrow_barbed', 'arrow_heavy', 'arrow_sleep', 'arrow_void']) if (ITEMS[k]) p.add(k, 20); renderHotbar(); closePanel(); toast('A bow and 20 of every arrow. Pick an arrow in your bar and tap a Kin or a bandit to fire that kind. Element arrows hit harder on a Kin weak to their element.', 'good'); }); }
     q('m-go-atl').addEventListener('click', () => G.designerJump('atlantis')); q('m-go-lost').addEventListener('click', () => G.designerLost()); q('m-go-home').addEventListener('click', () => G.designerJump('home')); q('m-go-moon').addEventListener('click', () => G.designerMoon()); q('m-go-hearts').addEventListener('click', () => { closePanel(); Hub.giveAll(); }); q('m-go-halo').addEventListener('click', () => G.designerHalo()); q('m-go-pit').addEventListener('click', () => G.designerPit());
     q('m-sound').addEventListener('click', () => { soundOn = !soundOn; if (!soundOn) Music.stop(); renderMenu(); });
     q('m-music').addEventListener('click', () => { Music.setEnabled(!Music.enabled); renderMenu(); });
