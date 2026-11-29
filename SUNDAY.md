@@ -171,3 +171,8 @@ Doc: https://claude.ai/artifact/6wc24xBmavcoddbsp8zf3k
 - Moon reactor parts = Divine Beasts: four regions, four people, any order; skipped parts make the finale harder.
 - Element arrows as world keys: Ember lights grass/braziers (updraft), Frost freezes water, Tide douses fire/lava vents, Gale spins fans, Thorn grows vine ladders, Spark powers old machines.
 - Each place = one episode with one named face; Kin line unlocks when it's done.
+
+## Wild West (29 Nov)
+- Every Earth now plans at least 3 frontier places (driest sites, clustered, one early). Before this most worlds had none.
+- Today a frontier town is a sand-street village (palisade, boardwalk, Saloon with swinging doors, Doc's, General Store, Sheriff, hatted folk). Desert ruins and tumbleweeds only appear on desert biome ground.
+- Needs a proper western look: false-front plank buildings with painted signs, a water tower, hitching posts, wanted posters with the outlaws' faces, a railway depot. Desert-feel ground round each frontier town even when the biome is plains or forest.
