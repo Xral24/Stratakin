@@ -1007,6 +1007,21 @@ const R = (() => {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ibo);
     gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
   }
+  /* a flat painted board: a quad w wide and h tall standing on its bottom edge, facing +z, with a picture drawn on a canvas as its texture.
+     Shop boards on the false fronts of a frontier town, wanted posters. Made once per key and kept */
+  const canvasMeshes = new Map();
+  function canvasMesh(key, w, h, cw, ch, draw) {
+    if (canvasMeshes.has(key)) return canvasMeshes.get(key); if (!gl) return null;
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const ctx = cv.getContext('2d'); try { draw(ctx, cw, ch); } catch (e) { console.warn('board: ' + e.message); }
+    const hw = w / 2, P = new Float32Array([-hw, 0, 0, hw, 0, 0, hw, h, 0, -hw, h, 0]), N = new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), C = new Uint8Array(16).fill(255);
+    const T = new Float32Array([0, 1, 1, 1, 1, 0, 0, 0]), bone = new Float32Array(4), bone2 = new Float32Array(8), IX = new Uint32Array([0, 1, 2, 0, 2, 3]);
+    const mk = (arr, el) => { const b = gl.createBuffer(); gl.bindBuffer(el ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER, b); gl.bufferData(el ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); return b; };
+    const m = { vbo: mk(P), cbo: mk(C), nbo: mk(N), bbo: mk(bone), b2bo: mk(bone2), uvbo: mk(T), ibo: mk(IX, true), count: 6, tris: 2, tex: null, texReady: false, board: true };
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    const pot = (cw & (cw - 1)) === 0 && (ch & (ch - 1)) === 0; if (pot) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.activeTexture(gl.TEXTURE0); m.tex = t; m.texReady = true;
+    canvasMeshes.set(key, m); return m;
+  }
   /* a model read from a GLB file (see glb.js): its streams straight onto the card, and its texture decoded in the background, shrunk to fit a phone */
   function glbUpload(d) {
     if (!gl || !d || !d.IX || !d.IX.length) return null; const mk = (arr, el) => { const b = gl.createBuffer(); gl.bindBuffer(el ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER, b); gl.bufferData(el ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); return b; };
@@ -3110,5 +3125,5 @@ const R = (() => {
     return out;
   }
 
-  return { spriteAtlas, spriteReady, setGloom: (k) => { gloomK = k; }, setSeason: (k) => { seasonK = k; }, grassZone, init, resize, buildChunk, freeChunk, entityMesh, dropEntityMesh, glbUpload, renderPortrait, render, project, surfaceAt, standY, under, isSoil, boxLines, targetLines, ringLines, state, setQuality, QUALITY, get gl() { return gl; }, get scratch() { return scratchOpaque; } }; // scratch: the last chunk's solid mesh as it was built, for the tests to measure
+  return { canvasMesh, spriteAtlas, spriteReady, setGloom: (k) => { gloomK = k; }, setSeason: (k) => { seasonK = k; }, grassZone, init, resize, buildChunk, freeChunk, entityMesh, dropEntityMesh, glbUpload, renderPortrait, render, project, surfaceAt, standY, under, isSoil, boxLines, targetLines, ringLines, state, setQuality, QUALITY, get gl() { return gl; }, get scratch() { return scratchOpaque; } }; // scratch: the last chunk's solid mesh as it was built, for the tests to measure
 })();

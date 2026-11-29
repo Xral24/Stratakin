@@ -8,6 +8,8 @@ const UI = (() => {
     G = game;
     ['hud', 'hearts', 'breath', 'breath-fill', 'trainer-lvl', 'trainer-xp', 'where', 'weather', 'quest-hint', 'mine-bar', 'mine-fill', 'hotbar', 'item-name', 'touch-ui', 'toasts', 'panel', 'panel-title', 'panel-body', 'panel-close', 'start', 'start-buttons', 'starter-pick', 'starters', 'how', 'loading', 'kin-count', 'quest-dot', 'btn-jump', 'btn-sneak', 'vignette', 'hurt', 'crosshair'].forEach(id => el[id] = q(id));
     document.querySelectorAll('.hbtn[data-panel]').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.panel)));
+    { const mb = q('hb-menu'); if (mb) mb.addEventListener('click', () => { if (panelOpen) closePanel(); else openPanel('menu'); }); }
+    { const qh = q('quest-hint'); if (qh) { if (localStorage.getItem('stratakin.questMini') === '1') qh.classList.add('mini'); qh.addEventListener('click', () => { const m = !qh.classList.contains('mini'); qh.classList.toggle('mini', m); qh.classList.remove('news'); try { localStorage.setItem('stratakin.questMini', m ? '1' : '0'); } catch (e) {} sfx('click'); }); } } /* the quest line folds away to a dot with a tap, and stays folded */
     { const ld = document.getElementById('hb-ld'); if (ld) ld.addEventListener('click', () => { if (typeof Linkdown === 'undefined' || (typeof Battle !== 'undefined' && Battle.active)) return; closePanel(); Linkdown.play({ practice: true, mode: 'friendly', champ: 'Dealer', tier: 2, skill: 0.5 }); }); }
     { // the bag pill: tap opens the bag, a swipe left or right moves to the next or previous thing you carry, no panel needed
       const bb = q('btn-bag'); let sx = null, swiped = false;
@@ -126,7 +128,7 @@ const UI = (() => {
     setTimeout(() => { d.classList.remove('show'); setTimeout(() => d.remove(), 400); }, 3800);
     while (el.toasts.children.length > 4) el.toasts.firstChild.remove();
   }
-  let lastHotbar = '';
+  let lastHotbar = '', lastSelKey, handT = 0, lastQKey = '', qNewsT = 0;
   function renderHotbar() {
     const p = G.player; const hb = p.hotbar(); const sel = p.selected();
     const cw = (k) => (typeof Combat !== 'undefined' && Combat.lifeOf && Combat.lifeOf(k)) ? Combat.cond(k) : null;
@@ -137,6 +139,8 @@ const UI = (() => {
     el['item-name'].textContent = si ? si.name + (si.block ? ' · tap to place' : si.snare ? ' · use in battle' : '') : '';
     const bi = document.getElementById('bag-ico'), bl = document.getElementById('bag-label');
     if (si) { bi.style.cssText = si.obj ? Icons.swatch(si.col) : Icons.style(sel); bl.textContent = `${si.name}${si.obj ? '' : ' ×' + p.count(sel)}`; } else { bi.style.cssText = 'background:#666'; bl.textContent = 'Bag (empty)'; }
+    { const bc = document.getElementById('bag-count'); if (bc) { const n = si && !si.obj ? p.count(sel) : 0; bc.textContent = n > 1 ? (n > 999 ? '999+' : String(n)) : ''; }
+      if (sel !== lastSelKey) { const first = lastSelKey === undefined; lastSelKey = sel; const hn = document.getElementById('hand-name'); if (hn && si && !first) { hn.textContent = si.name; hn.classList.remove('show'); void hn.offsetWidth; hn.classList.add('show'); clearTimeout(handT); handT = setTimeout(() => hn.classList.remove('show'), 1600); } } } /* the emblem is only a picture: when it changes, its name shows beside it for a moment */
     if (sel) { const s = el.hotbar.querySelector('.slot.sel'); if (s) s.scrollIntoView({ inline: 'center', block: 'nearest' }); }
   }
   function renderHud(dt) {
@@ -163,9 +167,11 @@ const UI = (() => {
     { const tf = Combat.focus ? Combat.focus() : null; const tb = document.getElementById('target');
       if (tf) { tb.classList.remove('hidden'); tb.querySelector('.t-name').textContent = tf.name + (tf.note ? ' · ' + tf.note : ''); const fill = tb.querySelector('.t-fill'); fill.style.width = (tf.frac * 100) + '%'; fill.style.background = tf.frac > 0.5 ? '#5fd36a' : tf.frac > 0.25 ? '#f0c030' : '#e8502a'; }
       else tb.classList.add('hidden');
-      el['quest-hint'].textContent = Quests.hintText() + pinTxt + fx; }
+      const qt = Quests.hintText(); el['quest-hint'].textContent = qt + pinTxt + fx;
+      { const key = (qt || '').split(' · ')[0]; if (key !== lastQKey) { const was = lastQKey; lastQKey = key; if (was && el['quest-hint'].classList.contains('mini')) { el['quest-hint'].classList.add('news'); clearTimeout(qNewsT); qNewsT = setTimeout(() => el['quest-hint'].classList.remove('news'), 6000); } } } }
     if (p.mineTarget) { el['mine-bar'].classList.remove('hidden'); el['mine-fill'].style.width = (p.mineProgress * 100) + '%'; } else el['mine-bar'].classList.add('hidden');
     el['kin-count'].textContent = `${G.kin.length + G.eggs.length}/${G.MAX_KIN}`;
+    { const md = document.getElementById('menu-dot'); if (md) md.classList.toggle('hidden', el['quest-dot'].classList.contains('hidden')); }
     el.hurt.style.opacity = p.hurtFlash > 0 ? Math.min(0.6, p.hurtFlash * 1.5) : 0;
     el.vignette.style.opacity = R.state.underwater ? 0.45 : (layer === 'Mines' ? 0.3 : 0.08) + 0.35 * (p.chill || 0);
     el.vignette.style.background = (p.chill || 0) > 0.05 ? `radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(${p.coldKind === 'space' ? '120,140,255' : p.coldKind === 'heat' ? '255,110,40' : '150,210,255'},${0.5 + 0.5 * p.chill}) 100%)` : '';
@@ -198,7 +204,8 @@ const UI = (() => {
     else if (name === 'rack') renderRack();
     else if (name === 'craft') renderCraft();
     else if (name === 'quest') renderQuests();
-    else if (name === 'menu') renderMenu();
+    else if (name === 'menu') renderHub();
+    else if (name === 'settings') renderMenu();
     else if (name === 'fusion') renderFusion(data);
     else if (name === 'relics') renderRelics(data);
     else if (name === 'runeforge') renderForge(data);
@@ -515,6 +522,34 @@ const UI = (() => {
     el['panel-body'].querySelectorAll('[data-focus]').forEach(b => b.addEventListener('click', () => { G.questState.focus = b.dataset.focus; renderQuests(); }));
     el['quest-dot'].classList.add('hidden');
     const qp = document.getElementById('q-pin'); if (qp) qp.addEventListener('click', () => { const t = Quests.target(); if (t) { G.pin = { x: Math.round(t.x), z: Math.round(t.z) }; closePanel(); toast('Pinned. Follow ◎ and ★ on the compass.', 'good'); } });
+  }
+  /* the hub behind the one menu button: who you are and where, then everything else as big tiles */
+  function renderHub() {
+    setTitle(G.gameName ? `Stratakin · ${G.gameName}` : 'Stratakin');
+    const ap = Combat.armourPts ? Combat.armourPts() : 0, w = el.where.textContent || '', bt = G.buffText ? G.buffText() : '', qd = !el['quest-dot'].classList.contains('hidden');
+    const ico = { kin: '<svg viewBox="0 0 24 24"><circle cx="6.5" cy="9" r="2.2"/><circle cx="17.5" cy="9" r="2.2"/><circle cx="9.5" cy="4.8" r="2.1"/><circle cx="14.5" cy="4.8" r="2.1"/><path d="M12 10.5c3.4 0 6 2.7 6 5.4 0 2.4-2 3.6-3.9 3.1-1.1-.3-1.5-.8-2.1-.8s-1 .5-2.1.8C7.9 19.5 6 18.3 6 15.9c0-2.7 2.6-5.4 6-5.4z"/></svg>',
+      bag: '<svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+      quest: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2.5 4L16 12H5"/></svg>',
+      map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',
+      ld: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="11" height="15" rx="2" transform="rotate(-8 9 10)"/><rect x="9" y="6" width="11" height="15" rx="2" transform="rotate(8 14 13)" fill-opacity=".7"/></svg>',
+      dex: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><circle cx="12" cy="10" r="2.5"/></svg>',
+      set: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>' };
+    const tile = (id, icon, name, sub, dot) => `<button class="hub-tile" id="${id}"><span class="hub-ico">${icon}</span><span class="hub-name">${name}</span>${sub ? `<span class="hub-sub">${sub}</span>` : ''}${dot ? '<i class="hub-dot"></i>' : ''}</button>`;
+    el['panel-body'].innerHTML = `<div class="hub">
+      <div class="hub-me"><div class="hub-lv">Lv ${G.trainerLevel}</div><div class="hub-xp"><i style="width:${Math.round(100 * G.trainerProgress())}%"></i></div><div class="hub-cash">◆ ${G.shards}${ap ? ' · ⛨ ' + ap : ''}</div></div>
+      <div class="hub-where">${w}${bt ? '<br><b>' + bt + '</b>' : ''}</div>
+      <div class="hub-grid">
+        ${tile('hub-kin', ico.kin, 'Kin', `${G.kin.length + G.eggs.length}/${G.MAX_KIN}`)}
+        ${tile('hub-bag', ico.bag, 'Bag', '')}
+        ${tile('hub-quest', ico.quest, 'Quests', '', qd)}
+        ${tile('hub-map', ico.map, 'Map', '')}
+        ${tile('hub-ld', ico.ld, 'Linkdown', 'practice')}
+        ${tile('hub-dex', ico.dex, 'Kindex', '')}
+        ${tile('hub-set', ico.set, 'Settings', 'save, sound, camera')}
+      </div></div>`;
+    const on = (id, fn) => { const b = q(id); if (b) b.addEventListener('click', fn); };
+    on('hub-kin', () => openPanel('kin')); on('hub-bag', () => openPanel('bag')); on('hub-quest', () => openPanel('quest')); on('hub-map', () => openPanel('map')); on('hub-dex', () => openPanel('kindex')); on('hub-set', () => openPanel('settings'));
+    on('hub-ld', () => { if (typeof Linkdown === 'undefined' || (typeof Battle !== 'undefined' && Battle.active)) return; closePanel(); Linkdown.play({ practice: true, mode: 'friendly', champ: 'Dealer', tier: 2, skill: 0.5 }); });
   }
   function renderMenu() {
     setTitle(G.gameName ? `Stratakin · ${G.gameName}` : 'Stratakin');

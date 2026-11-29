@@ -64,7 +64,7 @@ const First = (() => {
     say(['You got one. Good. Now look at them: every fight costs a Kin some of its health, and one that runs out faints and is no use to you until it is mended.',
       'There are two ways. The first is this fire. Tap it and rest: you and every Kin you carry wake up whole. It costs nothing, and any camp fire will do it.',
       'The second is for when you are far from a fire. A heal tonic. Take these two. Pick the tonic in your bar, tap the screen, and choose the Kin to give it to.',
-      `Check on them under Kin, at the top of the screen. Keep ${nm} on its feet and the rest follows. Now go: follow the smoke. He sits in the square.`],
+      `Check on them in the menu, the round button under your map, under Kin. Keep ${nm} on its feet and the rest follows. Now go: follow the smoke. He sits in the square.`],
       () => { const p = G.player; p.add('tonic_heal', 2); S().healed = true; UI.sfx('gift'); pulseBar(); UI.toast('Maren gave you 2 Heal Tonics.', 'good'); }); }
   function talk() { const s = S(); if (!s) return; if (s.stage === 0) return wake(); if (s.stage === 2) return sendOff();
     if (s.stage === 1) return say(['All three are on the banks of the brook, a few steps from the water. A shy one you creep up on. A cross one you let come to you: stand near and keep still. A sleepy one only wants the bread.']);

@@ -743,3 +743,53 @@ body.scoped #crosshair { opacity: 0 !important; }
 #hitmark.go { animation: hitmk .55s ease-out; }
 @keyframes hitmk { 0% { opacity: 1; transform: scale(1.5); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
 body.scoped #drawgauge { top: calc(50% + 26vmin) !important; } /* below the scope, not across what you aim at */
+/* ---- a clean screen (29 Nov): hearts top left with the quest line under them (tap it and it folds to a dot), the minimap alone in the top right
+   with one menu button under it, and what you hold as an emblem bottom left. Level, shards and where you are live in the menu ---- */
+#buttons { display: none !important; }
+#trainer, #where { display: none !important; }
+#weather:not(.warn) { display: none !important; }
+#hearts i { width: 13px; height: 12px; }
+#quest-hint { top: calc(30px + env(safe-area-inset-top)); pointer-events: auto; cursor: pointer; max-width: calc(100vw - 150px); font-size: 11.5px; }
+#quest-hint.mini { font-size: 0; color: transparent; padding: 0; width: 26px; height: 26px; max-width: 26px; border-radius: 50%; overflow: hidden; }
+#quest-hint.mini::before { left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+#quest-hint.mini.news::before { animation: qnews 1s ease-in-out infinite; }
+@keyframes qnews { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.7); box-shadow: 0 0 14px var(--acc); } }
+#minimap { top: calc(8px + env(safe-area-inset-top)); }
+#hb-menu { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: calc(112px + env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 50%; background: var(--bg); border: 1px solid rgba(255,255,255,.22); pointer-events: auto; display: grid; place-items: center; padding: 0; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+#minimap.hidden + #hb-menu { top: calc(8px + env(safe-area-inset-top)); }
+#hb-menu svg { width: 20px; height: 20px; fill: #f2ead8; }
+#hb-menu:active { background: rgba(242,181,68,.35); }
+#menu-dot { position: absolute; right: 1px; top: 1px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 6px var(--acc); }
+#menu-dot.hidden { display: none; }
+#hud.in-battle #hb-menu { display: none; }
+#target { top: calc(10px + env(safe-area-inset-top)); }
+#toasts { top: 52px; }
+/* what you hold: a round emblem under the stick. Tap it for the bag, swipe it for the next thing */
+#bagbar { left: calc(18px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom)); transform: none; }
+#btn-bag { min-width: 0; width: 56px; height: 56px; padding: 0; border-radius: 50%; justify-content: center; position: relative; overflow: visible; }
+#btn-bag::before, #btn-bag::after { display: none !important; }
+#btn-bag .ico { width: 32px; height: 32px; border-radius: 8px; }
+#bag-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#bag-count { position: absolute; right: -3px; bottom: -3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #1b2230; border: 1px solid rgba(255,255,255,.3); font-size: 10.5px; line-height: 16px; font-weight: 800; color: #fff; text-align: center; }
+#bag-count:empty { display: none; }
+#hand-name { position: absolute; left: 64px; bottom: 16px; white-space: nowrap; font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; opacity: 0; transform: translateX(-6px); transition: opacity .25s, transform .25s; pointer-events: none; }
+#hand-name.show { opacity: 1; transform: none; }
+#compass { bottom: calc(14px + env(safe-area-inset-bottom)); width: 200px; height: 22px; background: rgba(10,14,20,.28); border-color: rgba(255,255,255,.12); }
+#breath { bottom: calc(46px + env(safe-area-inset-bottom)); }
+/* the hub */
+.hub { display: flex; flex-direction: column; gap: 10px; }
+.hub-me { display: flex; align-items: center; gap: 10px; }
+.hub-lv { font-weight: 900; font-size: 18px; }
+.hub-xp { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+.hub-xp i { display: block; height: 100%; background: var(--acc); }
+.hub-cash { font-weight: 800; color: var(--acc); white-space: nowrap; }
+.hub-where { font-size: 12px; color: var(--dim); line-height: 1.35; }
+.hub-where b { color: var(--acc2); font-weight: 800; }
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px; margin-top: 2px; }
+.hub-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 92px; padding: 12px 6px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #f2ead8; font-weight: 800; }
+.hub-tile:active { background: rgba(242,181,68,.25); }
+.hub-ico svg { width: 30px; height: 30px; fill: currentColor; }
+.hub-name { font-size: 14px; }
+.hub-sub { font-size: 11px; font-weight: 700; color: var(--dim); }
+.hub-dot { position: absolute; right: 9px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 6px var(--acc); }
+.hub-ico svg[stroke] { fill: none; stroke: currentColor; }

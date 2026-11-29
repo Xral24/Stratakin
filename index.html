@@ -758,6 +758,56 @@ body.scoped #crosshair { opacity: 0 !important; }
 #hitmark.go { animation: hitmk .55s ease-out; }
 @keyframes hitmk { 0% { opacity: 1; transform: scale(1.5); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
 body.scoped #drawgauge { top: calc(50% + 26vmin) !important; } /* below the scope, not across what you aim at */
+/* ---- a clean screen (29 Nov): hearts top left with the quest line under them (tap it and it folds to a dot), the minimap alone in the top right
+   with one menu button under it, and what you hold as an emblem bottom left. Level, shards and where you are live in the menu ---- */
+#buttons { display: none !important; }
+#trainer, #where { display: none !important; }
+#weather:not(.warn) { display: none !important; }
+#hearts i { width: 13px; height: 12px; }
+#quest-hint { top: calc(30px + env(safe-area-inset-top)); pointer-events: auto; cursor: pointer; max-width: calc(100vw - 150px); font-size: 11.5px; }
+#quest-hint.mini { font-size: 0; color: transparent; padding: 0; width: 26px; height: 26px; max-width: 26px; border-radius: 50%; overflow: hidden; }
+#quest-hint.mini::before { left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+#quest-hint.mini.news::before { animation: qnews 1s ease-in-out infinite; }
+@keyframes qnews { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.7); box-shadow: 0 0 14px var(--acc); } }
+#minimap { top: calc(8px + env(safe-area-inset-top)); }
+#hb-menu { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: calc(112px + env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 50%; background: var(--bg); border: 1px solid rgba(255,255,255,.22); pointer-events: auto; display: grid; place-items: center; padding: 0; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+#minimap.hidden + #hb-menu { top: calc(8px + env(safe-area-inset-top)); }
+#hb-menu svg { width: 20px; height: 20px; fill: #f2ead8; }
+#hb-menu:active { background: rgba(242,181,68,.35); }
+#menu-dot { position: absolute; right: 1px; top: 1px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 6px var(--acc); }
+#menu-dot.hidden { display: none; }
+#hud.in-battle #hb-menu { display: none; }
+#target { top: calc(10px + env(safe-area-inset-top)); }
+#toasts { top: 52px; }
+/* what you hold: a round emblem under the stick. Tap it for the bag, swipe it for the next thing */
+#bagbar { left: calc(18px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom)); transform: none; }
+#btn-bag { min-width: 0; width: 56px; height: 56px; padding: 0; border-radius: 50%; justify-content: center; position: relative; overflow: visible; }
+#btn-bag::before, #btn-bag::after { display: none !important; }
+#btn-bag .ico { width: 32px; height: 32px; border-radius: 8px; }
+#bag-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#bag-count { position: absolute; right: -3px; bottom: -3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #1b2230; border: 1px solid rgba(255,255,255,.3); font-size: 10.5px; line-height: 16px; font-weight: 800; color: #fff; text-align: center; }
+#bag-count:empty { display: none; }
+#hand-name { position: absolute; left: 64px; bottom: 16px; white-space: nowrap; font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; opacity: 0; transform: translateX(-6px); transition: opacity .25s, transform .25s; pointer-events: none; }
+#hand-name.show { opacity: 1; transform: none; }
+#compass { bottom: calc(14px + env(safe-area-inset-bottom)); width: 200px; height: 22px; background: rgba(10,14,20,.28); border-color: rgba(255,255,255,.12); }
+#breath { bottom: calc(46px + env(safe-area-inset-bottom)); }
+/* the hub */
+.hub { display: flex; flex-direction: column; gap: 10px; }
+.hub-me { display: flex; align-items: center; gap: 10px; }
+.hub-lv { font-weight: 900; font-size: 18px; }
+.hub-xp { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+.hub-xp i { display: block; height: 100%; background: var(--acc); }
+.hub-cash { font-weight: 800; color: var(--acc); white-space: nowrap; }
+.hub-where { font-size: 12px; color: var(--dim); line-height: 1.35; }
+.hub-where b { color: var(--acc2); font-weight: 800; }
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px; margin-top: 2px; }
+.hub-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 92px; padding: 12px 6px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #f2ead8; font-weight: 800; }
+.hub-tile:active { background: rgba(242,181,68,.25); }
+.hub-ico svg { width: 30px; height: 30px; fill: currentColor; }
+.hub-name { font-size: 14px; }
+.hub-sub { font-size: 11px; font-weight: 700; color: var(--dim); }
+.hub-dot { position: absolute; right: 9px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 6px var(--acc); }
+.hub-ico svg[stroke] { fill: none; stroke: currentColor; }
 
 </style>
 </head>
@@ -779,17 +829,12 @@ body.scoped #drawgauge { top: calc(50% + 26vmin) !important; } /* below the scop
       <div id="where"></div>
       <div id="weather"></div>
     </div>
-    <div id="buttons">
-      <button class="hbtn" data-panel="kin"><svg class="ico-s" viewBox="0 0 24 24"><circle cx="6.5" cy="9" r="2.2"/><circle cx="17.5" cy="9" r="2.2"/><circle cx="9.5" cy="4.8" r="2.1"/><circle cx="14.5" cy="4.8" r="2.1"/><path d="M12 10.5c3.4 0 6 2.7 6 5.4 0 2.2-1.6 3.6-3.4 3.6-1 0-1.8-.5-2.6-.5s-1.6.5-2.6.5C7.6 19.5 6 18.1 6 15.9c0-2.7 2.6-5.4 6-5.4z"/></svg>Kin <span id="kin-count"></span></button>
-      <button class="hbtn" data-panel="quest"><svg class="ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2.5 4L16 12H5"/></svg>Quests <span id="quest-dot" class="hidden">•</span></button>
-      <button class="hbtn" data-panel="map"><svg class="ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
-      <button class="hbtn" data-panel="menu">≡</button>
-      <button class="hbtn" id="hb-ld" title="Practice Linkdown">🃏 Linkdown</button>
-    </div>
+    <div id="buttons"><span id="kin-count" class="hidden"></span><span id="quest-dot" class="hidden">•</span></div>
   </div>
   <div id="floaters"></div>
   <div id="koflash"></div>
   <canvas id="minimap" class="hidden" width="192" height="192"></canvas>
+  <button id="hb-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><i id="menu-dot" class="hidden"></i></button>
   <div id="quest-hint"></div>
   <div id="target" class="hidden"><div class="t-name"></div><div class="t-bar"><div class="t-fill"></div></div></div>
   <div id="look"></div>
@@ -799,7 +844,7 @@ body.scoped #drawgauge { top: calc(50% + 26vmin) !important; } /* below the scop
   <div id="tutorial" class="hidden"></div>
   <div id="dialogue" class="hidden"></div>
   <div id="compass"><div id="compass-tape"></div><div id="compass-needle"></div></div>
-  <div id="bagbar"><button id="btn-bag"><span class="ico" id="bag-ico"></span><span id="bag-label">Bag</span></button></div>
+  <div id="bagbar"><button id="btn-bag" aria-label="What you hold: tap for the bag, swipe to change"><span class="ico" id="bag-ico"></span><span id="bag-label">Bag</span><b id="bag-count"></b></button><div id="hand-name"></div></div>
   <div id="hotbar" class="hidden"></div>
   <div id="item-name" class="hidden"></div>
   <div id="drop-bar" class="hidden"></div>
@@ -2977,6 +3022,21 @@ const R = (() => {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ibo);
     gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
   }
+  /* a flat painted board: a quad w wide and h tall standing on its bottom edge, facing +z, with a picture drawn on a canvas as its texture.
+     Shop boards on the false fronts of a frontier town, wanted posters. Made once per key and kept */
+  const canvasMeshes = new Map();
+  function canvasMesh(key, w, h, cw, ch, draw) {
+    if (canvasMeshes.has(key)) return canvasMeshes.get(key); if (!gl) return null;
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const ctx = cv.getContext('2d'); try { draw(ctx, cw, ch); } catch (e) { console.warn('board: ' + e.message); }
+    const hw = w / 2, P = new Float32Array([-hw, 0, 0, hw, 0, 0, hw, h, 0, -hw, h, 0]), N = new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), C = new Uint8Array(16).fill(255);
+    const T = new Float32Array([0, 1, 1, 1, 1, 0, 0, 0]), bone = new Float32Array(4), bone2 = new Float32Array(8), IX = new Uint32Array([0, 1, 2, 0, 2, 3]);
+    const mk = (arr, el) => { const b = gl.createBuffer(); gl.bindBuffer(el ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER, b); gl.bufferData(el ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); return b; };
+    const m = { vbo: mk(P), cbo: mk(C), nbo: mk(N), bbo: mk(bone), b2bo: mk(bone2), uvbo: mk(T), ibo: mk(IX, true), count: 6, tris: 2, tex: null, texReady: false, board: true };
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    const pot = (cw & (cw - 1)) === 0 && (ch & (ch - 1)) === 0; if (pot) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.activeTexture(gl.TEXTURE0); m.tex = t; m.texReady = true;
+    canvasMeshes.set(key, m); return m;
+  }
   /* a model read from a GLB file (see glb.js): its streams straight onto the card, and its texture decoded in the background, shrunk to fit a phone */
   function glbUpload(d) {
     if (!gl || !d || !d.IX || !d.IX.length) return null; const mk = (arr, el) => { const b = gl.createBuffer(); gl.bindBuffer(el ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER, b); gl.bufferData(el ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); return b; };
@@ -5080,7 +5140,7 @@ const R = (() => {
     return out;
   }
 
-  return { spriteAtlas, spriteReady, setGloom: (k) => { gloomK = k; }, setSeason: (k) => { seasonK = k; }, grassZone, init, resize, buildChunk, freeChunk, entityMesh, dropEntityMesh, glbUpload, renderPortrait, render, project, surfaceAt, standY, under, isSoil, boxLines, targetLines, ringLines, state, setQuality, QUALITY, get gl() { return gl; }, get scratch() { return scratchOpaque; } }; // scratch: the last chunk's solid mesh as it was built, for the tests to measure
+  return { canvasMesh, spriteAtlas, spriteReady, setGloom: (k) => { gloomK = k; }, setSeason: (k) => { seasonK = k; }, grassZone, init, resize, buildChunk, freeChunk, entityMesh, dropEntityMesh, glbUpload, renderPortrait, render, project, surfaceAt, standY, under, isSoil, boxLines, targetLines, ringLines, state, setQuality, QUALITY, get gl() { return gl; }, get scratch() { return scratchOpaque; } }; // scratch: the last chunk's solid mesh as it was built, for the tests to measure
 })();
 
 </script>
@@ -13478,7 +13538,7 @@ const Village = (() => {
     return { title: `${K.name} · ${v.name}`, keeper: g.champ, greet, stock: g.stakes.map((stake, i) => ({ service: 'game', game: g.kind, stake, skill: g.skill, champ: g.champ, name: `${i === 0 ? 'A friendly game' : i === 1 ? 'A proper game' : 'For the title'}: ${stake} shards a side`, sub: i === 2 ? `Beat ${first} three times and the town calls you champion` : 'Winner takes both stakes', price: stake, btn: 'Play' })).concat(linkdownRows(v, g)) }; }
   /* Linkdown, the cartridge card game, is played in every town as well: a friendly game, or a Kin each on the table. Whoever won one of yours keeps it in a case and sells it back for double */
   const LD_NAMES = ['Pip Hollis', 'Corbin Ash', 'Nell Draper', 'Sol Ferro', 'Ada Wren', 'Rook Tamsin', 'Juno Bell', 'Feliks Moor', 'Tess Caird', 'Lowen Price'];
-  function linkdownRows(v, g) { const wid = world.preset.id, who = wid === 'earth' ? LD_NAMES[(U.strHash(v.id) >> 3) % LD_NAMES.length] : peopleOf(v)[((U.strHash(v.id) >> 3) + 3) % peopleOf(v).length], tier = v.tier || 0, sk = U.clamp(0.2 + tier * 0.15, 0.2, 0.95);
+  function linkdownRows(v, g) { const wid = world.preset.id, who = wid === 'earth' ? LD_NAMES[(U.strHash(v.id) >>> 3) % LD_NAMES.length] : peopleOf(v)[((U.strHash(v.id) >>> 3) + 3) % peopleOf(v).length], tier = v.tier || 0, sk = U.clamp(0.2 + tier * 0.15, 0.2, 0.95);
     { const gone = Linkdown.away(v.id), first = who.split(' ')[0]; if (gone > 0) { const T = Linkdown.townRec(v.id); const gossip = [`Somebody beat ${first} for the title and ${first} didn't take it well. Gone out training with their Kin, building bonds.`, `${first}? Out in the hills with their Kin. Lost the title and swore they'd come back closer to them than ever.`, `You're the one who beat ${first}, aren't you? They left the next morning. Said they'd be back when their Kin trusted them more.`];
       return [{ service: 'locked', name: `${first} is out training`, sub: `${gossip[(U.strHash(v.id) + T.titles) % gossip.length]} Back in about ${gone} day${gone > 1 ? 's' : ''}.`, price: 0, locked: true }]; } }
     const rows = [{ service: 'linkdown', mode: 'friendly', champ: who, tier, skill: sk, vid: v.id, name: `Linkdown with ${who}: a friendly game`, sub: 'Up to five Kin and three Threads each. Attack, defend, knock their life to nothing.', price: 0, btn: 'Play' },
@@ -13992,7 +14052,15 @@ const Village = (() => {
         bl[base + y] = !inside(dx, dy, dz) ? B.WATER : (inside(dx + 1, dy, dz) && inside(dx - 1, dy, dz) && inside(dx, dy, dz + 1) && inside(dx, dy, dz - 1) && inside(dx, dy + 1, dz)) ? B.AIR : B.AGLASS; }
       if (falls) { for (let y = vy; y <= SEA; y++) bl[base + y] = B.WATER; continue; } // the falls: the sea comes down through the eye of the dome in one column, and you can swim down it
       if (gate && gate.across <= 1.5 && gate.along > RH - 3) for (let dy = 0; dy <= 3; dy++) if (bl[base + vy + dy] === B.AGLASS) bl[base + vy + dy] = B.AIR; // a gate: the glass is left out and the sea stands in the gap
+      /* what is drawn standing up off the floor stops you too. Before this you walked straight through the rails of the footbridges, the posts at the gates,
+         a stall's stem and the park benches, because none of them had a block under the drawing. ATLAN is never drawn in the city, so these stay invisible */
+      for (const b of L.bridges) { const along = dx * b.c + dz * b.s, across = Math.abs(dz * b.c - dx * b.s); if (along >= ATL_CANAL0 - 1.0 && along <= ATL_CANAL1 + 1.0 && across > b.w + 0.1 && across <= b.w + 1.0) { bl[base + vy] = B.ATLAN; bl[base + vy + 1] = B.ATLAN; } } // a footbridge's rail, and the posts it ends on
+      if (canal) { const rm = (ATL_CANAL0 + ATL_CANAL1) / 2; for (const bt of L.boats) { const ca = Math.cos(bt.a), sa = Math.sin(bt.a), rx = dx - ca * rm, rz = dz - sa * rm, u = -rx * sa + rz * ca, w = rx * ca + rz * sa; if (Math.abs(u) <= 1.5 && Math.abs(w) <= 0.6) bl[base + vy - 1] = B.ATLAN; } } // a moored boat: you can step into it, not through it
       if (pool || canal || rill) continue;
+      for (const g of L.gates) for (const sd of [-1, 1]) { const px = Math.round(g[0] * (RH - 0.7) - g[1] * sd * 1.75), pz = Math.round(g[1] * (RH - 0.7) + g[0] * sd * 1.75); if (dx === px && dz === pz) for (let dy = 0; dy <= 3; dy++) bl[base + vy + dy] = B.ATLAN; } // the pearl posts either side of a gate
+      for (const t of L.stalls) { const ox = Math.cos(t.a), oz = Math.sin(t.a); if (dx === Math.round(t.x + ox * 0.2 - oz * 1.05) && dz === Math.round(t.z + oz * 0.2 + ox * 1.05)) for (let dy = 0; dy <= 2; dy++) bl[base + vy + dy] = B.ATLAN; } // the stem a stall's shell stands on
+      for (const q of L.courts) { if (q.kind !== 'park') continue; if (dx === q.x && dz === q.z) for (let dy = 0; dy <= 2; dy++) bl[base + vy + dy] = B.ATLAN; const da = Math.atan2(-Math.sin(q.a), -Math.cos(q.a)); // the park's lamp, and its three benches
+        for (let k = 0; k < 3; k++) { const t = da + 1.2 + k * 1.95, rx = dx - (q.x + Math.cos(t) * 4.2), rz = dz - (q.z + Math.sin(t) * 4.2), u = -rx * Math.sin(t) + rz * Math.cos(t), w = rx * Math.cos(t) + rz * Math.sin(t); if (Math.abs(u) <= 1.15 && Math.abs(w) <= 0.45 && bl[base + vy] === B.AIR) bl[base + vy] = B.ATLAN; } }
       if (spring) { bl[base + vy] = B.ATLAN; continue; } // the basin the rill rises in
       for (const h of L.halls) { const hx = dx - h.x, hz = dz - h.z, hr = Math.hypot(hx, hz); if (hr > 5.45) continue;
         const dirX = -Math.cos(h.a), dirZ = -Math.sin(h.a), fwd = hx * dirX + hz * dirZ, side = Math.abs(hx * dirZ - hz * dirX); // toward the middle of the city is the front
@@ -15107,6 +15175,22 @@ const Village = (() => {
         if (first) { a.tamed = true; const mine = KIN.create(sp, k.level); mine.stage = k.stage; mine.tamed = true; const where = G.addKin(mine); if (G.seenDex) { try { G.seenDex(sp, 'caught'); } catch (e) { /* not in the book */ } }
           setTimeout(() => Dialogue.show('Ringmaster Delphin', ['Twenty. On Skerry. I have stood at this ring for thirty years and I have not once paid that out.', `She is coming with you, then. That is the rule, and it is older than I am${where === 'party' ? '' : ' (she is in your storage: your party is full)'}. She will carry you anywhere there is water, and under it.`, 'Go and see the Speaker. She will want to know who Skerry chose.']), 900); } } });
   }
+  /* the seahorse in the ring, out where you can see her: she swims round the falls all day, and tapping her (or the Ringmaster) is how you get on.
+     She used to appear only once you had talked him into a ride, so the ring looked empty and nobody knew she was there */
+  let ringHorse = null, ringCall = 0;
+  function ringHorseEnt(v) {
+    if (!v || !v.atlantis || (typeof Taming !== 'undefined' && Taming.active)) return null;
+    const a = atlS(), sp = ringSpecies(!!a.tamed);
+    if (!ringHorse || ringHorse.sp !== sp) { const k = KIN.create(sp, 20); k.stage = KIN.maxStage(sp); const m = KIN.model(sp, k.stage);
+      ringHorse = { sp, kin: k, name: sp.names[0], model: m, mesh: R.entityMesh(KIN.meshKey(sp, k.stage), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: 0, skyMul: 1, isMount: true, hidden: false, role: 'seahorse', th: Math.random() * 6.28,
+        _an: { ph: 0, mv: 0, lx: 0, lz: 0, ly: 0, lt: 0, vy: 0, seed: 7, air: 0, swim: 1 },
+        onTalk: () => { const rm = v.npcs.find(n => n.atl === 'ring'); if (rm) { G.talkNpc = rm; atlTalk(rm); } else atlRide(v); } }; }
+    const e = ringHorse, now = performance.now() / 1000; e.th = (e.th || 0) + 0.004 * 60 * Math.min(0.05, now - (e.t0 || now)); e.t0 = now;
+    const R6 = 6.4, cx = v.x + 0.5, cz = v.z + 0.5; e.x = cx + Math.cos(e.th) * R6; e.z = cz + Math.sin(e.th) * R6; e.y = v.y - 0.55 + Math.sin(now * 2.1) * 0.08; e.yaw = Math.atan2(-Math.sin(e.th), Math.cos(e.th));
+    /* the Ringmaster calls out the first time you come near the ring, and now and then after */
+    const p = G.player; if (Math.hypot(p.x - cx, p.z - cz) < 16 && now - ringCall > 120) { ringCall = now; const rm = v.npcs.find(n => n.atl === 'ring'); if (rm) say(rm.x, rm.y + 2.6, rm.z, a.tamed ? 'Brine has the ring now. Fancy a go? It costs nothing.' : 'That is Skerry. Nobody has stayed on her to twenty in thirty years. Fancy a go?', 6); }
+    return e;
+  }
   function atlTalk(n) {
     const a = atlS(), v = active;
     if (n.atl === 'ring') {
@@ -15215,8 +15299,10 @@ const Village = (() => {
     const offer = pool[Math.floor(U.hash3(day, 10, U.strHash(v.id), 0x7AA) * pool.length)];
     const sold = (st.traded || {})[day];
     if (sold) return;
-    const gy = standY(v.x - 1.5, v.y, v.z - 4.5) ?? v.y;
-    const t = makeNpc(50, 'traveller', v.x - 2, v.z - 5, 'Traveller', null, gy, v.id); t.wander = false; t.offer = offer; t.day = day;
+    /* where the traveller stands: a little off the square, on dry floor. Somewhere with ground under it, never in a pool: in Atlantis the spot off the middle is the ring pool, and he stood on the water */
+    let tx = v.x - 2, tz = v.z - 5, gy = null; for (let r = 0; r <= 16 && gy == null; r++) for (let k = 0, n = Math.max(1, r * 6); k < n; k++) { const a = k / n * Math.PI * 2, x = Math.floor(v.x - 2 + Math.cos(a) * r), z = Math.floor(v.z - 5 + Math.sin(a) * r), y = standY(x + 0.5, v.y, z + 0.5); if (y == null) continue; const u = world.getBlock(x, y - 1, z); if (u === B.WATER || world.getBlock(x, y, z) === B.WATER || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oz]) => world.getBlock(x + ox, y - 1, z + oz) === B.WATER)) continue; /* and a step back from the edge, so he is not toeing the water either */ tx = x; tz = z; gy = y; break; /* makeNpc adds the half block itself */ }
+    if (gy == null) return;
+    const t = makeNpc(50, 'traveller', tx, tz, 'Traveller', null, gy, v.id); t.wander = false; t.offer = offer; t.day = day;
     v.npcs.push(t);
   }
   // ---- what a tyrant says. Each of them wants something small and particular and is a little ridiculous about it; that is what you remember him by.
@@ -16087,7 +16173,7 @@ const Village = (() => {
   function pick(player) {
     const eye = player.eye(); const f = U.forwardVec(player.yaw, player.pitch);
     let best = null, bt = 4.5;
-    const list = (active ? active.npcs : []).concat(fisher ? [fisher] : [], activeHermit && activeHermit.npcs ? activeHermit.npcs : [], loose);
+    const list = (active ? active.npcs : []).concat(fisher ? [fisher] : [], activeHermit && activeHermit.npcs ? activeHermit.npcs : [], loose, active && active.atlantis && ringHorse && !(typeof Taming !== 'undefined' && Taming.active) ? [ringHorse] : []);
     for (const n of list) {
       if (n.hidden) continue;
       const h = n.model.height * n.model.scale; const cx = n.x, cy = n.y + h / 2, cz = n.z;
@@ -16364,6 +16450,7 @@ const Village = (() => {
       for (const g of active.guardEnts) if (g.kin.hp > 0) out.push({ x: g.x, y: g.y, z: g.z, yaw: g.yaw, model: g.model, mesh: g.mesh, scale: 1, hover: (g.model.hover || 0) + (g.leap || 0) + (g.hitT > 0 ? Math.sin(g.hitT * 60) * 0.08 : 0), skyMul: 1, isMount: true, src: g });
       for (const g of active.guardEnts) if (g.hitT > 0) g.hitT -= 0.016;
     }
+    if (active && active.atlantis) { const hs = ringHorseEnt(active); if (hs) out.push(hs); }
     for (const r of runners) out.push(r.e); /* the creature itself, so its legs and face keep going */
     for (const n of loose) if (!n.hidden) out.push({ x: n.x, y: n.y + (n.lift || 0), z: n.z, yaw: n.yaw, model: n.model, mesh: n.mesh, scale: 1, hover: 0, skyMul: 1, src: n });
     if (fisher && world.preset.fisher) out.push({ x: fisher.x, y: fisher.y, z: fisher.z, yaw: fisher.yaw, model: fisher.model, mesh: fisher.mesh, scale: 1, hover: 0, skyMul: 1, src: fisher });
@@ -16464,7 +16551,7 @@ const Village = (() => {
   }
   // which quarter of a city a spot is in (null in the square, on the castle hill, or outside a city)
   function quarterAt(v, x, z) { if (!v || !v.R || v.size !== 'city' || (MATS[v.style] || MATS.land) !== MATS.land) return null; const dx = x - v.x, dz = z - v.z, m = Math.max(Math.abs(dx), Math.abs(dz)); if (m > v.R - 4 || m <= 7 || (Math.abs(dx) <= 14 && dz <= -v.R + 28)) return null; return QUARTERS[quarterOf(dx, dz)].name; }
-  return { gameOf, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
+  return { gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
     get def() { return active ? { x: active.x, y: active.y, z: active.z } : null; }, set def(v) { restoreStart(v); }, get active() { return active; }, get boss() { return active ? active.boss : null; }, get elder() { return active ? active.elder : null; }, get walking() { return !!walkState; }, get fisher() { return fisher; } };
 })();
 
@@ -20492,6 +20579,8 @@ const UI = (() => {
     G = game;
     ['hud', 'hearts', 'breath', 'breath-fill', 'trainer-lvl', 'trainer-xp', 'where', 'weather', 'quest-hint', 'mine-bar', 'mine-fill', 'hotbar', 'item-name', 'touch-ui', 'toasts', 'panel', 'panel-title', 'panel-body', 'panel-close', 'start', 'start-buttons', 'starter-pick', 'starters', 'how', 'loading', 'kin-count', 'quest-dot', 'btn-jump', 'btn-sneak', 'vignette', 'hurt', 'crosshair'].forEach(id => el[id] = q(id));
     document.querySelectorAll('.hbtn[data-panel]').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.panel)));
+    { const mb = q('hb-menu'); if (mb) mb.addEventListener('click', () => { if (panelOpen) closePanel(); else openPanel('menu'); }); }
+    { const qh = q('quest-hint'); if (qh) { if (localStorage.getItem('stratakin.questMini') === '1') qh.classList.add('mini'); qh.addEventListener('click', () => { const m = !qh.classList.contains('mini'); qh.classList.toggle('mini', m); qh.classList.remove('news'); try { localStorage.setItem('stratakin.questMini', m ? '1' : '0'); } catch (e) {} sfx('click'); }); } } /* the quest line folds away to a dot with a tap, and stays folded */
     { const ld = document.getElementById('hb-ld'); if (ld) ld.addEventListener('click', () => { if (typeof Linkdown === 'undefined' || (typeof Battle !== 'undefined' && Battle.active)) return; closePanel(); Linkdown.play({ practice: true, mode: 'friendly', champ: 'Dealer', tier: 2, skill: 0.5 }); }); }
     { // the bag pill: tap opens the bag, a swipe left or right moves to the next or previous thing you carry, no panel needed
       const bb = q('btn-bag'); let sx = null, swiped = false;
@@ -20610,7 +20699,7 @@ const UI = (() => {
     setTimeout(() => { d.classList.remove('show'); setTimeout(() => d.remove(), 400); }, 3800);
     while (el.toasts.children.length > 4) el.toasts.firstChild.remove();
   }
-  let lastHotbar = '';
+  let lastHotbar = '', lastSelKey, handT = 0, lastQKey = '', qNewsT = 0;
   function renderHotbar() {
     const p = G.player; const hb = p.hotbar(); const sel = p.selected();
     const cw = (k) => (typeof Combat !== 'undefined' && Combat.lifeOf && Combat.lifeOf(k)) ? Combat.cond(k) : null;
@@ -20621,6 +20710,8 @@ const UI = (() => {
     el['item-name'].textContent = si ? si.name + (si.block ? ' · tap to place' : si.snare ? ' · use in battle' : '') : '';
     const bi = document.getElementById('bag-ico'), bl = document.getElementById('bag-label');
     if (si) { bi.style.cssText = si.obj ? Icons.swatch(si.col) : Icons.style(sel); bl.textContent = `${si.name}${si.obj ? '' : ' ×' + p.count(sel)}`; } else { bi.style.cssText = 'background:#666'; bl.textContent = 'Bag (empty)'; }
+    { const bc = document.getElementById('bag-count'); if (bc) { const n = si && !si.obj ? p.count(sel) : 0; bc.textContent = n > 1 ? (n > 999 ? '999+' : String(n)) : ''; }
+      if (sel !== lastSelKey) { const first = lastSelKey === undefined; lastSelKey = sel; const hn = document.getElementById('hand-name'); if (hn && si && !first) { hn.textContent = si.name; hn.classList.remove('show'); void hn.offsetWidth; hn.classList.add('show'); clearTimeout(handT); handT = setTimeout(() => hn.classList.remove('show'), 1600); } } } /* the emblem is only a picture: when it changes, its name shows beside it for a moment */
     if (sel) { const s = el.hotbar.querySelector('.slot.sel'); if (s) s.scrollIntoView({ inline: 'center', block: 'nearest' }); }
   }
   function renderHud(dt) {
@@ -20647,9 +20738,11 @@ const UI = (() => {
     { const tf = Combat.focus ? Combat.focus() : null; const tb = document.getElementById('target');
       if (tf) { tb.classList.remove('hidden'); tb.querySelector('.t-name').textContent = tf.name + (tf.note ? ' · ' + tf.note : ''); const fill = tb.querySelector('.t-fill'); fill.style.width = (tf.frac * 100) + '%'; fill.style.background = tf.frac > 0.5 ? '#5fd36a' : tf.frac > 0.25 ? '#f0c030' : '#e8502a'; }
       else tb.classList.add('hidden');
-      el['quest-hint'].textContent = Quests.hintText() + pinTxt + fx; }
+      const qt = Quests.hintText(); el['quest-hint'].textContent = qt + pinTxt + fx;
+      { const key = (qt || '').split(' · ')[0]; if (key !== lastQKey) { const was = lastQKey; lastQKey = key; if (was && el['quest-hint'].classList.contains('mini')) { el['quest-hint'].classList.add('news'); clearTimeout(qNewsT); qNewsT = setTimeout(() => el['quest-hint'].classList.remove('news'), 6000); } } } }
     if (p.mineTarget) { el['mine-bar'].classList.remove('hidden'); el['mine-fill'].style.width = (p.mineProgress * 100) + '%'; } else el['mine-bar'].classList.add('hidden');
     el['kin-count'].textContent = `${G.kin.length + G.eggs.length}/${G.MAX_KIN}`;
+    { const md = document.getElementById('menu-dot'); if (md) md.classList.toggle('hidden', el['quest-dot'].classList.contains('hidden')); }
     el.hurt.style.opacity = p.hurtFlash > 0 ? Math.min(0.6, p.hurtFlash * 1.5) : 0;
     el.vignette.style.opacity = R.state.underwater ? 0.45 : (layer === 'Mines' ? 0.3 : 0.08) + 0.35 * (p.chill || 0);
     el.vignette.style.background = (p.chill || 0) > 0.05 ? `radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(${p.coldKind === 'space' ? '120,140,255' : p.coldKind === 'heat' ? '255,110,40' : '150,210,255'},${0.5 + 0.5 * p.chill}) 100%)` : '';
@@ -20682,7 +20775,8 @@ const UI = (() => {
     else if (name === 'rack') renderRack();
     else if (name === 'craft') renderCraft();
     else if (name === 'quest') renderQuests();
-    else if (name === 'menu') renderMenu();
+    else if (name === 'menu') renderHub();
+    else if (name === 'settings') renderMenu();
     else if (name === 'fusion') renderFusion(data);
     else if (name === 'relics') renderRelics(data);
     else if (name === 'runeforge') renderForge(data);
@@ -20999,6 +21093,34 @@ const UI = (() => {
     el['panel-body'].querySelectorAll('[data-focus]').forEach(b => b.addEventListener('click', () => { G.questState.focus = b.dataset.focus; renderQuests(); }));
     el['quest-dot'].classList.add('hidden');
     const qp = document.getElementById('q-pin'); if (qp) qp.addEventListener('click', () => { const t = Quests.target(); if (t) { G.pin = { x: Math.round(t.x), z: Math.round(t.z) }; closePanel(); toast('Pinned. Follow ◎ and ★ on the compass.', 'good'); } });
+  }
+  /* the hub behind the one menu button: who you are and where, then everything else as big tiles */
+  function renderHub() {
+    setTitle(G.gameName ? `Stratakin · ${G.gameName}` : 'Stratakin');
+    const ap = Combat.armourPts ? Combat.armourPts() : 0, w = el.where.textContent || '', bt = G.buffText ? G.buffText() : '', qd = !el['quest-dot'].classList.contains('hidden');
+    const ico = { kin: '<svg viewBox="0 0 24 24"><circle cx="6.5" cy="9" r="2.2"/><circle cx="17.5" cy="9" r="2.2"/><circle cx="9.5" cy="4.8" r="2.1"/><circle cx="14.5" cy="4.8" r="2.1"/><path d="M12 10.5c3.4 0 6 2.7 6 5.4 0 2.4-2 3.6-3.9 3.1-1.1-.3-1.5-.8-2.1-.8s-1 .5-2.1.8C7.9 19.5 6 18.3 6 15.9c0-2.7 2.6-5.4 6-5.4z"/></svg>',
+      bag: '<svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+      quest: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2.5 4L16 12H5"/></svg>',
+      map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',
+      ld: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="11" height="15" rx="2" transform="rotate(-8 9 10)"/><rect x="9" y="6" width="11" height="15" rx="2" transform="rotate(8 14 13)" fill-opacity=".7"/></svg>',
+      dex: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><circle cx="12" cy="10" r="2.5"/></svg>',
+      set: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>' };
+    const tile = (id, icon, name, sub, dot) => `<button class="hub-tile" id="${id}"><span class="hub-ico">${icon}</span><span class="hub-name">${name}</span>${sub ? `<span class="hub-sub">${sub}</span>` : ''}${dot ? '<i class="hub-dot"></i>' : ''}</button>`;
+    el['panel-body'].innerHTML = `<div class="hub">
+      <div class="hub-me"><div class="hub-lv">Lv ${G.trainerLevel}</div><div class="hub-xp"><i style="width:${Math.round(100 * G.trainerProgress())}%"></i></div><div class="hub-cash">◆ ${G.shards}${ap ? ' · ⛨ ' + ap : ''}</div></div>
+      <div class="hub-where">${w}${bt ? '<br><b>' + bt + '</b>' : ''}</div>
+      <div class="hub-grid">
+        ${tile('hub-kin', ico.kin, 'Kin', `${G.kin.length + G.eggs.length}/${G.MAX_KIN}`)}
+        ${tile('hub-bag', ico.bag, 'Bag', '')}
+        ${tile('hub-quest', ico.quest, 'Quests', '', qd)}
+        ${tile('hub-map', ico.map, 'Map', '')}
+        ${tile('hub-ld', ico.ld, 'Linkdown', 'practice')}
+        ${tile('hub-dex', ico.dex, 'Kindex', '')}
+        ${tile('hub-set', ico.set, 'Settings', 'save, sound, camera')}
+      </div></div>`;
+    const on = (id, fn) => { const b = q(id); if (b) b.addEventListener('click', fn); };
+    on('hub-kin', () => openPanel('kin')); on('hub-bag', () => openPanel('bag')); on('hub-quest', () => openPanel('quest')); on('hub-map', () => openPanel('map')); on('hub-dex', () => openPanel('kindex')); on('hub-set', () => openPanel('settings'));
+    on('hub-ld', () => { if (typeof Linkdown === 'undefined' || (typeof Battle !== 'undefined' && Battle.active)) return; closePanel(); Linkdown.play({ practice: true, mode: 'friendly', champ: 'Dealer', tier: 2, skill: 0.5 }); });
   }
   function renderMenu() {
     setTitle(G.gameName ? `Stratakin · ${G.gameName}` : 'Stratakin');
@@ -23428,7 +23550,7 @@ const First = (() => {
     say(['You got one. Good. Now look at them: every fight costs a Kin some of its health, and one that runs out faints and is no use to you until it is mended.',
       'There are two ways. The first is this fire. Tap it and rest: you and every Kin you carry wake up whole. It costs nothing, and any camp fire will do it.',
       'The second is for when you are far from a fire. A heal tonic. Take these two. Pick the tonic in your bar, tap the screen, and choose the Kin to give it to.',
-      `Check on them under Kin, at the top of the screen. Keep ${nm} on its feet and the rest follows. Now go: follow the smoke. He sits in the square.`],
+      `Check on them in the menu, the round button under your map, under Kin. Keep ${nm} on its feet and the rest follows. Now go: follow the smoke. He sits in the square.`],
       () => { const p = G.player; p.add('tonic_heal', 2); S().healed = true; UI.sfx('gift'); pulseBar(); UI.toast('Maren gave you 2 Heal Tonics.', 'good'); }); }
   function talk() { const s = S(); if (!s) return; if (s.stage === 0) return wake(); if (s.stage === 2) return sendOff();
     if (s.stage === 1) return say(['All three are on the banks of the brook, a few steps from the water. A shy one you creep up on. A cross one you let come to you: stand near and keep still. A sleepy one only wants the bread.']);

@@ -149,7 +149,7 @@ const Village = (() => {
     return { title: `${K.name} · ${v.name}`, keeper: g.champ, greet, stock: g.stakes.map((stake, i) => ({ service: 'game', game: g.kind, stake, skill: g.skill, champ: g.champ, name: `${i === 0 ? 'A friendly game' : i === 1 ? 'A proper game' : 'For the title'}: ${stake} shards a side`, sub: i === 2 ? `Beat ${first} three times and the town calls you champion` : 'Winner takes both stakes', price: stake, btn: 'Play' })).concat(linkdownRows(v, g)) }; }
   /* Linkdown, the cartridge card game, is played in every town as well: a friendly game, or a Kin each on the table. Whoever won one of yours keeps it in a case and sells it back for double */
   const LD_NAMES = ['Pip Hollis', 'Corbin Ash', 'Nell Draper', 'Sol Ferro', 'Ada Wren', 'Rook Tamsin', 'Juno Bell', 'Feliks Moor', 'Tess Caird', 'Lowen Price'];
-  function linkdownRows(v, g) { const wid = world.preset.id, who = wid === 'earth' ? LD_NAMES[(U.strHash(v.id) >> 3) % LD_NAMES.length] : peopleOf(v)[((U.strHash(v.id) >> 3) + 3) % peopleOf(v).length], tier = v.tier || 0, sk = U.clamp(0.2 + tier * 0.15, 0.2, 0.95);
+  function linkdownRows(v, g) { const wid = world.preset.id, who = wid === 'earth' ? LD_NAMES[(U.strHash(v.id) >>> 3) % LD_NAMES.length] : peopleOf(v)[((U.strHash(v.id) >>> 3) + 3) % peopleOf(v).length], tier = v.tier || 0, sk = U.clamp(0.2 + tier * 0.15, 0.2, 0.95);
     { const gone = Linkdown.away(v.id), first = who.split(' ')[0]; if (gone > 0) { const T = Linkdown.townRec(v.id); const gossip = [`Somebody beat ${first} for the title and ${first} didn't take it well. Gone out training with their Kin, building bonds.`, `${first}? Out in the hills with their Kin. Lost the title and swore they'd come back closer to them than ever.`, `You're the one who beat ${first}, aren't you? They left the next morning. Said they'd be back when their Kin trusted them more.`];
       return [{ service: 'locked', name: `${first} is out training`, sub: `${gossip[(U.strHash(v.id) + T.titles) % gossip.length]} Back in about ${gone} day${gone > 1 ? 's' : ''}.`, price: 0, locked: true }]; } }
     const rows = [{ service: 'linkdown', mode: 'friendly', champ: who, tier, skill: sk, vid: v.id, name: `Linkdown with ${who}: a friendly game`, sub: 'Up to five Kin and three Threads each. Attack, defend, knock their life to nothing.', price: 0, btn: 'Play' },
@@ -663,7 +663,15 @@ const Village = (() => {
         bl[base + y] = !inside(dx, dy, dz) ? B.WATER : (inside(dx + 1, dy, dz) && inside(dx - 1, dy, dz) && inside(dx, dy, dz + 1) && inside(dx, dy, dz - 1) && inside(dx, dy + 1, dz)) ? B.AIR : B.AGLASS; }
       if (falls) { for (let y = vy; y <= SEA; y++) bl[base + y] = B.WATER; continue; } // the falls: the sea comes down through the eye of the dome in one column, and you can swim down it
       if (gate && gate.across <= 1.5 && gate.along > RH - 3) for (let dy = 0; dy <= 3; dy++) if (bl[base + vy + dy] === B.AGLASS) bl[base + vy + dy] = B.AIR; // a gate: the glass is left out and the sea stands in the gap
+      /* what is drawn standing up off the floor stops you too. Before this you walked straight through the rails of the footbridges, the posts at the gates,
+         a stall's stem and the park benches, because none of them had a block under the drawing. ATLAN is never drawn in the city, so these stay invisible */
+      for (const b of L.bridges) { const along = dx * b.c + dz * b.s, across = Math.abs(dz * b.c - dx * b.s); if (along >= ATL_CANAL0 - 1.0 && along <= ATL_CANAL1 + 1.0 && across > b.w + 0.1 && across <= b.w + 1.0) { bl[base + vy] = B.ATLAN; bl[base + vy + 1] = B.ATLAN; } } // a footbridge's rail, and the posts it ends on
+      if (canal) { const rm = (ATL_CANAL0 + ATL_CANAL1) / 2; for (const bt of L.boats) { const ca = Math.cos(bt.a), sa = Math.sin(bt.a), rx = dx - ca * rm, rz = dz - sa * rm, u = -rx * sa + rz * ca, w = rx * ca + rz * sa; if (Math.abs(u) <= 1.5 && Math.abs(w) <= 0.6) bl[base + vy - 1] = B.ATLAN; } } // a moored boat: you can step into it, not through it
       if (pool || canal || rill) continue;
+      for (const g of L.gates) for (const sd of [-1, 1]) { const px = Math.round(g[0] * (RH - 0.7) - g[1] * sd * 1.75), pz = Math.round(g[1] * (RH - 0.7) + g[0] * sd * 1.75); if (dx === px && dz === pz) for (let dy = 0; dy <= 3; dy++) bl[base + vy + dy] = B.ATLAN; } // the pearl posts either side of a gate
+      for (const t of L.stalls) { const ox = Math.cos(t.a), oz = Math.sin(t.a); if (dx === Math.round(t.x + ox * 0.2 - oz * 1.05) && dz === Math.round(t.z + oz * 0.2 + ox * 1.05)) for (let dy = 0; dy <= 2; dy++) bl[base + vy + dy] = B.ATLAN; } // the stem a stall's shell stands on
+      for (const q of L.courts) { if (q.kind !== 'park') continue; if (dx === q.x && dz === q.z) for (let dy = 0; dy <= 2; dy++) bl[base + vy + dy] = B.ATLAN; const da = Math.atan2(-Math.sin(q.a), -Math.cos(q.a)); // the park's lamp, and its three benches
+        for (let k = 0; k < 3; k++) { const t = da + 1.2 + k * 1.95, rx = dx - (q.x + Math.cos(t) * 4.2), rz = dz - (q.z + Math.sin(t) * 4.2), u = -rx * Math.sin(t) + rz * Math.cos(t), w = rx * Math.cos(t) + rz * Math.sin(t); if (Math.abs(u) <= 1.15 && Math.abs(w) <= 0.45 && bl[base + vy] === B.AIR) bl[base + vy] = B.ATLAN; } }
       if (spring) { bl[base + vy] = B.ATLAN; continue; } // the basin the rill rises in
       for (const h of L.halls) { const hx = dx - h.x, hz = dz - h.z, hr = Math.hypot(hx, hz); if (hr > 5.45) continue;
         const dirX = -Math.cos(h.a), dirZ = -Math.sin(h.a), fwd = hx * dirX + hz * dirZ, side = Math.abs(hx * dirZ - hz * dirX); // toward the middle of the city is the front
@@ -1778,6 +1786,22 @@ const Village = (() => {
         if (first) { a.tamed = true; const mine = KIN.create(sp, k.level); mine.stage = k.stage; mine.tamed = true; const where = G.addKin(mine); if (G.seenDex) { try { G.seenDex(sp, 'caught'); } catch (e) { /* not in the book */ } }
           setTimeout(() => Dialogue.show('Ringmaster Delphin', ['Twenty. On Skerry. I have stood at this ring for thirty years and I have not once paid that out.', `She is coming with you, then. That is the rule, and it is older than I am${where === 'party' ? '' : ' (she is in your storage: your party is full)'}. She will carry you anywhere there is water, and under it.`, 'Go and see the Speaker. She will want to know who Skerry chose.']), 900); } } });
   }
+  /* the seahorse in the ring, out where you can see her: she swims round the falls all day, and tapping her (or the Ringmaster) is how you get on.
+     She used to appear only once you had talked him into a ride, so the ring looked empty and nobody knew she was there */
+  let ringHorse = null, ringCall = 0;
+  function ringHorseEnt(v) {
+    if (!v || !v.atlantis || (typeof Taming !== 'undefined' && Taming.active)) return null;
+    const a = atlS(), sp = ringSpecies(!!a.tamed);
+    if (!ringHorse || ringHorse.sp !== sp) { const k = KIN.create(sp, 20); k.stage = KIN.maxStage(sp); const m = KIN.model(sp, k.stage);
+      ringHorse = { sp, kin: k, name: sp.names[0], model: m, mesh: R.entityMesh(KIN.meshKey(sp, k.stage), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: 0, skyMul: 1, isMount: true, hidden: false, role: 'seahorse', th: Math.random() * 6.28,
+        _an: { ph: 0, mv: 0, lx: 0, lz: 0, ly: 0, lt: 0, vy: 0, seed: 7, air: 0, swim: 1 },
+        onTalk: () => { const rm = v.npcs.find(n => n.atl === 'ring'); if (rm) { G.talkNpc = rm; atlTalk(rm); } else atlRide(v); } }; }
+    const e = ringHorse, now = performance.now() / 1000; e.th = (e.th || 0) + 0.004 * 60 * Math.min(0.05, now - (e.t0 || now)); e.t0 = now;
+    const R6 = 6.4, cx = v.x + 0.5, cz = v.z + 0.5; e.x = cx + Math.cos(e.th) * R6; e.z = cz + Math.sin(e.th) * R6; e.y = v.y - 0.55 + Math.sin(now * 2.1) * 0.08; e.yaw = Math.atan2(-Math.sin(e.th), Math.cos(e.th));
+    /* the Ringmaster calls out the first time you come near the ring, and now and then after */
+    const p = G.player; if (Math.hypot(p.x - cx, p.z - cz) < 16 && now - ringCall > 120) { ringCall = now; const rm = v.npcs.find(n => n.atl === 'ring'); if (rm) say(rm.x, rm.y + 2.6, rm.z, a.tamed ? 'Brine has the ring now. Fancy a go? It costs nothing.' : 'That is Skerry. Nobody has stayed on her to twenty in thirty years. Fancy a go?', 6); }
+    return e;
+  }
   function atlTalk(n) {
     const a = atlS(), v = active;
     if (n.atl === 'ring') {
@@ -1886,8 +1910,10 @@ const Village = (() => {
     const offer = pool[Math.floor(U.hash3(day, 10, U.strHash(v.id), 0x7AA) * pool.length)];
     const sold = (st.traded || {})[day];
     if (sold) return;
-    const gy = standY(v.x - 1.5, v.y, v.z - 4.5) ?? v.y;
-    const t = makeNpc(50, 'traveller', v.x - 2, v.z - 5, 'Traveller', null, gy, v.id); t.wander = false; t.offer = offer; t.day = day;
+    /* where the traveller stands: a little off the square, on dry floor. Somewhere with ground under it, never in a pool: in Atlantis the spot off the middle is the ring pool, and he stood on the water */
+    let tx = v.x - 2, tz = v.z - 5, gy = null; for (let r = 0; r <= 16 && gy == null; r++) for (let k = 0, n = Math.max(1, r * 6); k < n; k++) { const a = k / n * Math.PI * 2, x = Math.floor(v.x - 2 + Math.cos(a) * r), z = Math.floor(v.z - 5 + Math.sin(a) * r), y = standY(x + 0.5, v.y, z + 0.5); if (y == null) continue; const u = world.getBlock(x, y - 1, z); if (u === B.WATER || world.getBlock(x, y, z) === B.WATER || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oz]) => world.getBlock(x + ox, y - 1, z + oz) === B.WATER)) continue; /* and a step back from the edge, so he is not toeing the water either */ tx = x; tz = z; gy = y; break; /* makeNpc adds the half block itself */ }
+    if (gy == null) return;
+    const t = makeNpc(50, 'traveller', tx, tz, 'Traveller', null, gy, v.id); t.wander = false; t.offer = offer; t.day = day;
     v.npcs.push(t);
   }
   // ---- what a tyrant says. Each of them wants something small and particular and is a little ridiculous about it; that is what you remember him by.
@@ -2758,7 +2784,7 @@ const Village = (() => {
   function pick(player) {
     const eye = player.eye(); const f = U.forwardVec(player.yaw, player.pitch);
     let best = null, bt = 4.5;
-    const list = (active ? active.npcs : []).concat(fisher ? [fisher] : [], activeHermit && activeHermit.npcs ? activeHermit.npcs : [], loose);
+    const list = (active ? active.npcs : []).concat(fisher ? [fisher] : [], activeHermit && activeHermit.npcs ? activeHermit.npcs : [], loose, active && active.atlantis && ringHorse && !(typeof Taming !== 'undefined' && Taming.active) ? [ringHorse] : []);
     for (const n of list) {
       if (n.hidden) continue;
       const h = n.model.height * n.model.scale; const cx = n.x, cy = n.y + h / 2, cz = n.z;
@@ -3035,6 +3061,7 @@ const Village = (() => {
       for (const g of active.guardEnts) if (g.kin.hp > 0) out.push({ x: g.x, y: g.y, z: g.z, yaw: g.yaw, model: g.model, mesh: g.mesh, scale: 1, hover: (g.model.hover || 0) + (g.leap || 0) + (g.hitT > 0 ? Math.sin(g.hitT * 60) * 0.08 : 0), skyMul: 1, isMount: true, src: g });
       for (const g of active.guardEnts) if (g.hitT > 0) g.hitT -= 0.016;
     }
+    if (active && active.atlantis) { const hs = ringHorseEnt(active); if (hs) out.push(hs); }
     for (const r of runners) out.push(r.e); /* the creature itself, so its legs and face keep going */
     for (const n of loose) if (!n.hidden) out.push({ x: n.x, y: n.y + (n.lift || 0), z: n.z, yaw: n.yaw, model: n.model, mesh: n.mesh, scale: 1, hover: 0, skyMul: 1, src: n });
     if (fisher && world.preset.fisher) out.push({ x: fisher.x, y: fisher.y, z: fisher.z, yaw: fisher.yaw, model: fisher.model, mesh: fisher.mesh, scale: 1, hover: 0, skyMul: 1, src: fisher });
@@ -3135,7 +3162,7 @@ const Village = (() => {
   }
   // which quarter of a city a spot is in (null in the square, on the castle hill, or outside a city)
   function quarterAt(v, x, z) { if (!v || !v.R || v.size !== 'city' || (MATS[v.style] || MATS.land) !== MATS.land) return null; const dx = x - v.x, dz = z - v.z, m = Math.max(Math.abs(dx), Math.abs(dz)); if (m > v.R - 4 || m <= 7 || (Math.abs(dx) <= 14 && dz <= -v.R + 28)) return null; return QUARTERS[quarterOf(dx, dz)].name; }
-  return { gameOf, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
+  return { gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
     get def() { return active ? { x: active.x, y: active.y, z: active.z } : null; }, set def(v) { restoreStart(v); }, get active() { return active; }, get boss() { return active ? active.boss : null; }, get elder() { return active ? active.elder : null; }, get walking() { return !!walkState; }, get fisher() { return fisher; } };
 })();
 
