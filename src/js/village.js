@@ -398,7 +398,7 @@ const Village = (() => {
     if (towns.has(v.id)) return towns.get(v.id);
     const R = v.R, vx = v.x, vz = v.z, vy = v.y; const M = MATS[v.style] || MATS.land; MAT = M;
     const buckets = new Map(); const push = (x, y, z, id) => { if (y < 1 || y >= WH) return; if (M.pod && (id === B.BARREL || id === B.CRATE || id === B.PLANTER || id === B.FLOWERS || id === B.FERN || id === B.BERRY)) id = B.AIR; /* nothing grows in a pot on the Moon, and nobody up there coopers a barrel */ const cx = U.mod(Math.floor(x / CH), NCH), cz = U.mod(Math.floor(z / CH), NCH); const k = cx + ',' + cz; let b = buckets.get(k); if (!b) { b = []; buckets.set(k, b); } b.push(U.mod(x, CH), y, U.mod(z, CH), id); };
-    const mill = v.size !== 'city' && M.houses && R >= 34; // towns keep a corner of open meadow for a windmill on a knoll
+    const mill = v.size !== 'city' && M.houses && R >= 34 && !M.west; // towns keep a corner of open meadow for a windmill on a knoll
     const city = v.size === 'city'; ROOF_OVR = city || v.size === 'town' ? 'tiles' : 'thatch'; VST = city ? null : villageStyle(vx, vz, v.size === 'town');
     const streets = [0].concat(city ? [-40, -20, 20, 40] : v.size === 'town' ? [-24, 24] : []);
     const onStreet = (dx, dz) => { if (Math.max(Math.abs(dx), Math.abs(dz)) >= R - 4 && Math.max(Math.abs(dx), Math.abs(dz)) <= R - 2) return true; for (const s0 of streets) { if (Math.abs(dx - s0) <= 1 && Math.abs(dz) <= R) return true; if (Math.abs(dz - s0) <= 1 && Math.abs(dx) <= R) return true; } return false; };
@@ -407,11 +407,12 @@ const Village = (() => {
     const RB = R + 9, W2 = 2 * RB + 1, hN = new Int16Array(W2 * W2); // natural heights, six blocks beyond the footprint: a tree rooted out there can still reach in
     for (let dx = -RB; dx <= RB; dx++) for (let dz = -RB; dz <= RB; dz++) hN[(dx + RB) * W2 + (dz + RB)] = world.colInfo(U.mod(vx + dx, WORLD_W), U.mod(vz + dz, WORLD_W)).h;
     const hMax = (dx, dz) => { let m = 0; for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) { const v0 = hN[(dx + a + RB) * W2 + (dz + b + RB)]; if (v0 > m) m = v0; } return m; };
+    const wideSt = (dx, dz) => M.west && !city && streets.some(s0 => (Math.abs(dx - s0) <= 3 && Math.abs(dz) <= R - 4) || (Math.abs(dz - s0) <= 3 && Math.abs(dx) <= R - 4)); // in the West the dirt runs out to the boardwalks
     for (let dx = -R - 3; dx <= R + 3; dx++) for (let dz = -R - 3; dz <= R + 3; dz++) {
       const x = vx + dx, z = vz + dz; const h = hN[(dx + RB) * W2 + (dz + RB)], hm = hMax(dx, dz);
       for (let y = Math.min(h, vy - 2); y <= vy - 2; y++) push(x, y, z, M.under);
       const plaza = Math.abs(dx) <= 6 && Math.abs(dz) <= 6;
-      push(x, vy - 1, z, plaza ? (Math.max(Math.abs(dx), Math.abs(dz)) === 6 ? M.plazaEdge : M.plaza) : onStreet(dx, dz) ? M.plaza : (city && M === MATS.land && Math.max(Math.abs(dx), Math.abs(dz)) < R - 4) ? QUARTERS[quarterOf(dx, dz)].ground : M.ground);
+      push(x, vy - 1, z, plaza ? (Math.max(Math.abs(dx), Math.abs(dz)) === 6 ? M.plazaEdge : M.plaza) : (onStreet(dx, dz) || wideSt(dx, dz)) ? M.plaza : (city && M === MATS.land && Math.max(Math.abs(dx), Math.abs(dz)) < R - 4) ? QUARTERS[quarterOf(dx, dz)].ground : M.ground);
       for (let y = vy; y <= Math.max(hm, vy) + 14; y++) push(x, y, z, B.AIR); // a pine is up to fourteen blocks of trunk and needles
     }
     world.fellCrowns(vx - R - 3, vz - R - 3, vx + R + 3, vz + R + 3, (x, y, z) => push(x, y, z, -1)); // and the crowns of the trees that stood here do not stay hanging beyond the edge (-1: clear only if it is tree)
@@ -426,7 +427,7 @@ const Village = (() => {
       const wx0 = vx - 4, wz0 = vz + 4;
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { push(wx0 + a, vy - 1, wz0 + b, M.plazaEdge); push(wx0 + a, vy, wz0 + b, (a || b) ? B.MASONRY : B.WATER); }
       for (const a of [-1, 1]) for (let y = vy + 1; y <= vy + 2; y++) push(wx0 + a, y, wz0, B.LOG);
-      for (let b = -1; b <= 1; b++) { push(wx0 - 1, vy + 3, wz0 + b, B.TILES); push(wx0, vy + 4, wz0 + b, B.TILES); push(wx0 + 1, vy + 3, wz0 + b, B.TILES); }
+      { const WR = M.west ? B.PLANKS : B.TILES; for (let b = -1; b <= 1; b++) { push(wx0 - 1, vy + 3, wz0 + b, WR); push(wx0, vy + 4, wz0 + b, WR); push(wx0 + 1, vy + 3, wz0 + b, WR); } }
       push(wx0, vy + 3, wz0, B.BEAM); // the windlass beam under the ridge
       // market stalls on the square, in the hamlets and the towns: two posts, a counter with what is for sale on it, an awning, and somebody behind it. The first village has none: it is the small one
       if (!v.starter) for (const [k, sx, sz, fx, fz] of (v.size === 'town' ? [['stall_fruit', 4, -5, 0, 1], ['stall_tackle', -4, -5, 0, 1], ['stall_sundry', 5, 4, -1, 0]] : [['stall_fruit', 4, -5, 0, 1], ['stall_tackle', -4, -5, 0, 1]])) { const x = vx + sx, z = vz + sz, ax = Math.abs(fz), az = Math.abs(fx); // (fx, fz): the way it faces; (ax, az): along the counter
@@ -488,7 +489,8 @@ const Village = (() => {
     }
     const lamp = (x, z) => { if (M.lamp) push(x, vy, z, M.lamp); else { push(x, vy, z, M.post); push(x, vy + 1, z, M.light); } };
     for (const [a, b] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) lamp(vx + a, vz + b);
-    if (M.houses && !city) { // the four pockets of green between the square and the first houses: a great old tree, a windmill, a kitchen garden, a woodyard; flowers in the grass between
+    if (M.west && !city) westYard(push, vx, vz, vy);
+    if (M.houses && !city && !M.west) { // the four pockets of green between the square and the first houses: a great old tree, a windmill, a kitchen garden, a woodyard; flowers in the grass between
       { const tx = vx + 9, tz = vz - 9; for (let y = vy; y <= vy + 6; y++) push(tx, y, tz, B.LOG); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { push(tx + a, vy, tz + b, B.LOG); push(tx + a * 2, vy + 5, tz + b * 2, B.LOG); push(tx + a, vy + 5, tz + b, B.LOG); }
         for (let a = -5; a <= 5; a++) for (let b = -5; b <= 5; b++) for (let c = -2; c <= 3; c++) { const dd = (a * a + b * b) / 22 + (c * c) / (c < 0 ? 5 : 9.5); if (dd <= 1 && (dd > 0.25 || c > 0) && !(a === 0 && b === 0 && c <= 0)) push(tx + a, vy + 7 + c, tz + b, B.LEAVES); }
         for (const [a, b] of [[2, 1], [-2, 1], [1, -2], [-1, 2], [2, -1], [-2, -2]]) push(tx + a, vy, tz + b, B.FLOWERS); }
@@ -508,7 +510,7 @@ const Village = (() => {
       for (let k = 4; k <= 8; k++) push(mx + k, vy - 1, mz, B.GRAVEL); // a worn path up to the door
     }
     if (M === MATS.alien) for (let d = -5; d <= 5; d++) { push(vx + d, vy + 2, vz - 6, B.GLOWLINE); push(vx + d, vy + 2, vz + 6, B.GLOWLINE); push(vx - 6, vy + 2, vz + d, B.GLOWLINE); push(vx + 6, vy + 2, vz + d, B.GLOWLINE); }
-    if (M.houses || M === MATS.halo) { // the square is dressed for a fair: bunting round its four sides, pots at the inner corners, and in a town two stalls with their wares
+    if ((M.houses && !M.west) || M === MATS.halo) { // the square is dressed for a fair: bunting round its four sides, pots at the inner corners, and in a town two stalls with their wares
       for (let d = -5; d <= 5; d++) { push(vx + d, vy + 3, vz - 6, B.BUNTING); push(vx + d, vy + 3, vz + 6, B.BUNTING); push(vx - 6, vy + 3, vz + d, B.BUNTING); push(vx + 6, vy + 3, vz + d, B.BUNTING); } /* strung a block higher than it was: at head height the flags hung right across the camera as you walked into the square */
       if (M.houses) for (const [a, b] of [[5, 5], [5, -5], [-5, -5]]) push(vx + a, vy, vz + b, B.PLANTER);
       if (!city) for (const [sx, sz, wares] of [[4, -3, B.CRATE], [-4, -3, B.BARREL]]) { const x = vx + sx, z = vz + sz;
@@ -535,6 +537,7 @@ const Village = (() => {
     const shops = [];
     // the station goes by the gate at the far end of the east street; everything else from the square outwards
     const stI = lots.reduce((bi, l, i) => { const d = Math.hypot(l.x - (vx + R - 9), l.z - (vz + 6)); return d < bi[1] ? [i, d] : bi; }, [-1, 1e9])[0];
+    if (M.west && !city) westSpread(lots, stI, vx, vz, R, onStreet); // a frontier main street is wide: the buildings stand back from it
     const free = lots.map((l, i) => i).filter(i => i !== stI);
     for (const k of kinds) { if (k === 'elder' && castle) { shops.push({ kind: 'elder', x: castle.x, z: castle.z + 2, dirX: 0, dirZ: 1, castle: true, y: castle.y }); continue; } const i = k === 'station' ? stI : free.shift(); if (i == null || i < 0) continue; const sh = Object.assign({ kind: k }, lots[i]); if (k === 'station') { sh.lot = { x: sh.x, z: sh.z }; sh.x -= sh.dirX * 2; sh.z -= sh.dirZ * 2; sh.raised = true; } shops.push(sh); lots[i].used = true; }
     // building plots: empty lots marked with lamps at the corners, for sale to you
@@ -553,7 +556,7 @@ const Village = (() => {
         for (let a = along0 - 3 * sgn; (a - base) * sgn <= R + 3; a += sgn) { const [x, z] = at(a, line); push(x, vy - 1, z, M === MATS.land || !M.plazaEdge ? B.GRAVEL : M.plazaEdge); push(x, vy, z, B.RAIL); push(x, vy + 1, z, B.AIR); push(x, vy + 2, z, B.AIR); }
         { const [x, z] = at(along0 - 4 * sgn, line); push(x, vy, z, B.BEAM); } // the buffer stop at the dead end, under the station's own eave
         for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) if (Math.abs(dx) === 4 || Math.abs(dz) === 4) push(sh.x + dx, vy, sh.z + dz, M.plazaEdge); // the plinth the station stands on
-        for (let k = -3; k <= 7; k++) { const a = along0 + sgn * k; const [x1, z1] = at(a, rail.plat), [x2, z2] = at(a, rail.plat2); push(x1, vy, z1, M.plazaEdge); push(x2, vy, z2, M.plaza); } // the platform runs from the station front out toward the gate
+        for (let k = -3; k <= 7; k++) { const a = along0 + sgn * k; const [x1, z1] = at(a, rail.plat), [x2, z2] = at(a, rail.plat2); push(x1, vy, z1, M.plazaEdge); push(x2, vy, z2, M.west ? B.PLANKS : M.plaza); } // the platform runs from the station front out toward the gate
         for (const k of [-3, 7]) { const [x, z] = at(along0 + sgn * k, rail.plat2); push(x, vy + 1, z, M.lamp || M.light); }
       }
     }
@@ -600,12 +603,12 @@ const Village = (() => {
     // draw the buildings into the overlay by borrowing the house builder
     const sb = world.setBlock, gb = world.getBlock; world.setBlock = (x, y, z, id) => push(x, y, z, id); world.getBlock = () => B.AIR; DOORCOL = [];
     try {
-      const build = (M.pod || M.hut) ? pod : house;
+      const build = builderFor(M);
       const qs = (x, z) => { QSTYLE = quartered ? QUARTERS[quarterOf(x - vx, z - vz)].house : null; };
-      for (const sh of shops) if (!sh.castle) { qs(sh.x, sh.z); build(sh.x, sh.z, vy + (sh.raised && rail ? 1 : 0), sh.dirX, sh.dirZ, sh.kind === 'elder' ? B.GOLD : (SHOP_BUILD[sh.kind] || {}).marker || B.LOG, FURNISH[sh.kind] || null); }
+      for (const sh of shops) if (!sh.castle) { qs(sh.x, sh.z); BKIND = sh.kind; build(sh.x, sh.z, vy + (sh.raised && rail ? 1 : 0), sh.dirX, sh.dirZ, sh.kind === 'elder' ? B.GOLD : (SHOP_BUILD[sh.kind] || {}).marker || B.LOG, FURNISH[sh.kind] || null); BKIND = null; }
       const r = U.rng(U.combine(world.seed, U.strHash(v.id)));
       for (const l of lots) if (!l.used) { if (r() < 0.12) { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (r() < 0.35 && M.bush) push(l.x + a, vy, l.z + b, M.bush); continue; } qs(l.x, l.z); build(l.x, l.z, vy, l.dirX, l.dirZ, null, null); l.home = true; }
-    } finally { world.setBlock = sb; world.getBlock = gb; QSTYLE = null; ROOF_OVR = null; VST = null; }
+    } finally { world.setBlock = sb; world.getBlock = gb; QSTYLE = null; ROOF_OVR = null; VST = null; BKIND = null; }
     const L = { R, buckets, shops, homes: lots.filter(l => l.home), streets, plots, rail, marks, stalls, doors: DOORCOL || [] }; DOORCOL = null;
     towns.set(v.id, L); return L;
   }
@@ -974,7 +977,7 @@ const Village = (() => {
   const MATS = {
     land: { ground: B.GRASS, under: B.DIRT, plaza: B.COBBLE, plazaEdge: B.STONE, post: B.LOG, light: B.TORCH, lamp: B.LAMP, floor: B.PLANKS, wall: B.PLASTER, window: B.GLASS, roof: B.TILES, eave: B.PLANKS, counter: B.PLANKS, bush: B.BERRY,
       houses: [{ wall: B.PLASTER, base: B.MASONRY, beam: B.BEAM, roofs: [B.TILES, B.TILES, B.SLATE] }, { wall: B.PLASTER, base: B.BRICK, beam: B.BEAM, roofs: [B.TILES] }, { wall: B.BRICK, base: B.MASONRY, beam: null, roofs: [B.TILES, B.SLATE] }, { wall: B.PLASTER, base: B.BRICK, beam: B.BEAM, roofs: [B.TILES, B.THATCH] }, { wall: B.MASONRY, base: B.MASONRY, beam: null, roofs: [B.SLATE, B.TILES] }, { wall: B.PLANKS, base: B.MASONRY, beam: B.BEAM, roofs: [B.THATCH, B.TILES] }] },
-    frontier: { ground: B.SAND, under: B.SAND, plaza: B.SAND, plazaEdge: B.PLANKS, post: B.LOG, light: B.TORCH, lamp: B.LAMP, floor: B.PLANKS, wall: B.PLANKS, window: B.GLASS, roof: B.THATCH, eave: B.LOG, counter: B.PLANKS, bush: B.CACTUS, boardwalk: true, saloon: true,
+    frontier: { ground: B.SAND, under: B.SAND, plaza: B.DIRT, plazaEdge: B.PLANKS, post: B.LOG, light: B.TORCH, lamp: B.LAMP, floor: B.PLANKS, wall: B.PLANKS, window: B.GLASS, roof: B.PLANKS, eave: B.LOG, counter: B.PLANKS, bush: B.CACTUS, boardwalk: true, saloon: true, west: true,
       houses: [{ wall: B.PLANKS, base: B.PLANKS, beam: B.LOG, roofs: [B.THATCH, B.THATCH, B.PLANKS] }] },
     alien: { ground: B.REGOLITH, under: B.DIRT, plaza: B.STARSALT, plazaEdge: B.BASALT, post: B.BASALT, light: B.MOONGLOW, floor: B.REGOLITH, wall: B.SELGLASS, window: B.SELGLASS, roof: B.SELGLASS, eave: B.SELGLASS, counter: B.BASALT, bush: null, pod: true },
     halo: { ground: B.DUNE, under: B.DIRT, plaza: B.SALTCRUST, plazaEdge: B.STONE, post: B.HALOWALL, light: B.RINGSHARD, floor: B.STONE, wall: B.HALOWALL, window: B.GLASS, roof: B.SALTROOF, eave: B.HALOWALL, counter: B.HALOWALL, bush: B.SULFUR, hut: true },
@@ -1010,7 +1013,7 @@ const Village = (() => {
     if (M === MATS.alien || M === MATS.halo) { const L = M === MATS.alien ? B.GLOWLINE : B.BUNTING; for (let d = -3; d <= 3; d++) { set(vx + d, vy + 3, vz - 4, L); set(vx + d, vy + 3, vz + 4, L); set(vx - 4, vy + 3, vz + d, L); set(vx + 4, vy + 3, vz + d, L); } } // lamps strung round the square on the Moon, pennants on Halo
     const lamp = (x, z) => { if (M.lamp) set(x, vy, z, M.lamp); else { set(x, vy, z, M.post); set(x, vy + 1, z, M.light); } };
     for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) lamp(vx + dx, vz + dz);
-    const build = (M.pod || M.hut) ? pod : house;
+    const build = builderFor(M);
     ROOF_OVR = 'thatch'; VST = M === MATS.land ? villageStyle(vx, vz, false) : null;
     DOORCOL = [];
     build(vx - 9, vz - 9, vy, 1, 0, B.EMBER, furnishBakery);
@@ -1110,6 +1113,129 @@ const Village = (() => {
   }
   const counter = (hx, hz, dirX, dirZ, vy) => { for (let i = -1; i <= 1; i++) world.setBlock(hx - dirX * 1 + (dirZ ? i : 0), vy, hz - dirZ * 1 + (dirX ? i : 0), MAT.counter); };
   const side = (hx, hz, dirX, dirZ, vy, s, lo, hi) => { world.setBlock(hx + (dirZ ? 2 * s : 0), vy, hz + (dirX ? 2 * s : 0), lo); world.setBlock(hx + (dirZ ? 2 * s : 0), vy + 1, hz + (dirX ? 2 * s : 0), hi); };
+  /* ---- the Wild West. A frontier building is a box of weathered boards with a flat roof hidden behind a tall false front, the trade's name painted on a board
+     across it (westEnts), a boardwalk along the front under a porch roof or a striped awning on two posts, and big shop windows either side of the door.
+     The saloon, the hotel, the sheriff's office and the games parlour go a storey higher, with a railed balcony along the front ---- */
+  const WEST_TALL = { juice: 1, inn: 1, elder: 1, games: 1 };
+  const WEST_AWN = { trader: 1, bakery: 1, alchemist: 1, voodoo: 1, post: 1, restaurant: 1, daycare: 1, kinmarket: 1, tailor: 1, barber: 1 };
+  const WEST_POSTERS = { elder: [[-2, 'KEYCHAIN'], [2, 'BIGMOUTH']], station: [[-2, 'STONEWALL']] }; /* the three of them, pinned where the law and the trains are */
+  let BKIND = null; // the trade of the building going up, for builders that dress by it
+  function builderFor(M) { return (M.pod || M.hut) ? pod : M.west ? westHouse : house; }
+  function westKind(furnish) { return BKIND || (furnish === furnishJuice ? 'juice' : furnish === furnishElder ? 'elder' : furnish === furnishBakery ? 'bakery' : furnish === furnishTrader ? 'trader' : furnish === furnishVoodoo ? 'voodoo' : null); }
+  /* a frontier town's main street is wide: each building stands back from it a block or two, as far as its neighbours, the ring road and the yard allow.
+     A lot's solid part is its walls (three either side of its middle) and the boardwalk in front (four out, four either side) */
+  function westSpread(lots, skip, vx, vz, R, onStreet) {
+    const solids = (l) => { const ax = l.dirX !== 0, sg = ax ? l.dirX : l.dirZ, c = ax ? l.x - vx : l.z - vz, o = ax ? l.z - vz : l.x - vx, pa = c + 4 * sg;
+      const r = (a0, a1, b0, b1) => ax ? { x0: Math.min(a0, a1), x1: Math.max(a0, a1), z0: b0, z1: b1 } : { x0: b0, x1: b1, z0: Math.min(a0, a1), z1: Math.max(a0, a1) };
+      return [r(c - 3, c + 3, o - 3, o + 3), r(pa, pa, o - 4, o + 4)]; };
+    const YARD = [{ x0: 7, x1: 11, z0: -11, z1: -7 }, { x0: -11, x1: -7, z0: 7, z1: 11 }, { x0: -11, x1: -7, z0: -11, z1: -7 }, { x0: 7, x1: 11, z0: 7, z1: 11 }];
+    const hit = (a, b) => a.x0 <= b.x1 && b.x0 <= a.x1 && a.z0 <= b.z1 && b.z0 <= a.z1;
+    lots.forEach((l, i) => { if (i === skip) return; const x0 = l.x, z0 = l.z;
+      for (const s of [2, 1]) { l.x = x0 - l.dirX * s; l.z = z0 - l.dirZ * s; const S = solids(l);
+        let ok = S.every(q => Math.max(Math.abs(q.x0), Math.abs(q.x1), Math.abs(q.z0), Math.abs(q.z1)) <= R - 5) && !S.some(q => YARD.some(y => hit(q, y)));
+        if (ok) for (let j = 0; j < lots.length && ok; j++) if (j !== i) { const T = solids(lots[j]); if (S.some(q => T.some(t => hit(q, t)))) ok = false; }
+        if (ok) for (const q of S) { for (let x = q.x0; x <= q.x1 && ok; x++) for (let z = q.z0; z <= q.z1 && ok; z++) if (onStreet(x, z)) ok = false; }
+        if (ok) return; }
+      l.x = x0; l.z = z0; });
+  }
+  function westHouse(hx, hz, vy, dirX, dirZ, marker, furnish) {
+    const M = MAT, set = (x, y, z, id) => world.setBlock(x, y, z, id), kind = westKind(furnish), tall = !!WEST_TALL[kind], WT = tall ? 7 : 3;
+    const alongX = dirX !== 0, sgn = alongX ? dirX : dirZ, posters = (WEST_POSTERS[kind] || []).map(q => q[0]);
+    const S = (a, b, y, id) => set(hx + (alongX ? a * sgn : b), y, hz + (alongX ? b : a * sgn), id); // a: out through the front door; b: across the front
+    for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) {
+      const x = hx + (alongX ? a * sgn : b), z = hz + (alongX ? b : a * sgn); for (let y = vy; y <= vy + WT + 6; y++) if (world.getBlock(x, y, z) !== B.AIR) set(x, y, z, B.AIR);
+      if (Math.abs(a) > 3 || Math.abs(b) > 3) continue;
+      set(x, vy - 1, z, M.floor);
+      const wall = Math.abs(a) === 3 || Math.abs(b) === 3, corner = Math.abs(a) === 3 && Math.abs(b) === 3;
+      if (wall) for (let y = vy; y <= vy + WT; y++) { const up = y - vy; let id = M.wall;
+        if (corner || up === 4) id = B.BEAM; // dark corner posts, and the line between the storeys
+        if (a === 3) { // the front
+          if (b === 0 && up <= 2) { id = up === 2 ? (marker || B.BEAM) : B.AIR; if (up === 0 && DOORCOL) DOORCOL.push([x, vy, z]); }
+          else if (Math.abs(b) === 1 && up <= 2) id = B.BEAM; // the door frame
+          else if (Math.abs(b) === 2 && (up === 1 || up === 2) && !posters.includes(b)) id = M.window; // a shop window either side, two high
+          else if (tall && (up === 5 || up === 6) && (b === 0 || Math.abs(b) === 2)) id = M.window; // upstairs: the balcony door and a window either side
+        } else if (Math.abs(b) === 3 && !corner && a === 0 && (up === 1 || (tall && up === 5))) id = M.window; // a window down each side
+        else if (a === -3 && Math.abs(b) === 1 && up === 1) id = M.window; // and two small ones at the back
+        set(x, y, z, id); }
+      set(x, vy + WT + 1, z, B.PLANKS); // the roof: flat, out of sight behind the front
+      if (tall && !wall) set(x, vy + 4, z, M.floor); // the upstairs floor
+    }
+    // the false front: up past the roof, its top flat, stepped or peaked, with a dark cornice along it
+    const fType = Math.floor(U.hash3(hx, 31, hz, 0x7e5) * 3), F0 = vy + WT + 1;
+    for (let b = -3; b <= 3; b++) { const ab = Math.abs(b), topY = fType === 0 ? F0 + 2 : fType === 1 ? F0 + 1 + (ab <= 1 ? 2 : ab === 2 ? 1 : 0) : F0 + 1 + (3 - ab);
+      for (let y = F0; y <= topY; y++) S(3, b, y, y === topY ? B.BEAM : M.wall); }
+    // the boardwalk, and over it a porch roof or a striped awning on two posts; on the tall ones a balcony with a rail instead
+    for (let b = -4; b <= 4; b++) S(4, b, vy - 1, B.PLANKS);
+    for (const b of [-3, 3]) for (let y = vy; y <= vy + (tall ? 3 : 2); y++) S(4, b, y, B.FENCE);
+    if (tall) for (let b = -4; b <= 4; b++) { S(4, b, vy + 4, B.PLANKS); S(4, b, vy + 5, B.FENCE); }
+    else { const awn = WEST_AWN[kind] || (!kind && U.hash3(hx, 34, hz, 0x7e8) < 0.3); for (let b = -4; b <= 4; b++) S(4, b, vy + 3, awn ? B.AWNING : B.PLANKS); }
+    if (M.lamp) set(hx, vy + 3, hz, M.lamp); else set(hx, vy + 2, hz, M.light);
+    if (furnish) furnish(hx, hz, dirX, dirZ, vy);
+    { const k = U.hash3(hx, 35, hz, 0x7e9); if (k < 0.45) S(4, k < 0.22 ? -4 : 4, vy, k < 0.12 || (k > 0.22 && k < 0.33) ? B.CRATE : B.BARREL); } // a barrel or a crate at one end of the boardwalk
+  }
+  /* the square's corners in the West: a water tower, a windpump over a trough, a corral with a wagon in it, freight stacked for the depot; hitching rails on the
+     square. The tower and the windpump are drawn as shapes (westEnts); their legs are invisible blocks, so you walk between them and not through them */
+  function westYard(push, vx, vz, vy) {
+    const fence = (x, z) => push(x, vy, z, B.FENCE);
+    { const cx = vx - 9, cz = vz - 9; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if ((Math.abs(a) === 2 || Math.abs(b) === 2) && !(b === 2 && a === 0)) fence(cx + a, cz + b); push(cx, vy, cz - 1, B.CART); push(cx - 1, vy, cz + 1, B.BARREL); }
+    { const cx = vx + 9, cz = vz + 9; push(cx - 1, vy, cz, B.CRATE); push(cx, vy, cz, B.CRATE); push(cx, vy + 1, cz, B.CRATE); push(cx + 1, vy, cz - 1, B.BARREL); push(cx + 1, vy, cz + 1, B.BARREL); push(cx - 1, vy, cz + 1, B.CART); }
+    for (const [ox, oz] of [[9, -9], [-9, 9]]) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let y = vy; y <= vy + 2; y++) push(vx + ox + a, y, vz + oz + b, B.ATLAN);
+    push(vx - 7, vy, vz + 9, B.BASIN); // the trough under the windpump
+    for (let k = 2; k <= 4; k++) fence(vx + k, vz + 6); for (let k = -4; k <= -2; k++) fence(vx + 6, vz + k); // hitching rails
+  }
+  const WEST_SIGN = { elder: 'SHERIFF', bakery: 'BISCUIT HOUSE', juice: 'SALOON', trader: 'GENERAL STORE', voodoo: "DOC'S", games: 'GAMES PARLOR', inn: 'HOTEL', restaurant: 'EATS', armoury: 'BLACKSMITH', armourer: 'OUTFITTER', alchemist: 'APOTHECARY', station: 'DEPOT', post: 'TRADING POST', daycare: 'KIN CORRAL', tailor: 'TAILOR', barber: 'BARBER', kinmarket: 'KIN MARKET', stables: 'STABLES', cartographer: 'MAPS', enchanter: 'CURIOS', designer: 'DRESSMAKER', kinwear: 'KIN OUTFITTER', mirror: 'MIRRORS', sanctuary: 'SANCTUARY', aerie: 'AERIE', kinshow: 'SHOW HALL' };
+  const WEST_HOME = ['GAZETTE', 'LAND OFFICE', 'TELEGRAPH', 'FEED & SEED', 'UNDERTAKER'];
+  const BOARD_COL = [['#7a2e22', '#f2e4c2'], ['#2f5f5a', '#f2e4c2'], ['#b8862c', '#2a1a10'], ['#3e2a1c', '#e8c870'], ['#e6d8b6', '#5a2418']];
+  const SERIF = 'Rockwell, "Roboto Slab", "Noto Serif", Georgia, "Times New Roman", serif';
+  function westBoard(text, ci) { return R.canvasMesh('wb:' + text + ':' + ci, 5.6, 1.35, 512, 128, (g, W, H) => { const [bg, fg] = BOARD_COL[ci % BOARD_COL.length];
+      g.fillStyle = '#2a1a10'; g.fillRect(0, 0, W, H); g.fillStyle = bg; g.fillRect(7, 7, W - 14, H - 14);
+      g.fillStyle = 'rgba(0,0,0,0.16)'; for (let k = 1; k < 4; k++) g.fillRect(7, 7 + k * (H - 14) / 4, W - 14, 2); for (let i = 0; i < 46; i++) g.fillRect(8 + Math.random() * (W - 80), 9 + Math.random() * (H - 18), 18 + Math.random() * 64, 1); // the boards and their grain
+      g.strokeStyle = fg; g.globalAlpha = 0.5; g.lineWidth = 3; g.strokeRect(17, 17, W - 34, H - 34); g.globalAlpha = 1;
+      try { g.letterSpacing = '4px'; } catch (e) { /* older browsers: plain spacing */ }
+      let fs = 72; const font = () => { g.font = 'bold ' + fs + 'px ' + SERIF; }; font(); while (g.measureText(text).width > W - 76 && fs > 28) { fs -= 4; font(); }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,0.38)'; g.fillText(text, W / 2 + 3, H / 2 + 6); g.fillStyle = fg; g.fillText(text, W / 2, H / 2 + 3);
+      g.fillStyle = '#1a1008'; for (const [nx, ny] of [[15, 15], [W - 15, 15], [15, H - 15], [W - 15, H - 15]]) { g.beginPath(); g.arc(nx, ny, 3.5, 0, 6.3); g.fill(); } }); }
+  function wantedPoster(who) { return R.canvasMesh('wanted:' + who, 0.78, 1.04, 192, 256, (g, W, H) => {
+      g.fillStyle = '#eadcb4'; g.fillRect(0, 0, W, H); const gr = g.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 175); gr.addColorStop(0, 'rgba(120,80,30,0)'); gr.addColorStop(1, 'rgba(110,70,25,0.5)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#3a2414'; g.strokeStyle = '#3a2414'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 42px ' + SERIF; g.fillText('WANTED', W / 2, 32);
+      g.lineWidth = 3; g.strokeRect(34, 58, W - 68, 110); g.lineWidth = 3.5; g.lineCap = 'round'; g.lineJoin = 'round'; const cx = W / 2, cy = 116, P = () => g.beginPath();
+      if (who === 'KEYCHAIN') { P(); g.ellipse(cx, cy - 4, 19, 36, 0, 0, 6.3); g.stroke(); for (const sd of [-1, 1]) { P(); g.ellipse(cx + sd * 9, cy - 16, 6, 3, sd * 0.3, 0, 6.3); g.stroke(); P(); g.moveTo(cx + sd * 9, cy - 19); g.lineTo(cx + sd * 9, cy - 13); g.stroke(); }
+        P(); g.arc(cx, cy + 6, 11, 0.25, 2.9); g.stroke(); P(); g.arc(cx + 34, cy + 26, 9, 0, 6.3); g.stroke(); for (const [kx, ky] of [[30, 34], [40, 34]]) { P(); g.moveTo(cx + kx, cy + ky); g.lineTo(cx + kx, cy + ky + 14); g.lineTo(cx + kx + 5, cy + ky + 14); g.stroke(); } }
+      else if (who === 'BIGMOUTH') { P(); g.ellipse(cx, cy + 6, 44, 28, 0, 0, 6.3); g.stroke(); for (const sd of [-1, 1]) { P(); g.arc(cx + sd * 22, cy - 22, 10, 0, 6.3); g.stroke(); P(); g.arc(cx + sd * 22, cy - 22, 3, 0, 6.3); g.fill(); }
+        P(); g.moveTo(cx - 38, cy + 6); g.quadraticCurveTo(cx, cy + 30, cx + 38, cy + 6); g.stroke(); P(); g.moveTo(cx - 30, cy + 9); g.lineTo(cx - 36, cy + 1); g.stroke(); }
+      else { g.strokeRect(cx - 30, cy - 36, 60, 68); for (const yy of [-14, 8]) { P(); g.moveTo(cx - 30, cy + yy); g.lineTo(cx + 30, cy + yy); g.stroke(); } for (const [xx, y0, y1] of [[-8, -36, -14], [12, -14, 8], [-14, 8, 32]]) { P(); g.moveTo(cx + xx, cy + y0); g.lineTo(cx + xx, cy + y1); g.stroke(); }
+        for (const sd of [-1, 1]) { P(); g.arc(cx + sd * 13, cy - 24, 3.5, 0, 6.3); g.fill(); } P(); g.moveTo(cx - 14, cy + 20); g.lineTo(cx + 14, cy + 20); g.stroke(); }
+      g.font = 'bold 27px ' + SERIF; g.fillText(who, W / 2, 192); g.font = 'bold 17px ' + SERIF; g.fillText('REWARD  300 SHARDS', W / 2, 224); }); }
+  function westTower() { return R.entityMesh('west:tower', (mb) => { const wood = [0.5, 0.36, 0.22], dark = [0.32, 0.22, 0.14], iron = [0.24, 0.24, 0.26];
+      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) mb.tube([[x, 0, z], [x * 0.84, 5.25, z * 0.84]], [0.13, 0.11], dark, { segs: 6, cap0: 'none', cap1: 'none' });
+      for (const y of [1.7, 3.5]) { const k = 1 - (y / 5.25) * 0.16; for (const [x0, z0, x1, z1] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) mb.tube([[x0 * k, y, z0 * k], [x1 * k, y, z1 * k]], [0.06, 0.06], dark, { segs: 5, cap0: 'none', cap1: 'none' }); }
+      mb.blob(-1.3, 5.15, -1.3, 1.3, 5.42, 1.3, 0.25, dark, { n: 2 }); // the deck
+      mb.tube([[0, 5.38, 0], [0, 8.45, 0]], [1.55, 1.55], wood, { segs: 16, cap0: 'flat', cap1: 'none' }); // the tank, staved
+      for (const y of [5.95, 7.05, 8.15]) mb.tube([[0, y - 0.05, 0], [0, y + 0.05, 0]], [1.6, 1.6], iron, { segs: 16, cap0: 'none', cap1: 'none' }); // its iron hoops
+      mb.cone(0, 8.4, 0, [0, 1, 0], 1.25, 1.78, dark, { segs: 16 }); // the roof
+      mb.tube([[1.45, 7.7, 0], [2.05, 7.3, 0], [2.05, 5.8, 0]], [0.09, 0.09, 0.09], iron, { segs: 5 }); }); } // the spout, swung up out of the way
+  function westPump() { return R.entityMesh('west:pump', (mb) => { const steel = [0.55, 0.55, 0.57], dark = [0.26, 0.26, 0.28], blade = [0.84, 0.84, 0.86], vane = [0.72, 0.2, 0.15];
+      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) mb.tube([[x, 0, z], [x * 0.16, 7.3, z * 0.16]], [0.07, 0.05], steel, { segs: 5, cap0: 'none', cap1: 'none' });
+      for (const y of [1.6, 3.4, 5.2]) { const k = 1 - (y / 7.3) * 0.84; for (const [x0, z0, x1, z1] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) mb.tube([[x0 * k, y, z0 * k], [x1 * k, y, z1 * k]], [0.035, 0.035], steel, { segs: 4, cap0: 'none', cap1: 'none' }); }
+      mb.tube([[0, 0, 0], [0, 7.3, 0]], [0.04, 0.04], dark, { segs: 4 }); // the pump rod down the middle
+      mb.push(); mb.rotate(0, 0.7, 0, [0, 0, 0]); // the head turned into the wind
+      mb.blob(-0.2, 7.15, -0.45, 0.2, 7.55, 0.3, 0.8, dark, { n: 2 });
+      for (let i = 0; i < 16; i++) { mb.push(); mb.rotate(0, 0, (i / 16) * 6.2832, [0, 7.35, 0]); mb.box(-0.1, 7.35 + 0.28, 0.3, 0.1, 7.35 + 1.6, 0.34, blade); mb.pop(); }
+      mb.tube([[0, 7.35, -0.3], [0, 7.35, -2.0]], [0.04, 0.04], dark, { segs: 4 }); mb.box(-0.03, 6.85, -2.75, 0.03, 7.75, -1.85, vane);
+      mb.pop(); }); }
+  /* everything drawn rather than built, for the frontier place you are in, worked out once */
+  const westCache = new Map();
+  function westEnts(v) { if (westCache.has(v.id)) return westCache.get(v.id); const out = []; let L = null; try { L = layout(v); } catch (e) { L = null; } if (!L) return out;
+    const stat = (x, y, z, yaw, mesh) => { if (mesh) out.push({ x, y, z, yaw, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh }); };
+    const front = (b0, sh, kind, by, home) => { const alongX = sh.dirX !== 0, sgn = alongX ? sh.dirX : sh.dirZ, yaw = Math.atan2(sh.dirX, sh.dirZ), WT = WEST_TALL[kind] ? 7 : 3;
+      const at = (a, b) => [sh.x + 0.5 + (alongX ? a * sgn : b), sh.z + 0.5 + (alongX ? b : a * sgn)];
+      const ci = Math.floor(U.hash3(sh.x, 36, sh.z, 0x7ea) * BOARD_COL.length), text = home ? WEST_HOME[Math.floor(U.hash3(sh.x, 37, sh.z, 0x7eb) * WEST_HOME.length)] : (WEST_SIGN[kind] || String(kind || '').toUpperCase());
+      if (text) { const [x, z] = at(3.56, 0); stat(x, by + WT + 1.3, z, yaw, westBoard(text, ci)); }
+      for (const [b, who] of (home ? [] : WEST_POSTERS[kind] || [])) { const [x, z] = at(3.53, b); stat(x, by + 0.95, z, yaw, wantedPoster(who)); } };
+    for (const sh of L.shops) if (!sh.castle) front(0, sh, sh.kind, v.y + (sh.raised && L.rail ? 1 : 0), false);
+    for (const h of (L.homes || [])) if (U.hash3(h.x, 38, h.z, 0x7ec) < 0.5) front(0, h, null, v.y, true);
+    if (v.size !== 'city') { stat(v.x + 9.5, v.y, v.z - 8.5, 0, westTower()); stat(v.x - 8.5, v.y, v.z + 9.5, 0, westPump()); }
+    westCache.set(v.id, out); return out; }
   function furnishBakery(hx, hz, dx, dz, vy) { counter(hx, hz, dx, dz, vy); side(hx, hz, dx, dz, vy, 1, B.BASALT, B.EMBER); side(hx, hz, dx, dz, vy, -1, B.PLANKS, B.BERRY); }
   function furnishJuice(hx, hz, dx, dz, vy) { counter(hx, hz, dx, dz, vy); side(hx, hz, dx, dz, vy, 1, B.BERRY, B.AIR); side(hx, hz, dx, dz, vy, -1, B.LOG, B.SNOW); }
   function furnishTrader(hx, hz, dx, dz, vy) { counter(hx, hz, dx, dz, vy); side(hx, hz, dx, dz, vy, 1, B.COPPER, B.IRON); side(hx, hz, dx, dz, vy, -1, B.LOG, B.VOID); }
@@ -1310,7 +1436,7 @@ const Village = (() => {
   function slotDir(dx, dz) { return Math.abs(dx) >= Math.abs(dz) ? [-Math.sign(dx), 0] : [0, -Math.sign(dz)]; }
   function stampShop(v, slot, kind) {
     const [dx, dz] = SLOTS[slot]; const [dirX, dirZ] = slotDir(dx, dz); MAT = MATS[v.style] || MATS.land;
-    ((MAT.pod || MAT.hut) ? pod : house)(v.x + dx, v.z + dz, v.y, dirX, dirZ, SHOP_BUILD[kind].marker, FURNISH[kind]);
+    BKIND = kind; builderFor(MAT)(v.x + dx, v.z + dz, v.y, dirX, dirZ, SHOP_BUILD[kind].marker, FURNISH[kind]); BKIND = null;
   }
 
   // stilt village: plank platforms above the water joined by walkways, four thatched huts around a square with the table
@@ -1487,7 +1613,7 @@ const Village = (() => {
       st.shops = st.shops || []; kinds.forEach((k, i) => { if (k !== 'house') st.shops.push({ slot: i, kind: k }); });
       st.homes = kinds.map((k, i) => k === 'house' ? i : -1).filter(i => i >= 0);
     }
-    if (v.type === 'land') { stampLand(v); if (st.expanded) { stampExpansion(v); MAT = MATS[v.style] || MATS.land; for (const sh of (st.shops || [])) stampShop(v, sh.slot, sh.kind); for (const i of (st.homes || [])) { const [dx, dz] = SLOTS[i]; const [dirX, dirZ] = slotDir(dx, dz); ((MAT.pod || MAT.hut) ? pod : house)(v.x + dx, v.z + dz, v.y, dirX, dirZ, B.LOG, null); } } stampWall(v, st); stampRoad(v, st); if (st.dome) stampDome(v, st); } else if (v.type === 'sea') { stampSea(v); stampPier(v); st.reef1 = true; } else if (v.style === 'atlantis') stampAtlantis(v); else stampDeep(v);
+    if (v.type === 'land') { stampLand(v); if (st.expanded) { stampExpansion(v); MAT = MATS[v.style] || MATS.land; for (const sh of (st.shops || [])) stampShop(v, sh.slot, sh.kind); for (const i of (st.homes || [])) { const [dx, dz] = SLOTS[i]; const [dirX, dirZ] = slotDir(dx, dz); builderFor(MAT)(v.x + dx, v.z + dz, v.y, dirX, dirZ, B.LOG, null); } } stampWall(v, st); stampRoad(v, st); if (st.dome) stampDome(v, st); } else if (v.type === 'sea') { stampSea(v); stampPier(v); st.reef1 = true; } else if (v.style === 'atlantis') stampAtlantis(v); else stampDeep(v);
     st.stamped = true; remember(v, st);
   }
   // ---- the tyrant's guards: a road in, with a checkpoint and a lieutenant every dozen blocks ----
@@ -3062,6 +3188,7 @@ const Village = (() => {
       for (const g of active.guardEnts) if (g.hitT > 0) g.hitT -= 0.016;
     }
     if (active && active.atlantis) { const hs = ringHorseEnt(active); if (hs) out.push(hs); }
+    if (active && active.style === 'frontier' && active.R && G.worldId === 'earth') { try { out.push(...westEnts(active)); } catch (e) { console.warn('west boards:', e.message); westCache.set(active.id, []); } }
     for (const r of runners) out.push(r.e); /* the creature itself, so its legs and face keep going */
     for (const n of loose) if (!n.hidden) out.push({ x: n.x, y: n.y + (n.lift || 0), z: n.z, yaw: n.yaw, model: n.model, mesh: n.mesh, scale: 1, hover: 0, skyMul: 1, src: n });
     if (fisher && world.preset.fisher) out.push({ x: fisher.x, y: fisher.y, z: fisher.z, yaw: fisher.yaw, model: fisher.model, mesh: fisher.mesh, scale: 1, hover: 0, skyMul: 1, src: fisher });
