@@ -56,7 +56,7 @@ The game still runs on the old Kindex (KEPT in kin.js: real-animal lines). The 4
 - Look at it: `node /home/claude/strata-test/t-kinview.js <Name> <yaw> <stage>` writes /home/claude/scratch/kv_<Name>_<stage>.png. In the game: Settings > Designer shortcuts > See the new Kin (`G.NEW_KIN` in main.js lists what is built).
 - When a line is built, take its old stand-in out of KEPT.
 
-**Built so far:** Kilnip, Kilnback, Furnacorn; Burrball, Seedkick, Pitchgrove (first pass: flowers and the hedge coat could be richer). **Next, in this order:** the other open commons (Fluffseed, Grubble, Ribbonfry, Flicket), the starter, then episode order: Drizzlet, Pebblub, Dewlet, Paddlet, Knotlet, Husklet, Snapkin, Trimble, Cindrel, Zaplet, Rimelet...
+**Built so far:** Kilnip, Kilnback, Furnacorn; Burrball, Seedkick, Pitchgrove (first pass: flowers and the hedge coat could be richer). Flicket, Twirlit, Pyrouette (first pass: flames are curled cones on 'flame' and 'orbit' bones; Pyrouette still reads a little like a llama, wants more of the painting's swept-back scale mane). **Next, in this order:** the other open commons (Fluffseed, Grubble, Ribbonfry), the starter, then episode order: Drizzlet, Pebblub, Dewlet, Paddlet, Knotlet, Husklet, Snapkin, Trimble, Cindrel, Zaplet, Rimelet...
 
 ## 2. Episodes, and Kin locked until their episode
 
