@@ -6896,6 +6896,7 @@ const KIN = (() => {
   const SP = 'Surface', PL = 'Plains';
   const KEPT = {
     earth: [
+      ['k_ribbonfry', 'Gale', 'floater', 0, [[SP, 'Plains'], [SP, 'Mountains'], ['Sky', PL]], { names: ['Ribbonfry', 'Streamerel', 'Streamerel'], stages: 2, grow: [20], colors: { body: '#ef7f8e', belly: '#fbe9cf', accent: '#f3c66a', dark: '#a8485a', eye: '#7a3a6a' } }],
       ['k_flicket', 'Flame', 'biped', 0, [[SP, 'Desert'], [SP, 'Plains'], [SP, 'Mountains']], { names: ['Flicket', 'Twirlit', 'Pyrouette'], grow: [16, 33], colors: { body: '#f08a3a', belly: '#f7dcb0', accent: '#ffd66e', dark: '#5c423a', eye: '#b5501e' } }],
       ['k_burrball', 'Bloom', 'blob', 0, [[SP, 'Forest'], [SP, 'Plains'], [SP, 'Swamp']], { names: ['Burrball', 'Seedkick', 'Pitchgrove'], grow: [14, 31], colors: { body: '#8b9b3f', belly: '#ecd9a8', accent: '#f7e8cc', dark: '#5f6f2b', eye: '#6a3c1c' } }],
       ['k_kilnip', 'Flame', 'quadruped', 0, [[SP, 'Plains'], [SP, 'Desert'], [SP, 'Forest']], { names: ['Kilnip', 'Kilnback', 'Furnacorn'], grow: [15, 32], colors: { body: '#d8ad76', belly: '#f1dfba', accent: '#ffb238', dark: '#5a4034', eye: '#5a3418' } }],
@@ -7303,7 +7304,7 @@ const KIN = (() => {
   NATIVE.lost = { horned: ['d_trike', 'd_anky', 'd_stego'], longneck: ['d_bronto', 'd_brachio', 'd_para'], raptor: ['d_raptor', 'd_pachy'], serpent: ['d_titano'] }; /* the Lost World's dinosaurs: lines of their own, like the other worlds' natives */
   NAT_COL.lost = { Bloom: ['#5f9a4a', '#d4ff7a'], Stone: ['#a08a66', '#ffd88a'], Flame: ['#b8553a', '#ffb04a'], Gale: ['#5fa8a0', '#d8fff0'], Tide: ['#3f7fb0', '#8fe0ff'], Frost: ['#7ab0c8', '#d8fbff'], Spark: ['#b89a3a', '#fff06a'], Void: ['#5a4070', '#d08aff'], Light: ['#d8c070', '#fff6c0'] };
   const LEGEND = { 'earth|Core': 'l_core', 'earth|Sky': 'l_sky', 'earth|Lost World': 'l_amber', 'moon|Crater': 'lm_crater', 'moon|Core': 'lm_core', 'moon|Sky': 'lm_sky', 'halo|Core': 'lh_core', 'halo|Sky': 'lh_sky' }; /* habitat legendaries by where they live: 'body|layer or biome' -> a body of their own */
-  const NATP = new Set(Object.keys(NAT_STEM).concat(['d_trike', 'd_anky', 'd_stego', 'd_bronto', 'd_brachio', 'd_para', 'd_raptor', 'd_pachy', 'd_titano', 'x_rex', 'x_mosa', 'x_tyrant', 'x_tyr_liz', 'x_tyr_toad', 'w_toad', 'w_hare', 'w_stork', 'w_moth', 'w_cock', 'w_spider', 'w_fox', 'w_tort', 'x_tyr_moon', 'x_tyr_halo', 'x_tyr_sea', 'x_mantle', 'x_warden', 'l_core', 'l_sky', 'l_amber', 'lm_crater', 'lm_core', 'lm_sky', 'lh_core', 'lh_sky', 'lw_selenaut', 'lw_ring', 'k_kilnip', 'k_burrball', 'k_flicket'])); const NATL = {};
+  const NATP = new Set(Object.keys(NAT_STEM).concat(['d_trike', 'd_anky', 'd_stego', 'd_bronto', 'd_brachio', 'd_para', 'd_raptor', 'd_pachy', 'd_titano', 'x_rex', 'x_mosa', 'x_tyrant', 'x_tyr_liz', 'x_tyr_toad', 'w_toad', 'w_hare', 'w_stork', 'w_moth', 'w_cock', 'w_spider', 'w_fox', 'w_tort', 'x_tyr_moon', 'x_tyr_halo', 'x_tyr_sea', 'x_mantle', 'x_warden', 'l_core', 'l_sky', 'l_amber', 'lm_crater', 'lm_core', 'lm_sky', 'lh_core', 'lh_sky', 'lw_selenaut', 'lw_ring', 'k_kilnip', 'k_burrball', 'k_flicket', 'k_ribbonfry'])); const NATL = {};
   function nativeLine(id, shape) { const k = id + '|' + shape; return NATL[k] || (NATL[k] = [[shape, id, ''], [shape, id, ''], [shape, id, '']]); }
   function nativeBody(sp) { return (sp.home && sp.home.body) || (sp.recipe && sp.recipe.body) || null; }
   function nativeId(sp) { if (!sp) return null; if (sp.natId !== undefined) return sp.natId;
@@ -7326,7 +7327,7 @@ const KIN = (() => {
     if (LAND_LINE.has(sp.shape)) return 'land'; if (sp.shape === 'biped') return 'biped'; if (sp.shape === 'bird') return 'bird'; if (sp.shape === 'serpent') return 'serpent'; if (sp.shape === 'floater') return 'floater'; if (sp.shape === 'fish') return 'water'; return null; }
   const STARTLINE = {}; STARTLINE[U.combine(SPECIES_SEED.earth, 1)] = 1; /* Flame: the cinder kitten, not the lump of coal */
   function lineOf(sp) {
-    if (sp._line !== undefined) return sp._line; { const nid = nativeId(sp); if (nid) { const full = nativeLine(nid, sp.shape), pick = (sp.rarity || 0) >= 4 || sp.natId !== undefined ? (NATL[nid + '|' + sp.shape + '|1'] || (NATL[nid + '|' + sp.shape + '|1'] = [full[2]])) : full; Object.defineProperty(sp, '_line', { value: pick, enumerable: false, writable: true }); return pick; } }
+    if (sp._line !== undefined) return sp._line; { const nid = nativeId(sp); if (nid) { const full = nativeLine(nid, sp.shape), pick = sp.stages === 2 ? (NATL[nid + '|' + sp.shape + '|2'] || (NATL[nid + '|' + sp.shape + '|2'] = [full[0], full[1]])) : sp.stages === 1 ? (NATL[nid + '|' + sp.shape + '|1'] || (NATL[nid + '|' + sp.shape + '|1'] = [full[2]])) : (sp.rarity || 0) >= 4 || sp.natId !== undefined ? (NATL[nid + '|' + sp.shape + '|1'] || (NATL[nid + '|' + sp.shape + '|1'] = [full[2]])) : full; Object.defineProperty(sp, '_line', { value: pick, enumerable: false, writable: true }); return pick; } }
     if (sp.lineRef) { const LR = sp.lineRef, pickR = LINES[LR[0]] && LINES[LR[0]][LR[1]] && LINES[LR[0]][LR[1]][LR[2]]; if (pickR) { Object.defineProperty(sp, '_line', { value: pickR, enumerable: false, writable: true }); return pickR; } } /* a kept species (or a fusion built on one) names its line outright */
     const cls = lineClass(sp); if (!cls) return (sp._line = null);
     const el = dominant(sp.elem || [], 1)[0];
@@ -7916,7 +7917,40 @@ const KIN = (() => {
       const LIFE = (i, piv, o = {}) => { bones[i] = Object.assign({ kind: 'life', piv: P3(piv) }, o, { rise: (o.rise || 0) * SY, dx: (o.dx || 0) * SX, dz: (o.dz || 0) * SZ, wob: (o.wob || 0) * SX }); bone = i; };
       /* ================= THE BASE SET (Stratakin Base Set doc; drawn from art/turnarounds) =================
          Each is built by hand from its turnaround sheet, every stage its own creature, with the parts that should move given a life of their own. */
-      if (P === 'k_flicket') { /* Flicket > Twirlit > Pyrouette. It spins to keep its flame lit. Young: a little upright dancer caught mid-twirl, a mane and a tail-tip of fire.
+      if (P === 'k_ribbonfry') { /* Ribbonfry > Streamerel. A long thin air-swimmer of painted membrane that rides the wind like a festival streamer and droops when it stops.
+           Young: a ribbon with a tiny face and fan fins. Grown: a kite of a head trailing a whole skirt of streamers, one great band coiling under it */
+        kind = 'floater'; flyer = true; const pk = '#ef7f8e', pk2 = '#f6a5ad', red = '#e2574f', gold = '#f3c66a', cream = '#fbe9cf', teal = '#7fc4b4', lil = '#c9a6e0', dot = '#fff3d6';
+        /* a ribbon: flat quads along a path, wd the direction its width lies in, colours banded along it, a dot of pattern on every other band */
+        const rib = (pts, wv, w0, w1, cols, th) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], k0 = w0 + (w1 - w0) * i / (pts.length - 1), k1 = w0 + (w1 - w0) * (i + 1) / (pts.length - 1), c = cols[i % cols.length];
+            plate([[a[0] - wv[0] * k0, a[1] - wv[1] * k0, a[2] - wv[2] * k0], [a[0] + wv[0] * k0, a[1] + wv[1] * k0, a[2] + wv[2] * k0], [b[0] + wv[0] * k1, b[1] + wv[1] * k1, b[2] + wv[2] * k1], [b[0] - wv[0] * k1, b[1] - wv[1] * k1, b[2] - wv[2] * k1]], th || 0.012, hexMix(c, '#ffffff', 0.12), { edge: gold, emis: true });
+            if (i % 2 === 0 && k0 > 0.035) { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], r = k0 * 0.42; blob(m[0] - (wv[0] ? r : 0.016), m[1] - (wv[1] ? r : 0.016), m[2] - r, m[0] + (wv[0] ? r : 0.016), m[1] + (wv[1] ? r : 0.016), m[2] + r, 1, i % 4 ? dot : gold, { n: 3 }); } } };
+        const wave = (z0, z1, n, y, amp, ph, x) => { const o = []; for (let i = 0; i <= n; i++) { const u = i / n; o.push([x || 0, y + Math.sin(u * 5.2 + ph) * amp * (0.4 + u), z0 + (z1 - z0) * u]); } return o; };
+        if (t === 0) { hover = 0.45; const y = 0.3;
+          B(1, 'head', [0, y, 0.2]); blob(-0.11, y - 0.09, 0.12, 0.11, y + 0.11, 0.36, 1, pk2, { under: cream, n: 5 }); blob(-0.07, y - 0.09, 0.26, 0.07, y - 0.0, 0.38, 1, cream, { n: 4 }); smile(y - 0.06, 0.375, 0.028);
+          for (const [fx, fy] of [[-0.03, 0.08], [0.04, 0.09], [0, 0.06]]) ball(fx, y + fy, 0.3, 0.012, lil, { n: 2 });
+          look(0.07, y + 0.01, 0.285, 0.036, { col: '#7a3a6a' });
+          for (const sd of [-1, 1]) { plate([[sd * 0.08, y + 0.06, 0.2], [sd * 0.24, y + 0.2, 0.16], [sd * 0.27, y + 0.08, 0.14], [sd * 0.2, y + 0.0, 0.15]], 0.01, '#ffe2a0', { edge: pk, emis: true }); } // fan ears
+          bone = 0; blob(-0.075, y - 0.07, -0.02, 0.075, y + 0.07, 0.2, 1, pk, { under: cream, n: 4 });
+          for (const sd of [-1, 1]) { B(sd < 0 ? 2 : 3, 'wing', [sd * 0.06, y - 0.03, 0.12], { side: sd, fold: 0.3 }); plate([[sd * 0.06, y - 0.02, 0.16], [sd * 0.2, y - 0.2, 0.12], [sd * 0.14, y - 0.3, 0.02], [sd * 0.06, y - 0.14, 0.04]], 0.008, '#ffe2a0', { edge: cream, emis: true }); } bone = 0; // long trailing fins
+          /* the ribbon itself, in three lengths that follow one another, so a wave runs down it */
+          const all = wave(0.0, -0.95, 12, y, 0.07, 0), cols = [pk, red, pk2, teal, pk, gold];
+          LIFE(6, all[0], { f: 0.7, amp: 0.16 }); rib(all.slice(0, 5), [1, 0, 0], 0.085, 0.1, cols); LIFE(7, all[4], { f: 0.7, amp: 0.2, ph: 0.25, on: 6 }); rib(all.slice(4, 9), [1, 0, 0], 0.1, 0.085, cols.slice(2).concat(cols)); LIFE(8, all[8], { f: 0.7, amp: 0.24, ph: 0.5, on: 7 }); rib(all.slice(8), [1, 0, 0], 0.085, 0.02, cols.slice(4).concat(cols)); bone = 0;
+        } else { hover = 0.75; const y = 1.05;
+          /* the kite: a diamond of painted membrane with the face at its heart, two long feelers streaming off the top */
+          B(1, 'head', [0, y, 0.05]);
+          plate([[0, y + 0.42, 0], [0.34, y + 0.06, 0.0], [0, y - 0.1, 0.03], [-0.34, y + 0.06, 0.0]], 0.014, '#ef6a5e', { edge: gold, emis: true }); plate([[0, y + 0.3, 0.012], [0.2, y + 0.07, 0.012], [0, y - 0.03, 0.035], [-0.2, y + 0.07, 0.012]], 0.01, pk2, { edge: gold, emis: true });
+          for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; ball(Math.cos(a) * 0.05, y + 0.22 + Math.sin(a) * 0.05, 0.03, 0.035, cream, { n: 3 }); } ball(0, y + 0.22, 0.04, 0.025, gold, { n: 3 });
+          blob(-0.075, y - 0.02, 0.0, 0.075, y + 0.11, 0.16, 1, cream, { n: 5 }); blob(-0.04, y - 0.02, 0.1, 0.04, y + 0.04, 0.2, 1, cream, { n: 4 }); smile(y + 0.0, 0.195, 0.02); look(0.05, y + 0.06, 0.12, 0.026, { col: '#7a3a6a' });
+          for (const sd of [-1, 1]) { const f = []; for (let i = 0; i <= 8; i++) { const u = i / 8; f.push([sd * (0.05 + u * 0.5), y + 0.36 + Math.sin(u * 3.1) * 0.22, -0.02 - u * 0.25]); } tube(f, f.map((_, i) => 0.012 - i * 0.001), pk, { segs: 5, cap1: 'round' }); rib(f.slice(5), [0, 0, 1], 0.03, 0.05, [pk2, lil, gold]); }
+          bone = 0; blob(-0.08, y - 0.5, -0.07, 0.08, y + 0.02, 0.07, 1, pk2, { n: 4 }); // the slip of a body the streamers hang from
+          /* the skirt: three tiers of streamers, each tier swaying a beat behind the one above */
+          for (const [bi, ty, n, len, rad, ph, par] of [[6, y - 0.02, 8, 0.5, 0.2, 0, 0], [7, y - 0.22, 9, 0.62, 0.26, 0.2, 6], [8, y - 0.42, 8, 0.7, 0.2, 0.4, 7]]) { LIFE(bi, [0, ty, 0], { f: 0.5, amp: 0.1, ph, on: par });
+            for (let i = 0; i < n; i++) { const a = i / n * 6.283 + bi, c = [pk, gold, lil, red, teal, pk2][(i + bi) % 6], pts = []; for (let k = 0; k <= 9; k++) { const u = k / 9, r = rad * (0.3 + Math.sin(u * 2.4) * 1.25 + Math.sin(u * 7 + i * 1.7) * 0.22), aa = a + Math.sin(u * 5 + i) * 0.35; pts.push([Math.cos(aa) * r, ty - u * len * (0.85 + (i % 3) * 0.12), Math.sin(aa) * r]); } rib(pts, [-Math.sin(a), 0, Math.cos(a)], 0.055, 0.012, [c, hexMix(c, cream, 0.45)], 0.008); } }
+          bone = 0;
+          /* and one great band coiled under it, turning slowly */
+          LIFE(9, [0, y - 0.75, 0], { mode: 'orbit', f: 0.08, amp: 0.03 }); { const pts = []; for (let i = 0; i <= 26; i++) { const u = i / 26, a = u * 6.283 * 1.8; pts.push([Math.cos(a) * (0.4 - u * 0.1), y - 0.55 - u * 0.5 + Math.sin(a * 2) * 0.03, Math.sin(a) * (0.4 - u * 0.1)]); } rib(pts, [0, 1, 0], 0.07, 0.09, [red, pk, teal, pk2, gold, lil], 0.012); } bone = 0;
+        }
+      } else if (P === 'k_flicket') { /* Flicket > Twirlit > Pyrouette. It spins to keep its flame lit. Young: a little upright dancer caught mid-twirl, a mane and a tail-tip of fire.
            Grown: down on four legs in charcoal scale with the fire showing through the cracks, and a great fan of flame for a tail. Full: tall and slender, a mane burning blue, rings of fire turning about it */
         const og = '#f08a3a', deep = '#d7602a', cream = '#f7dcb0', fy = '#ffd66e', fo = '#ff8a2a', fr = '#f0552a', char = '#5c423a', char2 = '#73524a', crack = '#ffa030', blue = '#7f9cf5', blueL = '#cdd8ff';
         let tk = 0; const tongue = (b, dir, len, r, c1, c2) => { const sg = (tk++ % 2 ? 1 : -1), bend = [sg * 0.45 * (Math.abs(dir[0]) < 0.5 ? 1 : 0.2), 0.25, sg * 0.3 * (Math.abs(dir[2]) < 0.5 ? 1 : 0.2)]; curl(b, dir, len, r, c2 || fo, bend, { emis: true, segs: 7 }); curl(b, dir, len * 0.62, r * 0.6, c1 || fy, bend, { emis: true, segs: 6 }); }; /* a lick of flame: it bends as it rises, a paler heart inside */
@@ -25629,7 +25663,7 @@ function hipOf(m) { if (m._hip != null) return m._hip; const leg = (m.bones || [
 G.mountBase = function (p) { return p.inWater ? p.y - 0.95 : p.y + p.drawLift(); };
 /* the new Kin, to look at (Designer shortcuts): every stage of each line of the base set that has been built so far, stood in a row in front of you,
    alive (they breathe, blink, smoke) and turning slowly. The same button puts them away, and so does walking off */
-G.NEW_KIN = ['Kilnip', 'Burrball', 'Flicket'];
+G.NEW_KIN = ['Kilnip', 'Burrball', 'Flicket', 'Ribbonfry'];
 G.showNewKin = function () {
   const p = this.player; UI.closePanel(); if (this.showcase && this.showcase.length) { this.showcase = null; UI.toast('Put away.'); return; }
   const dex = KIN.dex('earth').concat(KIN.dex('moon'), KIN.dex('halo')), i = (this._newKinI = ((this._newKinI == null ? -1 : this._newKinI) + 1) % this.NEW_KIN.length), sp = dex.find(q => q.names[0] === this.NEW_KIN[i]); if (!sp) { UI.toast('Not built yet.'); return; }
