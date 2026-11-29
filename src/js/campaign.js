@@ -556,7 +556,10 @@ const Taming = (() => {
     if (st.ent) { st.ent.ridden = true; p.x = st.ent.x; p.z = st.ent.z; if (Number.isFinite(st.ent.y)) p.y = st.ent.y + 0.02; p.vx = p.vy = p.vz = 0; }
     p.mount = k; p.mountMode = opts.mode || G.rideMode(k) || 'land'; p.frozen = true; // you are on its back from the first moment: the ride is the taming
     if (!el) build(); el.classList.remove('hidden'); el.classList.toggle('endless', st.endless);
-    hint.textContent = Controls.isTouch ? 'Lean against it with the left stick' : 'Lean against it: A and D';
+    /* a count in before it starts, on the ring and for your first rides anywhere: she stands still, the needle follows your thumb so you can feel
+       which way it goes, then 3, 2, 1, go, and she starts gently (Alexander, 29 Nov 2026: it went from a message straight to full speed, and it was not clear it was the stick, not tilting the phone) */
+    const learn = !!opts.countdown || ((G.stats && G.stats.tames) || 0) < 2; if (G.stats) G.stats.tames = (G.stats.tames || 0) + 1; st.learn = learn; st.cd = learn ? 3.6 : 0;
+    hint.textContent = learn ? (Controls.isTouch ? 'Use the joystick, not the phone. When the needle swings one way, push the stick the other way to bring it back to the middle. Try it now.' : 'Use A and D. When the needle swings one way, press the other key to bring it back to the middle. Try it now.') : (Controls.isTouch ? 'Lean against it with the left stick' : 'Lean against it: A and D');
     draw(); UI.sfx('alert');
     if (!opts.quiet) UI.toast(KIN.name(k) + ' bucks! Keep the needle in the middle: push the stick against the side it goes to.');
   }
@@ -565,19 +568,24 @@ const Taming = (() => {
     needle.setAttribute('transform', 'rotate(' + (st.b * SWING).toFixed(1) + ' 200 205)');
     const len = +trustArc.dataset.len || 360; const k = st.endless ? 0 : U.clamp(st.t / st.need, 0, 1); trustArc.style.strokeDashoffset = (len * (1 - k)).toFixed(1);
     const danger = Math.abs(st.b) > 0.64; if (danger !== st.wasDanger) { st.wasDanger = danger; el.classList.toggle('danger', danger); }
-    const line = st.label ? st.label(st) : 'Hold on! ' + Math.max(1, Math.ceil(st.need - st.t)); if (line !== st.said) { st.said = line; tip.innerHTML = line; }
+    const line = st.cd > 0 ? '<span class="tm-cd">' + (st.cd > 2.6 ? '3' : st.cd > 1.6 ? '2' : st.cd > 0.6 ? '1' : 'GO!') + '</span>' : st.label ? st.label(st) : 'Hold on! ' + Math.max(1, Math.ceil(st.need - st.t)); if (line !== st.said) { st.said = line; tip.innerHTML = line; }
     if (st.t > 3.5 && !st.hintOff) { st.hintOff = true; hint.classList.add('gone'); } else if (st.t <= 3.5 && st.hintOff !== false) { st.hintOff = false; hint.classList.remove('gone'); }
   }
   function update(dt, p) {
     if (!st) return; dt = Math.min(dt, 0.06);
     if (p.hurtFlash > 0) p.hurtFlash = Math.max(0, p.hurtFlash - dt); // nothing else moves you while you ride, so a knock you took just before would stay red on the screen
-    st.t += dt; const I = st.level + st.t * st.ramp; st.I = I;
+    if (st.cd > 0) { const c0 = st.cd, step = (c) => c > 2.6 ? 3 : c > 1.6 ? 2 : c > 0.6 ? 1 : 0; st.cd -= dt; if (step(st.cd) !== step(c0)) UI.sfx(step(st.cd) ? 'click' : 'alert');
+      const u0 = U.clamp((Controls.input && Controls.input.mx) || 0, -1, 1); st.b += (u0 * 0.45 - st.b) * Math.min(1, dt * 6); st.vb = 0; st.I = st.level; // practice: the needle goes the way you push
+      if (st.drive) st.drive(st, dt, p);
+      if (st.cd <= 0) { st.cd = 0; st.b = 0; st.vb = 0; st.pushT = 1.4; hint.textContent = Controls.isTouch ? 'Push the stick against the way the needle goes' : 'A and D against the way the needle goes'; }
+      draw(); return; }
+    st.t += dt; const I = st.level + st.t * st.ramp; st.I = I; const ease = st.learn ? 0.3 + 0.7 * Math.min(1, st.t / 7) : 1; // a learner's ride starts gently and builds over seven seconds
     // the animal throws its weight one way for a moment, then another: more often than not the way you are already slipping
     st.pushT -= dt;
     if (st.pushT <= 0) {
       const away = Math.abs(st.b) > 0.12 && Math.random() < 0.55; st.dir = away ? Math.sign(st.b) : (Math.random() < 0.75 ? -st.dir : st.dir);
-      st.mag = (0.5 + Math.random() * 0.5) * (0.6 + 0.62 * I); st.pushT = (0.5 + Math.random() * 0.9) / (1 + I);
-      st.vb += st.dir * (0.25 + 0.5 * I) * Math.random(); st.kickT = 1; st.hop = 0.5 + Math.random() * 0.5;
+      st.mag = (0.5 + Math.random() * 0.5) * (0.6 + 0.62 * I) * ease; st.pushT = (0.5 + Math.random() * 0.9) / (1 + I) / (0.55 + 0.45 * ease);
+      st.vb += st.dir * (0.25 + 0.5 * I) * Math.random() * ease; st.kickT = 1; st.hop = 0.5 + Math.random() * 0.5;
       if ((st.kicks = (st.kicks || 0) + 1) % 2 === 0) UI.sfx('mine'); try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* no buzz here */ }
     }
     const u = U.clamp((Controls.input && Controls.input.mx) || 0, -1, 1); st.u = u;

@@ -1902,9 +1902,9 @@ const Village = (() => {
     const cx = v.x + 0.5, cz = v.z + 0.5, R = 6.4; let th = Math.PI / 2, paid = 0, won = 0; const day = G.dayCount || 0; if (a.day !== day) { a.day = day; a.today = 0; } const half = (a.today || 0) >= 5; a.today = (a.today || 0) + 1; a.rides = (a.rides || 0) + 1;
     const place = () => { p.x = cx + Math.cos(th) * R; p.z = cz + Math.sin(th) * R; p.y = v.y - 0.2; p.yaw = Math.PI - th; p.vx = p.vy = p.vz = 0; p.inWater = true; if (G.orbit) { G.orbit.yaw = p.yaw; G.orbit.pitch = -0.32; } };
     place();
-    Taming.start(k, { endless: true, mode: 'water', noHurt: true, level: 0.15, ramp: 0.03, quiet: true, leap: 3.2,
+    Taming.start(k, { endless: true, mode: 'water', noHurt: true, level: 0.15, ramp: 0.03, quiet: true, leap: 3.2, countdown: true,
       label: (s) => Math.floor(s.t) + '<small>' + (won ? '◆ ' + won : a.best ? 'best ' + Math.floor(a.best) : 'hold on') + '</small>',
-      drive: (s, dt) => { th += dt * (0.45 + 0.22 * Math.min(3, s.I || 0)); place(); // round the falls, faster as she warms up
+      drive: (s, dt) => { th += dt * (s.cd > 0 ? 0.1 : 0.1 + Math.min(1, s.t / 6) * (0.35 + 0.22 * Math.min(3, s.I || 0))); place(); // round the falls: barely moving through the count, then faster as she warms up
         const n = Math.floor(s.t / 5); if (n > paid) { paid = n; const g = Math.max(1, Math.round((n + 1) * (half ? 0.5 : 1))); won += g; G.shards += g; UI.sfx(n % 4 === 0 ? 'gemBig' : 'gem'); } },
       onFall: (secs) => { const first = !a.tamed && secs >= 20, record = secs > (a.best || 0) + 0.5 && (a.best || 0) > 0; a.best = Math.max(a.best || 0, secs); a.gems = (a.gems || 0) + won;
         if (record) { const b = 10; G.shards += b; won += b; }
@@ -2037,7 +2037,7 @@ const Village = (() => {
     const sold = (st.traded || {})[day];
     if (sold) return;
     /* where the traveller stands: a little off the square, on dry floor. Somewhere with ground under it, never in a pool: in Atlantis the spot off the middle is the ring pool, and he stood on the water */
-    let tx = v.x - 2, tz = v.z - 5, gy = null; for (let r = 0; r <= 16 && gy == null; r++) for (let k = 0, n = Math.max(1, r * 6); k < n; k++) { const a = k / n * Math.PI * 2, x = Math.floor(v.x - 2 + Math.cos(a) * r), z = Math.floor(v.z - 5 + Math.sin(a) * r), y = standY(x + 0.5, v.y, z + 0.5); if (y == null) continue; const u = world.getBlock(x, y - 1, z); if (u === B.WATER || world.getBlock(x, y, z) === B.WATER || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oz]) => world.getBlock(x + ox, y - 1, z + oz) === B.WATER)) continue; /* and a step back from the edge, so he is not toeing the water either */ tx = x; tz = z; gy = y; break; /* makeNpc adds the half block itself */ }
+    let tx = v.x - 2, tz = v.z - 5, gy = null; for (let r = 0; r <= 16 && gy == null; r++) for (let k = 0, n = Math.max(1, r * 6); k < n; k++) { const a = k / n * Math.PI * 2, x = Math.floor(v.x - 2 + Math.cos(a) * r), z = Math.floor(v.z - 5 + Math.sin(a) * r), y = standY(x + 0.5, v.y, z + 0.5); if (y == null) continue; const u = world.getBlock(x, y - 1, z); if (u === B.WATER || world.getBlock(x, y, z) === B.WATER || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oz]) => world.getBlock(x + ox, y - 1, z + oz) === B.WATER) || (v.atlantis && atlNoWalk(x + 0.5, z + 0.5, v.y))) continue; /* and a step back from the edge, so he is not toeing the water either */ tx = x; tz = z; gy = y; break; /* makeNpc adds the half block itself */ }
     if (gy == null) return;
     const t = makeNpc(50, 'traveller', tx, tz, 'Traveller', null, gy, v.id); t.wander = false; t.offer = offer; t.day = day;
     v.npcs.push(t);
@@ -2833,7 +2833,14 @@ const Village = (() => {
   }
   // someone standing inside a prop (a lamp post, a fence, a flower box: the props came after the villagers' homes were set) steps to the nearest clear square, and his home moves with him
   /* room for a body, not just a point: the square ahead and a shoulder's width to each side */
-  function roomAt(x, y, z) { const g = standY(x, y, z); if (g == null) return null; for (const [ox, oz] of [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) { const g2 = standY(x + ox, y, z + oz); if (g2 == null || Math.abs(g2 - g) > 1.1) return null; } return g; }
+  /* in Atlantis the kerbs are drawn shapes over a flat floor: a pearl kerb round the ring pool, one either side of the canal, the rills with theirs.
+     Nobody walks in them (they would wade through the pearl to the knee), except over the bridges */
+  function atlNoWalk(x, z, y) { const A = ATL; if (!A || (y != null && Math.abs(y - A.y) > 6)) return false; const dx = x - (A.x + 0.5), dz = z - (A.z + 0.5), r = Math.hypot(dx, dz); if (r > (A.RH || 64) + 4) return false; const L = atlLayout(); if (!L) return false;
+    if (r < ATL_POOL + 1.35) return true;
+    if (r > ATL_CANAL0 - 1.05 && r < ATL_CANAL1 + 1.05) { for (const b of L.bridges) { const along = dx * b.c + dz * b.s, across = Math.abs(dz * b.c - dx * b.s); if (along > 0 && across <= b.w + (b.wide ? 0 : 0.71) - 0.3) return false; } return true; }
+    if (r > ATL_SPRING - 0.6 && r < ATL_RILL_END + 0.9) for (const q of L.rills) { if (dx * q.c + dz * q.s > 0 && Math.abs(dz * q.c - dx * q.s) <= 1.9) return true; }
+    return false; }
+  function roomAt(x, y, z) { if (atlNoWalk(x, z, y)) return null; const g = standY(x, y, z); if (g == null) return null; for (const [ox, oz] of [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) { const g2 = standY(x + ox, y, z + oz); if (g2 == null || Math.abs(g2 - g) > 1.1) return null; } return g; }
   /* the railway belongs to everyone: the track, its bed, its embankment and its viaduct, from the station out to the end of the line */
   function railAt(x, y, z) { for (const v of townList()) { if (v.type !== 'land' || Math.abs(x - v.x) + Math.abs(z - v.z) > 140) continue; const st = state(v.id); if (!st.stamped && v !== active) continue; const rl = layout(v).rail; if (!rl) continue;
       const k = (rl.ax ? z : x) - rl.line, base = rl.ax ? v.x : v.z, d = ((rl.ax ? x : z) - base) * rl.sgn, d0 = (rl.along0 - base) * rl.sgn - 3; if (Math.abs(k) <= 1 && d >= d0 && d <= wallRadius(st) + 36 && y <= v.y && y >= v.y - 42) return v; } return null; }

@@ -793,3 +793,6 @@ body.scoped #drawgauge { top: calc(50% + 26vmin) !important; } /* below the scop
 .hub-sub { font-size: 11px; font-weight: 700; color: var(--dim); }
 .hub-dot { position: absolute; right: 9px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 6px var(--acc); }
 .hub-ico svg[stroke] { fill: none; stroke: currentColor; }
+/* the count in before a ride: 3, 2, 1, GO! */
+#tamegauge .tg-tip .tm-cd { display: inline-block; font-size: 2.2em; line-height: 1; animation: tmcd .9s ease-out; }
+@keyframes tmcd { 0% { transform: scale(1.7); opacity: 0; } 30% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
