@@ -159,6 +159,8 @@ The full version is in the doc's story section and its open questions.
 
 **Update 29 Nov (Opus):** a zero-credit look is in the game: Settings > Designer shortcuts > See the 3D Kin test (`G.showKinTest` in main.js) stands Cindrel beside one of your own code-drawn Kin, framed for a few seconds, then turning. The model was slimmed to 600 KB by shrinking its texture to 1024 (`assets/cindrel_test.glb`, uploaded as an artifact asset and mapped in tools/single/assets.json). Dude has not given his verdict yet: **ask him before spending a single credit.** If yes: 275 credits buys 9 models at 30, which is the three starter lines and nothing more. Watch-outs he has been told: the model is static until it has a skeleton, and its face can't show expressions unless code-drawn eyes and mouth go on top.
 
+**Dude's verdict after looking (29 Nov, 20:28):** "the smoke ring is completely static, and these are things that need to be moving." A generated model bakes every part (smoke ring, spots, throat sac) into one frozen shape and skin; a skeleton would move the body but not a ring floating over its head, and the face still can't emote. **Opus recommended:** spend no credits on 3D Kin; keep the Kin in code and use the turnarounds as the target, giving each Kin moving parts of its own (Cindrel's smoke ring puffs out, drifts up and fades; its throat sac swells as it breathes; its spots pulse when angry); keep Higgsfield for cartridge art, attack effects, sounds and story films. **Confirm with Dude before acting on either.**
+
 ---
 
 ## 7. The hidden Kin, Stratakin's Mew (Dude said yes, 29 Nov)
