@@ -386,7 +386,7 @@ const UI = (() => {
     setTitle(KIN.name(k));
     const mv = KIN.moves(k);
     const elems = k.sp.elem.map((w, i) => ({ e: KIN.E[i], w })).filter(x => x.w > 0.04).sort((a, b) => b.w - a.w);
-    const next = k.stage < KIN.maxStage(k.sp) ? `Grows up at a Fusion Table: two ${k.sp.names[0]} at this stage, one of them Lv ${KIN.lv(Math.min(k.sp.evolveAt[k.stage - 1], KIN.capOf(k.sp)))} or more, and a ${KIN.dominant(k.sp.elem, 1)[0]} Stone` : KIN.maxStage(k.sp) === 1 ? 'A single form: it grows stronger, not different' : 'Final form';
+    const next = k.stage < KIN.maxStage(k.sp) ? `Grows up at a Fusion Table: two ${k.sp.names[0]} at this stage, one of them Lv ${KIN.lv(Math.min(k.sp.evolveAt[k.stage - 1], KIN.capOf(k.sp)))} or more, and a ${KIN.dominant(k.sp.elem, 1)[0]} Stone${KIN.soloAt(k.sp, k.stage) ? '. Or by itself, the slow way, at Lv ' + KIN.lv(KIN.soloAt(k.sp, k.stage)) : ''}` : KIN.maxStage(k.sp) === 1 ? 'A single form: it grows stronger, not different' : 'Final form';
     const st0 = KIN.stats(k); const lead = k === G.activeKin();
     el['panel-body'].innerHTML = `<div class="detail">${portraitHtml(k, 132)}<div class="dhead">
       <div class="krow"><b>Lv ${KIN.lv(k)}</b> · stage ${k.stage}${lead ? ' <span class="tag">lead</span>' : ''}</div>
