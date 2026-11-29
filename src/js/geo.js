@@ -280,6 +280,7 @@
               set(i, b.piv, 0, t * 0.5 + (b.ph || 0) * 6, 0, (b.dx || 0) * u + wb, (b.rise || 0) * u, (b.dz || 0) * u, g, g, g); }
             else if (b.mode === 'pulse') { const g = 1 + (b.amp || 0.12) * Math.sin(w); set(i, b.piv, 0, 0, 0, 0, 0, 0, g, g, g); }
             else if (b.mode === 'flame') { const g = 1 + (b.amp || 0.25) * (0.6 * Math.sin(w) + 0.4 * Math.sin(w * 2.7 + 1)), q = 1 / Math.sqrt(g); set(i, b.piv, 0, 0, Math.sin(w * 0.63) * 0.14, 0, 0, 0, q, g, q); }
+            else if (b.mode === 'drill') { set(i, b.piv, 0, 0, w + (e.chase || (a.attack || 0) > 0.05 ? w * 2 : 0), 0, 0, 0); } /* turns about its own length, faster when it means it */
             else if (b.mode === 'orbit') { set(i, b.piv, 0, w, 0, 0, Math.sin(w * 2) * (b.amp || 0), 0); }
             else set(i, b.piv, Math.sin(w) * (b.amp || 0.1), 0, Math.sin(w * 0.81 + 1) * (b.amp || 0.1), 0, 0, 0);
             under(i, b.on == null ? 0 : b.on); break; }
