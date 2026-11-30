@@ -513,7 +513,7 @@ const R = (() => {
     float hl = (dot(n, uSun) * 0.5 + 0.5) * uSunAmt; // half-lambert: the shadow side still turns toward the light, the way toon shading does
     float ramp = smoothstep(0.4, 0.5, hl) * 0.8 + smoothstep(0.74, 0.92, hl) * 0.2; /* one clean shadow edge, then a soft lift toward the light */
     float sh = shadowAt(vWorld, n); ramp *= mix(0.25, 1.0, sh);
-    vec3 amb = vec3(0.86, 0.9, 1.02) * (0.42 + 0.24 * uDay) * (0.84 + 0.2 * n.y);
+    vec3 amb = vec3(0.94, 0.95, 1.0) * (0.42 + 0.24 * uDay) * (0.84 + 0.2 * n.y); /* was (0.86, 0.9, 1.02): with the cool shade below it turned every pale Kin lilac on its shadow side */
     amb *= 1.0 + 0.26 * uGrade;
     vec3 light = skyL * (amb * (0.88 + 0.12 * sh) + uSunCol * ramp * (0.78 - 0.08 * uGrade) * uDay);
     light = max(light, vec3(uAmbient)); light = max(light, vec3(1.0, 0.78, 0.52) * torch * 0.95);
@@ -521,7 +521,7 @@ const R = (() => {
     light = mix(light, vec3(1.0), emis);
     vec3 vc = base; float lum = dot(vc, vec3(0.3, 0.59, 0.11)); vc = clamp(mix(vec3(lum), vc, 1.14), 0.0, 1.0);
     float lit = clamp(ramp * (0.4 + 0.6 * sh), 0.0, 1.0);
-    vec3 shadeC = clamp(mix(vec3(lum), vc, 1.1), 0.0, 1.0) * vec3(0.9, 0.88, 1.03); /* shadows keep their colour and lean cool, the way painted cels do */
+    vec3 shadeC = clamp(mix(vec3(lum), vc, 1.1), 0.0, 1.0) * vec3(0.95, 0.93, 1.0); /* shadows keep their colour and lean cool, the way painted cels do */
     vec3 col = mix(shadeC, vc, max(lit, emis)) * light;
     float rim = pow(1.0 - max(dot(n, V), 0.0), 3.5) * (0.16 + 0.16 * (1.0 - lam)) * skyL * (0.35 + 0.65 * uDay) * (1.0 - emis);
     col += (uZenith * 0.5 + vc * 0.5 + vec3(0.1)) * rim;
