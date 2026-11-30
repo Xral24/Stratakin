@@ -60,6 +60,9 @@ The game still runs on the old Kindex (KEPT in kin.js: real-animal lines). The 4
 
 ## 2. Episodes, and Kin locked until their episode
 
+**Started in v91 (Fable, 30 Nov): js/episodes.js.** `Episodes.open(sp)` gates wild spawns (wild.js roll and spawnHigh) for any KEPT row with `episode: '<id>'`. State in `G.stats.ep` ({done, st, dam, damUp, g-1, g1}). Episode 1, The Dry Spell, is playable: after the first village is freed, Farmer Odell stands outside it (loose NPC, about +6, -13 from the square) and sends you to a log dam one step past the upstream end of the opening's brook (`Episodes.dam()`), with a pond behind it and two guard Kin (`e.epGuard`, beaten via the main.js battle hook). Tap the logs: dam goes, rain starts, twelve Drizzlets fly in and dance in a ring, Drizzlet unlocks. Owning or having caught a Drizzlet any other way finishes it early. The quest pill shows `Episodes.hint()` while it is on. Tested headless by calling the steps; **the flock dance has not been seen by eye**, and on a save with no brook the pond sits on plain ground.
+Still to do: a title card, the episode in the quest panel, episodes 2 to 20 (each needs its Kin built first, section 0), old-save catch-up, Moon and Halo seasons.
+
 **Asked:** Every segment of the story works like a Pokémon episode: a little story, a new Kin met. Kin only become catchable once you've done the episode that introduces them, in order. Six commons are open from the start. Earth has 20 episodes (season one), the Moon 6, Halo 6. The first is The Dry Spell. The full episode list is in the doc.
 
 **Now:**

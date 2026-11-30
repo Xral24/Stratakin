@@ -51,7 +51,7 @@ const Wild = (() => {
   function spawnHigh(player) {
     const ctx = contextAt(player.x, player.y, player.z); if (ctx.layer !== 'Surface') return;
     const rx = Math.floor(U.mod(player.x, WORLD_W) / REGION), rz = Math.floor(U.mod(player.z, WORLD_W) / REGION);
-    const all = KIN.dex(world.preset.id).filter(isHigh); let pool = all.filter(sp => sp.home.biome === ctx.biomeName); if (!pool.length) pool = all.filter(sp => sp.rarity <= 2); if (!pool.length) return;
+    const all = KIN.dex(world.preset.id).filter(isHigh).filter(sp => typeof Episodes === 'undefined' || Episodes.open(sp)); let pool = all.filter(sp => sp.home.biome === ctx.biomeName); if (!pool.length) pool = all.filter(sp => sp.rarity <= 2); if (!pool.length) return;
     const w = pool.map(sp => KIN.RARITY[sp.rarity].w); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; for (; i < w.length - 1; i++) { r -= w[i]; if (r <= 0) break; }
     const sp = pool[i]; const a = Math.random() * Math.PI * 2, d = 22 + Math.random() * 16;
     const cx = player.x + Math.cos(a) * d, cz = player.z + Math.sin(a) * d; const gy = world.groundY(Math.floor(cx), Math.floor(cz));
@@ -160,7 +160,7 @@ const Wild = (() => {
     const deep = ctx.layer === 'Water' && (SEA - y) > 3;
     const elite = Math.random() < (off || deep ? 0.45 : 0.12);
     const useTier = elite ? tier : Math.floor(Math.random() * (tier + 1));
-    let list = KIN.roster(world.preset.id, rx, rz, ctx.layer, ctx.biomeName, useTier); if (ctx.layer === 'Surface') { const g = list.filter(sp => !isHigh(sp) && !(typeof Farms !== 'undefined' && Farms.isPest(sp))); if (g.length) list = g; }
+    let list = KIN.roster(world.preset.id, rx, rz, ctx.layer, ctx.biomeName, useTier); if (typeof Episodes !== 'undefined') { const o = list.filter(sp => Episodes.open(sp)); if (o.length) list = o; else return null; } /* a line stays out of the wild until its episode is done */ if (ctx.layer === 'Surface') { const g = list.filter(sp => !isHigh(sp) && !(typeof Farms !== 'undefined' && Farms.isPest(sp))); if (g.length) list = g; }
     if (G.lure && G.lure.until > performance.now() && ctx.layer === 'Surface') { // a lure draws its element in from the biomes that have it
       const home = { Flame: ['Surface', 'Desert'], Tide: ['Water', 'Ocean'], Bloom: ['Surface', 'Forest'], Stone: ['Surface', 'Mountains'], Gale: ['Surface', 'Plains'], Frost: ['Surface', 'Snowfield'], Spark: ['Surface', 'Plains'], Void: ['Mines', 'Plains'], Light: ['Sky', 'Plains'] }[G.lure.elem];
       if (home) list = list.concat(KIN.roster(world.preset.id, rx, rz, home[0], home[1], useTier).filter(sp => KIN.dominant(sp.elem, 1)[0] === G.lure.elem && (sp.rarity || 0) <= 3));
@@ -250,7 +250,7 @@ const Wild = (() => {
       if (api.noSpawn && Math.hypot(x - api.noSpawn.x, z - api.noSpawn.z) < api.noSpawn.r) continue;
       if (typeof First !== 'undefined' && First.quiet(x, z)) continue; /* nothing wild wanders into the camp while you are still finding your first Kin */
       if (typeof Keeps !== 'undefined' && Keeps.near(x, z, 24).length) continue; // nothing wild walks into a hold
-      const r = roll(x + 0.5, y, z + 0.5, trainerLevel);
+      const r = roll(x + 0.5, y, z + 0.5, trainerLevel); if (!r) continue;
       const e = makeEntity(r.sp, r.level, x + 0.5, y, z + 0.5, { aquatic, elite: r.elite, wild: true });
       if (e.kin.sp.rarity >= 4) { e.speed *= 0.5; e.senseR = 3.5; e.legend = true; if (aquatic) { e.breach = Math.random() * 10; e.sleep = true; } }
       if (!aquatic && layer !== 'Surface' && Math.random() < 0.3) {

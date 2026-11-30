@@ -167,7 +167,7 @@ const UI = (() => {
     { const tf = Combat.focus ? Combat.focus() : null; const tb = document.getElementById('target');
       if (tf) { tb.classList.remove('hidden'); tb.querySelector('.t-name').textContent = tf.name + (tf.note ? ' · ' + tf.note : ''); const fill = tb.querySelector('.t-fill'); fill.style.width = (tf.frac * 100) + '%'; fill.style.background = tf.frac > 0.5 ? '#5fd36a' : tf.frac > 0.25 ? '#f0c030' : '#e8502a'; }
       else tb.classList.add('hidden');
-      const qt = Quests.hintText(); el['quest-hint'].textContent = qt + pinTxt + fx;
+      const qt = (typeof Episodes !== 'undefined' && Episodes.hint()) || Quests.hintText(); el['quest-hint'].textContent = qt + pinTxt + fx;
       { const key = (qt || '').split(' · ')[0]; if (key !== lastQKey) { const was = lastQKey; lastQKey = key; if (was && el['quest-hint'].classList.contains('mini')) { el['quest-hint'].classList.add('news'); clearTimeout(qNewsT); qNewsT = setTimeout(() => el['quest-hint'].classList.remove('news'), 6000); } } } }
     if (p.mineTarget) { el['mine-bar'].classList.remove('hidden'); el['mine-fill'].style.width = (p.mineProgress * 100) + '%'; } else el['mine-bar'].classList.add('hidden');
     el['kin-count'].textContent = `${G.kin.length + G.eggs.length}/${G.MAX_KIN}`;

@@ -143,7 +143,7 @@ const KIN = (() => {
   const SP = 'Surface', PL = 'Plains';
   const KEPT = {
     earth: [
-      ['k_drizzlet', 'Tide', 'floater', 0, [[SP, 'Plains'], [SP, 'Swamp'], [SP, 'Ocean']], { names: ['Drizzlet', 'Mistrel', 'Nimbulon'], grow: [15, 31], colors: { body: '#8f9fd6', belly: '#f4eee6', accent: '#bfe0ff', dark: '#6a78b8', eye: '#5a5a8a' } }],
+      ['k_drizzlet', 'Tide', 'floater', 0, [[SP, 'Plains'], [SP, 'Swamp'], [SP, 'Ocean']], { names: ['Drizzlet', 'Mistrel', 'Nimbulon'], episode: 'dry', grow: [15, 31], colors: { body: '#8f9fd6', belly: '#f4eee6', accent: '#bfe0ff', dark: '#6a78b8', eye: '#5a5a8a' } }],
       ['k_grubble', 'Stone', 'quadruped', 0, [[SP, 'Mountains'], [SP, 'Desert'], ['Mines', PL]], { names: ['Grubble', 'Tunnelor', 'Quarrywyrm'], grow: [17, 34], colors: { body: '#d9944e', belly: '#f0cf98', accent: '#e8b4d8', dark: '#6a4028', eye: '#5a2e1a' } }],
       ['k_fluffseed', 'Bloom', 'floater', 0, [[SP, 'Plains'], [SP, 'Forest'], [SP, 'Mountains']], { names: ['Fluffseed', 'Thistledrift', 'Burrlord'], grow: [13, 30], colors: { body: '#ecd9b0', belly: '#fbf1dc', accent: '#c88ab8', dark: '#6a4a5a', eye: '#6a3a5a' } }],
       ['k_ribbonfry', 'Gale', 'floater', 0, [[SP, 'Plains'], [SP, 'Mountains'], ['Sky', PL]], { names: ['Ribbonfry', 'Streamerel', 'Streamerel'], stages: 2, grow: [20], colors: { body: '#ef7f8e', belly: '#fbe9cf', accent: '#f3c66a', dark: '#a8485a', eye: '#7a3a6a' } }],
