@@ -221,7 +221,7 @@ function hipOf(m) { if (m._hip != null) return m._hip; const leg = (m.bones || [
 G.mountBase = function (p) { return p.inWater ? p.y - 0.95 : p.y + p.drawLift(); };
 /* the new Kin, to look at (Designer shortcuts): every stage of each line of the base set that has been built so far, stood in a row in front of you,
    alive (they breathe, blink, smoke) and turning slowly. The same button puts them away, and so does walking off */
-G.NEW_KIN = ['Kilnip', 'Burrball', 'Flicket', 'Ribbonfry', 'Grubble', 'Fluffseed', 'Drizzlet', 'Wishlop', 'Emberlop', 'Tidelop', 'Bloomlop'];
+G.NEW_KIN = ['Kilnip', 'Burrball', 'Flicket', 'Ribbonfry', 'Grubble', 'Fluffseed', 'Drizzlet', 'Wishlop', 'Emberlop', 'Tidelop', 'Bloomlop', 'Pebblub', 'Dewlet'];
 G.showNewKin = function () {
   const p = this.player; UI.closePanel(); if (this.showcase && this.showcase.length) { this.showcase = null; UI.toast('Put away.'); return; }
   const dex = KIN.dex('earth').concat(KIN.dex('moon'), KIN.dex('halo')), i = (this._newKinI = ((this._newKinI == null ? -1 : this._newKinI) + 1) % this.NEW_KIN.length), sp = dex.find(q => q.names[0] === this.NEW_KIN[i]); if (!sp) { UI.toast('Not built yet.'); return; }
