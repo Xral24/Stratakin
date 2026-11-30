@@ -34,7 +34,7 @@ const First = (() => {
       if (dry(x, z, c.y) != null && Math.abs(gy(x, z, c.y) - c.y) < 5) out.push([x + 0.5, z + 0.5]); }
     while (out.length < 3) out.push([c.x + 4 + out.length * 2, c.z - 5]); return out; }
   function build() { const s = S(), c = G.camp; if (!maren) { const vv = G.village, vl = Math.hypot(vv.x - c.x, vv.z - c.z) || 1, ux = (vv.x - c.x) / vl, uz = (vv.z - c.z) / vl; let mx = c.x - 0.5 + ux * 2.6 - uz * 2.1, mz = c.z - 0.5 + uz * 2.6 + ux * 2.1; /* in front of you as you come round, a step to one side of the way to the village */ maren = Village.makeNpc(98, 'traveller', mx, mz, 'Maren', null, gy(mx, mz, c.y), 'shore'); maren.wander = false; maren.tag = 'net-maker'; maren.onTalk = talk; Village.addLoose(maren); }
-    if (s.stage <= 1 && !three.length) { const sts = KIN.starters(G.baseSeed), sp = bankSpots() || spots(); const at = [1, 0, 2]; three = sts.map((q, i) => ent(q, sp[at[i]][0], sp[at[i]][1])); /* the tadpole gets the bank */ } }
+    if (s.stage <= 1 && !three.length) { const sts = KIN.starters(G.baseSeed), sp = bankSpots() || spots(); const at = [1, 0, 2]; three = sts.map((q, i) => ent(q, sp[at[i]][0], sp[at[i]][1])); if (sts[0] === sts[1]) three.forEach((e, i) => { e.temper = [2, 1, 3][i]; e.kin.temper = e.temper; e.sleep = false; }); /* the same kind three times over: one bold, one gentle, one curious */ /* the tadpole gets the bank */ } }
 
   function say(lines, done) { G.talkNpc = maren; Dialogue.show('Maren', lines, done); }
   function wake() { const tn = G.village && G.village.name ? G.village.name : 'the village';

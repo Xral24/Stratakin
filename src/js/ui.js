@@ -413,7 +413,7 @@ const UI = (() => {
     q('d-cart').addEventListener('click', () => { if (typeof Device !== 'undefined') Device.view(k); });
     const dg = q('d-guard'); if (dg) dg.addEventListener('click', () => { if (G.stationGuard(k)) openPanel('village', Village.active); });
     { let arm = 0; const rb = q('d-release'); if (rb) rb.addEventListener('click', () => {
-      const isStarter = (() => { try { return KIN.starters(G.baseSeed).some(sp => sp.seed === k.sp.seed); } catch (e) { return false; } })();
+      const isStarter = KIN.isStarter(k) || (() => { try { return KIN.starters(G.baseSeed).some(sp => sp.seed === k.sp.seed); } catch (e) { return false; } })();
       if (G.kin.length + G.box.length <= 1) { toast('That is your only Kin. You cannot let it go.'); return; }
       if (isStarter) { toast(`${KIN.name(k)} was your first. It will not leave you.`); return; }
       if (performance.now() > arm) { arm = performance.now() + 5000; rb.textContent = k.bonded ? 'Bonded for good. Sure? Tap again' : 'Tap again to release'; rb.classList.add('danger'); return; }

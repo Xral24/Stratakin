@@ -92,7 +92,7 @@ const Buddy = (() => {
   const TEMPERS = ['steady', 'shy', 'cross', 'bright', 'drowsy'];
   const MOOD = { sneak: { b: -0.45, t: 0.35, lid: 0.38, one: 0.25 }, joy: { b: 0.85, t: -0.2, lid: 0.72 }, worry: { b: 0.55, t: -0.85, lid: 0.15 }, alert: { b: 0.95, t: -0.1, lid: 0 }, sleepy: { b: -0.15, t: -0.1, lid: 0.82 }, wonder: { b: 0.7, t: -0.3, lid: 0, one: 0.6 } };
   let lagTold = 0; let sneakK = 0, mood = null, moodT = 0, stillT = 0, wasFight = false, petT = 0, greetT = 0, worryT = 0;
-  const temper = (k) => TEMPERS[(e && e.model && e.model.temper || 0) % 5];
+  const temper = (k) => TEMPERS[((k && k.temper != null ? k.temper : (e && e.model && e.model.temper)) || 0) % 5];
   function bond(k, d) { k.bond = Math.min(1, Math.max(0, (k.bond || 0) + d)); }
   function emote(ch, col) { if (!e || typeof R === 'undefined' || !R.project) return; const q = R.project(e.x, e.y + (e.model.height || 1) * e.scale + 0.45, e.z); if (!q || !q.on) return; const el = document.createElement('div'); el.textContent = ch;
     el.style.cssText = `position:fixed;z-index:7;left:${q.x}px;top:${q.y}px;transform:translate(-50%,-100%);font:900 26px/1 system-ui,sans-serif;color:${col || '#fff'};text-shadow:0 0 3px #1a1420,0 2px 0 #1a1420,2px 0 0 #1a1420,-2px 0 0 #1a1420,0 -2px 0 #1a1420;pointer-events:none;transition:transform 1.3s ease-out,opacity 1.3s ease-in;opacity:1;`; document.body.appendChild(el);

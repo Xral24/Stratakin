@@ -160,7 +160,7 @@ const Wild = (() => {
     const deep = ctx.layer === 'Water' && (SEA - y) > 3;
     const elite = Math.random() < (off || deep ? 0.45 : 0.12);
     const useTier = elite ? tier : Math.floor(Math.random() * (tier + 1));
-    let list = KIN.roster(world.preset.id, rx, rz, ctx.layer, ctx.biomeName, useTier); if (typeof Episodes !== 'undefined') { const o = list.filter(sp => Episodes.open(sp)); if (o.length) list = o; else return null; } /* a line stays out of the wild until its episode is done */ if (ctx.layer === 'Surface') { const g = list.filter(sp => !isHigh(sp) && !(typeof Farms !== 'undefined' && Farms.isPest(sp))); if (g.length) list = g; }
+    let list = KIN.roster(world.preset.id, rx, rz, ctx.layer, ctx.biomeName, useTier); if (typeof Episodes !== 'undefined') { const o = list.filter(sp => Episodes.open(sp) && !sp.noWild); if (o.length) list = o; else return null; } /* a line stays out of the wild until its episode is done */ if (ctx.layer === 'Surface') { const g = list.filter(sp => !isHigh(sp) && !(typeof Farms !== 'undefined' && Farms.isPest(sp))); if (g.length) list = g; }
     if (G.lure && G.lure.until > performance.now() && ctx.layer === 'Surface') { // a lure draws its element in from the biomes that have it
       const home = { Flame: ['Surface', 'Desert'], Tide: ['Water', 'Ocean'], Bloom: ['Surface', 'Forest'], Stone: ['Surface', 'Mountains'], Gale: ['Surface', 'Plains'], Frost: ['Surface', 'Snowfield'], Spark: ['Surface', 'Plains'], Void: ['Mines', 'Plains'], Light: ['Sky', 'Plains'] }[G.lure.elem];
       if (home) list = list.concat(KIN.roster(world.preset.id, rx, rz, home[0], home[1], useTier).filter(sp => KIN.dominant(sp.elem, 1)[0] === G.lure.elem && (sp.rarity || 0) <= 3));

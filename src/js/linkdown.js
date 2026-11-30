@@ -60,7 +60,7 @@ const Linkdown = (() => {
   const isAway = (k) => airHit(k) < 1;
   const kinCard = (k) => { let [a, d] = atkdef(k); const away = isAway(k), m = airHit(k); if (away) { a = Math.max(100, Math.round(a * m / 100) * 100); d = Math.max(100, Math.round(d * m / 100) * 100); } return { type: 'kin', k, away, role: (KIN.roleOf ? KIN.roleOf(k.sp) : 'allrounder'), atk: a, def: d, el: elemOf(k), fin: (k.card && k.card.finish) || 'normal', pos: 'atk', id: uid++, temp: 0, swings: 0, stun: 0 }; };
   const threadCard = (t) => ({ type: 'thread', t, id: uid++ });
-  const isStarter = (k) => { try { return KIN.starters(G.baseSeed).some(sp => sp.seed === k.sp.seed || (k.sp.line != null && sp.line != null && sp.line === k.sp.line)); } catch (e) { return false; } };
+  const isStarter = (k) => { if (KIN.isStarter(k)) return true; try { return KIN.starters(G.baseSeed).some(sp => sp.seed === k.sp.seed || (k.sp.line != null && sp.line != null && sp.line === k.sp.line)); } catch (e) { return false; } };
   const stakeable = (k) => !k.bonded && !isStarter(k);
   const ownedT = () => G.stats.threads || (G.stats.threads = {});
   function giveThread(t, n = 1) { const o = ownedT(); o[t] = (o[t] || 0) + n; }

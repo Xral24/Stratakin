@@ -221,7 +221,7 @@ function hipOf(m) { if (m._hip != null) return m._hip; const leg = (m.bones || [
 G.mountBase = function (p) { return p.inWater ? p.y - 0.95 : p.y + p.drawLift(); };
 /* the new Kin, to look at (Designer shortcuts): every stage of each line of the base set that has been built so far, stood in a row in front of you,
    alive (they breathe, blink, smoke) and turning slowly. The same button puts them away, and so does walking off */
-G.NEW_KIN = ['Kilnip', 'Burrball', 'Flicket', 'Ribbonfry', 'Grubble', 'Fluffseed', 'Drizzlet'];
+G.NEW_KIN = ['Kilnip', 'Burrball', 'Flicket', 'Ribbonfry', 'Grubble', 'Fluffseed', 'Drizzlet', 'Wishlop', 'Emberlop', 'Tidelop', 'Bloomlop'];
 G.showNewKin = function () {
   const p = this.player; UI.closePanel(); if (this.showcase && this.showcase.length) { this.showcase = null; UI.toast('Put away.'); return; }
   const dex = KIN.dex('earth').concat(KIN.dex('moon'), KIN.dex('halo')), i = (this._newKinI = ((this._newKinI == null ? -1 : this._newKinI) + 1) % this.NEW_KIN.length), sp = dex.find(q => q.names[0] === this.NEW_KIN[i]); if (!sp) { UI.toast('Not built yet.'); return; }
@@ -386,6 +386,10 @@ G.previewGrid = function (slots) {
     }
   }
   // 2. fusion is a recipe: exactly two particular Kin and the right element stone
+  // the starter and its stone: this is the one choice that decides what it becomes
+  if (kins.length === 1 && kins[0].sp.wish) { const st = items.find(it => it === 'stone_Flame' || it === 'stone_Tide' || it === 'stone_Bloom');
+    if (!st) return { kind: 'none', msg: `${KIN.name(kins[0])} is waiting for a stone. An Ember Stone (Flame), a Tide Stone or a Bloom Stone on the table with it decides what it grows into, and there is no going back. Each makes a different Kin.` };
+    const el = st.slice(6), nk = KIN.wishInto(kins[0], el); return { kind: 'fusion', evolve: { lead: kins[0], other: kins[0] }, kin: nk, n: 1, items: 1, stone: el, essNote: `This is the choice. With a ${el} Stone ${KIN.name(kins[0])} becomes ${nk.sp.names[0]}, for good. It keeps its name and its bond.` }; }
   const growing = kins.length === 2 && kins[0].sp.seed === kins[1].sp.seed && KIN.maxStage(kins[0].sp) > 1; /* two of a kind growing up is not a fusion: even the ones no recipe takes can do it */
   if (!growing && kins.some(k => k.sp.noFuse)) return { kind: 'none', msg: `${KIN.name(kins.find(k => k.sp.noFuse))} will not go in a table. It is what it is.` };
   if (kins.length > 4) return { kind: 'none', msg: 'No fusion takes more than four Kin.' };
