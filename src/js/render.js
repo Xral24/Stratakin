@@ -479,7 +479,7 @@ const R = (() => {
     vec3 n = normalize(mat3(M) * aNorm);
     vec4 w = M * vec4(p, 1.0);
     if (uOutline > 0.0) w.xyz += n * uOutline;
-    vWorld = w.xyz; vNorm = n; vCol = aCol; vLocal = aPos;
+    vWorld = w.xyz; vNorm = n; vCol = aCol; vLocal = aPos; if (aCol.a > 0.99) { /* anything that glows (embers, lamps, flames) breathes and flickers, each little part to its own beat */ float fk = dot(floor(aPos * 5.0), vec3(3.1, 5.7, 2.3)); vCol.rgb *= 0.84 + 0.13 * sin(uTime * 5.1 + fk) + 0.08 * sin(uTime * 12.7 + fk * 1.7 + aPos.y * 8.0); }
     gl_Position = uPV * w;
   }`;
   const EFS = `
