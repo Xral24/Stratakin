@@ -92,7 +92,7 @@
       for (let j = 0; j < segs; j++) { const a = j / segs * Math.PI * 2; const ca = Math.cos(a), sa = Math.sin(a); const ra = vert === 0 ? r[1] : r[0], rb = vert === 0 ? r[0] : r[1]; ring.push([pts[i][0] + nrm[0] * ca * ra + bn[0] * sa * rb, pts[i][1] + nrm[1] * ca * ra + bn[1] * sa * rb, pts[i][2] + nrm[2] * ca * ra + bn[2] * sa * rb]); }
       grid.push(ring); ctr.push(pts[i]);
     }
-    const idx = []; const pin = (i) => Math.max(rad[i][0], rad[i][1]) < 0.012;
+    const idx = []; const pin = (i) => Math.max(rad[i][0], rad[i][1]) < 0.005; /* was 0.012: at that, every thin line drawn on a Kin (a whisker, a mouth, a ring of sand, the stem of a feeler) collapsed to nothing and only its bead was left hanging in the air */
     for (let i = 0; i < N; i++) {
       if (opts.boneAt) this.setBone(opts.boneAt(Math.min(i, path.length - 1)));
       const ring = grid[i]; const row = [];
