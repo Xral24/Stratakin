@@ -475,6 +475,7 @@ G.learnRecipe = function (body, from) {
   return next;
 };
 G.seenDex = function (sp, how) {
+  if (sp && sp.dexAs != null) { const row = KIN.bySeed(sp.dexAs); if (row) sp = row; } /* a great one stands in the Kindex under its base-set row */
   if (!sp || !sp.dex) return; if (!this.stats.dex) this.stats.dex = {}; const prev = this.stats.dex[sp.seed]; if (prev === 'caught') return;
   if (how === 'caught' || !prev) this.stats.dex[sp.seed] = how;
   if (!prev) { const where = sp.fusion ? 'made only by a fusion recipe' : sp.home ? (sp.home.layer === 'Surface' ? 'lives in the ' + sp.home.biome : 'lives in the ' + sp.home.layer.toLowerCase()) : ''; this.explain(`New in your Kindex: #${sp.dex} ${sp.names[0]}`, `${KIN.RARITY[sp.rarity || 0].name[0].toUpperCase() + KIN.RARITY[sp.rarity || 0].name.slice(1)}, ${KIN.dominant(sp.elem, 1)[0]}, ${where}.`); }
@@ -1216,7 +1217,7 @@ G.save = function () {
   if (!this.running || !this.world) return false;
   try {
     const data = {
-      v: 2, kinV: 3, seed: this.baseSeed, worldId: this.worldId, worlds: Object.assign({}, this.worlds, { [this.worldId]: this.captureWorldState() }), player: this.player.serialize(), kin: this.kin.map(KIN.serialize), box: this.box, eggs: this.eggs, activeIdx: this.activeIdx, xp: this.xp,
+      v: 2, kinV: 4, seed: this.baseSeed, worldId: this.worldId, worlds: Object.assign({}, this.worlds, { [this.worldId]: this.captureWorldState() }), player: this.player.serialize(), kin: this.kin.map(KIN.serialize), box: this.box, eggs: this.eggs, activeIdx: this.activeIdx, xp: this.xp,
       stats: this.stats, questState: this.questState, edits: this.world.serializeEdits(), mythicCaught: this.mythicCaught, shards: this.shards, village: this.village, secure: this.secure, respawnPoint: this.respawnPoint, weather: Weather.serialize(),
       villageState: this.villageState, lastVillage: this.lastVillage, fisherSpot: this.fisherSpot, fisherTarget: this.fisherTarget, founded: this.founded, dayCount: this.dayCount, poiState: this.poiState || {}, pin: this.pin || null, chests: this.chests || {}, npcState: this.npcState || {}, labState: this.labState || {}, skin: this.skin || 'ranger', thirdPerson: !!this.thirdPerson, regrow: (this.world.regrow || []).map(r => ({ x: r.x, y: r.y, z: r.z, t: 0, leaf: !!r.leaf, id: r.id })),
       statues: [...this.world.statues.values()].map(o => { const c = Object.assign({}, o); delete c.model; delete c.mesh; return c; }),
@@ -1242,6 +1243,13 @@ G.load = function () {
         else walk(v, d + 1); } };
     try { walk(data, 0); } catch (err) { console.warn('Kin migration: ' + err.message); }
     data.kinV = 3; }
+  if (data.kinV === 3) { /* v109: the three great ones wear the bodies drawn for them in the base set. Mantlewyrm has its new one, the Selenaut is the Lunarch, the Ringwarden is the Halcyre.
+       One you already hold changes with them and keeps its level, nickname and gear, and its row in the Kindex is filled in */
+    const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 9) return; if (Array.isArray(o)) { for (const x of o) walk(x, d + 1); return; }
+      if (o.sp && typeof o.sp === 'object' && o.sp.seed != null && o.level != null) { KIN.regreatKin(o); return; }
+      for (const k in o) { if (k === 'edits' || k === 'statues' || k === 'regrow') continue; walk(o[k], d + 1); } };
+    try { walk(data, 0); for (const k of (data.kin || []).concat(data.box || [])) if (k && k.sp && k.sp.dexAs != null) { data.stats = data.stats || {}; data.stats.dex = data.stats.dex || {}; data.stats.dex[k.sp.dexAs] = 'caught'; } } catch (err) { console.warn('Legend migration: ' + err.message); }
+    data.kinV = 4; }
   this.stats = Object.assign(freshStats(), data.stats || {}); this.questState = data.questState || null; this.xp = data.xp || 0; this.trainerLevel = this.trainerLevelFor(this.xp); this.mythicCaught = !!data.mythicCaught; this.shards = data.shards || 0; this.secure = data.secure || {};
   this.thirdPerson = true; /* every game opens looking over your own shoulder */
   this.villageState = data.villageState || {}; this.poiState = data.poiState || {}; this.pin = data.pin || null; this.chests = data.chests || {}; this.npcState = data.npcState || {}; this.labState = data.labState || {}; this.amulet = { cd: 0, kind: null, until: 0, charges: 0 }; this.skin = data.skin || 'ranger'; this.thirdPerson = !!data.thirdPerson; this.lastVillage = data.lastVillage || null; this.fisherSpot = data.fisherSpot || null; this.fisherTarget = data.fisherTarget || null; this.founded = data.founded || []; this.dayCount = data.dayCount || 0; this.wasNight = null; this.fisherTried = false;
@@ -1264,7 +1272,7 @@ G.load = function () {
   this.player.load(data.player);
   { const P = this.player, st = data.stats || {}; if (st.villageFreed && !P.has('shovel')) { P.add('shovel', 1); P.add('hatchet', 1); } if (((st.camp || {}).pick || 0) >= 2 && !P.has('axe_iron')) P.add('axe_iron', 1); } // tools arrived after this save was made
   if (cutMoved) setTimeout(() => UI.toast(`The Kindex is smaller now: about 150 Kin worth knowing. ${cutMoved} of yours became their nearest kin, with their levels and names.`, 'good'), 1800);
-  if (data.kinV !== 2 && data.kinV !== 3) { // the Kindex arrived: the old one-of-a-kind Kin are let go, everywhere; a fresh starter takes their place
+  if (data.kinV !== 2 && data.kinV !== 3 && data.kinV !== 4) { // the Kindex arrived: the old one-of-a-kind Kin are let go, everywhere; a fresh starter takes their place
     this.kin = []; this.activeIdx = 0; this.box = []; this.eggs = [];
     for (const id in (this.villageState || {})) if (this.villageState[id].guards) this.villageState[id].guards = [];
     for (const id in (this.labState || {})) { this.labState[id].kin = []; this.labState[id].days = []; }

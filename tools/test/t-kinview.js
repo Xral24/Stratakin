@@ -4,7 +4,7 @@
 const { open } = require('./harness');
 (async () => { const NAME = process.argv[2], YAW = +(process.argv[3] || 0.5), ONLY = +(process.argv[4] || 0); const h = await open(); const { page, ev } = h;
   await page.setViewportSize({ width: 900, height: 620 }); await h.newGame('view-1'); await h.calm();
-  const r = await ev(([NAME, YAW, ONLY, TOP, AT]) => { const sp = ['earth', 'moon', 'halo'].flatMap(b => KIN.dex(b)).find(s => s.names.includes(NAME)); if (!sp) return 'no species ' + NAME; if (!ONLY && sp.names.indexOf(NAME) > 0) ONLY = sp.names.indexOf(NAME) + 1; /* asked for by the name of a later form: photograph that form alone */ const p = G.player, w = G.world, T = 0.42;
+  const r = await ev(([NAME, YAW, ONLY, TOP, AT]) => { const sp = NAME === 'great:mythic' ? KIN.mythicSpecies(G.world.seed) : NAME.startsWith('great:') ? KIN.legendSpecies(PRESETS[NAME.slice(6)]) : ['earth', 'moon', 'halo'].flatMap(b => KIN.dex(b)).find(s => s.names.includes(NAME)); if (!sp) return 'no species ' + NAME; /* great:mythic, great:moon, great:halo photograph the three great ones as the fights make them, at fight size */ if (!ONLY && sp.names.indexOf(NAME) > 0) ONLY = sp.names.indexOf(NAME) + 1; /* asked for by the name of a later form: photograph that form alone */ const p = G.player, w = G.world, T = 0.42;
     G.repelUntil = performance.now() + 9e7; G.stats.buddyOff = true; G.explain = () => {}; p.frozen = true; G.thirdPerson = true; G.hideMe = true; G.stats.lightReturned = true; w.time = T; window.__noon = setInterval(() => { w.time = T; }, 200); /* late morning, held there */
     for (const id of ['hud', 'controls', 'hotbar', 'toasts', 'quest']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
     const n = KIN.maxStage(sp), ms = []; for (let st = 1; st <= n; st++) if (!ONLY || ONLY === st) ms.push([st, KIN.model(sp, st)]);
@@ -28,5 +28,5 @@ const { open } = require('./harness');
     return { names: sp.names.slice(0, n), H, total: +total.toFixed(2), at: [best.cx, best.y, best.cz], fallback: !!best.fallback }; }, [NAME, YAW, ONLY, !!process.env.TOP, process.env.AT ? process.env.AT.split(',').map(Number) : null]);
   console.log(JSON.stringify(r)); if (typeof r === 'string') { await h.close(); return; }
   await page.waitForTimeout(+(process.env.WAIT || 26000)); await ev(() => { const t = document.getElementById('toasts'); if (t) t.innerHTML = ''; });
-  const out = `/home/claude/scratch/kv_${NAME}${ONLY ? '_' + ONLY : ''}.png`; await page.screenshot({ path: out, timeout: 150000 });
+  const out = `/home/claude/scratch/kv_${NAME.replace(':', '_')}${ONLY ? '_' + ONLY : ''}.png`; await page.screenshot({ path: out, timeout: 150000 });
   console.log('errors', JSON.stringify(h.errors.slice(0, 3).map(e => e.slice(0, 300)))); await h.close(); })().catch(e => { console.log('ERR', e.message.slice(0, 400)); process.exit(1); });

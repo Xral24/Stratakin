@@ -19,8 +19,8 @@ const Books = (() => {
         'If you ride her, hold on. That is what Isla would have told you.'] },
       { id: 'three', title: 'One, Two, Three Old Ones', by: 'a counting book', col: '#6a5acd', pages: [
         'ONE sleeps under the land. Its name is the Mantlewyrm. When it turns over in its sleep, the ground shakes.',
-        'TWO swims round the Moon. Its name is the Selenaut. It pulls the tide up and lets it down again.',
-        'THREE walks the Ring in the sky. Its name is the Ringwarden. It keeps the pieces from falling on us.',
+        'TWO swims round the Moon. Its name is the Lunarch. It pulls the tide up and lets it down again.',
+        'THREE walks the Ring in the sky. Its name is the Halcyre. It keeps the pieces from falling on us.',
         'One, two, three. Count them on your fingers.',
         'Nobody made them. Nobody owns them. They were here before the first fish.',
         'If you ever meet one, be polite and do not wake it.'] },

@@ -459,16 +459,24 @@ const KIN = (() => {
   function lives(sp, layer, biome) { const hs = sp && (sp.homes || (sp.home ? [[sp.home.layer, sp.home.biome]] : [])); return !!hs && hs.some(h => h[0] === layer && (biome == null || h[1] === biome)); }
   function dex(body) { buildUniverse(); for (const b of ['earth', 'moon', 'halo']) recipes(b); return DEX[body] || []; }
   function bySeed(seed) { buildUniverse(); for (const b in DEX) { const sp = DEX[b].find(x => x.seed === seed); if (sp) return sp; } return null; }
+  /* v109: the three great ones wear the bodies drawn for them in the base set. Who they are has not changed: the same seed, the same strength, the same signature attack
+     (sigId keeps the old body's name, which is what the attack's pictures and sound are filed under). dexAs is the Kindex row that stands for them, so meeting or linking one fills it in.
+     [new body, name, size for the fight, how it goes about]. The sizes keep them about as big as the old ones were: under the crust 2.3 tall, on the Moon 6, on Halo nearly 7 */
+  const GREAT = { x_mantle: ['k_mantlewyrm', 'Mantlewyrm', 1.3, 'quadruped'], lw_selenaut: ['k_lunarch', 'Lunarch', 2.4, 'floater'], lw_ring: ['k_halcyre', 'Halcyre', 1.75, 'quadruped'] };
+  function regreat(sp, old) { const g = GREAT[old]; if (!g || !sp) return sp; let row = null; try { for (const b of ['earth', 'moon', 'halo']) row = row || dex(b).find(x => x.natPick === g[0]); } catch (e) {}
+    sp.natId = g[0]; sp.sigId = old; sp.names = [g[1], g[1], g[1]]; sp.size = g[2]; sp.shape = g[3]; if (row) { sp.colors = Object.assign({}, row.colors); sp.dexAs = row.seed; } return sp; }
+  /* one held in an old save still carries the old body's name in its own copy of the species: bring it over in place. Returns 1 if it changed */
+  function regreatKin(k) { const old = k && k.sp && k.sp.natId; if (!GREAT[old]) return 0; regreat(k.sp, old); nativize(k.sp); return 1; }
   function mythicSpecies(worldSeed) {
     const sp = species(U.combine(SPECIES_SEED.earth, 777), ['Void'], 10, { primary: 'Void', shape: 'serpent', total: 760, evolveAt: [999, 999], mythic: true, size: 2.6 });
     sp.elem = normalize([0.35, 0, 0, 0.1, 0, 0, 0, 0.55, 0]);
     sp.names = ['Mantlewyrm', 'Mantlewyrm', 'Mantlewyrm'];
     sp.colors = { body: '#3a1458', belly: '#ff6a1f', accent: '#ff9f2a', dark: '#1a0a2a', eye: '#ffe08a' };
     sp.feat = { horns: true, wings: false, spikes: true, tail: true, ears: false, crest: true, bigEyes: false };
-    sp.natId = 'x_mantle'; sp.size = 1.5; nativize(sp);
+    regreat(sp, 'x_mantle'); nativize(sp);
     return sp;
   }
-  // one legendary per body: the Selenaut drifting over the Moon's far side, the Ringwarden roosting on Halo's highest mesa
+  // one legendary per body: the Lunarch drifting over the Moon's far side, the Halcyre on Halo's highest mesa (they were the Selenaut and the Ringwarden until v109: see GREAT)
   function legendSpecies(preset) {
     const L = preset.legend;
     const sp = species(U.combine(SPECIES_SEED[preset.id] || 1, 999), [L.elem], 9, { primary: L.elem, shape: L.shape, total: preset.id === 'halo' ? 1150 : 900, evolveAt: [9999, 9999], size: 3.0, neon: true });
@@ -476,7 +484,7 @@ const KIN = (() => {
     sp.feat = { horns: true, wings: L.shape !== 'bird', spikes: true, tail: true, ears: false, crest: true, bigEyes: false, stripes: false, spots: false, armor: true, bigTail: true };
     if (preset.id === 'moon') { sp.colors = { body: '#dff4ff', belly: '#7ad7ff', accent: '#ffffff', dark: '#405060', eye: '#b026ff' }; sp.elem = normalize([0, 0, 0, 0.1, 0.1, 0.1, 0, 0.25, 0.45]); }
     else { sp.colors = { body: '#ffd25a', belly: '#fff6b0', accent: '#ffe600', dark: '#7a5a22', eye: '#ff2bd6' }; sp.elem = normalize([0.15, 0, 0, 0, 0.2, 0, 0.4, 0, 0.25]); }
-    sp.natId = preset.id === 'moon' ? 'lw_selenaut' : 'lw_ring'; nativize(sp);
+    regreat(sp, preset.id === 'moon' ? 'lw_selenaut' : 'lw_ring'); nativize(sp);
     return sp;
   }
   // the Lost World's two giants: the tyrant in the middle of the jungle and the sea-lizard in the water around it
@@ -6589,5 +6597,5 @@ const KIN = (() => {
   function serialize(k) { return { id: k.id, sp: k.sp, level: k.level, xp: k.xp, iv: k.iv, stage: k.stage, hp: k.hp, nick: k.nick, shiny: k.shiny || undefined, equip: k.equip || null, tech: k.tech || null, wear: k.wear || null, trust: k.trust || 0, bond: k.bond || 0, tamed: k.tamed || false, card: k.card || undefined, bondT: k.bondT || undefined, bonded: k.bonded || undefined, temper: k.temper != null ? k.temper : undefined, wasWish: k.wasWish || undefined }; }
   function deserialize(d) { return Object.assign({ status: null }, d); }
 
-  return { isStarter, wishInto, growLv, soloAt, capFor, lv, fromLv, xpProgress, evolveCheck, evolveBy, AIR, awayOf, homeBody, ROLES, roleOf, NATIVE, NAT_STEM, nativeLine, nativeColors, nativeId, nativize, childify, formName, LINES, lineOf, maxStage, lookOf, formOf, partHelpers, dress, tyrSuit, landmarks, wearKey, E, EI, CHART, STAT_KEYS, STAT_NAMES, growth, xpToNext, dominant, species, speciesForContext, dex, bySeed, keptFor, migrateKin, migrateSeed, lives, KEPT, habitat, HABITATS, capOf, recipes, findRecipe, fuseRecipe, mythicSpecies, legendSpecies, apexSpecies, woodSpecies, WOODKIN, wardenSpecies, MAX_LEVEL, TECH, techFor, techByName, temperOf, starters, create, stats, name, moves, effectiveness, gainXp, fuse, fusionLevel, TRAITS, RARITY, roster, buildUniverse, decorate, makeStatue, statueModel, shardsFor, model, buildMesh, meshKey, portrait, serialize, deserialize, UTIL_DESC, eggModel, eggPortrait };
+  return { regreatKin, isStarter, wishInto, growLv, soloAt, capFor, lv, fromLv, xpProgress, evolveCheck, evolveBy, AIR, awayOf, homeBody, ROLES, roleOf, NATIVE, NAT_STEM, nativeLine, nativeColors, nativeId, nativize, childify, formName, LINES, lineOf, maxStage, lookOf, formOf, partHelpers, dress, tyrSuit, landmarks, wearKey, E, EI, CHART, STAT_KEYS, STAT_NAMES, growth, xpToNext, dominant, species, speciesForContext, dex, bySeed, keptFor, migrateKin, migrateSeed, lives, KEPT, habitat, HABITATS, capOf, recipes, findRecipe, fuseRecipe, mythicSpecies, legendSpecies, apexSpecies, woodSpecies, WOODKIN, wardenSpecies, MAX_LEVEL, TECH, techFor, techByName, temperOf, starters, create, stats, name, moves, effectiveness, gainXp, fuse, fusionLevel, TRAITS, RARITY, roster, buildUniverse, decorate, makeStatue, statueModel, shardsFor, model, buildMesh, meshKey, portrait, serialize, deserialize, UTIL_DESC, eggModel, eggPortrait };
 })();

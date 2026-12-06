@@ -1,0 +1,17 @@
+// The three great ones wear their base-set bodies (v109): the fight species build the new bodies at fight size, keep their signature attacks, fill in their Kindex rows, and one held in an old save is brought over on load.
+const { open } = require('./harness');
+(async () => { const h = await open(); const { ev } = h; await h.newGame('great-1');
+  const r = await ev(() => { const out = {}, fails = []; const chk = (c, m) => { if (!c) fails.push(m); };
+    const spec = [['mythic', KIN.mythicSpecies(G.world.seed), 'k_mantlewyrm', 'Mantlewyrm', 'Mantle Breach'], ['moon', KIN.legendSpecies(PRESETS.moon), 'k_lunarch', 'Lunarch', 'Moons in Tow'], ['halo', KIN.legendSpecies(PRESETS.halo), 'k_halcyre', 'Halcyre', 'Closing Ring']];
+    for (const [id, sp, nat, name, sig] of spec) { const m = KIN.model(sp, 1), k = KIN.create(sp, 150), mv = KIN.moves(k).map(x => x.name); out[id] = { nat: KIN.nativeId(sp), name: sp.names[0], h: +m.height.toFixed(2), r: +m.radius.toFixed(2), kind: m.kind, parts: m.boxes.length, sig: mv.includes(sig), dexAs: sp.dexAs != null && !!KIN.bySeed(sp.dexAs) && KIN.bySeed(sp.dexAs).names[0] };
+      chk(KIN.nativeId(sp) === nat, id + ' body'); chk(sp.names[0] === name, id + ' name'); chk(mv.includes(sig), id + ' signature ' + mv.join('|')); chk(out[id].dexAs === name, id + ' kindex row'); chk(m.height > 2 && m.boxes.length > 30, id + ' model'); }
+    /* seeing one fills in its row */ G.stats.dex = {}; G.seenDex(spec[1][1], 'seen'); chk(G.stats.dex[spec[1][1].dexAs] === 'seen', 'seenDex goes to the row');
+    /* an old save: a Kin whose own copy of the species still says x_mantle, and one that says lw_ring, in a save marked kinV 3 */
+    const mk = (sp, oldNat, oldName) => { const k = KIN.serialize(KIN.create(sp, 120)); k.sp = JSON.parse(JSON.stringify(k.sp)); k.sp.natId = oldNat; k.sp.names = [oldName, oldName, oldName]; delete k.sp.sigId; delete k.sp.dexAs; k.sp.size = 3; k.nick = 'Old ' + oldName; return k; };
+    G.save(); const d = JSON.parse(localStorage.getItem(G.SAVE_KEY)); d.kinV = 3; d.kin.push(mk(spec[0][1], 'x_mantle', 'Mantlewyrm')); d.box = (d.box || []).concat([mk(spec[2][1], 'lw_ring', 'Ringwarden')]); d.stats.dex = {}; localStorage.setItem(G.SAVE_KEY, JSON.stringify(d));
+    out.loaded = G.load(); const a = G.kin[G.kin.length - 1], b = G.box[G.box.length - 1];
+    out.after = { a: [a.sp.natId, a.sp.names[0], a.nick, a.level, a.sp.sigId], b: [b.sp.natId, b.sp.names[0], b.nick, b.sp.sigId], dexA: G.stats.dex[a.sp.dexAs], dexB: G.stats.dex[b.sp.dexAs] };
+    chk(a.sp.natId === 'k_mantlewyrm' && a.nick === 'Old Mantlewyrm' && a.level === 120 && a.sp.sigId === 'x_mantle', 'party Kin brought over'); chk(b.sp.natId === 'k_halcyre' && b.sp.names[0] === 'Halcyre', 'boxed Kin brought over'); chk(G.stats.dex[a.sp.dexAs] === 'caught' && G.stats.dex[b.sp.dexAs] === 'caught', 'Kindex rows filled');
+    try { const m = KIN.model(a.sp, a.stage || 1); chk(m.boxes.length > 30, 'migrated model'); } catch (e) { fails.push('migrated model: ' + e.message); }
+    G.save(); out.kinV = JSON.parse(localStorage.getItem(G.SAVE_KEY)).kinV; chk(out.kinV === 4, 'saves as kinV 4'); out.fails = fails; return out; });
+  console.log(JSON.stringify(r)); console.log(r.fails && r.fails.length ? 'FAIL ' + r.fails.join('; ') : 'PASS'); console.log('errors', JSON.stringify(h.errors.slice(0, 3).map(e => e.slice(0, 200)))); await h.close(); })().catch(e => { console.log('ERR', e.message.slice(0, 400)); process.exit(1); });

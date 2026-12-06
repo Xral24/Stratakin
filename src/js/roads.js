@@ -16,7 +16,7 @@ const Roads = (() => {
       [() => true, () => 'The Glide only stops where the beam is lit. Relight a dock and it joins the line.'],
       [() => true, () => 'Where a crater has a rim, look along the top of it. The pink stones lie up there in a ring of little ones.'],
       [() => true, () => 'Two of the three hold every town up here. The round one\'s suit squeaks. You hear him before you see him.'],
-      [() => !(G.stats.legends || {}).moon, () => 'The fire-people know where the Selenaut sleeps. Three favours and they will say.'],
+      [() => !(G.stats.legends || {}).moon, () => 'The fire-people know where the Lunarch sleeps. Three favours and they will say.'],
       [() => !G.player.has('raygun'), () => 'The Exchange in any dome will sell you a ray gun. A trooper will give you one for nothing, if you ask hard enough.']],
     halo: [
       [() => pitWon() < 1, () => 'Outside the nearest city there is a ring under a dead thing\'s ribs. Five animals, each worse than the last. No Kin-Links. The purse is good.'],
