@@ -98,6 +98,9 @@ Still to do: the five Earth epics are not gated (the doc opens them through main
 - **The Abyssaurus:** befriending it at the end gives one of the missing keys to the Loom.
 - **Damage:** Kin vs dinosaur stays as it is, ×0.7 Kin into dino and ×0.45 dino into Kin, and Umbrarch counts as ancient (battle.js, arena.js).
 
+**v113 (Fable, 7 Dec), stage one done:** new module js/lost.js. No dinosaur can be linked (snareRule in battle.js refuses any `sp.dino`). No Tyrannorex stands in the clearing (wild.js ensureApex only makes the Abyssaurus now); there is a nest and a visible egg at `world.lost`. First tap tells you it is not yours and the mother may come back, second tap takes it (a party slot, like any egg, 5000 steps or the incubator), and four raptors jump you. It hatches through G.hatchEgg into an unwoven Tyrannorex (`k.unwoven`, `k.born`, `k.rexStage`, all saved): hatchling for two days, young till the fifth, then full grown (names, size 0.8, 1.9, 3.5 and inner level 8, 80, 170 in `Lost.AGES`). Only a full-grown one can be ridden or counts for the arena finale (`Lost.grown`). `G.stats.apex.rex === true` still means it is yours, so the arena, Pip and the tooth relic work as before. Quest and dialogue text no longer says link it. Test: tools/test/t-lost.js. Honest gap against the plan: it lives in the party like a Kin (the fights need it there) and is only marked unwoven; it is not a separate follower type, and its card still draws like any Kin's.
+**Still to do in this job:** baby raptors befriended with meat (a trader, a couple of days), the pen and whistle and riding one; befriending a Triceratops; the Brachiosaurus lookout that marks the Abyssaurus; hidden chests; befriending the Abyssaurus for a Loom key (for now it can only be beaten).
+
 **Now:**
 - `world.lost` is built in `js/world.js:228`.
 - The dino species are `KIN.dinoSpecies` (kin.js:421, rex and abyss).

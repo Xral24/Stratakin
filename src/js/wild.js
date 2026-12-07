@@ -322,7 +322,7 @@ const Wild = (() => {
     const L = world.lost; if (!L || !G.stats.lostMap) return;
     const st = G.stats.apex || {}; const done = {}; for (const k in st) done[k] = st[k] === true || (st[k] && (G.dayCount || 0) < st[k].back);
     const spots = { rex: { x: L.x, z: L.z }, mosa: apexSea() };
-    for (const kind of ['rex', 'mosa']) {
+    for (const kind of ['mosa']) { /* v113: no Tyrannorex stands in the clearing now. There is a nest there, and an egg (lost.js) */
       const ref = apexRefs[kind]; if (ref && !list.includes(ref)) apexRefs[kind] = null;
       const at = spots[kind]; if (!at || apexRefs[kind] || done[kind]) continue;
       if (Math.hypot(wdd(player.x - at.x), wdd(player.z - at.z)) > 80) continue;

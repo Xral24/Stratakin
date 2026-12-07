@@ -17,7 +17,7 @@ const Relics = (() => {
     { id: 'relic_crown', lvl: 70, seller: 'merchant', name: 'Sovereign\'s Crown', slot: 'charm', boost: { hp: 0.25, atk: 0.25, pow: 0.25, spd: 0.25, agi: 0.25 }, price: 30000, col: '#ffd040',
       lore: 'Silas swears it belonged to the last king of the hills. Silas swears a great many things. This one is real.', need: (G, c) => !!c.bridgeFixed && freedEver(G) >= 5, needTxt: 'Pay for the bridge and free 5 villages' },
     { id: 'relic_jaw', lvl: 90, seller: 'keeper', name: 'Tyrant\'s Jaw', slot: 'weapon', boost: { atk: 0.7, pow: 0.15, hp: 0.1 }, price: 60000, col: '#d8c8a0',
-      lore: 'One tooth from the Tyrannorex itself, set in Lost World amber. There is no second one. There never will be.', need: (G) => (G.stats.apex || {}).rex === true, needTxt: 'Catch the Tyrannorex' },
+      lore: 'One tooth from the Tyrannorex itself, set in Lost World amber. There is no second one. There never will be.', need: (G) => (G.stats.apex || {}).rex === true, needTxt: 'Raise the Tyrannorex' },
   ];
   // wear: relics lose condition in use. Armour on hits taken, weapons on hits landed, charms a little every fight.
   // The bonus fades as it wears and is gone at 0%. Only a runesmith can mend one, and the longer you leave it, the dearer it gets.
