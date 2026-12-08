@@ -53,7 +53,7 @@ G.setupWorld = function (seed, presetId) {
   this.world.findSpawn();
   Wild.init(this.world, this.mobile);
   Weather.init(this.world.seed);
-  Village.init(this); if (typeof Episodes !== 'undefined') Episodes.init(this); if (typeof Lost !== 'undefined') Lost.init(this); Hazards.init(this); Campaign.init(this); Npcs.init(this); Camps.init(this); Mer.init(this); Lab.init(this); Avatar.init(this); Combat.init(this); Buddy.init(this); Cine.init(this); Wood.init(this); Roads.init(this); Arena.init(this); Garrison.init(this); First.init(this); Breath.init(this); Ruins.init(this); Harvest.init(this); Cast.init(this); Hub.init(this); Side.init(this); Fields.init(this); Felling.init(this); Relics.init(this); Gems.init(this); Keeps.init(this); Citadel.init(this); Farms.init(this); Sky.init(this);
+  Village.init(this); if (typeof Episodes !== 'undefined') Episodes.init(this); if (typeof Lost !== 'undefined') Lost.init(this); if (typeof Unweave !== 'undefined') Unweave.init(this); Hazards.init(this); Campaign.init(this); Npcs.init(this); Camps.init(this); Mer.init(this); Lab.init(this); Avatar.init(this); Combat.init(this); Buddy.init(this); Cine.init(this); Wood.init(this); Roads.init(this); Arena.init(this); Garrison.init(this); First.init(this); Breath.init(this); Ruins.init(this); Harvest.init(this); Cast.init(this); Hub.init(this); Side.init(this); Fields.init(this); Felling.init(this); Relics.init(this); Gems.init(this); Keeps.init(this); Citadel.init(this); Farms.init(this); Sky.init(this);
   Quests.init(this);
 };
 G.newWorld = function (seed, starterIdx, name) {

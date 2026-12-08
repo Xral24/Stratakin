@@ -131,6 +131,9 @@ Still to do: the five Earth epics are not gated (the doc opens them through main
 
 The full version is in the doc's story section and its open questions.
 
+**v116 (Fable, 8 Dec), stage one done: the Pit.** Umbrarch wears its base-set body (umbSp in arena.js sets natId k_umbrarch and dexAs). The Kin-loss scene is js/unweave.js: the first time you stand in front of Umbrarch (with or without the Tyrannorex) it starts to unweave the rival kid in the rows; your two closest woven Kin by bond step forward; a two-button overlay asks which stays; that one leaves the party and is kept in `G.stats.unwoven` ({kin, day, name, with}); the other is bonded for good, gets `keeps` (the lost one's name) and the lost one's signature move if it had one. Once only (`G.stats.unweaveSeen`); skipped if you have fewer than two woven Kin with you. Winning the fight now ends the doc's way: he is ready to stop, Umbrarch is not, it turns its back on him and walks out and the tyrants follow (`G.stats.umbGone`). Test: tools/test/t-unweave.js. Not done yet: the binder does not show the dark cartridge; nothing has been watched by eye.
+**Stage two, still to do:** the road down to Atlantis (the Abyssaurus carries you because nothing woven can go near the pool; the Sea Key), the scene at the Loom (the Kinmaster talks Umbrarch down, Isla is holding it shut on purpose), the hand out of the pool, the Loom opening a crack and new Kin on Earth (there are no 20 new lines built: decide what comes out), the lost Kin coming back first in a form nobody else can catch, Loomwarden's body.
+
 **Now:**
 - `js/arena.js:107-140` has the Umbrarch fight and the Tyrant toast.
 - `js/quests.js` has the `kinmaster` quest.
