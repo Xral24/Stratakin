@@ -130,6 +130,8 @@ const ITEMS = {
   feather: { name: 'Sky Feather', col: '#e8f4ff', desc: 'Shed by the high flyers. Shoot one with the bow, or beat one, and feathers come down.' },
   snare2: { name: 'Void Cartridge', col: '#c07fe0', snare: 0.66, desc: 'A cartridge wound with hushweave laced with void thread. Quiets a far stronger will than the plain weave can.' },
   tidelung: { name: 'Tidal Lung', col: '#3fd4ff', gear: true, keep: true, desc: 'Atlantean. A band of living pearl worn at the throat: you breathe water as if it were air, for as long as you like. Does everything a Breathing Bulb does.' },
+  raptormeat: { name: 'Raptor Meat', col: '#b8483c', keep: true, desc: 'Strips of dried meat from the tracker in the Lost World. A raptor chick will take one from you once a day. Three days of that and it follows you.' },
+  raptorwhistle: { name: 'Bone Whistle', col: '#e8e2d0', keep: true, use: 'whistle', desc: 'Cut from a hollow bone. Blow it and your raptor comes from its pen, wherever you are. Blow it again and it goes home.' },
   abysstooth: { name: 'Abyssaurus Tooth', col: '#e8e2d0', keep: true, desc: 'As long as your forearm, and still sharp. The Tideforge in Atlantis wants one for the trident.' },
   bulb: { name: 'Breathing Bulb', col: '#9fd8ff', gear: true, desc: 'Breathe underwater for two minutes.' },
   stridersuit: { name: 'Strider Suit', col: '#c8823a', gear: true, desc: 'A caravan suit of braced leather and spring-steel ribs. Halo\'s air is thick and its pull drags; without this you trudge at a crawl and barely clear a step. In it you walk like you were born there. Anywhere lighter the springs have nothing to fight: on Earth you jump about a third higher and move a little quicker, on the Moon you bound. Sold at every Caravan Store on Halo.' },
