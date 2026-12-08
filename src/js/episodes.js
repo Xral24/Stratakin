@@ -13,7 +13,7 @@ const Episodes = (() => {
   const S = () => { const s = G.stats.ep || (G.stats.ep = {}); s.done = s.done || {}; s.st = s.st || {}; s.at = s.at || {}; s.gd = s.gd || {}; return s; };
   const done = (id) => !!S().done[id];
   /* is this kind out in the wild yet? Anything with no episode of its own always is */
-  function open(sp) { return !sp || !sp.episode || !LIST.some(e => e.id === sp.episode) || done(sp.episode); } /* a line whose episode is not written yet is not held back */
+  function open(sp) { if (typeof Loom !== 'undefined' && Loom.held(sp)) return false; /* the five epics come out when the Loom opens (loom.js) */ return !sp || !sp.episode || !LIST.some(e => e.id === sp.episode) || done(sp.episode); } /* a line whose episode is not written yet is not held back */
   function init(game) { G = game; farmer = null; guards = []; flock = []; hostN = null; hostFor = null; rookN = null; gds = []; show = []; told = 0; }
   const earth = () => G && G.worldId === 'earth';
   const freed = () => { const v = G.village, st = v && G.villageState && G.villageState[v.id || 'start']; return !!(st && st.freed); };
