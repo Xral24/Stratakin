@@ -77,6 +77,7 @@ const Avatar = (() => {
   // on the left forearm), built onto the arm's bone so they swing with it. The hands hang at (±0.45, 0.55, 0.06)
   function heldKeys(p) {
     const key = p && p.selected ? p.selected() : null; const item = key ? ITEMS[key] : null;
+    if (typeof G !== 'undefined' && (G._glK || 0) > 0.16) return { main: null, off: null }; /* both hands are for the glider: what he held is put away until he lands */
     let main = item ? key : null, off = null;
     if (main && main.startsWith('sh_')) { off = main; main = null; }
     if (main && ITEMS[main] && ITEMS[main].arrow && typeof Combat !== 'undefined' && Combat.bow) { const bw = Combat.bow(); if (bw && bw !== 'raygun' && ITEMS[bw]) main = bw; } /* arrows picked: he holds the bow they go in */
@@ -111,7 +112,7 @@ const Avatar = (() => {
   function entity(p, moving) {
     const s = skin(); const mm = mesh(s, heldKeys(p));
     const seat = p.mount ? 0.75 : p.flying ? 0.35 : 0;
-    an.attack = 0; an.block = p.blocking ? 1 : 0;
+    an.attack = 0; an.block = p.blocking ? 1 : 0; an.glideK = typeof G !== 'undefined' && !p.mount ? (G._glK || 0) : 0;
     if (p.swingT > 0 && p.swingDur) { const u = 1 - p.swingT / p.swingDur; an.atkU = u; an.atkKind = p.swingKind || 'slash'; an.atkN = p.swingN || 0;
       an.atkLean = Math.sin(Math.min(1, Math.max(0, (u - 0.25) / 0.5)) * Math.PI) * (an.atkKind === 'chop' ? 0.5 : an.atkKind === 'thrust' ? 0.4 : 0.22); /* the body goes into the blow */
       an.flip = p.swingAir ? (u < 0.75 ? u / 0.75 : 1) * Math.PI * 2 : 0; if (an.flip >= Math.PI * 2 - 0.001) an.flip = 0; }

@@ -262,6 +262,10 @@
               if (!shieldArm) { tx = -1.55 - 0.08 * ls; ty = -side * 0.12; tz = side * 0.05; }
               else { tx = -1.5 + 0.45 * pull - 0.1 * ls + 0.5 * ls; ty = -side * (0.6 * (1 - pull) + 0.05 - 0.45 * ls); tz = side * (0.1 + 0.35 * pull + 0.4 * ls); }
               RX += (tx - RX) * bk; RY += (ty - RY) * bk; RZ += (tz - RZ) * bk; }
+            { const gk = a.glideK || 0; if (gk > 0.001) { /* the glider: first the hand that held something goes back behind the hip to put it away, then both arms go straight up to the grips */
+              const stow = Math.sin(Math.min(1, gk / 0.32) * Math.PI), u0 = Math.min(1, Math.max(0, (gk - 0.25) / 0.75)), up = u0 * u0 * (3 - 2 * u0);
+              if (!shieldArm) { RX += (0.95 - RX) * stow * 0.9; RZ += side * 0.22 * stow; }
+              RX += (-2.98 - RX) * up; RY += (0 - RY) * up; RZ += (side * 0.16 - RZ) * up; } }
             set(i, b.piv, RX, RY, RZ, 0, bob, 0); break; }
           case 'head': { const look = a.look || 0, k = b.still ? 0 : 1; set(i, b.piv, (Math.sin(ph * 2) * 0.05 * mv + idle * Math.sin(t * 0.9 + seed) * 0.03) * k + (a.nod || 0), idle * Math.sin(t * 0.55 + seed * 2) * 0.16 * k + look, 0, 0, bob, 0); break; } /* still: a head whose face has parts of its own keeps steady, so they stay on it */
           case 'tail': { const sw = Math.sin(ph + 1.1) * 0.25 * mv + Math.sin(t * 1.6 + seed) * (0.09 + 0.1 * idle); set(i, b.piv, Math.sin(t * 1.1 + seed) * 0.04, sw * (b.amp || 1), 0, 0, bob, 0); break; }
