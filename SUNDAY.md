@@ -215,6 +215,8 @@ The full version is in the doc's story section and its open questions.
 
 **Done when:** it can be found and caught exactly as above, nothing in the game points to it, and the Kindex says complete without it.
 
+**9 Dec (Fable): body drawn, waiting on Dude.** The body is written but NOT in the game: it is kept as tools/pending/frayling-body.patch (apply to src/js/kin.js with `patch -p0`, paths will need fixing) and photographed in art/frayling_front.png and art/frayling_back.png, which were sent to him. Cream wool stoat, feet and ear tips dipped pool-indigo, lit cross-stitch seam, barbed feelers, ruff, tail ending in five lit threads. Do not ship until he says yes. Still to build after that: keeping it out of the Kindex count, the camp trigger, the harder tune-in, the misprint cartridge, the unravel move, the reaction at the Loom.
+
 ---
 
 ## Small open choices to ask Dude
