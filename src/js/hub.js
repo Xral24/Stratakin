@@ -6,7 +6,7 @@
 // sockets round the well yourself, and when the fourth goes in the way to Halo is open.
 const Hub = (() => {
   let G = null, site = null, siteW = null, prof = null, hands = [], greetAt = 0, tick = 0;
-  const R0 = 42, WALLH = 3, PADZ = 26, CORE_R = 6.2, SPH_Y = 15, SPH_R = 6.5;
+  const R0 = 42, WALLH = 3, PADZ = 26, CORE_R = 6.2, COVER_R = 7.0, SPH_Y = 15, SPH_R = 6.5;
   const PARTS = [
     { id: 'reg', item: 'hub_reg', name: 'Regulator', at: [9, 9], how: 'The Regulator. Commander Hask keeps it on his table as a paperweight. He will not post it to you. Take the Garrison.' },
     { id: 'coil', item: 'hub_coil', name: 'Glide Coil', at: [-9, 9], how: 'The Glide Coil. The Glide crews hid it from him the night the garrison landed, and they will not bring it out for a stranger. Free two places up here and they will know whose side you are on.' },
@@ -30,7 +30,7 @@ const Hub = (() => {
     for (let lx = 0; lx < CH; lx++) for (let lz = 0; lz < CH; lz++) { const dx = ox + lx - s.x, dz = oz + lz - s.z, d = Math.hypot(dx, dz); if (d > R0 + 9.5) continue; const base = (lx * CH + lz) * WH;
       if (d <= R0 + 0.5) { for (let y = Math.max(1, s.y - 8); y < s.y; y++) if (bl[base + y] === B.AIR) bl[base + y] = B.BASALT; bl[base + s.y] = B.BASALT; for (let y = s.y + 1; y <= s.y + 44 && y < WH; y++) bl[base + y] = B.AIR;
         if (d > R0 - 1.5 && !gate(dx, dz)) for (let y = s.y + 1; y <= s.y + WALLH; y++) bl[base + y] = B.IRONWALL;
-        if (d <= CORE_R) bl[base + s.y + 1] = B.IRONWALL; /* the cover of the well */
+        if (d <= COVER_R) bl[base + s.y + 1] = B.IRONWALL; /* the cover of the well: solid out to where it is drawn, so you step up on to it and nothing stands half inside it */
       } else { /* the land outside is brought up or down to meet the deck over nine blocks, so the wall never stands in a pit or under a cliff */
         let top = -1, id = B.REGOLITH; for (let y = WH - 1; y > 0; y--) { const b = bl[base + y]; if (b !== B.AIR) { top = y; id = b; break; } } if (top < 0) continue; const T = Math.round(s.y + (top - s.y) * U.clamp((d - R0 - 0.5) / 9, 0, 1));
         if (top > T) { for (let y = T + 1; y <= top; y++) bl[base + y] = B.AIR; if (bl[base + T] !== B.AIR) bl[base + T] = id; } else if (top < T) for (let y = top + 1; y <= T; y++) bl[base + y] = id; } }
@@ -59,8 +59,8 @@ const Hub = (() => {
         K.drum(q.at[0], q.at[1], 0, 1.15, 1.25, 1.05, hull, { N: 12, course: 0.6, seed: 11 + i }); K.cap(K.circ(q.at[0], q.at[1], 1.05, 12), 1.15, on ? trim : K.sh(dark, 0.5), true); K.drum(q.at[0], q.at[1], 1.15, 1.4, 0.62, 0.62, trim, { N: 10, course: 9, flat: true });
         if (on) { K.drum(q.at[0], q.at[1], 1.4, 2.9, 0.34, 0.26, gold, { N: 8, course: 9, flat: true, em: true }); K.gem(q.at[0], 3.2, q.at[1], 0.36, 0.5, [1, 1, 0.9]); } });
       /* the well and what hangs over it */
-      K.drum(0, 0, 0, 1.45, 7.3, 6.9, dark, { N: 28, course: 0.7, flat: true }); K.cap(K.circ(0, 0, 6.9, 28), 1.45, lit ? gold : K.sh(dark, 0.45), true); if (lit) K.drum(0, 0, 1.45, 1.6, 5.2, 5.2, [1, 1, 0.92], { N: 24, course: 9, flat: true, em: true });
-      K.drum(0, 0, 1.2, 1.5, 7.32, 7.32, glow, { N: 28, course: 9, flat: true, em: true });
+      K.drum(0, 0, 0, 1.02, 7.3, 7.1, dark, { N: 28, course: 0.7, flat: true }); K.cap(K.circ(0, 0, 7.1, 28), 1.02, lit ? gold : K.sh(dark, 0.45), true); if (lit) K.drum(0, 0, 1.02, 1.17, 5.2, 5.2, [1, 1, 0.92], { N: 24, course: 9, flat: true, em: true }); /* the top is at the height you stand on (it was drawn 1.45 up over blocks 1 high, so you waded in it) */
+      K.drum(0, 0, 0.78, 1.06, 7.32, 7.32, glow, { N: 28, course: 9, flat: true, em: true });
       const ball = lit ? [1.0, 0.93, 0.7] : [0.2, 0.27, 0.42]; for (let j = 0; j < 12; j++) { const p0 = -1.5708 + j / 12 * 3.1416, p1 = -1.5708 + (j + 1) / 12 * 3.1416; K.drum(0, 0, SPH_Y + Math.sin(p0) * SPH_R, SPH_Y + Math.sin(p1) * SPH_R, Math.max(0.05, Math.cos(p0) * SPH_R), Math.max(0.05, Math.cos(p1) * SPH_R), lit ? ball : K.sh(ball, 0.8 + 0.4 * (j / 12)), { N: 26, course: 99, flat: true, em: lit }); }
       K.drum(0, 0, SPH_Y - 0.35, SPH_Y + 0.35, SPH_R + 1.7, SPH_R + 1.7, trim, { N: 30, course: 9, flat: true }); arc(SPH_R + 0.2, SPH_R + 1.7, 0, 6.2832, SPH_Y + 0.35, trim, false, 30); K.drum(0, 0, SPH_Y - 0.12, SPH_Y + 0.12, SPH_R + 1.74, SPH_R + 1.74, glow, { N: 30, course: 9, flat: true, em: true });
       for (const [fx, fz] of FEET) { const l = Math.hypot(fx, fz), ux = (fx + 0) / l, uz = fz / l, P = (r, y) => [ux * r, y, uz * r]; /* four arms that come up off the deck, take the ring, and lean in over the top */
