@@ -459,6 +459,7 @@ const R = (() => {
     float f = clamp((dist - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
     float toward = pow(max(dot(-V, uSun), 0.0), 6.0) * uSunAmt;
     vec3 haze = mix(hazeOf(-V, f), uSunCol, toward * 0.45); // far things fade into the sky behind them, whatever its colour up there
+    if (uFogSky > 0.5 && f > 0.9 && V.y < -0.012 && sky > 0.3) { /* something far off and above the horizon that the haze has all but taken: let the real sky show through it, speckle by speckle, instead of painting it the sky's colour. The painted colour knew nothing of clouds or dust, so a far bridge or cliff stood out as a pale stripe across the sky */ if (f > 0.9 + 0.1 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard; }
     if (uFogSky > 0.5) haze *= 1.0 - 0.93 * (1.0 - smoothstep(0.02, 0.3, sky)) * (1.0 - emis); // but not what no daylight reaches: the mouth of a cave stays dark from far off. It used to pale into a window on the sky
     { int ms = int(vMat + 0.5); bool tf = ms == 1 || (ms >= 22 && ms <= 24); if (uSeason != 1.0 && (ms == 7 || tf)) { float lk = ms == 7 ? 1.0 - smoothstep(0.5, 0.62, vCol.b / max(vCol.g, 0.01)) : 0.0; /* needles keep their green the year round: they are told from leaves by the blue in them */
         if (ms == 7) { if (lk > 0.5) { if (uSeason > 2.5 && vn(vec2(vWorld.x * 7.0 + vWorld.y * 5.0, vWorld.z * 7.0 - vWorld.y * 4.0)) > 0.4) discard; col = seasonCol(col, uSeason, 1.0, vWorld.xz); } }
@@ -533,6 +534,7 @@ const R = (() => {
       col = mix(col, coat * max(light, vec3(0.55)) * (0.85 + 0.7 * fr), 0.38 + 0.3 * fr) + vec3(1.0, 0.95, 0.8) * band * 0.35; }
     float toward = pow(max(dot(-V, uSun), 0.0), 6.0) * uSunAmt;
     if (uMist.y > 0.001) col = mix(col, vec3(0.8, 0.89, 0.85) * uMist.w, mistAt(vWorld, dist) * 0.8);
+    if (uFogSky > 0.5 && f > 0.9 && V.y < -0.012 && uAlpha > 0.99) { /* something far off and above the horizon that the haze has all but taken: let the real sky show through it, speckle by speckle, instead of painting it the sky's colour. The painted colour knew nothing of clouds or dust, so a far bridge or cliff stood out as a pale stripe across the sky */ if (f > 0.9 + 0.1 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard; }
     vec3 haze = mix(hazeOf(-V, f), uSunCol, toward * 0.45); // far things fade into the sky behind them, whatever its colour up there
     col = mix(col * uTint, haze, f);
     gl_FragColor = vec4(tonemap(col), uAlpha);
@@ -698,6 +700,7 @@ const R = (() => {
     vec3 col = vS * light + vS * uSunCol * back * 0.5 + uSunCol * sheen * 0.35;
     if (uMist.y > 0.001) { float mg = 1.0 - vH * 0.22; col = mix(col, vec3(0.8, 0.89, 0.85) * uMist.w, mg * mg * smoothstep(3.0, 30.0, dist) * 0.8 * uMist.y); } // a blade stands on the ground: it is in the mist to its tip
     float f = clamp((dist - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
+    if (uFogSky > 0.5 && f > 0.9 && V.y < -0.012 ) { /* something far off and above the horizon that the haze has all but taken: let the real sky show through it, speckle by speckle, instead of painting it the sky's colour. The painted colour knew nothing of clouds or dust, so a far bridge or cliff stood out as a pale stripe across the sky */ if (f > 0.9 + 0.1 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard; }
     o = vec4(tonemap(mix(col * uTint, hazeOf(-V, f), f)), 1.0);
   }`;
   let grassProg = null, gloc = {}, grassBuf = null, hmTex = null, hmData = null, hmCenter = null, hmT = 0;

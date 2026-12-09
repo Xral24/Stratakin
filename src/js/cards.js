@@ -223,6 +223,7 @@ const Cards = (() => {
     if (fin.foil === 'gold' || fin.foil === 'prism') { /* ultra and secret: the frame catches the light too */ c.save(); rr(c, 0, 0, W, H, 34); c.clip(); c.beginPath(); c.rect(0, 0, W, H); rr(c, 44, ty, W - 88, th, 10); c.clip('evenodd'); if (fin.foil === 'prism') secretFoil(c, 0, 0, W, H, seed + 11, tilt); else holoFoil(c, 0, 0, W, H, seed + 11, tilt, 0.4); c.restore(); }
     // a sheen across the plate, as if lit from the top left
     c.save(); rr(c, 0, 0, W, H, 34); c.clip(); const gl = c.createLinearGradient(0, 0, W, H); gl.addColorStop(0, 'rgba(255,255,255,0.18)'); gl.addColorStop(0.35, 'rgba(255,255,255,0)'); gl.addColorStop(1, 'rgba(0,0,0,0.12)'); c.fillStyle = gl; c.fillRect(0, 0, W, H); c.restore();
+    if (opts.misprint) { /* a misprint: the whole card struck twice, the second pass out of register and in the wrong ink, with the printer's marks left on */ try { const g = document.createElement('canvas'); g.width = W; g.height = H; g.getContext('2d').drawImage(cv, 0, 0); c.save(); c.globalAlpha = 0.42; c.globalCompositeOperation = 'screen'; c.drawImage(g, Math.round(W * 0.028), -Math.round(H * 0.014)); c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.3; c.fillStyle = '#8a7cff'; c.fillRect(0, 0, W, H); c.restore(); c.save(); c.strokeStyle = '#111'; c.lineWidth = Math.max(1, W / 240); for (const [x, y] of [[W * 0.06, H * 0.04], [W * 0.94, H * 0.96]]) { c.beginPath(); c.arc(x, y, W * 0.022, 0, 6.2832); c.moveTo(x - W * 0.035, y); c.lineTo(x + W * 0.035, y); c.moveTo(x, y - W * 0.035); c.lineTo(x, y + W * 0.035); c.stroke(); } c.restore(); } catch (err) { /* a canvas that cannot be read back: it stays a plain card */ } }
     return cv;
   }
 
@@ -308,6 +309,6 @@ const Cards = (() => {
   /* what a catch is stamped with: its printing, now and then other colours, the hour, the place. Everything else about its picture comes from its own number */
   function roll(k, ctx = {}) { const r = Math.random(), finish = r < 0.01 ? 'secret' : r < 0.04 ? 'ultra' : r < 0.11 ? 'super' : r < 0.26 ? 'rare' : 'normal'; const names = Object.keys(SKINS).filter(n => n !== 'plain');
     const firsts = (typeof G !== 'undefined' && G.stats) ? (G.stats.cardFirsts || (G.stats.cardFirsts = {})) : {}; const key = String(k.sp.seed >>> 0), first = !firsts[key]; firsts[key] = 1;
-    const card = { finish, time: ctx.time || 'day', where: ctx.where || 'Caught in the wild', first }; if (Math.random() < 0.12) card.skin = names[Math.floor(Math.random() * names.length)]; return card; }
+    const card = { finish, time: ctx.time || 'day', where: ctx.where || 'Caught in the wild', first }; if (k.sp && k.sp.natPick === 'k_frayling') { card.misprint = true; card.where = 'Not in the weave'; } if (Math.random() < 0.12) card.skin = names[Math.floor(Math.random() * names.length)]; return card; }
   return { bondSheen, W, H, draw, preload, BG, OWN, FINISH, SKINS, SCENES, POSES, passcode, cartridge, casing, screen, screenBack, kinCanvas, roll, SCR, ELEM_COL };
 })();

@@ -336,6 +336,7 @@ const Battle = (() => {
     const grip = 2 * Math.max(1, G.trainerLevel || 1); // net strength: twice your trainer level, not your Kin's level
     if (wildE && wildE.woodKin) c *= 1.4;
     if (wildE && wildE.grown) c *= 0.6; /* a grown one met in the wild is wary: harder to hold */
+    if (wildE && wildE.fray) c *= 0.55; /* the signal keeps slipping: it was never quite finished, and the Link has less to take hold of */
     const gap = wildE && wildE.woodKin ? Math.min(1, wild.level / grip) : wild.level / grip; /* the wood's creatures are never too strong to hold: getting close enough is the whole difficulty */
     if (gap >= 2) return { chance: 0, item, gap, grip, hopeless: true };
     if (gap > 1.2) c *= 0.55 * Math.pow((2 - gap) / 0.8, 3);
