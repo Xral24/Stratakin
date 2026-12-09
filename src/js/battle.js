@@ -22,7 +22,8 @@ const Battle = (() => {
     stunUsed = false; stunned = false; lastMine = null; lull = 1; lullN = 0; sigAt.m = sigAt.w = -9; if (stunTimer) { clearInterval(stunTimer); stunTimer = null; }
     const party = G.healthyKin(); solo = false;
     /* sneaking up with every Kin knocked out: you're still allowed to try the link yourself. Nothing stands between you, so if it fails it bolts */
-    if (!party.length && opts.stealth && G.kin.length) { solo = true; party.push(G.activeKin() || G.kin[0]); }
+    /* and with no Kin at all (the very start, before you have chosen one): the same. You do not need a Kin to throw a net. The fight screen wants somebody on your side, so a stand-in that is never seen, never fights and is never kept takes the place */
+    if (!party.length && opts.stealth) { solo = true; let st = G.activeKin() || G.kin[0]; if (!st) { st = KIN.create(e.kin.sp, 1); st.ghost = true; } party.push(st); }
     if (!party.length) { G.toast('All your Kin are down. Revive them at the Voodoo Hut or with a tonic.'); e.alert = 0; e.wait = 4; if (!e.chase) e.cool = 6; return; }
     if (e.chase) { Wild.disengage(e, 0); e.alert = 1; }
     if (e.dazed > 0) { e.dazed = 0; e.hover = e.model.hover; e.jawOpen = 0; }
@@ -30,7 +31,7 @@ const Battle = (() => {
     active = true; busy = true; wildE = e; wild = e.kin; ambush = isAmbush; turn = 0;
     if (e.woodKin) wild.hp = 1; /* a creature of the dark wood does not fight: one touch and it staggers, and then it is the net or nothing */
     wild.buffs = buffs(); wild.hp = Math.min(wild.hp, KIN.stats(wild).hp); if (G.seenDex) G.seenDex(wild.sp, "seen");
-    mine = G.activeKin() || party[0]; mine.buffs = buffs();
+    mine = G.activeKin() || party[0]; mine.buffs = buffs(); if (el.mine) el.mine.style.visibility = mine.ghost ? 'hidden' : '';
     focusOn = typeof Npcs !== 'undefined' && Npcs.active('focus') && Npcs.useCharge('focus');
     G.onBattleStart(e);
     // own Kin stands between the player and the wild
@@ -49,7 +50,7 @@ const Battle = (() => {
     if (wildE.finalBoss) log(`${n}, left behind to hold you. Lv ${KIN.lv(wild)}. Beat it, or cage a legend.`, 'bad');
     camState = null;
     stealth = !!opts.stealth;
-    if (stealth) { el.log.innerHTML = ''; log(solo ? `${n} has not seen you. Your Kin are all knocked out, so this is down to you: one try, and if it fails it runs.` : `${n} has not seen you. Link it before it does.`, 'good'); renderActions(); busy = false; beginSnare(); return; }
+    if (stealth) { el.log.innerHTML = ''; log(solo ? (mine.ghost ? `${n} has not seen you. You have no Kin of your own yet, so this is down to you: one try, and if it fails it runs.` : `${n} has not seen you. Your Kin are all knocked out, so this is down to you: one try, and if it fails it runs.`) : `${n} has not seen you. Link it before it does.`, 'good'); renderActions(); busy = false; beginSnare(); return; }
     renderActions();
     busy = false;
   }
@@ -99,7 +100,7 @@ const Battle = (() => {
             if (done) break; } } }
       if (!camPick && spots.length) { px = spots[0][0]; pz = spots[0][2]; found = true; } }
     const gyF = floorAt(px, pz, wildE.y), gy = gyF != null ? gyF : G.world.groundY(Math.floor(px), Math.floor(pz), Math.floor(Math.max(wildE.y, p.y)) + 3);
-    mineE = { x: px, y: Math.max(gy + 1, wildE.y - 2), z: pz, yaw: Math.atan2(wildE.x - px, wildE.z - pz), model: m, scale: 1, hover: m.hover, mesh: R.entityMesh(KIN.meshKey(mine.sp, mine.stage) + KIN.wearKey(mine.wear), (mb) => KIN.buildMesh(mb, KIN.dress(m, mine.wear))), skyMul: wildE.skyMul };
+    mineE = { x: px, y: Math.max(gy + 1, wildE.y - 2), z: pz, yaw: Math.atan2(wildE.x - px, wildE.z - pz), model: m, scale: 1, hover: m.hover, mesh: R.entityMesh(KIN.meshKey(mine.sp, mine.stage) + KIN.wearKey(mine.wear), (mb) => KIN.buildMesh(mb, KIN.dress(m, mine.wear))), skyMul: wildE.skyMul }; if (mine.ghost) mineE.scale = 0.0001; /* nobody is standing there */
     wildE.yaw = Math.atan2(px - wildE.x, pz - wildE.z);
   }
   function elemBadges(k) {
@@ -565,7 +566,7 @@ const Battle = (() => {
     el.root.classList.add('hidden'); el.root.classList.remove('snaring');
     if (mine && mine.equip && mine.equip.charm && ITEMS[mine.equip.charm] && ITEMS[mine.equip.charm].relic) Relics.wear(mine.equip.charm, 0.01);
     if (result === 'won' && wildE && wildE.high) { G.player.add('feather', 2); UI.toast('Two Sky Feathers drift down.', 'good'); }
-    G.onBattleEnd(result, wildE, wild, mine, ambush); G.battleEndT = performance.now(); if (G.kinFocus === wildE) { G.kinFocus = null; G.kinFocusT = 0; } /* the fight's over: its name bar goes */
+    G.onBattleEnd(result, wildE, wild, (mine && mine.ghost ? null : mine), ambush); G.battleEndT = performance.now(); if (G.kinFocus === wildE) { G.kinFocus = null; G.kinFocusT = 0; } /* the fight's over: its name bar goes */
     if (preSpot) { const P = G.player, w = G.world; let open = true; if (!standable(P.x, P.y + 0.05, P.z)) open = false; for (let y = Math.floor(P.y) + 2; y <= Math.floor(P.y) + 6; y++) if (w.getBlock(Math.floor(P.x), y, Math.floor(P.z)) !== B.AIR) open = false; if (!open) { P.x = preSpot.x; P.y = preSpot.y; P.z = preSpot.z; P.yaw = preSpot.yaw; P.vx = P.vy = P.vz = 0; } preSpot = null; }
     { const P = G.player; if (!P.mount && !P.flying && !standable(P.x, P.y + 0.05, P.z)) { const ok = nearestStand(P.x, P.y, P.z); if (ok) { P.x = ok.x; P.y = ok.y + 0.02; P.z = ok.z; P.vx = P.vy = P.vz = 0; } } } /* wherever the fight left you, you end it standing somewhere safe */ camPick = null; /* if the fight left you under a roof you are put back where you stood */
     wildE = null; mineE = null;
