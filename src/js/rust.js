@@ -23,7 +23,7 @@ const Rust = (() => {
     const e = Wild.makeEntity(sp, Math.max(3, Math.min(KIN.capOf(sp), best - 1 + bump)), x + 0.5, y + 1, z + 0.5, { plain: true }); e.rust = true; e.fought = true; e.elite = true; Wild.list.push(e); return e; }
   function clear(o) { if (!o) return; for (const n of o.men || []) Village.dropLoose(n); if (o.e) { try { Wild.remove(o.e); } catch (err) { /* gone already */ } } }
   /* ---- the ambush ---- */
-  function ambush(force) { if (sq || camp) return false; const p = G.player, s = S(); if (!force && (s.taken || day() < (s.next || 0) || (G.trainerLevel || 1) < 8 || G.kin.length < 2 || !G.kin.some(k => k.hp > 0) || p.mount || p.flying || Battle.active || inTown() || performance.now() < (G.fightGrace || 0))) return false;
+  function ambush(force) { if (sq || camp) return false; if (!force && typeof Challenge !== 'undefined' && Challenge.cur) return false; const p = G.player, s = S(); if (!force && (s.taken || day() < (s.next || 0) || (G.trainerLevel || 1) < 8 || G.kin.length < 2 || !G.kin.some(k => k.hp > 0) || p.mount || p.flying || Battle.active || inTown() || performance.now() < (G.fightGrace || 0))) return false;
     for (let i = 0; i < 20; i++) { const a = p.yaw + Math.PI + (i ? (Math.random() - 0.5) * (i < 8 ? 2.2 : 6.28) : 0), d = 11 + Math.random() * (i < 8 ? 5 : 12), x = p.x - Math.sin(a) * d, z = p.z - Math.cos(a) * d, y = ground(x, z, p.y); if (y == null) continue;
       sq = { x, z, y, men: men(x, z, y), e: theirKin(x, z + 2.4, ground(x, z + 2.4, p.y) || y, 0), n: 0, at: 'road', t0: performance.now(), said: false }; s.next = day() + 2; UI.sfx('alert'); UI.toast('Two people in rust-red coats step out ahead of you. One of them is already looking at your belt.', 'bad'); return true; }
     return false; }
