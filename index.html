@@ -27560,6 +27560,43 @@ const Challenge = (() => {
 
 </script>
 <script>
+// Air patrols (v132, the last of the road challengers in SUNDAY.md job 5). The skies are not clear either. Stay in the air a few seconds, on a glider or on the back of something that flies,
+// and now and then a rider comes round to fly level with you and dips a wing. Up there that is the bow, and it has to be answered. One Kin, the rider's own mount; shards on it either way; never a Kin of yours,
+// and theirs cannot be linked. Win and they toss you a couple of Sky Cartridges as well. State: G.stats.air = { n, wins, losses, next }.
+const Patrol = (() => {
+  let G = null, cur = null, air = 0, tick = 0, riderE = null;
+  function init(g) { G = g; cur = null; air = 0; tick = 0; riderE = null; }
+  const S = () => G.stats.air || (G.stats.air = { n: 0, wins: 0, losses: 0, next: 0 });
+  const day = () => (G.dayCount || 0) + (G.world.time || 0);
+  const up = (p) => !p.onGround && !p.inWater && (p.gliding || (!!p.mount && p.mountMode === 'air'));
+  const WHO = ['Wing-warden Asha', 'Kestrel Jon', 'Post-flier Meren', 'Old Gull', 'Skyreeve Tamsin', 'Lark of the Ridge'];
+  function spawn(force) { if (cur) return false; const p = G.player, s = S(); if (!force && (day() < (s.next || 0) || (G.trainerLevel || 1) < 8 || !G.kin.some(k => k.hp > 0) || Battle.active)) return false;
+    const body = G.worldId === 'moon' || G.worldId === 'halo' ? G.worldId : 'earth', all = KIN.dex(body).filter(q => !q.legend && !q.mythic && !q.dino && !q.fusion && !q.noWild && (q.rarity || 0) <= 2); let pool = all.filter(q => { try { return !!KIN.model(q, 1).flyer; } catch (err) { return false; } }); if (!pool.length) pool = all.filter(q => q.shape === 'bird' || q.shape === 'floater'); if (!pool.length) return false;
+    const sp = pool[Math.floor(Math.random() * pool.length)], best = Math.max(1, ...G.kin.map(k => k.level || 1)), lv = Math.max(4, Math.min(KIN.capOf(sp), typeof Challenge !== 'undefined' ? Challenge.roadLevel() : best)), f = U.forwardVec(p.yaw, 0), x = p.x + f[0] * 30 + (Math.random() - 0.5) * 16, z = p.z + f[2] * 30 + (Math.random() - 0.5) * 16;
+    let gy = 0; try { gy = G.world.groundY(Math.floor(x), Math.floor(z), 200) || 0; } catch (err) {} const alt = Math.max(8, p.y + 2 - gy), e = Wild.makeEntity(sp, lv, x, gy + alt, z, { wild: true }); e.high = true; e.airPatrol = true; e.duel = true; e.fought = true; e.elite = true;
+    e.orbit = { cx: x, cz: z, r: 7, w: 0.55 * (Math.random() < 0.5 ? -1 : 1), ph: Math.random() * 6.28, alt, gy, gyT: 0 }; Wild.list.push(e);
+    cur = { e, who: WHO[s.n % WHO.length], lv, stake: Math.min(G.shards, 15 + lv * 2), said: false, t: 0 }; s.n++; s.next = day() + 0.4; UI.sfx('alert'); UI.toast(`${cur.who} comes round out of the sun to fly level with you, and dips a wing. Up here that is a bow.`); return true; }
+  function update(dt) { if (!G || !G.player) return; const p = G.player; air = up(p) ? air + dt : 0;
+    if (cur) { const e = cur.e; if (!Wild.list.includes(e) && !Battle.active) { cur = null; return; } const o = e.orbit; cur.t += dt;
+      if (!cur.said && o) { const k = Math.min(1, dt * 1.1); o.cx += (p.x - o.cx) * k; o.cz += (p.z - o.cz) * k; o.r = Math.max(3.5, o.r - dt * 0.8); o.alt += (Math.max(6, p.y + 1 - o.gy) - o.alt) * Math.min(1, dt * 1.5);
+        const d = Math.hypot(e.x - p.x, e.z - p.z, (e.y - p.y) * 0.6); if (d < 9 && !Battle.active && G.kin.some(q => q.hp > 0)) { cur.said = true; UI.toast(`${cur.who}: "${cur.stake} Shards says mine out-flies yours. Bow back!"`); Battle.start(e, false); }
+        else if ((!up(p) && cur.t > 6) || cur.t > 40) { try { Wild.remove(e); } catch (err) {} UI.toast(`${cur.who} peels away. No sport in somebody on the ground.`); cur = null; } }
+      return; }
+    tick -= dt; if (tick > 0) return; tick = 1; if (air > 4 && Math.random() < 0.2) spawn(false); }
+  /* main.js calls this when the fight with a patrol's mount ends */
+  function fightEnd(result, e) { const o = cur; if (!o || o.e !== e) return; const s = S(); cur = null; try { if (Wild.list.includes(e)) Wild.remove(e); } catch (err) {}
+    if (result === 'won') { s.wins++; G.shards += o.stake + 30; G.player.add('snare_sky', 2); if (G.addTrainerXp) G.addTrainerXp(60 + o.lv * 6); UI.sfx('quest'); UI.toast(`${o.who} laughs and throws you a purse on the way past: ${o.stake + 30} Shards, and two Sky Cartridges with it.`, 'good'); }
+    else if (result === 'lost') { s.losses++; G.shards = Math.max(0, G.shards - o.stake); UI.toast(`${o.who} circles once, catches the ${o.stake} Shards you owe, and is gone.`, 'bad'); }
+    else UI.toast(`${o.who} lets you go. "Another day, when you have the nerve."`); if (G.save) G.save(); }
+  /* the rider, sat on its back */
+  function entities() { if (!cur || !cur.e || !Wild.list.includes(cur.e)) return []; const e = cur.e;
+    if (!riderE) { try { const sp = { shape: 'human', feat: { crest: false, ears: false, horns: false, spikes: false, tail: false, wings: false, bigEyes: false }, colors: { body: '#3f5f8a', belly: '#d8c4a0', accent: '#e8e2d0', dark: '#22324a', eye: '#2a1a10' }, size: 1, gen: 0, names: ['person'] }, m = KIN.model(sp, 2); riderE = { model: m, mesh: R.entityMesh('patrol:rider', (mb) => KIN.buildMesh(mb, m)), scale: 0.9, hover: 0, skyMul: 1, _an: { ph: 0, mv: 0, lx: 0, lz: 0, ly: 0, lt: performance.now(), vy: 0, seed: 3, air: 0, sit: 1, cross: 1 } }; } catch (err) { return []; } }
+    const h = ((e.model && e.model.height) || 1) * (e.scale || 1); riderE.x = e.x; riderE.z = e.z; riderE.y = e.y + h * 0.55; riderE.yaw = e.yaw || 0; return [riderE]; }
+  return { init, update, entities, fightEnd, _spawn: spawn, get cur() { return cur; } };
+})();
+
+</script>
+<script>
 'use strict';
 // Game state, main loop, chunk streaming, progression, save/load.
 const G = {
@@ -27615,7 +27652,7 @@ G.setupWorld = function (seed, presetId) {
   this.world.findSpawn();
   Wild.init(this.world, this.mobile);
   Weather.init(this.world.seed);
-  Village.init(this); if (typeof Episodes !== 'undefined') Episodes.init(this); if (typeof Lost !== 'undefined') Lost.init(this); if (typeof Unweave !== 'undefined') Unweave.init(this); if (typeof Loom !== 'undefined') Loom.init(this); if (typeof Rust !== 'undefined') Rust.init(this); if (typeof Fray !== 'undefined') Fray.init(this); if (typeof Challenge !== 'undefined') Challenge.init(this); Hazards.init(this); Campaign.init(this); Npcs.init(this); Camps.init(this); Mer.init(this); Lab.init(this); Avatar.init(this); Combat.init(this); Buddy.init(this); Cine.init(this); Wood.init(this); Roads.init(this); Arena.init(this); Garrison.init(this); First.init(this); Breath.init(this); Ruins.init(this); Harvest.init(this); Cast.init(this); Hub.init(this); Side.init(this); Fields.init(this); Felling.init(this); Relics.init(this); Gems.init(this); Keeps.init(this); Citadel.init(this); Farms.init(this); Sky.init(this);
+  Village.init(this); if (typeof Episodes !== 'undefined') Episodes.init(this); if (typeof Lost !== 'undefined') Lost.init(this); if (typeof Unweave !== 'undefined') Unweave.init(this); if (typeof Loom !== 'undefined') Loom.init(this); if (typeof Rust !== 'undefined') Rust.init(this); if (typeof Fray !== 'undefined') Fray.init(this); if (typeof Challenge !== 'undefined') Challenge.init(this); if (typeof Patrol !== 'undefined') Patrol.init(this); Hazards.init(this); Campaign.init(this); Npcs.init(this); Camps.init(this); Mer.init(this); Lab.init(this); Avatar.init(this); Combat.init(this); Buddy.init(this); Cine.init(this); Wood.init(this); Roads.init(this); Arena.init(this); Garrison.init(this); First.init(this); Breath.init(this); Ruins.init(this); Harvest.init(this); Cast.init(this); Hub.init(this); Side.init(this); Fields.init(this); Felling.init(this); Relics.init(this); Gems.init(this); Keeps.init(this); Citadel.init(this); Farms.init(this); Sky.init(this);
   Quests.init(this);
 };
 G.newWorld = function (seed, starterIdx, name) {
@@ -28228,7 +28265,7 @@ G.onBattleEnd = function (result, wildE, wild, mine, ambush) {
   document.getElementById('hud').classList.remove('in-battle');
   if (mine) mine.buffs = null;
   const st = wild.sp.mythic;
-  if (wildE && wildE.bandit) Roads.holdupEnd(result); if (wildE && wildE.rust && typeof Rust !== 'undefined') Rust.fightEnd(result, wildE); if (wildE && wildE.fray && typeof Fray !== 'undefined') Fray.fightEnd(result, wildE); if (wildE && wildE.duel && typeof Challenge !== 'undefined') Challenge.fightEnd(result, wildE); if (wildE && wildE.pit) Arena.boutEnd(result); if (wildE && wildE.sideFight) Side.fightEnd(wildE, result); if (wildE && wildE.garrison) Garrison.bossEnd(result);
+  if (wildE && wildE.bandit) Roads.holdupEnd(result); if (wildE && wildE.rust && typeof Rust !== 'undefined') Rust.fightEnd(result, wildE); if (wildE && wildE.fray && typeof Fray !== 'undefined') Fray.fightEnd(result, wildE); if (wildE && wildE.duel && typeof Challenge !== 'undefined') Challenge.fightEnd(result, wildE); if (wildE && wildE.airPatrol && typeof Patrol !== 'undefined') Patrol.fightEnd(result, wildE); if (wildE && wildE.pit) Arena.boutEnd(result); if (wildE && wildE.sideFight) Side.fightEnd(wildE, result); if (wildE && wildE.garrison) Garrison.bossEnd(result);
   const baseXp = Math.floor(9 * wild.level * (1 + 0.4 * (wild.stage - 1)) * KIN.RARITY[wild.sp.rarity || 0].xp * (st ? 6 : 1) * (wildE && wildE.isBoss ? 2.5 : 1)); /* throwing a tyrant out teaches a Kin a great deal */
   if (result === 'won' || result === 'caught') {
     const xp = result === 'won' ? baseXp : Math.floor(baseXp * 0.6);
@@ -28489,7 +28526,7 @@ G.loop = function (t) {
       if (w.regrow && w.regrow.length && (this.frame & 31) === 0) { const now = performance.now(); w.regrow = w.regrow.filter(r => { if (now < r.t) return true; if ((r.id === B.LOG || r.id === B.BIRCHLOG || r.id === B.PALMLOG || r.id === B.LEAVES) && !Felling.natural(r.x, r.y, r.z, r.id)) return false; /* a block you built and took away stays gone */ const b = w.getBlock(r.x, r.y, r.z); if (r.id != null) { if (b === B.AIR && !(Math.abs(r.x + 0.5 - p.x) < 0.8 && Math.abs(r.z + 0.5 - p.z) < 0.8 && r.y >= Math.floor(p.y) - 1 && r.y <= Math.floor(p.y) + 2)) { if (r.id === B.GLOWWORM && !isSolid(w.getBlock(r.x, r.y - 1, r.z))) return false; w.setBlock(r.x, r.y, r.z, r.id); } else if (b === B.AIR) { r.t = now + 15000; return true; } } else if (r.leaf) { if (b === B.LEAVES) w.setBlock(r.x, r.y, r.z, B.BERRYLEAF); } else if (b === B.AIR) w.setBlock(r.x, r.y, r.z, B.BERRY); return false; }); }
       const trig = (Dialogue.active() || Village.walking) ? null : Wild.update(dt, p, performance.now() / 1000, false);
       { const tn = this.talkNpc, on = tn && Dialogue.active() && !(typeof Cine !== 'undefined' && Cine.active()); if (this._spoke && this._spoke !== tn) this._spoke.talkOpen = 0; if (tn) { const tt = performance.now() / 1000; tn.talkOpen = on ? Math.abs(Math.sin(tt * 11.5)) * (0.35 + 0.65 * Math.abs(Math.sin(tt * 3.3 + 1))) : 0; this._spoke = tn; } } /* whoever is speaking moves their mouth */
-      R.setSeason(this.worldId === 'earth' && !(this.world.colInfo(Math.floor(p.x), Math.floor(p.z)).lost) ? Fields.season() : 1); Cine.update(dt); if (typeof Episodes !== 'undefined') Episodes.update(dt, p); if (typeof Lost !== 'undefined') { Lost.update(dt); Lost.fins(); } if (typeof Episodes !== 'undefined' && Episodes.solid) Episodes.solid(); if (typeof Rust !== 'undefined') Rust.update(dt); if (typeof Fray !== 'undefined') Fray.update(dt); if (typeof Challenge !== 'undefined') Challenge.update(dt); Wood.update(dt, p); Roads.update(dt, p); Arena.update(dt, p); Garrison.update(dt, p); Buddy.update(dt, p); First.update(dt, p); Breath.update(dt, p); Ruins.update(dt, p); Fields.update(dt, p); Harvest.update(dt, p); Cast.update(dt, p); Hub.update(dt, p); Side.update(dt, p); this.dustTick(dt, p); Gems.update(dt, p); Felling.update(dt); Keeps.update(dt, p); Citadel.update(dt, p); Farms.update(dt, p); Sky.update(dt, p); Combat.update(dt, p, input);
+      R.setSeason(this.worldId === 'earth' && !(this.world.colInfo(Math.floor(p.x), Math.floor(p.z)).lost) ? Fields.season() : 1); Cine.update(dt); if (typeof Episodes !== 'undefined') Episodes.update(dt, p); if (typeof Lost !== 'undefined') { Lost.update(dt); Lost.fins(); } if (typeof Episodes !== 'undefined' && Episodes.solid) Episodes.solid(); if (typeof Rust !== 'undefined') Rust.update(dt); if (typeof Fray !== 'undefined') Fray.update(dt); if (typeof Challenge !== 'undefined') Challenge.update(dt); if (typeof Patrol !== 'undefined') Patrol.update(dt); Wood.update(dt, p); Roads.update(dt, p); Arena.update(dt, p); Garrison.update(dt, p); Buddy.update(dt, p); First.update(dt, p); Breath.update(dt, p); Ruins.update(dt, p); Fields.update(dt, p); Harvest.update(dt, p); Cast.update(dt, p); Hub.update(dt, p); Side.update(dt, p); this.dustTick(dt, p); Gems.update(dt, p); Felling.update(dt); Keeps.update(dt, p); Citadel.update(dt, p); Farms.update(dt, p); Sky.update(dt, p); Combat.update(dt, p, input);
       Wild.ensureHeart(p, this.trainerLevel, this.mythicCaught); Wild.ensureLegend(p); Wild.ensureApex(p);
       if (trig && !trig.e.cool && !Dialogue.active() && !Taming.active && !p.flying && !(this.fightGrace > performance.now()) && !((Keeps.inHold(p) || Citadel.inside(p) || Sky.inFort(p)) && !trig.e.keepBoss && !trig.e.skyBoss)) Wild.engage(trig.e, trig.ambush);
       for (const e of Wild.list) if (e.cool > 0) e.cool -= dt;
@@ -28559,7 +28596,7 @@ G.loop = function (t) {
   if (Battle.mineEntity && !Battle.net) ents.push(Battle.mineEntity);
   { const sl = typeof Combat !== 'undefined' && Combat.slashEntity ? Combat.slashEntity() : null; if (sl) ents.push(sl); } /* the blade's trail while a swing is going through */
   if (this.extraEnts && this.extraEnts.length) ents.push(...this.extraEnts); /* figures set into the world from outside the usual lists: models from files while they are being tried out */
-  ents.push(...Village.entities()); if (typeof Episodes !== 'undefined') ents.push(...Episodes.entities()); if (typeof Lost !== 'undefined') ents.push(...Lost.entities()); if (typeof Loom !== 'undefined') ents.push(...Loom.entities()); if (typeof Rust !== 'undefined') ents.push(...Rust.entities()); if (typeof Fray !== 'undefined') ents.push(...Fray.entities());
+  ents.push(...Village.entities()); if (typeof Episodes !== 'undefined') ents.push(...Episodes.entities()); if (typeof Lost !== 'undefined') ents.push(...Lost.entities()); if (typeof Loom !== 'undefined') ents.push(...Loom.entities()); if (typeof Rust !== 'undefined') ents.push(...Rust.entities()); if (typeof Fray !== 'undefined') ents.push(...Fray.entities()); if (typeof Patrol !== 'undefined') ents.push(...Patrol.entities());
     if (this.showcase && this.showcase.length) { const s0 = this.showcase[0]; if (Math.hypot(s0.x - p.x, s0.z - p.z) > 60 || this.worldId !== this.showcaseWorld) this.showcase = null; /* walk away and the test is put away */
     else { const tt = (performance.now() - (this.showcaseT0 || performance.now())) / 1000; for (const e of this.showcase) { e.yaw = e.yaw0 + Math.max(0, tt - 4) * 0.35; if (e.glb) e.glb.ry = e.yaw; } ents.push(...this.showcase); } } /* the 3D Kin test: face on for four seconds, then turning slowly */
   /* the Starlark. Professor Finch built ships for an observatory before he built them for anyone else, and it shows: a cream hull banded in brass, a
