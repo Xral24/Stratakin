@@ -170,7 +170,7 @@ const R = (() => {
   // ---- the look: sunlight with warm light and cool shade, painted block texture with a faint grid, haze, living water ----
   const VS = `
   attribute vec3 aPos; attribute vec4 aCol; attribute float aMat; attribute vec3 aNorm;
-  uniform mat4 uPV; uniform mat4 uModel; uniform float uTime; uniform float uWave;
+  uniform mat4 uPV; uniform mat4 uModel; uniform float uTime; uniform float uWave; uniform vec3 uFeet;
   varying vec4 vCol; varying vec3 vWorld; varying float vMat; varying vec3 vN;
   void main(){
     vMat = aMat; vN = mat3(uModel) * aNorm;
@@ -178,6 +178,7 @@ const R = (() => {
     if (uWave > 1.5) { float k = fract(w.y + 0.0005); k = k * k * 3.0; float gust = sin(uTime * 0.7 + w.x * 0.05 + w.z * 0.03) * 0.5 + 0.5; w.x += (sin(uTime * 2.3 + w.x * 0.9 + w.z * 0.4) * 0.05 + gust * 0.07) * k; w.z += cos(uTime * 1.9 + w.z * 0.8 + w.x * 0.3) * 0.04 * k; }
     else if (uWave > 0.5) { w.y += sin(uTime * 1.3 + w.x * 0.55 + w.z * 0.35) * 0.045 + sin(uTime * 2.1 - w.x * 0.9 + w.z * 1.2) * 0.025 - 0.12; }
     else if ((aMat > 6.5 && aMat < 7.5) || (aMat > 28.5 && aMat < 29.5) || (aMat > 30.5 && aMat < 31.5)) { float gust = sin(uTime * 0.6 + w.x * 0.05 + w.z * 0.03) * 0.5 + 0.5; w.x += sin(uTime * 0.9 + w.x * 0.35 + w.z * 0.27 + w.y * 0.5) * (0.035 + 0.05 * gust); w.z += cos(uTime * 0.75 + w.z * 0.33 + w.x * 0.21) * 0.045; w.y += sin(uTime * 1.1 + w.x * 0.4 + w.z * 0.2) * 0.025; } // leaves stir in the wind
+    if (aMat > 30.5 && aMat < 31.5) { /* the great soft leaves and fronds part round whoever walks into them: pushed aside and down, more the nearer the middle, and they spring back behind */ vec2 dd = w.xz - uFeet.xz; float dl = length(dd); float dy = w.y - uFeet.y; if (dl < 1.9 && dy > -0.7 && dy < 2.6) { float k = 1.0 - dl / 1.9; k = k * k; w.xz += (dl > 0.001 ? dd / dl : vec2(1.0, 0.0)) * k * 1.5; w.y -= k * 0.5; } }
     vWorld = w.xyz; vCol = aCol;
     gl_Position = uPV * w;
   }`;
@@ -931,7 +932,7 @@ const R = (() => {
     for (const n of ['aPos', 'aCol', 'aMat', 'aNorm']) loc[n] = gl.getAttribLocation(prog, n);
     for (const n of ['uTG', 'uTS', 'uTR', 'uTE', 'uTW', 'uGT', 'uGM0', 'uGM1', 'uGM2', 'uGM3', 'uGM4']) loc[n] = gl.getUniformLocation(prog, n);
     gl.useProgram(prog); ['uTG', 'uTS', 'uTR', 'uTE', 'uTW'].forEach((n, k) => { if (loc[n]) gl.uniform1i(loc[n], GROUND.unit0 + k); }); loadGround();
-    for (const n of ['uPV', 'uModel', 'uTime', 'uWave', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uGrid', 'uSunAmt', 'uQuality', 'uPlayer', 'uBladeShade', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uSeason']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uFeet', 'uPV', 'uModel', 'uTime', 'uWave', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uGrid', 'uSunAmt', 'uQuality', 'uPlayer', 'uBladeShade', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uSeason']) loc[n] = gl.getUniformLocation(prog, n);
     skyProg = compile(SVS, SFS); sloc.aPos = gl.getAttribLocation(skyProg, 'aPos'); for (const n of ['uKind', 'uFwd', 'uRight', 'uUp', 'uTan', 'uAspect', 'uHorizon', 'uZenith', 'uSun', 'uSunCol', 'uSunAmt', 'uTime', 'uClouds', 'uNight']) sloc[n] = gl.getUniformLocation(skyProg, n);
     initGrass(); initEntityProg(); initShadows();
     skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -2944,6 +2945,7 @@ const R = (() => {
     gl.useProgram(prog);
     gl.uniformMatrix4fv(loc.uPV, false, pv);
     gl.uniform1f(loc.uTime, performance.now() / 1000);
+    { const pl = typeof G !== 'undefined' && G.player; if (pl && !pl.flying) gl.uniform3f(loc.uFeet, pl.x, pl.y, pl.z); else gl.uniform3f(loc.uFeet, 0, -999, 0); }
     gl.uniform3f(loc.uCam, cam.x, cam.y, cam.z);
     gl.uniform1f(loc.uDay, state.dayLight);
     gl.uniform4fv(loc.uMist, state.mist || MIST0); bindHM(loc, state.mist && state.mist[1] > 0); gl.uniform3fv(loc.uFog, state.fogColor); gl.uniform1f(loc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(loc.uCoreGlow, world.preset.id === 'earth' ? 1 : 0);

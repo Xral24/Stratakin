@@ -108,5 +108,14 @@ const Lost = (() => {
   function eggEnts() { if (!here() || have()) return []; const L = G.world.lost, p = G.player, x = p.x + wd(L.x - p.x), z = p.z + wd(L.z - p.z); if (Math.hypot(x - p.x, z - p.z) > 70) return [];
     if (!eggE) { const sp = KIN.apexSpecies('rex'), m = KIN.eggModel(sp); eggE = { model: m, mesh: R.entityMesh('lostegg', (mb) => KIN.buildMesh(mb, m)), scale: 3, hover: 0, skyMul: 1, yaw: 0.6, _an: { ph: 0, mv: 0, lx: x, lz: z, ly: 0, lt: performance.now(), vy: 0, seed: 1, air: 0 } }; }
     eggE.x = x + 0.5; eggE.z = z + 0.5; eggE.y = G.world.groundY(Math.floor(x), Math.floor(z), Math.floor(p.y) + 14) + 1; return [eggE]; }
-  return { init, update, label, tap, hatch, grown, isRex, entities, whistle, mosaWon, AGES, _ambush: ambush, _spots: spots, _voss: () => voss, _vossTalk: vossTalk };
+  /* The roots of the great trees. The fins that stand out from a trunk are drawn, not built of blocks, so until now you could walk straight through one. This works out where each fin stands, the same sums the mesher does (render.js, drawJungle), and eases you out sideways when you are in one that is too tall to step over. */
+  function fins() { const p = G && G.player, w = G && G.world; if (!p || !w || !w.lost || p.flying || !w.chunks) return 0; let moved = 0; const cx0 = Math.floor(p.x / 16), cz0 = Math.floor(p.z / 16);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const c = w.getChunk(cx0 + a, cz0 + b); if (!c || !c.jtrees) continue; const ox = (cx0 + a) * 16, oz = (cz0 + b) * 16;
+      for (const t of c.jtrees) { const size = t.t.size, giant = size === 'giant', big = size === 'big'; if (!giant && !big) continue; const off = giant ? 1 : 0.5, X = ox + t.x + off, Z = oz + t.z + off; if (Math.abs(p.x - X) > 7 || Math.abs(p.z - Z) > 7) continue;
+        const hs = (k) => U.hash3(ox + t.x, k, oz + t.z, 733), NB = giant ? 6 : 4, hb = giant ? 4.4 : 2.4, rb = giant ? 3.6 : 1.9, r0 = giant ? 1.12 : 0.64, b0 = hs(7) * 6.2832, gy = t.h + 1;
+        for (let k = 0; k < NB; k++) { const an = b0 + k / NB * 6.2832 + (hs(40 + k) - 0.5) * 0.4, ux = Math.cos(an), uz = Math.sin(an), rr = rb * (0.75 + hs(46 + k) * 0.5), hk = hb * (0.8 + hs(52 + k) * 0.4), d0 = r0 * 0.5, d1 = r0 + rr;
+          const rx = p.x - X, rz = p.z - Z, along = rx * ux + rz * uz; if (along < d0 || along > d1 + 0.25) continue; const f = Math.min(1, (along - d0) / (d1 - d0)), top = gy + hk * Math.pow(1 - f, 2.3) + 0.12; if (top - p.y < 0.6) continue; /* low enough to step over */
+          const perp = -rx * uz + rz * ux, R = 0.46; if (Math.abs(perp) >= R) continue; const push = (R - Math.abs(perp)) * (perp >= 0 ? 1 : -1); p.x += -uz * push; p.z += ux * push; moved++; } } }
+    return moved; }
+  return { init, update, fins, label, tap, hatch, grown, isRex, entities, whistle, mosaWon, AGES, _ambush: ambush, _spots: spots, _voss: () => voss, _vossTalk: vossTalk };
 })();
