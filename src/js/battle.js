@@ -139,6 +139,7 @@ const Battle = (() => {
   function snareRule() {
     const p = G.player;
     if (wild && wild.sp && wild.sp.dino) return { list: [], why: 'It was never woven. Nothing unwoven goes on a cartridge' }; /* v113: no dinosaur can be linked, ever */
+    if (wildE && wildE.rust) return { list: [], why: 'It is torn on to a Black Link cartridge. Yours cannot take it' };
     if (wildE && wildE.isBoss) return { list: [], why: 'A tyrant cannot be linked. Beat him and he runs' };
     if (wildE && wildE.finalBoss) return { list: [], why: 'Not this one. This one you end' }; if (wildE && wildE.kmLast) return { list: [], why: 'Not this one. It is his to keep' }; if (wildE && wildE.pit) return { list: [], why: 'No linking in the Pit. Its beasts belong to the Pit' }; // the last fight only; the Kinmaster's own Kin and his warlords' can be caught
     if (wildE && wildE.aquatic && !wildE.isApex) return { list: [], why: 'Water Kin slip any cage. Fish them with a rod.' };

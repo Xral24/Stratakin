@@ -53,7 +53,7 @@ G.setupWorld = function (seed, presetId) {
   this.world.findSpawn();
   Wild.init(this.world, this.mobile);
   Weather.init(this.world.seed);
-  Village.init(this); if (typeof Episodes !== 'undefined') Episodes.init(this); if (typeof Lost !== 'undefined') Lost.init(this); if (typeof Unweave !== 'undefined') Unweave.init(this); if (typeof Loom !== 'undefined') Loom.init(this); Hazards.init(this); Campaign.init(this); Npcs.init(this); Camps.init(this); Mer.init(this); Lab.init(this); Avatar.init(this); Combat.init(this); Buddy.init(this); Cine.init(this); Wood.init(this); Roads.init(this); Arena.init(this); Garrison.init(this); First.init(this); Breath.init(this); Ruins.init(this); Harvest.init(this); Cast.init(this); Hub.init(this); Side.init(this); Fields.init(this); Felling.init(this); Relics.init(this); Gems.init(this); Keeps.init(this); Citadel.init(this); Farms.init(this); Sky.init(this);
+  Village.init(this); if (typeof Episodes !== 'undefined') Episodes.init(this); if (typeof Lost !== 'undefined') Lost.init(this); if (typeof Unweave !== 'undefined') Unweave.init(this); if (typeof Loom !== 'undefined') Loom.init(this); if (typeof Rust !== 'undefined') Rust.init(this); Hazards.init(this); Campaign.init(this); Npcs.init(this); Camps.init(this); Mer.init(this); Lab.init(this); Avatar.init(this); Combat.init(this); Buddy.init(this); Cine.init(this); Wood.init(this); Roads.init(this); Arena.init(this); Garrison.init(this); First.init(this); Breath.init(this); Ruins.init(this); Harvest.init(this); Cast.init(this); Hub.init(this); Side.init(this); Fields.init(this); Felling.init(this); Relics.init(this); Gems.init(this); Keeps.init(this); Citadel.init(this); Farms.init(this); Sky.init(this);
   Quests.init(this);
 };
 G.newWorld = function (seed, starterIdx, name) {
@@ -666,7 +666,7 @@ G.onBattleEnd = function (result, wildE, wild, mine, ambush) {
   document.getElementById('hud').classList.remove('in-battle');
   if (mine) mine.buffs = null;
   const st = wild.sp.mythic;
-  if (wildE && wildE.bandit) Roads.holdupEnd(result); if (wildE && wildE.pit) Arena.boutEnd(result); if (wildE && wildE.sideFight) Side.fightEnd(wildE, result); if (wildE && wildE.garrison) Garrison.bossEnd(result);
+  if (wildE && wildE.bandit) Roads.holdupEnd(result); if (wildE && wildE.rust && typeof Rust !== 'undefined') Rust.fightEnd(result, wildE); if (wildE && wildE.pit) Arena.boutEnd(result); if (wildE && wildE.sideFight) Side.fightEnd(wildE, result); if (wildE && wildE.garrison) Garrison.bossEnd(result);
   const baseXp = Math.floor(9 * wild.level * (1 + 0.4 * (wild.stage - 1)) * KIN.RARITY[wild.sp.rarity || 0].xp * (st ? 6 : 1) * (wildE && wildE.isBoss ? 2.5 : 1)); /* throwing a tyrant out teaches a Kin a great deal */
   if (result === 'won' || result === 'caught') {
     const xp = result === 'won' ? baseXp : Math.floor(baseXp * 0.6);
@@ -709,7 +709,7 @@ G.onBattleEnd = function (result, wildE, wild, mine, ambush) {
     if (wildE.lieutenant) Village.lieutenantDown(wildE.lieutenant);
   } else if (result === 'ran') {
     wildE.alert = 0; wildE.cool = 7;
-  } else if (result === 'lost' && !wildE.bandit) {
+  } else if (result === 'lost' && !wildE.bandit && !wildE.rust) {
     // the winner comes after you: run, or it knocks you out
     UI.toast('Your Kin are down. RUN!', 'bad');
     Wild.engage(wildE, false, { rage: true, quiet: true }); wildE.cool = 0;
@@ -927,7 +927,7 @@ G.loop = function (t) {
       if (w.regrow && w.regrow.length && (this.frame & 31) === 0) { const now = performance.now(); w.regrow = w.regrow.filter(r => { if (now < r.t) return true; if ((r.id === B.LOG || r.id === B.BIRCHLOG || r.id === B.PALMLOG || r.id === B.LEAVES) && !Felling.natural(r.x, r.y, r.z, r.id)) return false; /* a block you built and took away stays gone */ const b = w.getBlock(r.x, r.y, r.z); if (r.id != null) { if (b === B.AIR && !(Math.abs(r.x + 0.5 - p.x) < 0.8 && Math.abs(r.z + 0.5 - p.z) < 0.8 && r.y >= Math.floor(p.y) - 1 && r.y <= Math.floor(p.y) + 2)) { if (r.id === B.GLOWWORM && !isSolid(w.getBlock(r.x, r.y - 1, r.z))) return false; w.setBlock(r.x, r.y, r.z, r.id); } else if (b === B.AIR) { r.t = now + 15000; return true; } } else if (r.leaf) { if (b === B.LEAVES) w.setBlock(r.x, r.y, r.z, B.BERRYLEAF); } else if (b === B.AIR) w.setBlock(r.x, r.y, r.z, B.BERRY); return false; }); }
       const trig = (Dialogue.active() || Village.walking) ? null : Wild.update(dt, p, performance.now() / 1000, false);
       { const tn = this.talkNpc, on = tn && Dialogue.active() && !(typeof Cine !== 'undefined' && Cine.active()); if (this._spoke && this._spoke !== tn) this._spoke.talkOpen = 0; if (tn) { const tt = performance.now() / 1000; tn.talkOpen = on ? Math.abs(Math.sin(tt * 11.5)) * (0.35 + 0.65 * Math.abs(Math.sin(tt * 3.3 + 1))) : 0; this._spoke = tn; } } /* whoever is speaking moves their mouth */
-      R.setSeason(this.worldId === 'earth' && !(this.world.colInfo(Math.floor(p.x), Math.floor(p.z)).lost) ? Fields.season() : 1); Cine.update(dt); if (typeof Episodes !== 'undefined') Episodes.update(dt, p); if (typeof Lost !== 'undefined') Lost.update(dt); Wood.update(dt, p); Roads.update(dt, p); Arena.update(dt, p); Garrison.update(dt, p); Buddy.update(dt, p); First.update(dt, p); Breath.update(dt, p); Ruins.update(dt, p); Fields.update(dt, p); Harvest.update(dt, p); Cast.update(dt, p); Hub.update(dt, p); Side.update(dt, p); this.dustTick(dt, p); Gems.update(dt, p); Felling.update(dt); Keeps.update(dt, p); Citadel.update(dt, p); Farms.update(dt, p); Sky.update(dt, p); Combat.update(dt, p, input);
+      R.setSeason(this.worldId === 'earth' && !(this.world.colInfo(Math.floor(p.x), Math.floor(p.z)).lost) ? Fields.season() : 1); Cine.update(dt); if (typeof Episodes !== 'undefined') Episodes.update(dt, p); if (typeof Lost !== 'undefined') Lost.update(dt); if (typeof Rust !== 'undefined') Rust.update(dt); Wood.update(dt, p); Roads.update(dt, p); Arena.update(dt, p); Garrison.update(dt, p); Buddy.update(dt, p); First.update(dt, p); Breath.update(dt, p); Ruins.update(dt, p); Fields.update(dt, p); Harvest.update(dt, p); Cast.update(dt, p); Hub.update(dt, p); Side.update(dt, p); this.dustTick(dt, p); Gems.update(dt, p); Felling.update(dt); Keeps.update(dt, p); Citadel.update(dt, p); Farms.update(dt, p); Sky.update(dt, p); Combat.update(dt, p, input);
       Wild.ensureHeart(p, this.trainerLevel, this.mythicCaught); Wild.ensureLegend(p); Wild.ensureApex(p);
       if (trig && !trig.e.cool && !Dialogue.active() && !Taming.active && !p.flying && !(this.fightGrace > performance.now()) && !((Keeps.inHold(p) || Citadel.inside(p) || Sky.inFort(p)) && !trig.e.keepBoss && !trig.e.skyBoss)) Wild.engage(trig.e, trig.ambush);
       for (const e of Wild.list) if (e.cool > 0) e.cool -= dt;
@@ -997,7 +997,7 @@ G.loop = function (t) {
   if (Battle.mineEntity && !Battle.net) ents.push(Battle.mineEntity);
   { const sl = typeof Combat !== 'undefined' && Combat.slashEntity ? Combat.slashEntity() : null; if (sl) ents.push(sl); } /* the blade's trail while a swing is going through */
   if (this.extraEnts && this.extraEnts.length) ents.push(...this.extraEnts); /* figures set into the world from outside the usual lists: models from files while they are being tried out */
-  ents.push(...Village.entities()); if (typeof Episodes !== 'undefined') ents.push(...Episodes.entities()); if (typeof Lost !== 'undefined') ents.push(...Lost.entities()); if (typeof Loom !== 'undefined') ents.push(...Loom.entities());
+  ents.push(...Village.entities()); if (typeof Episodes !== 'undefined') ents.push(...Episodes.entities()); if (typeof Lost !== 'undefined') ents.push(...Lost.entities()); if (typeof Loom !== 'undefined') ents.push(...Loom.entities()); if (typeof Rust !== 'undefined') ents.push(...Rust.entities());
     if (this.showcase && this.showcase.length) { const s0 = this.showcase[0]; if (Math.hypot(s0.x - p.x, s0.z - p.z) > 60 || this.worldId !== this.showcaseWorld) this.showcase = null; /* walk away and the test is put away */
     else { const tt = (performance.now() - (this.showcaseT0 || performance.now())) / 1000; for (const e of this.showcase) { e.yaw = e.yaw0 + Math.max(0, tt - 4) * 0.35; if (e.glb) e.glb.ry = e.yaw; } ents.push(...this.showcase); } } /* the 3D Kin test: face on for four seconds, then turning slowly */
   /* the Starlark. Professor Finch built ships for an observatory before he built them for anyone else, and it shows: a cream hull banded in brass, a

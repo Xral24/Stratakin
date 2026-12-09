@@ -171,6 +171,8 @@ The full version is in the doc's story section and its open questions.
 - The rescue fight gets it back.
 - After the window it can be bought behind the Sale Yard.
 
+**v118 (Fable, 9 Dec): the Rustcoats are in.** js/rust.js. Sump and Brindle (working names) step out on you in open country, never near a town, from trainer level 8 with two Kin, at most once every two days. Two fights back to back against their Kin, which cannot be linked. Win: a purse, and the first time a Black Link Thread. Lose: Rust.victim() picks the weakest Kin that is not a starter, bonded, unwoven, rewoven or your last, and it goes to G.stats.rust.taken; if there is none they take up to 300 shards. The camp is pinned 110 to 160 blocks off on dry land for three days, the taken Kin stands there in view, and winning at the camp brings it home. After three days it moves to G.stats.rust.market and shows as a 'back room' row at any Kin Sale Yard at three times its value (Rust.buyBack). Test: t-rust.js. **Not done from this job:** road challengers (Oren the Bow, the rival kid, air patrols), side quests, the Rustcoats turning at the Splice lab, any look of their own (they wear the bandit model and there is no cage or tent at the camp), static on the binder cartridge. Not played by hand.
+
 ## 6. 3D Kin models from the turnarounds (CHANGED 29 Nov: now moving parts for the code-drawn Kin, see Dude's verdict below)
 
 **Asked:** Turn the turnaround sheets into real 3D Kin.
