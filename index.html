@@ -14449,7 +14449,7 @@ const Games = (() => {
 </script>
 <script>
 'use strict';
-// ---- Linkdown: the cartridge card game every town plays. Your deck is up to five of your own Kin and up to three Threads (special
+// ---- Strata: the cartridge card game every town plays. Your deck is up to five of your own Kin and up to three Threads (special
 // cartridges, the game's magic and trap cards). Each Kin card has an attack and a defence from the Kin's own level, rarity and stats.
 // 4000 life each. Your turn: draw, put down one Kin in attack (face up) or defence (face down), play Threads, then attack with
 // anything in attack position. Attack into attack: the weaker breaks and its owner loses the difference. Attack into defence: higher
@@ -14492,9 +14492,11 @@ const Linkdown = (() => {
   const elemOf = (k) => { try { return KIN.dominant(k.sp.elem, 1)[0] || 'Stone'; } catch (e) { return 'Stone'; } };
   function atkdef(k) {
     const P = 2 + k.level / 4 + (k.sp.rarity || 0) * 2; let ratio = 0.5;
-    try { const s = KIN.stats(k), a = Math.max(s.atk, s.pow), d = (s.def + s.hp / 4) / 2; ratio = U.clamp(0.5 + (a / (a + d) - 0.5) * 1.6, 0.25, 0.75); } catch (e) {}
+    /* what a card is for shows in its numbers now. A Striker or a Bruiser is nearly all attack, a Guardian is a wall, and the All-rounder and the Mystic sit in the middle, so there is a reason to choose a position. The Kin's own stats still lean it a little. The two always add up to the same, so nothing got stronger or weaker overall */
+    const ROLE_R = { striker: 0.82, bruiser: 0.74, racer: 0.66, allrounder: 0.5, mystic: 0.42, guardian: 0.16 }; ratio = ROLE_R[KIN.roleOf ? KIN.roleOf(k.sp) : 'allrounder'] || 0.5;
+    try { const s = KIN.stats(k), a = Math.max(s.atk, s.pow), d = (s.def + s.hp / 4) / 2; ratio = U.clamp(ratio + (a / (a + d) - 0.5) * 0.3, 0.1, 0.9); } catch (e) {}
     const f = FIN[(k.card && k.card.finish)] || [0, 0], B = bondBoost(k);
-    return [Math.round(P * (0.5 + ratio) * B) * 100 + f[0], Math.round(P * (1.5 - ratio) * B) * 100 + f[1]];
+    return [Math.max(1, Math.round(P * (0.2 + 1.6 * ratio) * B)) * 100 + f[0], Math.max(1, Math.round(P * (1.8 - 1.6 * ratio) * B)) * 100 + f[1]];
   }
   // the table reads the bond on the cartridge: a Kin that trusts you plays harder for you. It grows slowly, then fast near the top,
   // and a Kin bonded for good plays at its very best
@@ -14599,7 +14601,8 @@ const Linkdown = (() => {
     if (mine.length < 3) { UI.toast('You need at least three Kin on cartridges to sit down at Linkdown.'); if (o.onEnd) o.onEnd('none'); return; }
     if (!G.stats.ldTruce && typeof G.explain === 'function') { G.stats.ldTruce = true; setTimeout(() => G.explain('Why the table?', "The Hearth Truce. After the tyrants, every town swore no Kin fights for real inside its walls unless it's protecting the place. So everything else gets settled here. Slot a cartridge into the table and it plays that Kin's echo, read off the thread, bond and all. The echo can break, your Kin can't. That's why you can stake a Kin and nobody gets hurt, and why a Kin that trusts you plays harder here."), 400); }
     if (!G.stats.ldStarter) { G.stats.ldStarter = true; giveThread('mend'); giveThread('charge'); giveThread('quickdraw'); UI.toast('First game: the table gives you three Threads. Mend, Spark Charge and Quickdraw.', 'good'); }
-    const ui = shell('Linkdown', `${o.champ || 'A local'} · ${o.rematch ? 'title rematch' : o.prize ? 'the prize' : o.mode === 'stake' ? 'Kin on the table' : 'a friendly game'}`);
+    try { if (typeof G !== 'undefined' && G.stats && !G.stats.strataTold && typeof G.explain === 'function') { G.stats.strataTold = true; G.explain('How Strata is played', 'Put a Kin down in ATTACK (face up) or DEFENCE (face down). Only a Kin in attack can attack. A Kin in attack does not shield you: if something stronger hits it, it breaks and you lose the difference. A Kin in defence takes the whole hit for you: if it breaks you lose nothing. Attack a face-down Kin whose defence is higher than your attack and you BOUNCE: you lose the difference. With no Kin on your side, hits go straight to your life. First to run the other out of life wins.'); } } catch (err) {}
+    const ui = shell('Strata', `${o.champ || 'A local'} · ${o.rematch ? 'title rematch' : o.prize ? 'the prize' : o.mode === 'stake' ? 'Kin on the table' : 'a friendly game'}`);
     const pick = new Set(mine.slice().sort((a, b) => power(b) - power(a)).slice(0, 5).map(k => k.id)); let stake = null;
     const own = owned(); const tpick = {}; let tn = 0; for (const t of TIDS) { const n = Math.min(ready(t), 3 - tn); if (n > 0) { tpick[t] = n; tn += n; } }
     if (o.rematch) { o.train = townRec(o.villageId).titles; o.thread = titleThread(o.villageId, o.train); }
@@ -14725,6 +14728,8 @@ const Linkdown = (() => {
     async function floater(sel, txt, cls) { const el = ui.stage.querySelector(sel); if (!el) return; const f = $(`<div class="ld-float ${cls || ''}">${txt}</div>`); el.appendChild(f); await sleep(700); f.remove(); }
     async function hurt(sd, n) { if (n <= 0) return; sd.lp -= n; const who = sd === S.me ? 'me' : 'ai'; render(); const bar = ui.stage.querySelector(`.ld-lp.${who}`); if (bar) bar.classList.add('hit'); if (box) { box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); } UI.sfx && UI.sfx('hurt'); await floater(`.ld-lp.${who}`, `-${n}`, 'dmg'); }
     // ---- the fight: lunge, flash, numbers ----
+    /* say out loud what just happened and why, in the middle of the table, and hold it long enough to read. Losing life without knowing why is the worst thing a card game can do */
+    async function why(text, bad) { try { const el = $(`<div style="position:absolute;left:6%;right:6%;top:42%;z-index:9;padding:10px 12px;border-radius:12px;text-align:center;font-weight:700;font-size:14px;line-height:1.3;color:#fff;background:${bad ? 'rgba(150,40,40,.93)' : 'rgba(30,110,80,.93)'};box-shadow:0 4px 18px rgba(0,0,0,.5)"></div>`); el.textContent = text; ui.stage.style.position = ui.stage.style.position || 'relative'; ui.stage.appendChild(el); await sleep(bad ? 2100 : 1500); el.remove(); } catch (err) { /* the table has gone */ } }
     async function attack(sd, a, d) {
       if (S.busy || S.over) return; if (S.n === 0) { say('Nobody attacks on the very first turn. Put your Kin down and end your turn.'); return; } S.busy = true; S.sel = null; const foe = other(sd); a.swings--; a.attacked = true; render();
       const aEl = ui.stage.querySelector(`[data-id="${a.id}"]`), dEl = d ? ui.stage.querySelector(`[data-id="${d.id}"]`) : ui.stage.querySelector(`.ld-lp.${foe === S.me ? 'me' : 'ai'}`);
@@ -14743,13 +14748,13 @@ const Linkdown = (() => {
       if (A >= 2000) { if (box) box.classList.add('slowmo'); await sleep(350); if (box) box.classList.remove('slowmo'); }
       if (!d) { say(`${KIN.name(a.k)} hits ${foe === S.me ? 'you' : name} straight on for ${A}.`); await hurt(foe, A); }
       else if (d.pos === 'atk') { const D = d.atk + d.temp;
-        if (A > D) { if (await tryBreak(foe, d)) { say(`${KIN.name(a.k)} (${A}) breaks ${KIN.name(d.k)} (${D}).`); await mysticDraw(sd, a); } else say(`${KIN.name(d.k)} holds on, but the hit still lands.`); await hurt(foe, A - D); }
-        else if (A < D) { const b = await tryBreak(sd, a); say(`${KIN.name(d.k)} (${D}) is stronger. ${KIN.name(a.k)} ${b ? 'breaks' : 'holds on, but it hurts'}.`); if (b) await mysticDraw(foe, d); await hurt(sd, D - A); goodForThem = mine; }
+        if (A > D) { if (await tryBreak(foe, d)) { say(`${KIN.name(a.k)} (${A}) breaks ${KIN.name(d.k)} (${D}).`); await mysticDraw(sd, a); } else say(`${KIN.name(d.k)} holds on, but the hit still lands.`); await hurt(foe, A - D); if (!mine) await why(`Your ${KIN.name(d.k)} was in ATTACK position, and ${A} beats its ${D}. A Kin in attack does not shield you: you lose the difference, ${A - D}.`, true); }
+        else if (A < D) { const b = await tryBreak(sd, a); say(`${KIN.name(d.k)} (${D}) is stronger. ${KIN.name(a.k)} ${b ? 'breaks' : 'holds on, but it hurts'}.`); if (b) await mysticDraw(foe, d); await hurt(sd, D - A); goodForThem = mine; if (mine) await why(`You attacked a stronger Kin: your ${A} into its ${D}. You lose the difference, ${D - A}.`, true); }
         else { await tryBreak(sd, a); await tryBreak(foe, d); say(`${A} each. Both crash together.`); } }
       else { const D = d.def;
-        if (A > D) { if (await tryBreak(foe, d)) { say(`${KIN.name(a.k)} (${A}) smashes through ${KIN.name(d.k)}'s defence (${D}).`); await mysticDraw(sd, a); } else say(`${KIN.name(d.k)} holds.`);
+        if (A > D) { if (await tryBreak(foe, d)) { say(`${KIN.name(a.k)} (${A}) smashes through ${KIN.name(d.k)}'s defence (${D}).`); await mysticDraw(sd, a); if (!mine && a.role !== 'striker') await why(`Your ${KIN.name(d.k)} broke, but it was in DEFENCE, so it took the whole hit. You lose no life.`, false); } else say(`${KIN.name(d.k)} holds.`);
           if (a.role === 'striker') { await ability(a, 'Pierce'); say(ui.say.textContent + ` Striker: it pierces, ${A - D} goes through.`); await hurt(foe, A - D); } }
-        else if (A < D) { say(`${KIN.name(d.k)}'s defence (${D}) holds. ${D - A} comes back.`); await hurt(sd, D - A); goodForThem = mine; }
+        else if (A < D) { say(`${KIN.name(d.k)}'s defence (${D}) holds. ${D - A} comes back.`); await hurt(sd, D - A); goodForThem = mine; await why(mine ? `BOUNCED. Their ${KIN.name(d.k)} was hiding ${D} defence and your ${A} could not break it. You lose the difference, ${D - A}.` : `BOUNCED. Your ${KIN.name(d.k)}'s defence (${D}) held against ${A}. ${name} loses ${D - A}.`, mine); }
         else say(`${A} into ${D}. Nothing gives.`); }
       S.busy = false; render(); if (!(await checkEnd()) && mine && Math.random() < 0.6) say(ui.say.textContent + ` ${name}: ${react(goodForThem)}`);
     }
@@ -14856,11 +14861,11 @@ const Linkdown = (() => {
   // Threads also come from the world: a job well done, a story beat, a stranger on the road
   const GIFT_LINES = {
     quest: ['Tucked in with the thanks there is a cartridge: {t}', 'Someone presses a Thread into your hand for the trouble: {t}'],
-    job: ['"Here, I won this off a Linkdown player years back. Never used it." {t}', '"Can\'t pay you in Shards, but take this." A Thread: {t}', 'They dig in a pocket and hand you a scuffed cartridge: {t}'],
+    job: ['"Here, I won this off a Strata player years back. Never used it." {t}', '"Can\'t pay you in Shards, but take this." A Thread: {t}', 'They dig in a pocket and hand you a scuffed cartridge: {t}'],
     stranger: ['A traveller on the road stops, looks at your Kin, and presses a cartridge into your hand. "You\'ll need it more than me." {t}', 'A kid runs up, shoves a cartridge at you and runs off giggling. {t}', 'An old Link nods at you as you pass and flicks you a Thread. {t}'],
   };
   function gift(kind, tier) { const t = rollThread(tier == null ? 1 : tier); if (!t) return null; giveThread(t); const L = GIFT_LINES[kind] || GIFT_LINES.stranger;
-    const T = THREADS[t]; const line = L[Math.floor(Math.random() * L.length)].replace('{t}', `${T.name} (${RAR[T.rar]}). ${T.txt}`); UI.toast(line + ' Play it at any Linkdown table.', 'good'); G.stats.threadGifts = (G.stats.threadGifts || 0) + 1; return t; }
+    const T = THREADS[t]; const line = L[Math.floor(Math.random() * L.length)].replace('{t}', `${T.name} (${RAR[T.rar]}). ${T.txt}`); UI.toast(line + ' Play it at any Strata table.', 'good'); G.stats.threadGifts = (G.stats.threadGifts || 0) + 1; return t; }
   return { gift, play, close, buyBack, prizeFor, need, townRec, away, titleThread, power, value, stakeable, bondBoost, THREADS, giveThread, ready: readyT, CD, rollThread, atkdef, get state() { return st; } };
 })();
 
@@ -15083,17 +15088,17 @@ const Village = (() => {
   function gamesDef(v) { const g = gameOf(v), K = Games.KINDS[g.kind], st = gameStats(v), first = g.champ.split(' ')[0];
     const greet = st.won >= 3 ? `Champion of ${v.name}. That is you now, and I have not forgotten it. Sit down.` : st.won + st.lost === 0 ? `${K.blurb} I match whatever you put down. I do not lose often.` : `You have had ${st.won} off me. I have had ${st.lost} off you. Sit down.`;
     return { title: `${K.name} · ${v.name}`, keeper: g.champ, greet, stock: g.stakes.map((stake, i) => ({ service: 'game', game: g.kind, stake, skill: g.skill, champ: g.champ, name: `${i === 0 ? 'A friendly game' : i === 1 ? 'A proper game' : 'For the title'}: ${stake} shards a side`, sub: i === 2 ? `Beat ${first} three times and the town calls you champion` : 'Winner takes both stakes', price: stake, btn: 'Play' })).concat(linkdownRows(v, g)) }; }
-  /* Linkdown, the cartridge card game, is played in every town as well: a friendly game, or a Kin each on the table. Whoever won one of yours keeps it in a case and sells it back for double */
+  /* Strata, the cartridge card game, is played in every town as well: a friendly game, or a Kin each on the table. Whoever won one of yours keeps it in a case and sells it back for double */
   const LD_NAMES = ['Pip Hollis', 'Corbin Ash', 'Nell Draper', 'Sol Ferro', 'Ada Wren', 'Rook Tamsin', 'Juno Bell', 'Feliks Moor', 'Tess Caird', 'Lowen Price'];
   function linkdownRows(v, g) { const wid = world.preset.id, who = wid === 'earth' ? LD_NAMES[(U.strHash(v.id) >>> 3) % LD_NAMES.length] : peopleOf(v)[((U.strHash(v.id) >>> 3) + 3) % peopleOf(v).length], tier = v.tier || 0, sk = U.clamp(0.2 + tier * 0.15, 0.2, 0.95);
     { const gone = Linkdown.away(v.id), first = who.split(' ')[0]; if (gone > 0) { const T = Linkdown.townRec(v.id); const gossip = [`Somebody beat ${first} for the title and ${first} didn't take it well. Gone out training with their Kin, building bonds.`, `${first}? Out in the hills with their Kin. Lost the title and swore they'd come back closer to them than ever.`, `You're the one who beat ${first}, aren't you? They left the next morning. Said they'd be back when their Kin trusted them more.`];
       return [{ service: 'locked', name: `${first} is out training`, sub: `${gossip[(U.strHash(v.id) + T.titles) % gossip.length]} Back in about ${gone} day${gone > 1 ? 's' : ''}.`, price: 0, locked: true }]; } }
-    const rows = [{ service: 'linkdown', mode: 'friendly', champ: who, tier, skill: sk, vid: v.id, name: `Linkdown with ${who}: a friendly game`, sub: 'Up to five Kin and three Threads each. Attack, defend, knock their life to nothing.', price: 0, btn: 'Play' },
-      { service: 'linkdown', mode: 'stake', champ: who, tier, skill: sk, vid: v.id, name: `Linkdown with ${who}: Kin on the table`, sub: 'You each stake a Kin. The winner keeps both.', price: 0, btn: 'Play' }];
+    const rows = [{ service: 'linkdown', mode: 'friendly', champ: who, tier, skill: sk, vid: v.id, name: `Strata with ${who}: a friendly game`, sub: 'Up to five Kin and three Threads each. Attack, defend, knock their life to nothing.', price: 0, btn: 'Play' },
+      { service: 'linkdown', mode: 'stake', champ: who, tier, skill: sk, vid: v.id, name: `Strata with ${who}: Kin on the table`, sub: 'You each stake a Kin. The winner keeps both.', price: 0, btn: 'Play' }];
     { const t = Linkdown.townRec(v.id), n = Linkdown.need(tier), pz = Linkdown.prizeFor(v.id, tier);
-      if (t.prizeWon) { const th = Linkdown.titleThread(v.id, t.titles); rows.push({ service: 'linkdown', mode: 'stake', rematch: true, champ: who, tier, skill: U.clamp(sk + 0.15 + t.titles * 0.05, 0, 1), vid: v.id, name: `Linkdown with ${who}: title rematch`, sub: `Back from training, bonds up. ${who.split(' ')[0]} won't stake a Kin now, only a Thread: ${Linkdown.THREADS[th].name}. You still stake a Kin.`, price: 0, btn: 'Play' }); }
-      if (pz && !t.prizeWon) rows.push(t.wins >= n ? { service: 'linkdown', mode: 'stake', prize: true, champ: who, tier, skill: U.clamp(sk + 0.15, 0, 1), vid: v.id, name: `Linkdown with ${who}: the prize, ${KIN.name(pz)}`, sub: `${who.split(' ')[0]} plays their best deck and stakes the one Kin they keep back. Win and it's yours.`, price: 0, btn: 'Play' }
-        : { service: 'locked', name: `${who.split(' ')[0]}'s prize Kin`, sub: `Beat ${who.split(' ')[0]} ${n - t.wins} more time${n - t.wins > 1 ? 's' : ''} at Linkdown and they'll bring it out.`, price: 0, locked: true }); }
+      if (t.prizeWon) { const th = Linkdown.titleThread(v.id, t.titles); rows.push({ service: 'linkdown', mode: 'stake', rematch: true, champ: who, tier, skill: U.clamp(sk + 0.15 + t.titles * 0.05, 0, 1), vid: v.id, name: `Strata with ${who}: title rematch`, sub: `Back from training, bonds up. ${who.split(' ')[0]} won't stake a Kin now, only a Thread: ${Linkdown.THREADS[th].name}. You still stake a Kin.`, price: 0, btn: 'Play' }); }
+      if (pz && !t.prizeWon) rows.push(t.wins >= n ? { service: 'linkdown', mode: 'stake', prize: true, champ: who, tier, skill: U.clamp(sk + 0.15, 0, 1), vid: v.id, name: `Strata with ${who}: the prize, ${KIN.name(pz)}`, sub: `${who.split(' ')[0]} plays their best deck and stakes the one Kin they keep back. Win and it's yours.`, price: 0, btn: 'Play' }
+        : { service: 'locked', name: `${who.split(' ')[0]}'s prize Kin`, sub: `Beat ${who.split(' ')[0]} ${n - t.wins} more time${n - t.wins > 1 ? 's' : ''} at Strata and they'll bring it out.`, price: 0, locked: true }); }
     (G.stats.ldLost || []).forEach((e, i) => { if (e.at === v.id) rows.push({ service: 'ldbuy', idx: i, name: `Buy back ${e.data.nick || (e.data.sp && e.data.sp.names && e.data.sp.names[Math.max(0, (e.data.stage || 1) - 1)]) || 'your Kin'}`, sub: `${e.champ} has it in a case. Double what it's worth.`, price: e.price, btn: 'Buy back' }); });
     return rows; }
   // the market stalls of Atlantis: small, one thing each, a little under what the halls ask
@@ -18287,7 +18292,7 @@ const Battle = (() => {
   function buffs() { return { guard: false, focus: false, coil: false, dash: false, ail: null }; }
   function start(e, isAmbush, opts = {}) {
     if (active) return;
-    if (e && (e.thief || e.raider) && G.stats && !G.stats.truceTold && typeof G.explain === 'function') { G.stats.truceTold = true; G._afterBattle = () => G.explain('The Hearth Truce', "After the tyrants used Kin to flatten whole towns, every village swore no Kin would ever fight for real inside its walls again. Grudges, bets and who's the best Link in town all get settled on the Linkdown table instead, where only the echo on the cartridge can break. There's one exception, and everyone agrees on it: a Kin may fight in town to protect it. A thief in the flour store, raiders at the wall, a guard on the gate. That's a noble cause, and nobody will say a word."); }
+    if (e && (e.thief || e.raider) && G.stats && !G.stats.truceTold && typeof G.explain === 'function') { G.stats.truceTold = true; G._afterBattle = () => G.explain('The Hearth Truce', "After the tyrants used Kin to flatten whole towns, every village swore no Kin would ever fight for real inside its walls again. Grudges, bets and who's the best Link in town all get settled on the Strata table instead, where only the echo on the cartridge can break. There's one exception, and everyone agrees on it: a Kin may fight in town to protect it. A thief in the flour store, raiders at the wall, a guard on the gate. That's a noble cause, and nobody will say a word."); }
     stunUsed = false; stunned = false; lastMine = null; lull = 1; lullN = 0; sigAt.m = sigAt.w = -9; if (stunTimer) { clearInterval(stunTimer); stunTimer = null; }
     const party = G.healthyKin(); solo = false;
     /* sneaking up with every Kin knocked out: you're still allowed to try the link yourself. Nothing stands between you, so if it fails it bolts */
@@ -22813,7 +22818,7 @@ const UI = (() => {
         ${tile('hub-bag', ico.bag, 'Bag', '')}
         ${tile('hub-quest', ico.quest, 'Quests', '', qd)}
         ${tile('hub-map', ico.map, 'Map', '')}
-        ${tile('hub-ld', ico.ld, 'Linkdown', 'practice')}
+        ${tile('hub-ld', ico.ld, 'Strata', 'practice')}
         ${tile('hub-dex', ico.dex, 'Kindex', '')}
         ${tile('hub-set', ico.set, 'Settings', 'save, sound, camera')}
       </div></div>`;

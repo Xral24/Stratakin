@@ -543,7 +543,7 @@ const UI = (() => {
         ${tile('hub-bag', ico.bag, 'Bag', '')}
         ${tile('hub-quest', ico.quest, 'Quests', '', qd)}
         ${tile('hub-map', ico.map, 'Map', '')}
-        ${tile('hub-ld', ico.ld, 'Linkdown', 'practice')}
+        ${tile('hub-ld', ico.ld, 'Strata', 'practice')}
         ${tile('hub-dex', ico.dex, 'Kindex', '')}
         ${tile('hub-set', ico.set, 'Settings', 'save, sound, camera')}
       </div></div>`;
