@@ -1,0 +1,9 @@
+// v133: the five chapter Kin lines are held back until their moment, and each moment opens its line.
+const { open } = require('./harness');
+(async () => { const h = await open(); const { ev } = h; await h.newGame('chap-1'); await h.calm();
+  const r = await ev(() => { const fails = [], chk = (c, m) => { if (!c) fails.push(m); }, p = G.player; UI.toast = () => {}; const told = []; G.explain = (t) => { told.push(t); };
+    const all = ['earth', 'moon', 'halo'].flatMap(b => KIN.dex(b)), by = (n) => all.find(s => s.natPick === n); for (const n of ['k_solkin', 'k_ionit', 'k_rivetling', 'k_fulgit', 'k_amberlet']) chk(by(n) && !Episodes.open(by(n)), n + ' held'); chk(Episodes.open(by('k_craterkin')), 'the Moon commons are open');
+    const w0 = G.worldId; G.worldId = 'moon'; G.stats.chap = { moonT: 239, haloT: 0 }; Episodes._chapTick(3, p); chk(Episodes.open(by('k_solkin')) && Episodes.open(by('k_ionit')) && told.includes('A solar storm'), 'the solar storm opens two'); chk(!Episodes.open(by('k_rivetling')), 'not Rivetling yet');
+    G.stats.labDone = (G.stats.labDone || 0) + 1; Episodes._chapTick(3, p); chk(Episodes.open(by('k_rivetling')), 'the Moon lab opens Rivetling');
+    G.worldId = 'halo'; G.stats.chap.haloT = 239; Episodes._chapTick(3, p); chk(Episodes.open(by('k_fulgit')) && !Episodes.open(by('k_amberlet')), 'dry lightning opens Fulgit'); p.add('amber', 1); Episodes._chapTick(3, p); chk(Episodes.open(by('k_amberlet')), 'amber in hand opens Amberlet'); G.worldId = w0; chk(['A solar storm', 'What the Splice lab was making', 'Dry lightning', 'Old amber'].every(t => told.filter(q => q === t).length === 1), 'each told once: ' + told.join('|')); return { fails }; });
+  console.log(r.fails.length ? 'FAIL ' + r.fails.join('; ') : 'PASS'); console.log('errors', JSON.stringify(h.errors.slice(0, 3).map(e => e.slice(0, 240)))); await h.close(); })().catch(e => { console.log('ERR', e.message.slice(0, 500)); process.exit(1); });

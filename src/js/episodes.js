@@ -13,7 +13,7 @@ const Episodes = (() => {
   const S = () => { const s = G.stats.ep || (G.stats.ep = {}); s.done = s.done || {}; s.st = s.st || {}; s.at = s.at || {}; s.gd = s.gd || {}; return s; };
   const done = (id) => !!S().done[id];
   /* is this kind out in the wild yet? Anything with no episode of its own always is */
-  function open(sp) { if (typeof Loom !== 'undefined' && Loom.held(sp)) return false; /* the five epics come out when the Loom opens (loom.js) */ return !sp || !sp.episode || !LIST.some(e => e.id === sp.episode) || done(sp.episode); } /* a line whose episode is not written yet is not held back */
+  function open(sp) { if (typeof Loom !== 'undefined' && Loom.held(sp)) return false; if (chapHeld(sp)) return false; /* the five epics come out when the Loom opens (loom.js) */ return !sp || !sp.episode || !LIST.some(e => e.id === sp.episode) || done(sp.episode); } /* a line whose episode is not written yet is not held back */
   function init(game) { G = game; farmer = null; guards = []; flock = []; hostN = null; hostFor = null; rookN = null; gds = []; show = []; told = 0; for (const k in propE) delete propE[k]; }
   const earth = () => G && G.worldId === 'earth';
   const freed = () => { const v = G.village, st = v && G.villageState && G.villageState[v.id || 'start']; return !!(st && st.freed); };
@@ -53,7 +53,23 @@ const Episodes = (() => {
   /* the flock: a dozen Drizzlets come in over the water and dance in a ring, bobbing in turn, for a couple of minutes. For show: the ones to catch are in the wild now */
   function startFlock(x, z) { const sp = drizzlet(); if (!sp) return; const m = KIN.model(sp, 1), mesh = R.entityMesh(KIN.meshKey(sp, 1), (mb) => KIN.buildMesh(mb, m)); flock = []; flockT = 150;
     for (let i = 0; i < 12; i++) flock.push({ cx: x, cz: z, i, r: 3.2 + (i % 3) * 1.3, x, z, y: 0, yaw: 0, model: m, mesh, scale: 0.9 + (i % 4) * 0.06, hover: m.hover || 0, skyMul: 1, _an: { ph: 0, mv: 0, lx: x, lz: z, ly: 0, lt: performance.now(), vy: 0, seed: i, air: 1 } }); }
-  function update(dt, p) { if (!G) return; if (show.length) showUpdate(dt, p);
+  /* ---- the chapter Kin. Five lines were meant to open at a turn of the main story and until now were simply loose in the wild. Each now waits for its moment:
+       Solkin and Ionit for the first solar storm to break over the Moon, which comes once you have been up there a few minutes; Rivetling for the Splice lab on the Moon to be broken open;
+       Fulgit for the first dry lightning over Halo; Amberlet for the day you first hold a piece of Halo's old amber. Saves that already own one are not touched: this only decides what the wild sends ---- */
+  const CHAP = { k_solkin: 'solar', k_ionit: 'solar', k_rivetling: 'splice', k_fulgit: 'drylight', k_amberlet: 'amber' };
+  const chapS = () => G.stats.chap || (G.stats.chap = { moonT: 0, haloT: 0 });
+  const chapHeld = (sp) => { const c = sp && CHAP[sp.natPick]; return !!c && !!G && !chapS()[c]; };
+  let chapK = 0, storm = 0;
+  function chapOpen(key, title, text) { const c = chapS(); if (c[key]) return; c[key] = true; UI.sfx('quest'); if (typeof G.explain === 'function') G.explain(title, text); else UI.toast(text, 'good'); if (G.save) G.save(); }
+  function chapTick(dt, p) { const c = chapS(), w = G.worldId, flash = () => { const f = document.getElementById('koflash'); if (f) { f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); } };
+    if (storm > 0) { storm -= dt; if (Math.random() < dt * 1.4) { try { Hazards.sparks(p.x + (Math.random() - 0.5) * 30, p.y + 4 + Math.random() * 10, p.z + (Math.random() - 0.5) * 30, 6, w === 'moon' ? [1, 0.85, 0.4] : [0.8, 0.9, 1], 5); } catch (err) {} if (w === 'halo' && Math.random() < 0.35) { flash(); UI.sfx('zap'); } } }
+    chapK -= dt; if (chapK > 0) return; chapK = 2; if (typeof Cine !== 'undefined' && Cine.active()) return; if (Battle.active) return;
+    if (w === 'moon') { c.moonT = (c.moonT || 0) + 2; if (!c.solar && c.moonT > 240) { storm = 60; flash(); chapOpen('solar', 'A solar storm', 'The sun throws a storm at the Moon. The sky goes the colour of brass and every lamp on the ground hums. Out on the highlands, things that live on this come up to drink it: Solkin, and Ionit. They will be about from now on.'); }
+      const n = G.stats.labDone || 0; if (c.labN === undefined) c.labN = n; else if (n > c.labN) { c.labN = n; chapOpen('splice', 'What the Splice lab was making', 'Under the lab floor there are racks of plate and rivets, and small careful tracks leading out through a vent. Whatever they were building in here, some of it got away and has been getting on with its life. Rivetling are out on the craters now.'); } }
+    else if (w === 'halo') { c.haloT = (c.haloT || 0) + 2; if (!c.drylight && c.haloT > 240) { storm = 60; flash(); chapOpen('drylight', 'Dry lightning', 'No rain. No cloud to speak of. But the dust is charged, and it lets go: lightning walks across the pans with nothing behind it. Where it strikes the sand it leaves glass, and something runs out of the glass. Fulgit are about from now on.'); }
+      if (!c.amber && p.has && p.has('amber')) chapOpen('amber', 'Old amber', 'The piece in your hand is warm. There is something curled in the middle of it, no bigger than a seed, and as you look it turns over. All over the mesas, the old amber is waking. Amberlet are about from now on.'); }
+    else { const n = G.stats.labDone || 0; if (c.labN === undefined || n > c.labN) c.labN = n; } }
+  function update(dt, p) { if (!G) return; try { chapTick(dt, p || G.player); } catch (err) { /* a chapter that cannot open waits */ } if (show.length) showUpdate(dt, p);
     if (!earth()) { tick -= dt; if (tick > 0) return; tick = 1.2; try { epTick(p); } catch (err) { if (!epTick.warned) { epTick.warned = true; console.warn('episodes: ' + err.message); } } return; } /* off Earth there is only the engine: the brook and its dam are Earth's */
     if (flock.length) { flockT -= dt; const t = performance.now() / 1000, far = Math.hypot(p.x - flock[0].cx, p.z - flock[0].cz) > 90; if (flockT <= 0 || far) flock = []; else { const base = gy(flock[0].cx, flock[0].cz, p.y) + 1.6, inK = Math.min(1, (150 - flockT) / 6); for (const f of flock) { const a = t * 0.5 * (f.i % 2 ? 1 : -1) + f.i * 0.5236, rr = f.r + (1 - inK) * 26; f.x = f.cx + Math.cos(a) * rr; f.z = f.cz + Math.sin(a) * rr; f.y = base + (1 - inK) * 9 + Math.max(0, Math.sin(t * 2.2 + f.i * 0.9)) * 0.9; f.yaw = Math.atan2(-Math.sin(a) * (f.i % 2 ? 1 : -1), Math.cos(a) * (f.i % 2 ? 1 : -1)); } } }
     tick -= dt; if (tick > 0) return; tick = 1.2; const s = S(); try { epTick(p); } catch (err) { if (!epTick.warned) { epTick.warned = true; console.warn('episodes: ' + err.message); } }
@@ -379,5 +395,5 @@ const Episodes = (() => {
   /* the line under the quest while an episode is on */
   function hint() { if (!G) return null; if (!earth()) return hintEp(); const s = S(), st = s.st.dry || 0, d = dam(); if (done('dry') || !st || !d) return hintEp(); const p = G.player, m = Math.round(Math.hypot(d.x - p.x, d.z - p.z));
     return 'Episode 1, The Dry Spell: ' + (st >= 2 ? 'tap the logs to pull the dam down' : m > 30 ? 'follow the brook upstream from the camp to the dam' : 'send off the two Kin guarding the dam') + ' · ' + m + 'm'; }
-  return { solid, _propE: propE, init, update, entities, open, done, onBattle, tap, label, hint, panel, farmerTalk, dam, LIST, EPS, KID, _finish: finish, _cur: cur, _talk: hostTalk, _finishEp: finishEp, _tick: epTick, _state: () => ({ hostFor, host: !!hostN, rook: !!rookN, gds: gds.length, show: show.length }) };
+  return { chapHeld, _chapTick: chapTick, solid, _propE: propE, init, update, entities, open, done, onBattle, tap, label, hint, panel, farmerTalk, dam, LIST, EPS, KID, _finish: finish, _cur: cur, _talk: hostTalk, _finishEp: finishEp, _tick: epTick, _state: () => ({ hostFor, host: !!hostN, rook: !!rookN, gds: gds.length, show: show.length }) };
 })();
