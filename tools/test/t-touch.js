@@ -1,0 +1,9 @@
+// v137: the Rustcoats turn once a Splice lab has been broken; the Brachiosaurus shows a little more of the mother's trail each day.
+const { open } = require('./harness');
+(async () => { const h = await open(); const { ev } = h; await h.newGame('rust-1'); await h.calm();
+  const r = await ev(() => { const fails = [], chk = (c, m) => { if (!c) fails.push(m); }, p = G.player; UI.toast = () => {}; let lines = []; Dialogue.show = (n, l, cb) => { lines = l; if (cb) cb(); }; let started = 0; Battle.start = () => { started++; };
+    const sp = KIN.dex('earth').find(s => s.names[0] === 'Pebblub' && s.baseSet), a = KIN.create(sp, 30), sold = KIN.create(sp, 12); sold.nick = 'Small'; G.kin.push(a); const v = Village.townList()[0]; p.x = v.x + 140.5; p.z = v.z + 0.5; G.world.ensureAround(Math.floor(p.x / CH), Math.floor(p.z / CH), 2, 9999); p.y = G.world.groundY(Math.floor(p.x), Math.floor(p.z), 200) + 1.05; p.frozen = true;
+    G.stats.rust = { wins: 1, losses: 1, next: 0, taken: null, market: [{ data: KIN.serialize(sold), name: 'Small', price: 600 }] }; G.stats.labDone = 1; const n0 = G.kin.length + G.box.length, s0 = G.shards;
+    chk(Rust._ambush(true), 'they step out'); Rust._meet(); chk(started === 0 && G.stats.rust.turned === true, 'no fight: they have turned'); chk(G.kin.length + G.box.length === n0 + 1 && !G.stats.rust.market.length && G.shards === s0 + 200, 'the one they sold comes home, and their takings'); chk(/Small/.test(lines.join(' ')), 'and they say so'); chk(!Rust.squad && !Rust._ambush(false), 'no more ambushes');
+    const T = Lost.TRAIL; chk(T && T.length === 5, 'five days of trail'); return { fails }; });
+  console.log(r.fails.length ? 'FAIL ' + r.fails.join('; ') : 'PASS'); console.log('errors', JSON.stringify(h.errors.slice(0, 3).map(e => e.slice(0, 240)))); await h.close(); })().catch(e => { console.log('ERR', e.message.slice(0, 500)); process.exit(1); });

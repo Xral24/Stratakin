@@ -16,7 +16,8 @@ const Fray = (() => {
     if (!night || Battle.active) { still = 0; flick = 0; return; }
     if (d > 24 && d < 90) { if (flick > 0) flick -= dt; else { next -= dt; if (next <= 0) { flick = 1.4; next = 35 + Math.random() * 50; } } } else flick = 0;
     const moved = Math.abs(p.x - lx) + Math.abs(p.z - lz) > 0.02 || Math.abs(p.yaw - lyaw) > 0.004; lx = p.x; lz = p.z; lyaw = p.yaw;
-    if (moved || d > 12 || p.mount || p.flying || (G.stats.frayDay === (G.dayCount || 0))) { still = 0; return; } still += dt; if (still >= NEED) { still = 0; come(s); } }
+    /* and nobody with you: it will not come out for a Kin, only for a person on their own */ const alone = !!G.stats.buddyOff || !(typeof Buddy !== 'undefined' && Buddy.kin);
+    if (moved || d > 12 || !alone || p.mount || p.flying || (G.stats.frayDay === (G.dayCount || 0))) { still = 0; return; } still += dt; if (still >= NEED) { still = 0; come(s); } }
   /* the glimpse: it stands at the water for a moment, seen from far off */
   function entities() { if (!G || flick <= 0 || ent || done() || G.worldId !== 'earth') return []; const s = spot(), sp = KIN.fray(); if (!s || !sp) return []; const p = G.player;
     if (!gE) { const m = KIN.model(sp, 1); gE = { model: m, mesh: R.entityMesh('fray', (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: 0, skyMul: 1, _an: { ph: 0, mv: 0, lx: 0, lz: 0, ly: 0, lt: performance.now(), vy: 0, seed: 9, air: 0 } }; }
