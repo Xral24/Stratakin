@@ -12,7 +12,8 @@ const Device = (() => {
     const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     cv.addEventListener('pointerdown', (e) => { e.preventDefault(); const [x, y] = pos(e); ptr.down = true; ptr.dx = 0; ptr.x = x; ptr.y = y; if (S && S.tap) S.tap(x, y); try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
     cv.addEventListener('pointermove', (e) => { const [x, y] = pos(e); if (ptr.down) ptr.dx += x - ptr.x; ptr.x = x; ptr.y = y; });
-    const up = () => { ptr.down = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    /* the thumb is up the instant any of these says so: a finger lifted off the canvas, a cancelled touch, a lost capture or the page losing focus used to leave it 'down', and the game went on pulling after you had let go */
+    const up = () => { ptr.down = false; }; for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) cv.addEventListener(ev, up); for (const ev of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(ev, up); document.addEventListener('visibilitychange', up);
     window.addEventListener('deviceorientation', (e) => { if (S && e.gamma != null) S.tiltIn = U.clamp(0.5 + e.gamma / 50, 0, 1); });
     window.addEventListener('resize', size);
   }
@@ -95,23 +96,33 @@ const Device = (() => {
           bar(dx, dy + 40, dw, 18, st.fill, '#5dff9a', 'TUNED ' + Math.round(st.fill * 100) + '%'); bar(dx, dy + 66, dw, 8, 1 - st.t / 16, '#5f7386');
           if (st.fill >= 1) next(1 - (st.t - 1.5) / 14); else if (st.t > 16) fail();
         } else {
-          st.tx += (0.5 - st.tx) * dt * 3; st.ty += (0.3 + 0.3 * st.prog - st.ty) * dt * 3;
+          /* it comes down the beam as it is drawn in: from where it stood to the mouth of the Link at the bottom of the screen, and it is only yours when it gets there */
+          const fin = st.done || 0; st.tx += (0.5 - st.tx) * dt * 3; st.ty += ((fin ? 1.0 : 0.3 + 0.56 * st.prog) - st.ty) * dt * (fin ? 9 : 5);
           // it surges: a warning, then it heaves, and the beam will not take a pull through that
-          st.sT -= dt; if (live && st.sT <= 0) { if (st.mode === 'calm') { st.mode = 'warn'; st.sT = 0.6 + 0.6 * (1 - d); } else if (st.mode === 'warn') { st.mode = 'surge'; st.sT = 0.5 + 0.7 * d; } else { st.mode = 'calm'; st.sT = 2.2 - 1.0 * d + Math.random() * 0.8; } }
+          /* every change is announced the moment it happens (a sound and a buzz) and the warning always lasts long enough to act on: at least nine tenths of a second, with a bar counting it down */
+          const buzz = (pat) => { try { if (navigator.vibrate) navigator.vibrate(pat); } catch (_) {} };
+          st.sT -= dt; if (live && !fin && st.sT <= 0) { if (st.mode === 'calm') { st.mode = 'warn'; st.sT = st.sD = 0.9 + 0.5 * (1 - d); buzz(30); try { UI.sfx('alert'); } catch (_) {} } else if (st.mode === 'warn') { st.mode = 'surge'; st.sT = st.sD = 0.5 + 0.7 * d; st.grace = 0.2; buzz([50, 30, 50]); } else { st.mode = 'calm'; st.sT = 2.2 - 1.0 * d + Math.random() * 0.8; st.go = 0.7; buzz(20); try { UI.sfx('util'); } catch (_) {} } }
+          if (st.go > 0) st.go -= dt; if (st.grace > 0) st.grace -= dt;
           const hold = A ? st.mode === 'calm' : ptr.down;
-          if (live) { if (hold) { st.prog += dt / (2.2 + 2.6 * d); if (st.mode === 'surge') st.tens += dt * (0.55 + 1.5 * d) * (cfg.seal ? 0.8 : 1); /* the weavers' knot: the beam takes a surge a little longer */ else st.tens -= dt * 0.3; } else { st.tens -= dt * 1.2; /* holding through a whole surge snaps a legendary's beam; a common's takes nearly two seconds of it */ if (st.mode !== 'surge') st.prog -= dt * 0.1; } }
+          if (live && !fin) { if (hold) { if (st.mode !== 'surge') st.prog += dt / (2.2 + 2.6 * d); /* no ground is made by pulling through a surge */ if (st.mode === 'surge') { if (!(st.grace > 0)) st.tens += dt * (0.55 + 1.5 * d) * (cfg.seal ? 0.8 : 1); /* a fifth of a second to get your thumb off before it costs anything */ } /* the weavers' knot: the beam takes a surge a little longer */ else st.tens -= dt * 0.3; } else { st.tens -= dt * 1.2; /* holding through a whole surge snaps a legendary's beam; a common's takes nearly two seconds of it */ if (st.mode !== 'surge') st.prog -= dt * 0.1; } }
           st.prog = U.clamp(st.prog, 0, 1); st.tens = U.clamp(st.tens, 0, 1); st.maxTens = Math.max(st.maxTens, st.tens);
-          const bc = st.mode === 'surge' ? '#ff5a5a' : st.mode === 'warn' ? '#ffb84a' : col, bxm = scr.x + scr.w / 2, bym = scr.y + scr.h;
+          /* red means one thing only: you are holding and you must not be. Let go during a surge and it goes cool straight away and tells you how long to wait */
+          const bad = st.mode === 'surge' && hold, riding = st.mode === 'surge' && !hold, bc = bad ? '#ff5a5a' : riding ? '#8fd0ff' : st.mode === 'warn' ? '#ffb84a' : col, bxm = scr.x + scr.w / 2, bym = scr.y + scr.h;
           const shake = st.mode === 'surge' ? Math.sin(now / 18) * 5 : 0;
           c.save(); c.globalAlpha = 0.25 + (hold ? 0.35 : 0); c.fillStyle = bc; c.beginPath(); c.moveTo(bxm - 16, bym); c.lineTo(kx - ks * 0.32 + shake, ky); c.lineTo(kx + ks * 0.32 + shake, ky); c.lineTo(bxm + 16, bym); c.closePath(); c.fill(); c.restore();
           if (hold) for (let i = 0; i < 14; i++) { const u = ((now / 500 + i / 14) % 1); c.fillStyle = i % 2 ? '#fff' : bc; c.fillRect(kx + (bxm - kx) * u + Math.sin(i * 9 + now / 90) * 14 * (1 - u), ky + (bym - ky) * u, 3, 3); }
-          c.save(); c.translate(shake, 0); drawKin(1 - st.prog * 0.55, 1 - st.prog * 0.35); c.restore();
-          if (st.mode === 'warn') text('!', kx, ky - ks * 0.4, `800 34px ${MONO}`, '#ffb84a', 'center', '#ffb84a'); if (st.mode === 'surge') text('LET GO', scr.x + scr.w / 2, scr.y + scr.h * 0.12, `800 22px ${MONO}`, '#ff6a6a', 'center', '#ff5a5a');
+          const ksc = fin ? Math.max(0.04, 0.3 * (1 - fin / 0.45)) : 1 - st.prog * 0.7; c.save(); c.translate(shake, 0); drawKin(fin ? Math.max(0, 1 - fin / 0.45) : 1, ksc); c.restore();
+          /* the mouth of the Link, at the foot of the beam: it brightens as the Kin nears it and flares when it goes in */ { const near = Math.max(st.prog, fin ? 1 : 0), rr0 = 10 + 10 * near + (fin ? fin * 90 : 0); c.save(); c.globalAlpha = fin ? Math.max(0, 0.9 - fin * 1.6) : 0.35 + 0.45 * near; c.strokeStyle = fin ? '#ffffff' : bc; c.lineWidth = 3 + 3 * near; c.beginPath(); c.arc(bxm, bym - 4, rr0, Math.PI, 0); c.stroke(); c.restore(); }
+          if (st.mode === 'warn' && !fin) { const u = Math.max(0, st.sT / (st.sD || 1)); text('!', kx, ky - ks * ksc * 0.55, `800 34px ${MONO}`, '#ffb84a', 'center', '#ffb84a'); c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(scr.x + scr.w * 0.2, scr.y + scr.h * 0.07, scr.w * 0.6, 10); c.fillStyle = '#ffb84a'; c.fillRect(scr.x + scr.w * 0.2, scr.y + scr.h * 0.07, scr.w * 0.6 * u, 10); text('GET READY TO LET GO', scr.x + scr.w / 2, scr.y + scr.h * 0.07 + 26, `800 14px ${MONO}`, '#ffb84a', 'center'); }
+          if (bad) text('LET GO', scr.x + scr.w / 2, scr.y + scr.h * 0.12, `800 26px ${MONO}`, '#ff6a6a', 'center', '#ff5a5a');
+          if (riding && !fin) { const u = Math.max(0, st.sT / (st.sD || 1)); c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(scr.x + scr.w * 0.2, scr.y + scr.h * 0.07, scr.w * 0.6, 10); c.fillStyle = '#8fd0ff'; c.fillRect(scr.x + scr.w * 0.2, scr.y + scr.h * 0.07, scr.w * 0.6 * u, 10); text('GOOD. WAIT…', scr.x + scr.w / 2, scr.y + scr.h * 0.07 + 26, `800 14px ${MONO}`, '#8fd0ff', 'center'); }
+          if (st.go > 0 && !fin && !hold) text('PULL!', scr.x + scr.w / 2, scr.y + scr.h * 0.12, `800 26px ${MONO}`, '#5dff9a', 'center', '#5dff9a');
           endScreen(scr);
-          text(st.mode === 'surge' ? 'Red! Lift your thumb off' : st.mode === 'warn' ? 'It is about to fight…' : 'Keep your thumb pressed down', ctl.x + ctl.w / 2, ctl.y + 16, `600 17px system-ui, sans-serif`, st.mode === 'surge' ? '#ff8a8a' : '#d6e2ee');
+          text(fin ? 'Got it.' : bad ? 'Red! Lift your thumb off' : riding ? 'Thumb off. Wait for it to tire…' : st.mode === 'warn' ? 'It is about to fight. Get ready to let go' : hold ? 'Keep your thumb pressed down' : 'Press and hold to pull it in', ctl.x + ctl.w / 2, ctl.y + 16, `600 17px system-ui, sans-serif`, bad ? '#ff8a8a' : riding ? '#bfe4ff' : '#d6e2ee');
           bar(ctl.x + 20, ctl.y + 36, ctl.w - 40, 22, st.prog, '#5dff9a', 'DRAWN IN ' + Math.round(st.prog * 100) + '%'); bar(ctl.x + 20, ctl.y + 66, ctl.w - 40, 16, st.tens, '#ff5a5a', 'STRAIN');
           const by2 = ctl.y + 96, bh2 = Math.max(44, Math.min(90, ctl.h - 104)); rr(ctl.x + 20, by2, ctl.w - 40, bh2, 16); const gg = c.createLinearGradient(0, by2, 0, by2 + bh2); gg.addColorStop(0, hold ? '#1f6a45' : '#3a4753'); gg.addColorStop(1, hold ? '#134a2f' : '#232c35'); c.fillStyle = gg; c.fill(); c.lineWidth = 2; c.strokeStyle = hold ? '#5dff9a' : '#5d6b7a'; c.stroke(); text(hold ? 'PULLING' : 'HOLD', ctl.x + ctl.w / 2, by2 + bh2 / 2, `800 20px ${MONO}`, '#fff');
-          if (st.tens >= 1) fail(); else if (st.prog >= 1) next(1 - st.maxTens * 0.8); else if (st.t > 40) fail();
+          /* drawn in is not caught: it has to reach the mouth of the Link. Half a second in which it goes down the last of the beam and in */
+          if (st.tens >= 1 && !fin) fail(); else if (st.prog >= 1) { if (!fin) { buzz(80); try { UI.sfx('caught'); } catch (_) {} } st.done = fin + dt; if (st.done > 0.45) next(1 - st.maxTens * 0.8); } else if (st.t > 40) fail();
         }
         if (st.intro > 0) { c.fillStyle = `rgba(0,0,0,${Math.min(0.6, st.intro)})`; c.fillRect(scr.x, scr.y, scr.w, scr.h); text(stage.toUpperCase(), scr.x + scr.w / 2, scr.y + scr.h / 2, `800 40px ${MONO}`, '#ffd35a', 'center', '#ffd35a'); }
       } };
