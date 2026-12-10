@@ -395,5 +395,5 @@ const Episodes = (() => {
   /* the line under the quest while an episode is on */
   function hint() { if (!G) return null; if (!earth()) return hintEp(); const s = S(), st = s.st.dry || 0, d = dam(); if (done('dry') || !st || !d) return hintEp(); const p = G.player, m = Math.round(Math.hypot(d.x - p.x, d.z - p.z));
     return 'Episode 1, The Dry Spell: ' + (st >= 2 ? 'tap the logs to pull the dam down' : m > 30 ? 'follow the brook upstream from the camp to the dam' : 'send off the two Kin guarding the dam') + ' · ' + m + 'm'; }
-  return { chapHeld, _chapTick: chapTick, solid, _propE: propE, init, update, entities, open, done, onBattle, tap, label, hint, panel, farmerTalk, dam, LIST, EPS, KID, _finish: finish, _cur: cur, _talk: hostTalk, _finishEp: finishEp, _tick: epTick, _state: () => ({ hostFor, host: !!hostN, rook: !!rookN, gds: gds.length, show: show.length }) };
+  return { _standNear: standNear, _gy: gy, chapHeld, _chapTick: chapTick, solid, _propE: propE, init, update, entities, open, done, onBattle, tap, label, hint, panel, farmerTalk, dam, LIST, EPS, KID, _finish: finish, _cur: cur, _talk: hostTalk, _finishEp: finishEp, _tick: epTick, _state: () => ({ hostFor, host: !!hostN, rook: !!rookN, gds: gds.length, show: show.length }) };
 })();
