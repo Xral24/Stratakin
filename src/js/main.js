@@ -84,7 +84,7 @@ G.newWorld = function (seed, starterIdx, name) {
     if (this.orbit) { this.orbit.yaw = p.yaw; this.orbit.pitch = p.pitch; }
     this.stats.recipes = { earth: [0, 1], moon: [0], halo: [0] };
     const story = !(starterIdx >= 0); /* the opening: no Kin yet, you choose one by the brook. A card picked on the menu skips it */
-    const starter = story ? null : KIN.create(KIN.starters(seed)[starterIdx], 5);
+    const starter = story ? null : KIN.create(KIN.starters(seed)[starterIdx], 5); if (starter) { const sts0 = KIN.starters(seed); if (sts0[0] === sts0[1]) starter.temper = [2, 1, 3][starterIdx] || 2; /* the same three tempers as the three by the brook */ }
     if (starter) this.kin.push(starter); else { First.begin(); this.stats.first.brook = First.brook(); }
     if (typeof window !== 'undefined' && window.__pickBuild && window.__pickBuild !== 'man') { this.stats.look = Object.assign(this.stats.look || {}, { build: window.__pickBuild }); } /* the body you chose on the way in */
     p.add('torch', 2); if (!story) { p.add('snare', 1); p.add('bread', 1); }
