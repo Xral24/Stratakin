@@ -44,6 +44,16 @@ const Keeps = (() => {
     const used = new Set(); out.forEach((k, j) => { k.i = k.core ? 9 : j; let ni = Math.floor(U.hash3(j, 93, 1, w.seed) * NAMES.length); while (used.has(ni)) ni = (ni + 1) % NAMES.length; used.add(ni); k.name = NAMES[ni]; });
     G.stats.holds = out; G.stats.holdsV = 6; return out;
   }
+  /* v160: a way up to the gate (Dude, 11 Dec: swam the sea to a keep and 'I can't get in the fucking castle'). A keep stands on a pad cut level at its own height, and where the land falls away
+     in front of the gate, or is sea, the pad ended in a sheer face with stakes on top. Now a stair three wide runs out from the gate road and down, a block a pace, on solid footing,
+     until it meets the ground or the sea bed. From the water you swim to it and walk up. Keeps already standing get theirs the next time you come near. */
+  function steps(k) { const w = W(), y0 = k.y, X = k.x, Z = k.z, D = B.BASALT, set = (x, y, z, b) => w.setBlock(x, y, z, b), wet = (b) => b === B.WATER || b === B.AIR || !isSolid(b) || b === B.PALISADE || b === B.TORCH || (typeof isLeaf === 'function' && isLeaf(b)) || (typeof isTrunk === 'function' && isTrunk(b));
+    const ground = (x, z, from) => { for (let y = from; y > Math.max(1, from - 40); y--) if (!wet(w.getBlock(x, y, z))) return y; return Math.max(1, from - 40); };
+    for (let d = -1; d <= 1; d++) for (let j = 9; j <= 11; j++) { for (let y = y0 + 1; y <= y0 + 3; y++) { const b = w.getBlock(X + d, y, Z - j); if (b !== B.AIR && j > 9) set(X + d, y, Z - j, B.AIR); } if (!isSolid(w.getBlock(X + d, y0, Z - j))) set(X + d, y0, Z - j, D); }
+    /* walked outward from the gate a pace at a time, keeping a path you can always take: where the land is within a step it is left alone, where it drops the stair goes down a block on solid footing,
+       where it rears up a way is cut a block higher. Stakes, braziers and trees are not ground and are cleared off the path. It runs until it has gone twelve paces on the land's own shape */
+    let cur = y0, easy = 0; for (let j = 12; j <= 60 && easy < 12; j++) { const g = ground(X, Z - j, cur + 6), ty = g < cur - 1 ? cur - 1 : g > cur + 1 ? cur + 1 : g; if (ty < 2) break; easy = ty === g ? easy + 1 : 0;
+      for (let d = -1; d <= 1; d++) { const gg = ground(X + d, Z - j, ty); for (let y = gg + 1; y <= ty; y++) set(X + d, y, Z - j, D); if (ty !== g && w.getBlock(X + d, ty, Z - j) !== D && !isSolid(w.getBlock(X + d, ty, Z - j))) set(X + d, ty, Z - j, D); for (let y = ty + 1; y <= ty + 3; y++) { const b = w.getBlock(X + d, y, Z - j); if (b !== B.AIR && b !== B.WATER) set(X + d, y, Z - j, B.AIR); } } cur = ty; } }
   function near(px, pz, r) { return sites().filter(k => Math.hypot(k.x - px, k.z - pz) <= r); }
   function keepFor() { return null; }
   const st = () => { if (!G.stats.keeps) G.stats.keeps = {}; return G.stats.keeps; };
@@ -172,6 +182,7 @@ const Keeps = (() => {
       const s = st();
       if (!s['stamped_' + k.id] && Math.hypot(k.x - p.x, k.z - p.z) < 110) { s['stamped_' + k.id] = true; stamp(k); }
       if (s['stamped_' + k.id] && !s['dressed_' + k.id] && Math.hypot(k.x - p.x, k.z - p.z) < 110) { s['dressed_' + k.id] = true; W().ensureAround(Math.floor(k.x / CH), Math.floor(k.z / CH), 1, 99); dress(k); } /* old worlds get the stronghold look once */
+      if (!k.core && s['dressed_' + k.id] && !s['steps_' + k.id] && Math.hypot(k.x - p.x, k.z - p.z) < 110) { s['steps_' + k.id] = true; try { W().ensureAround(Math.floor(k.x / CH), Math.floor((k.z - 30) / CH), 2, 99); steps(k); G.meshPass(99); } catch (e) { console.warn('keep steps off:', e.message); } }
       const d = Math.hypot(k.x - p.x, k.z - p.z);
       if (!k.core && s['dressed_' + k.id] && !s['tower_' + k.id] && d < 110) { s['tower_' + k.id] = true; tower(k); }
       const tw = !k.core && s['tower_' + k.id];

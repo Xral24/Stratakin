@@ -925,3 +925,8 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - New module js/fusing.js: a coded film over the table for every fusion. The parents (the game's own drawn Kin) stand either side under the stone, are wound into a ring, spin in and bleach to light with motes spiralling, meet in a white-out, then the new Kin beats as a white shape, its colours come up, sparks fly, and its name shows. Tap to jump to the name, tap again to go on. Colours follow the result's element and the stone's.
 - Works for one, two or more parents, with or without a stone. A Kin that grows up by itself on level gets the same film after the fight clears.
 - Checked: plays, stills at six points looked at, tap closes it and the callback fires (t-fusing), smoke clean. Not checked: triggered from the real Fuse button at a table, or after a real level-up growth.
+
+## v160 (11 Dec 2026): a way up to every keep's gate
+- A keep sits on a pad cut level at its own height; where the land in front of the gate fell away or was sea, the pad ended in a sheer face. Each keep now gets a basalt path three wide walked out from the gate: left alone where the land is within a step, stepped down on solid footing where it drops (into the sea bed if need be), cut up where it rises, stakes and trees cleared off it.
+- Keeps already standing get theirs the next time you come within about 110 blocks (flag steps_<id>).
+- Checked on five keeps in one seed: from the gate outward no drop or rise over one block and nothing in the way for 30 paces (t-keepsteps); smoke clean. Not seen by eye, and not walked with the player.
