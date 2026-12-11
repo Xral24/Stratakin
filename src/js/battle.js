@@ -137,17 +137,18 @@ const Battle = (() => {
     el.log.scrollTop = el.log.scrollHeight;
   }
   // which net this Kin takes: the high flyers only a Flight Net thrown from the air, the water Kin none at all (that is the rod's job)
-  function snareRule() {
+  function snareRule(E = wildE, K = wild) { /* v150: asked of any Kin, not only the one in the fight, so the world can know before a fight starts whether a Link is even possible */
     const p = G.player;
-    if (wild && wild.sp && wild.sp.dino) return { list: [], why: 'It was never woven. Nothing unwoven goes on a cartridge' }; /* v113: no dinosaur can be linked, ever */
-    if (wildE && wildE.rust) return { list: [], why: 'It is torn on to a Black Link cartridge. Yours cannot take it' };
-    if (wildE && wildE.duel) return { list: [], why: 'It is somebody\'s partner. You do not link another person\'s Kin' };
-    if (wildE && wildE.isBoss) return { list: [], why: 'A tyrant cannot be linked. Beat him and he runs' };
-    if (wildE && wildE.finalBoss) return { list: [], why: 'Not this one. This one you end' }; if (wildE && wildE.kmLast) return { list: [], why: 'Not this one. It is his to keep' }; if (wildE && wildE.pit) return { list: [], why: 'No linking in the Pit. Its beasts belong to the Pit' }; // the last fight only; the Kinmaster's own Kin and his warlords' can be caught
-    if (wildE && wildE.aquatic && !wildE.isApex) return { list: [], why: 'Water Kin slip any cage. Fish them with a rod.' };
-    if (wildE && wildE.high) { const air = p.gliding || p.mountMode === 'air'; if (!air) return { list: [], why: 'Only from the air' }; return { list: p.has('snare_sky') ? ['snare_sky'] : [], why: 'Needs a Sky Cartridge' }; }
+    if (K && K.sp && K.sp.dino) return { list: [], why: 'It was never woven. Nothing unwoven goes on a cartridge' }; /* v113: no dinosaur can be linked, ever */
+    if (E && E.rust) return { list: [], why: 'It is torn on to a Black Link cartridge. Yours cannot take it' };
+    if (E && E.duel) return { list: [], why: 'It is somebody\'s partner. You do not link another person\'s Kin' };
+    if (E && E.isBoss) return { list: [], why: 'A tyrant cannot be linked. Beat him and he runs' };
+    if (E && E.finalBoss) return { list: [], why: 'Not this one. This one you end' }; if (E && E.kmLast) return { list: [], why: 'Not this one. It is his to keep' }; if (E && E.pit) return { list: [], why: 'No linking in the Pit. Its beasts belong to the Pit' }; // the last fight only; the Kinmaster's own Kin and his warlords' can be caught
+    if (E && E.aquatic && !E.isApex) return { list: [], why: 'Water Kin slip any cage. Fish them with a rod.' };
+    if (E && E.high) { const air = p.gliding || p.mountMode === 'air'; if (!air) return { list: [], why: 'Only from the air' }; return { list: p.has('snare_sky') ? ['snare_sky'] : [], why: 'Needs a Sky Cartridge' }; }
     return { list: ['snare2', 'snare'].filter(s => p.has(s)), why: 'No cartridges' };
   }
+  function cantLink(e) { if (!e || !e.kin) return ''; const r = snareRule(e, e.kin); return r.list.length || r.why === 'No cartridges' ? '' : r.why; }
   function renderActions() {
     fxArtFor(mine); fxArtFor(wild);
     const mv = KIN.moves(mine);
@@ -873,5 +874,5 @@ const Battle = (() => {
   function move0(k) { return KIN.moves(k)[0]; }
   function fxAt(elem, t, k) { fx.length = 0; spr.length = 0; G.fxHold = null; if (elem == null) return; playMove(mineE, wildE, SIGFX[elem] ? { elem: 'Light', kind: 'spec', sig: elem } : { elem, kind: 'spec', tech: k === true }, true); for (const L of [fx, spr]) for (let i = L.length - 1; i >= 0; i--) { L[i].t += t; if (L[i].t > L[i].dur) L.splice(i, 1); } G.fxHold = 1; } /* test: an element's attack, stopped t seconds in */
   function fxTest(elem, kind, tech, hit) { if (!mineE || !wildE) return -1; return kind === 'util' ? (playUtil(mineE, { name: elem }), 0) : playMove(mineE, wildE, { elem, kind, tech: tech === true, fx: typeof tech === 'string' ? tech : undefined }, hit !== false); } // test hook
-  return { _cd: { wait: cdWait, heal: healAmt, use: (k, n) => { cdOf(k).at[n] = turn; }, tick: () => ++turn, pick: () => wildChoose() }, get bossFight() { return !!(active && wildE && (bossKin() || wildE.finalBoss || wildE.isLegend || wildE.isApex || wildE.isMythic || wildE.isWarden || wildE.isLabBoss)); }, get net() { return snareState && snareState.net; }, fxTest, init, start, _end: (r) => end(r), tick, camera, fxEntities, fxSprites, artReady, sigReady, sigArt, fxAt, get fxSound() { return soundDone; }, spawnFx, calcDamage, dodges, abort, get active() { return active; }, get mineEntity() { return mineE; }, get wildEntity() { return wildE; } };
+  return { cantLink, _cd: { wait: cdWait, heal: healAmt, use: (k, n) => { cdOf(k).at[n] = turn; }, tick: () => ++turn, pick: () => wildChoose() }, get bossFight() { return !!(active && wildE && (bossKin() || wildE.finalBoss || wildE.isLegend || wildE.isApex || wildE.isMythic || wildE.isWarden || wildE.isLabBoss)); }, get net() { return snareState && snareState.net; }, fxTest, init, start, _end: (r) => end(r), tick, camera, fxEntities, fxSprites, artReady, sigReady, sigArt, fxAt, get fxSound() { return soundDone; }, spawnFx, calcDamage, dodges, abort, get active() { return active; }, get mineEntity() { return mineE; }, get wildEntity() { return wildE; } };
 })();

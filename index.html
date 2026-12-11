@@ -18447,17 +18447,18 @@ const Battle = (() => {
     el.log.scrollTop = el.log.scrollHeight;
   }
   // which net this Kin takes: the high flyers only a Flight Net thrown from the air, the water Kin none at all (that is the rod's job)
-  function snareRule() {
+  function snareRule(E = wildE, K = wild) { /* v150: asked of any Kin, not only the one in the fight, so the world can know before a fight starts whether a Link is even possible */
     const p = G.player;
-    if (wild && wild.sp && wild.sp.dino) return { list: [], why: 'It was never woven. Nothing unwoven goes on a cartridge' }; /* v113: no dinosaur can be linked, ever */
-    if (wildE && wildE.rust) return { list: [], why: 'It is torn on to a Black Link cartridge. Yours cannot take it' };
-    if (wildE && wildE.duel) return { list: [], why: 'It is somebody\'s partner. You do not link another person\'s Kin' };
-    if (wildE && wildE.isBoss) return { list: [], why: 'A tyrant cannot be linked. Beat him and he runs' };
-    if (wildE && wildE.finalBoss) return { list: [], why: 'Not this one. This one you end' }; if (wildE && wildE.kmLast) return { list: [], why: 'Not this one. It is his to keep' }; if (wildE && wildE.pit) return { list: [], why: 'No linking in the Pit. Its beasts belong to the Pit' }; // the last fight only; the Kinmaster's own Kin and his warlords' can be caught
-    if (wildE && wildE.aquatic && !wildE.isApex) return { list: [], why: 'Water Kin slip any cage. Fish them with a rod.' };
-    if (wildE && wildE.high) { const air = p.gliding || p.mountMode === 'air'; if (!air) return { list: [], why: 'Only from the air' }; return { list: p.has('snare_sky') ? ['snare_sky'] : [], why: 'Needs a Sky Cartridge' }; }
+    if (K && K.sp && K.sp.dino) return { list: [], why: 'It was never woven. Nothing unwoven goes on a cartridge' }; /* v113: no dinosaur can be linked, ever */
+    if (E && E.rust) return { list: [], why: 'It is torn on to a Black Link cartridge. Yours cannot take it' };
+    if (E && E.duel) return { list: [], why: 'It is somebody\'s partner. You do not link another person\'s Kin' };
+    if (E && E.isBoss) return { list: [], why: 'A tyrant cannot be linked. Beat him and he runs' };
+    if (E && E.finalBoss) return { list: [], why: 'Not this one. This one you end' }; if (E && E.kmLast) return { list: [], why: 'Not this one. It is his to keep' }; if (E && E.pit) return { list: [], why: 'No linking in the Pit. Its beasts belong to the Pit' }; // the last fight only; the Kinmaster's own Kin and his warlords' can be caught
+    if (E && E.aquatic && !E.isApex) return { list: [], why: 'Water Kin slip any cage. Fish them with a rod.' };
+    if (E && E.high) { const air = p.gliding || p.mountMode === 'air'; if (!air) return { list: [], why: 'Only from the air' }; return { list: p.has('snare_sky') ? ['snare_sky'] : [], why: 'Needs a Sky Cartridge' }; }
     return { list: ['snare2', 'snare'].filter(s => p.has(s)), why: 'No cartridges' };
   }
+  function cantLink(e) { if (!e || !e.kin) return ''; const r = snareRule(e, e.kin); return r.list.length || r.why === 'No cartridges' ? '' : r.why; }
   function renderActions() {
     fxArtFor(mine); fxArtFor(wild);
     const mv = KIN.moves(mine);
@@ -19183,7 +19184,7 @@ const Battle = (() => {
   function move0(k) { return KIN.moves(k)[0]; }
   function fxAt(elem, t, k) { fx.length = 0; spr.length = 0; G.fxHold = null; if (elem == null) return; playMove(mineE, wildE, SIGFX[elem] ? { elem: 'Light', kind: 'spec', sig: elem } : { elem, kind: 'spec', tech: k === true }, true); for (const L of [fx, spr]) for (let i = L.length - 1; i >= 0; i--) { L[i].t += t; if (L[i].t > L[i].dur) L.splice(i, 1); } G.fxHold = 1; } /* test: an element's attack, stopped t seconds in */
   function fxTest(elem, kind, tech, hit) { if (!mineE || !wildE) return -1; return kind === 'util' ? (playUtil(mineE, { name: elem }), 0) : playMove(mineE, wildE, { elem, kind, tech: tech === true, fx: typeof tech === 'string' ? tech : undefined }, hit !== false); } // test hook
-  return { _cd: { wait: cdWait, heal: healAmt, use: (k, n) => { cdOf(k).at[n] = turn; }, tick: () => ++turn, pick: () => wildChoose() }, get bossFight() { return !!(active && wildE && (bossKin() || wildE.finalBoss || wildE.isLegend || wildE.isApex || wildE.isMythic || wildE.isWarden || wildE.isLabBoss)); }, get net() { return snareState && snareState.net; }, fxTest, init, start, _end: (r) => end(r), tick, camera, fxEntities, fxSprites, artReady, sigReady, sigArt, fxAt, get fxSound() { return soundDone; }, spawnFx, calcDamage, dodges, abort, get active() { return active; }, get mineEntity() { return mineE; }, get wildEntity() { return wildE; } };
+  return { cantLink, _cd: { wait: cdWait, heal: healAmt, use: (k, n) => { cdOf(k).at[n] = turn; }, tick: () => ++turn, pick: () => wildChoose() }, get bossFight() { return !!(active && wildE && (bossKin() || wildE.finalBoss || wildE.isLegend || wildE.isApex || wildE.isMythic || wildE.isWarden || wildE.isLabBoss)); }, get net() { return snareState && snareState.net; }, fxTest, init, start, _end: (r) => end(r), tick, camera, fxEntities, fxSprites, artReady, sigReady, sigArt, fxAt, get fxSound() { return soundDone; }, spawnFx, calcDamage, dodges, abort, get active() { return active; }, get mineEntity() { return mineE; }, get wildEntity() { return wildE; } };
 })();
 
 </script>
@@ -27948,6 +27949,7 @@ G.rogueNear = function () { const p = this.player; for (const e of Wild.list) if
 G.tameRogue = function (e) { if (typeof Taming !== 'undefined' && Taming.active) return; const c = Campaign.C(); if (c.ranch !== 2) { UI.toast('Thunderhoof flattens his ears at you. Talk to Dusty Hale first.'); return; } const k = KIN.create(e.kin.sp, e.kin.level); Taming.start(k, { hard: true, ent: e, onDone: (kk) => { kk.tamed = true; this.addKin(kk); Campaign.onRogueTamed(kk); UI.toast('Thunderhoof is yours, and you can ride now. Every Kin still has to be broken in once: press Ride and hold on.', 'good'); } }); };
 G.stealthSnare = function () {
   const e = this.stealthTarget(); if (!e || Battle.active) return;
+  { const no = Battle.cantLink(e); if (no) { UI.toast(no + '.'); return; } } /* v150: a Kin that can never go on a cartridge says so here, instead of opening a link that is then refused */
   if (!this.player.has('snare') && !this.player.has('snare2')) { UI.toast('No cartridges. Craft one: 2 wood, 2 stone.'); return; }
   Battle.start(e, true, { stealth: true });
 };
@@ -28879,7 +28881,7 @@ G.loop = function (t) {
     const lead = this.activeKin();
     const eng = Wild.engagedNear(p);
     if (!this.stats.netTold && (p.has('snare') || p.has('snare2')) && ((eng && eng.dazed > 0) || (st && !eng))) { this.stats.netTold = true; this.explain('Now: the Kin-Link', (eng && eng.dazed > 0 ? 'It is down and dazed for about ten seconds. ' : 'It has not seen you. ') + 'Tap it, or tap the Link button. Drag to keep the ring on it until it locks, then hold your thumb down to draw it in. When it turns red, lift off, or the beam snaps.'); }
-    const rg = this.rogueNear(); UI.setButtons({ deployLabel: rg ? 'Break him in' : !this.kin.some(k => k.hp > 0) ? 'No Kin fit · go and heal' : eng ? 'Deploy Kin' : 'Fight it', deploy: (!!rg || (!!eng && !(eng.dazed > 0)) || (!eng && !!st && !(st.dazed > 0) && this.kin.length > 0)) && !p.flying, snare: !rg && !!st && (p.has('snare') || p.has('snare2')) && !(eng && !(eng.dazed > 0)), ride: !p.flying && (!!p.mount || !!(this._rideable = this.rideable())), rideLabel: p.mount ? 'Off' : (this._rideable ? this._rideable.label : 'Ride'), riding: !!p.mount, ship: p.has('ship') && (p.flying || this.world.layerAt(Math.floor(p.y), Math.floor(p.x), Math.floor(p.z)) !== 'Mines'), flying: p.flying, canLand: p.flying && (p.autoLand || this.landHeight() <= G.LAND_REACH) });
+    const rg = this.rogueNear(); UI.setButtons({ deployLabel: rg ? 'Break him in' : !this.kin.some(k => k.hp > 0) ? 'No Kin fit · go and heal' : eng ? 'Deploy Kin' : 'Fight it', deploy: (!!rg || (!!eng && !(eng.dazed > 0)) || (!eng && !!st && !(st.dazed > 0) && this.kin.length > 0)) && !p.flying, snare: !rg && !!st && !Battle.cantLink(st) && (p.has('snare') || p.has('snare2')) && !(eng && !(eng.dazed > 0)), ride: !p.flying && (!!p.mount || !!(this._rideable = this.rideable())), rideLabel: p.mount ? 'Off' : (this._rideable ? this._rideable.label : 'Ride'), riding: !!p.mount, ship: p.has('ship') && (p.flying || this.world.layerAt(Math.floor(p.y), Math.floor(p.x), Math.floor(p.z)) !== 'Mines'), flying: p.flying, canLand: p.flying && (p.autoLand || this.landHeight() <= G.LAND_REACH) });
     if (p.mount && !Taming.active && !p.mount.borrowed && (p.mount.hp <= 0 || !this.kin.includes(p.mount))) { p.mount = null; UI.toast('Your mount is down.', 'bad'); } /* while you are breaking one in, it is not yours yet (Thunderhoof, the seahorse in the ring) */
     if (p.mount && !Taming.active && p.mountMode === 'water' && !p.inWater && p.onGround) { p.mount = null; UI.toast('It cannot follow you onto land.'); }
     if (p.mount && !Taming.active && p.mountMode === 'air' && (this.frame & 15) === 0 && this.noKinFlight()) { p.mount = null; UI.toast('No room down here for wings that size. You climb off.'); }

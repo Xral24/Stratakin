@@ -881,3 +881,7 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 ## v149 (11 Dec 2026): Thunderhoof is broken in, not linked
 - Near Thunderhoof the Link and Fight buttons no longer appear. One button, "Break him in", starts the taming, and so does any tap while standing by him (a tap that missed him by a little used to fall through to a link attempt, more so since v146 added Fight it).
 - Checked: buttons, the Dusty Hale refusal before the paddock step, taming starts from the button, no link starts (t-rogue). Smoke clean. The taming game itself not replayed.
+
+## v150 (11 Dec 2026): no Link button on Kin that can never be linked
+- The world now asks the battle's own rule before offering "Link it". Hidden for: dinosaurs, water Kin (rod only), sky Kin from the ground or without a Sky Cartridge, other people's partners, Rustcoat Kin, Pit beasts, tyrants, the last fights. "Fight it" stays. Trying anyway (tap on a dazed one) gives the reason instead of opening a link that gets refused.
+- Checked by flag on a test Kin (t-cantlink), smoke clean. Not checked on the real dinosaurs, Pit or sea Kin in play.
