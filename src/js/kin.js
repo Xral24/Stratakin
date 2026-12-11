@@ -896,7 +896,7 @@ const KIN = (() => {
       k.xp -= xpToNext(k.level); k.level++;
       const before = stats(k).hp;
       if (lv(k.level) !== lv(k.level - 1)) events.push({ type: 'level', level: lv(k.level) });
-      { const at = soloAt(k.sp, k.stage); if (at && k.level >= at) { const was = name(k); k.stage++; k.peaked = false; events.push({ type: 'evolve', name: name(k), from: was }); try { if (typeof G !== 'undefined' && G.kin && G.kin.includes(k) && typeof UI !== 'undefined') { UI.sfx('caught'); UI.toast(`${was} is growing up… it is ${name(k)} now!`, 'good'); if (G.seenDex) G.seenDex(k.sp, 'caught'); } } catch (e) { /* told or not, it has grown */ } } } /* the slow way; the Fusion Table (evolveBy) is the quick one */
+      { const at = soloAt(k.sp, k.stage); if (at && k.level >= at) { const was = name(k); k.stage++; k.peaked = false; events.push({ type: 'evolve', name: name(k), from: was, k, fromStage: k.stage - 1 }); try { if (typeof G !== 'undefined' && G.kin && G.kin.includes(k) && typeof UI !== 'undefined') { UI.sfx('caught'); UI.toast(`${was} is growing up… it is ${name(k)} now!`, 'good'); if (G.seenDex) G.seenDex(k.sp, 'caught'); } } catch (e) { /* told or not, it has grown */ } } } /* the slow way; the Fusion Table (evolveBy) is the quick one */
       const after = stats(k).hp; k.hp = Math.min(after, k.hp + (after - before));
     }
     if (k.level >= cap) { k.xp = 0; if (!k.peaked) { k.peaked = true; events.push({ type: 'peak', level: lv(k.level) }); } }

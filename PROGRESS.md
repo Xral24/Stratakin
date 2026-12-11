@@ -920,3 +920,8 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 
 ## v158 (11 Dec 2026): Gill's break-in fixed
 - v157 passed a name where the break-in expects a function, which crashed the game loop every frame once the gauge came up: no fish, nothing moving. My test had the break-in stubbed out, so it did not catch it. Fixed and re-tested with the real needle game in real water (t-gill2): Gill is under you, the count runs, no errors.
+
+## v159 (11 Dec 2026): the fusion moment
+- New module js/fusing.js: a coded film over the table for every fusion. The parents (the game's own drawn Kin) stand either side under the stone, are wound into a ring, spin in and bleach to light with motes spiralling, meet in a white-out, then the new Kin beats as a white shape, its colours come up, sparks fly, and its name shows. Tap to jump to the name, tap again to go on. Colours follow the result's element and the stone's.
+- Works for one, two or more parents, with or without a stone. A Kin that grows up by itself on level gets the same film after the fight clears.
+- Checked: plays, stills at six points looked at, tap closes it and the callback fires (t-fusing), smoke clean. Not checked: triggered from the real Fuse button at a table, or after a real level-up growth.

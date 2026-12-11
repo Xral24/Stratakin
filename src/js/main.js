@@ -506,6 +506,7 @@ G.fuseGrid = function (slots) {
     if (!this.kin[this.activeIdx] || this.kin[this.activeIdx].hp <= 0 || kins.includes(this.kin[this.activeIdx])) this.activeIdx = this.kin.indexOf(res);
     this.stats.fused++;
     if (kins.some(k => k.sp.mythic)) this.mythicCaught = true;
+    try { if (typeof Fusing !== 'undefined') Fusing.play({ parents: kins, result: res, stone: pv.stone || (pv.recipe && pv.recipe.stone), evolve: !!pv.evolve }); } catch (e) { console.warn('fusing:', e.message); } /* v159: the moment itself, drawn over the table */
     return { kind: 'fusion', kin: res };
   }
   if (pv.kind === 'statue') {
@@ -679,7 +680,7 @@ G.onBattleEnd = function (result, wildE, wild, mine, ambush) {
     if (mine && mine.hp > 0) {
       for (const o of this.kin) if (o !== mine && o.hp > 0) { const oe = KIN.gainXp(o, Math.floor(xp * 0.25)); for (const ev of oe) if (ev.type === 'level') UI.toast(`${KIN.name(o)} (watching) reached Lv ${ev.level}.`); } // the rest of the party learns a little by watching; the fainted learn nothing
       const evs = KIN.gainXp(mine, xp);
-      for (const ev of evs) { if (ev.type === 'peak') this.explain(`${KIN.name(mine)} has peaked`, `Lv ${ev.level} is as far as it goes ${mine.stage < KIN.maxStage(mine.sp) ? 'at this stage. Fuse it with another of its kind at a Fusion Table and it grows up, with further to go' : 'now. Only a fusion recipe can take it further'}.`); if (ev.type === 'level') UI.toast(`${KIN.name(mine)} reached Lv ${ev.level}.`, 'good'); if (ev.type === 'evolve') { UI.toast(`${ev.name}… it evolved into ${KIN.name(mine)}!`, 'good'); UI.sfx('level'); } }
+      for (const ev of evs) { if (ev.type === 'evolve' && ev.k && typeof Fusing !== 'undefined') { const kk = ev.k, old = { sp: kk.sp, stage: ev.fromStage, nick: kk.nick, level: kk.level }; setTimeout(() => { try { if (!Battle.active) Fusing.play({ parents: [old], result: kk, evolve: true }); } catch (e) {} }, 1400); } /* v159: a Kin that grows up by itself gets the same moment, once the fight has cleared */ if (ev.type === 'peak') this.explain(`${KIN.name(mine)} has peaked`, `Lv ${ev.level} is as far as it goes ${mine.stage < KIN.maxStage(mine.sp) ? 'at this stage. Fuse it with another of its kind at a Fusion Table and it grows up, with further to go' : 'now. Only a fusion recipe can take it further'}.`); if (ev.type === 'level') UI.toast(`${KIN.name(mine)} reached Lv ${ev.level}.`, 'good'); if (ev.type === 'evolve') { UI.toast(`${ev.name}… it evolved into ${KIN.name(mine)}!`, 'good'); UI.sfx('level'); } }
     }
     this.addTrainerXp(xp);
     this.stats.battlesWon++;
