@@ -877,3 +877,7 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - Once Marisol (Breathing Bulb) or Garrick (iron pick, Lava Suit) has named a price, the list stays readable: counted against what you carry on the quest tracker, and in the quest log with where each thing comes from. It turns to "take it back" when you have it all.
 - Checked: text before meeting, part way, ready and after; tracker line; quest log panel (t-needs). Smoke clean.
 - Only those three asks are covered. Other characters who ask for things in speech still need adding as they are found.
+
+## v149 (11 Dec 2026): Thunderhoof is broken in, not linked
+- Near Thunderhoof the Link and Fight buttons no longer appear. One button, "Break him in", starts the taming, and so does any tap while standing by him (a tap that missed him by a little used to fall through to a link attempt, more so since v146 added Fight it).
+- Checked: buttons, the Dusty Hale refusal before the paddock step, taming starts from the button, no link starts (t-rogue). Smoke clean. The taming game itself not replayed.

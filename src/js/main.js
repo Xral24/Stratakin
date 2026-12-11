@@ -133,6 +133,7 @@ G.stealthTarget = function () {
   const p = this.player; let best = null, bd = Infinity;
   for (const e of Wild.list) {
     if (e.dazed > 0) { const d0 = Math.hypot(e.x - p.x, e.z - p.z, (e.y - p.y) * 0.7); if (d0 < 9 + Math.min(4, (e.model.radius || 0.6)) && d0 - 8 < bd) { bd = d0 - 8; best = e; } continue; }
+    if (e.rogue) continue;
     if (e.chase || e.cool > 0 || e.alert >= 0.98 || e.isBoss || e.lieutenant) continue;
     const reach = 3.2 + Math.min(4, (e.model.radius || 0.6)); // close to its body, not its middle: big Kin can be snared from their side
     const d = Math.hypot(e.x - p.x, e.z - p.z, (e.y - p.y) * 0.7);
@@ -140,6 +141,9 @@ G.stealthTarget = function () {
   }
   return best;
 };
+/* Thunderhoof is not a wild Kin to link or fight: he is broken in, by hand. Near him the Link and Fight buttons give way to one that says so */
+G.rogueNear = function () { const p = this.player; for (const e of Wild.list) if (e.rogue && Math.hypot(e.x - p.x, e.z - p.z, (e.y - p.y) * 0.7) < 5 + Math.min(3, (e.model && e.model.radius) || 0.6)) return e; return null; };
+G.tameRogue = function (e) { if (typeof Taming !== 'undefined' && Taming.active) return; const c = Campaign.C(); if (c.ranch !== 2) { UI.toast('Thunderhoof flattens his ears at you. Talk to Dusty Hale first.'); return; } const k = KIN.create(e.kin.sp, e.kin.level); Taming.start(k, { hard: true, ent: e, onDone: (kk) => { kk.tamed = true; this.addKin(kk); Campaign.onRogueTamed(kk); UI.toast('Thunderhoof is yours, and you can ride now. Every Kin still has to be broken in once: press Ride and hold on.', 'good'); } }); };
 G.stealthSnare = function () {
   const e = this.stealthTarget(); if (!e || Battle.active) return;
   if (!this.player.has('snare') && !this.player.has('snare2')) { UI.toast('No cartridges. Craft one: 2 wood, 2 stone.'); return; }
@@ -148,6 +152,7 @@ G.stealthSnare = function () {
 // ---------- deploy: send your Kin in against the one that is on you ----------
 // Your lead Kin already scraps beside you in the open; Deploy starts the real thing: a battle, Kin against Kin, with the Kin you pick
 G.deployKin = function () {
+  if (Battle.active) return; { const rg = this.rogueNear(); if (rg) { this.tameRogue(rg); return; } }
   if (this.kin.length && !this.kin.some(k => k.hp > 0)) { UI.toast('Every Kin you carry has fainted. Rest at a camp fire or give one a tonic, then come back.', 'bad'); return; }
   const p = this.player; if (Battle.active) return;
   const e = Wild.engagedNear(p) || Wild.pick(p) || this.stealthTarget(); if (!e) { UI.toast('Nothing is on you.'); return; } /* v146: a calm Kin that has not seen you can be fought too, not only linked (Dude, 11 Dec: the only way into a fight with one was to fail a link on purpose) */
@@ -1072,7 +1077,7 @@ G.loop = function (t) {
     const lead = this.activeKin();
     const eng = Wild.engagedNear(p);
     if (!this.stats.netTold && (p.has('snare') || p.has('snare2')) && ((eng && eng.dazed > 0) || (st && !eng))) { this.stats.netTold = true; this.explain('Now: the Kin-Link', (eng && eng.dazed > 0 ? 'It is down and dazed for about ten seconds. ' : 'It has not seen you. ') + 'Tap it, or tap the Link button. Drag to keep the ring on it until it locks, then hold your thumb down to draw it in. When it turns red, lift off, or the beam snaps.'); }
-    UI.setButtons({ deployLabel: !this.kin.some(k => k.hp > 0) ? 'No Kin fit · go and heal' : eng ? 'Deploy Kin' : 'Fight it', deploy: ((!!eng && !(eng.dazed > 0)) || (!eng && !!st && !(st.dazed > 0) && this.kin.length > 0)) && !p.flying, snare: !!st && (p.has('snare') || p.has('snare2')) && !(eng && !(eng.dazed > 0)), ride: !p.flying && (!!p.mount || !!(this._rideable = this.rideable())), rideLabel: p.mount ? 'Off' : (this._rideable ? this._rideable.label : 'Ride'), riding: !!p.mount, ship: p.has('ship') && (p.flying || this.world.layerAt(Math.floor(p.y), Math.floor(p.x), Math.floor(p.z)) !== 'Mines'), flying: p.flying, canLand: p.flying && (p.autoLand || this.landHeight() <= G.LAND_REACH) });
+    const rg = this.rogueNear(); UI.setButtons({ deployLabel: rg ? 'Break him in' : !this.kin.some(k => k.hp > 0) ? 'No Kin fit · go and heal' : eng ? 'Deploy Kin' : 'Fight it', deploy: (!!rg || (!!eng && !(eng.dazed > 0)) || (!eng && !!st && !(st.dazed > 0) && this.kin.length > 0)) && !p.flying, snare: !rg && !!st && (p.has('snare') || p.has('snare2')) && !(eng && !(eng.dazed > 0)), ride: !p.flying && (!!p.mount || !!(this._rideable = this.rideable())), rideLabel: p.mount ? 'Off' : (this._rideable ? this._rideable.label : 'Ride'), riding: !!p.mount, ship: p.has('ship') && (p.flying || this.world.layerAt(Math.floor(p.y), Math.floor(p.x), Math.floor(p.z)) !== 'Mines'), flying: p.flying, canLand: p.flying && (p.autoLand || this.landHeight() <= G.LAND_REACH) });
     if (p.mount && !Taming.active && !p.mount.borrowed && (p.mount.hp <= 0 || !this.kin.includes(p.mount))) { p.mount = null; UI.toast('Your mount is down.', 'bad'); } /* while you are breaking one in, it is not yours yet (Thunderhoof, the seahorse in the ring) */
     if (p.mount && !Taming.active && p.mountMode === 'water' && !p.inWater && p.onGround) { p.mount = null; UI.toast('It cannot follow you onto land.'); }
     if (p.mount && !Taming.active && p.mountMode === 'air' && (this.frame & 15) === 0 && this.noKinFlight()) { p.mount = null; UI.toast('No room down here for wings that size. You climb off.'); }
@@ -1114,9 +1119,10 @@ G.onTap = function () {
   const hit = p.raycast(5.5);
   // with a weapon in hand, a tap on something you use (the camp fire, a table, a door, a chest, a bed) still uses it; anything else is a swing
   const usable = hit && !e && (hit.id === B.CAMPFIRE || hit.id === B.FUSION || hit.id === B.DARKTABLE || hit.id === B.STARMETAL || hit.id === B.PORTAL || hit.id === B.DOOR || hit.id === B.DOOR_OPEN || hit.id === B.CHEST || hit.id === B.BOOKS || hit.id === B.INCUBATOR || hit.id === B.BED || hit.id === B.THORN || hit.id === B.DEADGATE || hit.id === B.RUBBLE);
+  { const rg = this.rogueNear(); if (rg && !usable && (!e || e === rg)) { this.tameRogue(rg); return; } } /* v149: standing by Thunderhoof, a tap is for him, wherever exactly the finger lands (it used to fall through to a link attempt) */
   if (Combat.weapon() && !usable && !(e && e.rogue) && !(e && e.dazed > 0)) { Combat.swing(); return; }
   if (e && e.dazed > 0) { if (p.has('snare') || p.has('snare2')) { this.stealthSnare(); } else UI.toast('It is dazed. A cartridge would take it now: 2 wood, 2 stone.'); return; }
-  if (e && e.rogue) { const c = Campaign.C(); if (c.ranch !== 2) { UI.toast('Thunderhoof flattens his ears at you. Talk to Dusty Hale first.'); return; } const k = KIN.create(e.kin.sp, e.kin.level); Taming.start(k, { hard: true, ent: e, onDone: (kk) => { kk.tamed = true; this.addKin(kk); Campaign.onRogueTamed(kk); UI.toast('Thunderhoof is yours, and you can ride now. Every Kin still has to be broken in once: press Ride and hold on.', 'good'); } }); return; }
+  if (e && e.rogue) { this.tameRogue(e); return; }
   if (e && (!hit || Math.hypot(e.x - p.x, e.z - p.z, e.y - p.y) < hit.dist + 0.5)) {
     if (e.cool > 0) e.cool = 0;
     Battle.start(e, e.alert < 0.6); return;
