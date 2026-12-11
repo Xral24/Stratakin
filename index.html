@@ -20385,6 +20385,7 @@ const Campaign = (() => {
     if (zooDino && !near(S.zoo, p, 110)) { Wild.remove(zooDino); zooDino = null; }
     // the rogue horse-Kin stands in the finished paddock
     if (rogue && !Wild.list.includes(rogue)) rogue = null; // the wild cleared him away when you walked off: he comes back when you return
+    if (C().rogueTamed && !C().rideTold && !rideAsk && people.some(q => q.id === 'rancher') && S.ranch && near(S.ranch, p, 60)) { rideAsk = true; afterTame(null); } /* a game where he was tamed before v151 and the one pop-up was missed: Dusty says it the next time you are at the ranch */
     if (S.ranch && C().paddock && !C().rogueTamed && !rogue && near(S.ranch.pen, p, 45)) {
       const pen = S.ranch.pen; const sp = rogueSpecies(); const gy = world.groundY(pen.x, pen.z) + 1;
       rogue = Wild.makeEntity(sp, Math.max(12, G.trainerLevel + 4), pen.x + 0.5, gy, pen.z + 0.5, { senseR: 0 }); rogue.peaceful = true; rogue.rogue = true; rogue.patrol = { ax: pen.x - 2.5, az: pen.z + 0.5, bx: pen.x + 3.5, bz: pen.z + 0.5, period: 6, phase: 0 }; rogue.speed = 2.5;
@@ -20450,7 +20451,7 @@ const Campaign = (() => {
       if (!c.ranch) return say(['Ride? You? Nobody rides a Kin they have not been thrown off first.', 'I will teach you. But I need a paddock first, for the wild one they are bringing in. Wall in the square between my four posts, two blocks high, with a gap for a gate.', 'Any solid block does it. Planks are easiest: one log makes four at the table, and you will want about fifteen logs. Dirt or stone works too if you are short.'], () => { c.ranch = 1; });
       if (c.ranch === 1) return say(['The paddock. Two high, all the way round, between my four posts. Planks, logs, stone, dirt: anything solid. Leave one gap for the gate.']);
       if (c.ranch === 2 && !c.rogueTamed) return say(['They brought him in last night. Thunderhoof. Nobody has stayed on him longer than a breath.', 'He is in your paddock. Walk up and tap him to get on. He will throw his weight one way and then the other: lean against it with the stick and keep the needle in the middle. If he throws you, get up and try again.']);
-      return say(['You ride now. But only a few kinds will ever take a rider: steeds, dinosaurs, the great ones. Your Kindex marks steeds with ♞.', 'Each one has to be broken in once. Then ride it: trust builds over a couple of hours and it gets faster. Leave it unridden for a long time (hours of play) and the trust slowly fades.']);
+      return say(['To ride: make the one you want your lead Kin (menu, your Kin, tap it, Make lead) and the Ride button comes up on your screen. Press it again to climb off.', 'You ride now. But only a few kinds will ever take a rider: steeds, dinosaurs, the great ones. Your Kindex marks steeds with ♞.', 'Each one has to be broken in once. Then ride it: trust builds over a couple of hours and it gets faster. Leave it unridden for a long time (hours of play) and the trust slowly fades.']);
     }
     if (n.job === 'hand') return say([['Hale was thrown seven times before he stayed on anything.', 'Feed them berries. They remember.', 'Mind the back legs.'][Math.floor(Math.random() * 3)]]);
     if (n.job === 'snow') {
@@ -20540,7 +20541,19 @@ const Campaign = (() => {
   function mapMarks() { if (!onEarth()) return []; const S = sites(); const out = []; if (S.mine) out.push({ x: S.mine.x, z: S.mine.z, t: '⛏', name: 'Mining Camp' }); if (S.diver) out.push({ x: S.diver.x, z: S.diver.z, t: '◍', name: 'Marisol\'s Pier' }); if (S.ranch) out.push({ x: S.ranch.x, z: S.ranch.z, t: '♞', name: 'Hale\'s Ranch' }); if (C().frost >= 0 && S.snow && C().snowKnown) out.push({ x: S.snow.x, z: S.snow.z, t: '❄', name: 'Snow Camp' }); if (S.peak && C().peakKnown) out.push({ x: S.peak.x, z: S.peak.z, t: '▲', name: 'Wren\'s Peak' }); if (S.fort && (C().kinmaster || (G.questState && Quests.current() && Quests.current().id === 'kinmaster'))) out.push({ x: S.fort.x + 30, z: S.fort.z, t: '♜', name: 'Thornhold' }); if (S.zoo && C().zooHeard) out.push({ x: S.zoo.x, z: S.zoo.z, t: '🦎', name: 'Quill\'s Menagerie' }); return out; }
   function talkable() { return people; }
   function entities() { return people.map(n => ({ x: n.x, y: n.y, z: n.z, yaw: n.yaw, model: n.model, mesh: n.mesh, scale: 1, hover: 0, skyMul: 1, src: n })); }
-  function onRogueTamed(k) { C().rogueTamed = true; C().ranch = 3; if (rogue) { Wild.remove(rogue); rogue = null; } }
+  function onRogueTamed(k) { C().rogueTamed = true; C().ranch = 3; if (rogue) { Wild.remove(rogue); rogue = null; } afterTame(k); }
+  /* v151: the moment Thunderhoof is yours, Dusty Hale walks over and tells you how riding works, in speech you tap through (Dude, 11 Dec: it was one pop-up that vanished, 'I have no idea how to summon him').
+     What he says is true to where the horse went: your party, or storage if the party was full. */
+  let rideAsk = false;
+  function afterTame(k) { let tries = 0; const go = () => { tries++; if ((typeof Taming !== 'undefined' && Taming.active) || Dialogue.active() || Battle.active) { if (tries < 60) setTimeout(go, 400); return; }
+      if (!k) k = G.kin.find(q => q.tamed) || null; const p = G.player, n = people.find(q => q.id === 'rancher'), inParty = !!k && G.kin.includes(k), lead = !!k && G.activeKin() === k, nm = k ? KIN.name(k) : 'Thunderhoof';
+      if (n) { const a = (p.yaw || 0) + 0.6, x = p.x - Math.sin(a) * 2.2, z = p.z - Math.cos(a) * 2.2; n.x = x; n.z = z; n.y = world.groundY(Math.floor(x), Math.floor(z)) + 1; n.yaw = Math.atan2(p.x - x, p.z - z); n.walk = null; }
+      const lines = ['Well, I will be. Nobody has sat him for two years. He is yours now, and so is the knack of it: you can ride.',
+        inParty ? (lead ? `${nm} is your lead Kin already, so the Ride button is on your screen now. Press it and you are up. Press it again, it says Off, and you climb down.` : `He rides with you in your party, he does not wander loose. To call him: open the menu, go to your Kin, tap ${nm} and press Make lead. The Ride button comes up on your screen. Press it and you are up.`)
+                 : `Your party was full, so he has gone to storage. Swap him in at any Fusion Table, then make him your lead Kin: menu, your Kin, tap ${nm}, Make lead. The Ride button comes up on your screen.`,
+        'Only your lead Kin carries you, so whoever leads is who you ride. Not every Kin will have a rider: steeds will, they are marked in your Kindex.',
+        'And every new one has to be broken in once, same as him. Press Ride and hold on.'];
+      Dialogue.show('Dusty Hale', lines, () => { C().rideTold = true; }); }; setTimeout(go, 700); }
   /* v148: what somebody asked you to bring, kept where you can read it again (Dude, 11 Dec: Marisol says two glass, two iron, four fronds, you close the bubble, and nothing anywhere remembers it for you).
      Once a person has named their price it shows in the quest log and on the tracker, counted against what you carry, with where each thing comes from. */
   function needs(qid) { const c = C(), P = G.player, mk = (who, what, arr) => ({ who, what, list: arr.map(([k, n, how]) => ({ k, name: (ITEMS[k] || {}).name || k, have: P.count(k), need: n, how })) });
@@ -27946,7 +27959,7 @@ G.stealthTarget = function () {
 };
 /* Thunderhoof is not a wild Kin to link or fight: he is broken in, by hand. Near him the Link and Fight buttons give way to one that says so */
 G.rogueNear = function () { const p = this.player; for (const e of Wild.list) if (e.rogue && Math.hypot(e.x - p.x, e.z - p.z, (e.y - p.y) * 0.7) < 5 + Math.min(3, (e.model && e.model.radius) || 0.6)) return e; return null; };
-G.tameRogue = function (e) { if (typeof Taming !== 'undefined' && Taming.active) return; const c = Campaign.C(); if (c.ranch !== 2) { UI.toast('Thunderhoof flattens his ears at you. Talk to Dusty Hale first.'); return; } const k = KIN.create(e.kin.sp, e.kin.level); Taming.start(k, { hard: true, ent: e, onDone: (kk) => { kk.tamed = true; this.addKin(kk); Campaign.onRogueTamed(kk); UI.toast('Thunderhoof is yours, and you can ride now. Every Kin still has to be broken in once: press Ride and hold on.', 'good'); } }); };
+G.tameRogue = function (e) { if (typeof Taming !== 'undefined' && Taming.active) return; const c = Campaign.C(); if (c.ranch !== 2) { UI.toast('Thunderhoof flattens his ears at you. Talk to Dusty Hale first.'); return; } const k = KIN.create(e.kin.sp, e.kin.level); Taming.start(k, { hard: true, ent: e, onDone: (kk) => { kk.tamed = true; this.addKin(kk); Campaign.onRogueTamed(kk); UI.toast('Thunderhoof is yours.', 'good'); } }); };
 G.stealthSnare = function () {
   const e = this.stealthTarget(); if (!e || Battle.active) return;
   { const no = Battle.cantLink(e); if (no) { UI.toast(no + '.'); return; } } /* v150: a Kin that can never go on a cartridge says so here, instead of opening a link that is then refused */

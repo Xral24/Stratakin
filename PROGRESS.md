@@ -885,3 +885,8 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 ## v150 (11 Dec 2026): no Link button on Kin that can never be linked
 - The world now asks the battle's own rule before offering "Link it". Hidden for: dinosaurs, water Kin (rod only), sky Kin from the ground or without a Sky Cartridge, other people's partners, Rustcoat Kin, Pit beasts, tyrants, the last fights. "Fight it" stays. Trying anyway (tap on a dazed one) gives the reason instead of opening a link that gets refused.
 - Checked by flag on a test Kin (t-cantlink), smoke clean. Not checked on the real dinosaurs, Pit or sea Kin in play.
+
+## v151 (11 Dec 2026): Dusty Hale explains riding when Thunderhoof is tamed
+- On taming, Dusty appears beside you and says in tap-through speech how to ride: make the Kin your lead (menu, your Kin, Make lead), press Ride, press again to get off. Wording changes if Thunderhoof is already lead or went to storage.
+- A game where he was tamed before this version gets the same speech the next time you are at the ranch. Dusty also repeats the how-to whenever you talk to him afterwards.
+- Checked: the speech fires with the right lines after a tame (t-tamed), smoke clean. Not checked: Dusty's position on screen, the already-tamed path.

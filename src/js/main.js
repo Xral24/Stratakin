@@ -143,7 +143,7 @@ G.stealthTarget = function () {
 };
 /* Thunderhoof is not a wild Kin to link or fight: he is broken in, by hand. Near him the Link and Fight buttons give way to one that says so */
 G.rogueNear = function () { const p = this.player; for (const e of Wild.list) if (e.rogue && Math.hypot(e.x - p.x, e.z - p.z, (e.y - p.y) * 0.7) < 5 + Math.min(3, (e.model && e.model.radius) || 0.6)) return e; return null; };
-G.tameRogue = function (e) { if (typeof Taming !== 'undefined' && Taming.active) return; const c = Campaign.C(); if (c.ranch !== 2) { UI.toast('Thunderhoof flattens his ears at you. Talk to Dusty Hale first.'); return; } const k = KIN.create(e.kin.sp, e.kin.level); Taming.start(k, { hard: true, ent: e, onDone: (kk) => { kk.tamed = true; this.addKin(kk); Campaign.onRogueTamed(kk); UI.toast('Thunderhoof is yours, and you can ride now. Every Kin still has to be broken in once: press Ride and hold on.', 'good'); } }); };
+G.tameRogue = function (e) { if (typeof Taming !== 'undefined' && Taming.active) return; const c = Campaign.C(); if (c.ranch !== 2) { UI.toast('Thunderhoof flattens his ears at you. Talk to Dusty Hale first.'); return; } const k = KIN.create(e.kin.sp, e.kin.level); Taming.start(k, { hard: true, ent: e, onDone: (kk) => { kk.tamed = true; this.addKin(kk); Campaign.onRogueTamed(kk); UI.toast('Thunderhoof is yours.', 'good'); } }); };
 G.stealthSnare = function () {
   const e = this.stealthTarget(); if (!e || Battle.active) return;
   { const no = Battle.cantLink(e); if (no) { UI.toast(no + '.'); return; } } /* v150: a Kin that can never go on a cartridge says so here, instead of opening a link that is then refused */
