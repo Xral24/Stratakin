@@ -231,7 +231,7 @@ class Player {
     const mountShape = this.mount ? (this.mountMode || 'land') : null; // 'land' | 'water' | 'air'
     const ride = this.mount ? 1 + 0.3 * (this.mount.trust || 0) : 1; // trust: two hours under you to full stride; it fades if you leave it alone
     if (mountShape === 'land' && !inFluid) speed *= (this.mount.sp.fast ? 3.2 : 1.8) * ride;
-    else if (mountShape === 'water' && this.inWater) speed = 6.5 * ride;
+    else if (mountShape === 'water' && this.inWater) speed = (this.mount.sp.sail ? 13 : 6.5) * ride; /* a sailfin runs at twice a river-fish's pace */
     else if (mountShape === 'air' && !inFluid) speed *= 1.3;
     if (this.blocking && typeof Combat !== 'undefined') { const sh = Combat.shield(); if (sh) speed *= sh.slow; }
     // gliding

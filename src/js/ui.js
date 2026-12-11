@@ -134,7 +134,7 @@ const UI = (() => {
     for (const e of L) { const row = box.querySelector(`[data-fx="${e.id}"]`); if (!row) continue; const bar = row.querySelector('i'), low = e.f < 0.15; bar.style.width = (e.f * 100).toFixed(1) + '%'; bar.style.background = low ? '#ff5a5a' : e.col; row.style.opacity = low && Math.floor(now / 350) % 2 ? '0.55' : '1'; row.querySelector('b').textContent = e.name + ' ' + (e.s >= 60 ? Math.floor(e.s / 60) + ':' + String(e.s % 60).padStart(2, '0') : e.s + 's'); } }
   const TQ = []; let tCur = null, tTimer = 0, tWasFight = false, tHeld = [];
   const tFight = () => (typeof Battle !== 'undefined' && Battle.active) || (typeof Device !== 'undefined' && Device.open) || document.body.classList.contains('cine-on');
-  function toast(msg, cls) { msg = String(msg == null ? '' : msg); if (!msg) return; if ((tCur && tCur.msg === msg) || TQ.some(t => t.msg === msg) || tHeld.some(t => t.msg === msg)) return;
+  function toast(msg, cls) { msg = String(msg == null ? '' : msg); if (!msg) return; toast.n = (toast.n || 0) + 1; if ((tCur && tCur.msg === msg) || TQ.some(t => t.msg === msg) || tHeld.some(t => t.msg === msg)) return;
     TQ.push({ msg, cls: cls || '', fight: tFight() }); while (TQ.length > 6) { const k = TQ.findIndex(t => !t.cls); TQ.splice(k >= 0 ? k : 0, 1); } if (!tCur) tNext(); else tBadge(); }
   function tBadge() { if (!tCur) return; let b = tCur.d.querySelector('.tq'); if (!TQ.length) { if (b) b.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'tq'; b.style.cssText = 'margin-left:8px;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.14);font-size:11px;white-space:nowrap'; tCur.d.appendChild(b); } b.textContent = '+' + TQ.length; }
   function tDrop(dir) { const c = tCur; if (!c) return; tCur = null; clearTimeout(tTimer); const d = c.d; d.style.transition = 'all .22s'; d.style.opacity = '0'; d.style.transform = dir ? `translateX(${dir * 120}%)` : 'translateY(-6px)'; setTimeout(() => d.remove(), 240); setTimeout(tNext, dir ? 60 : 180); }
@@ -390,7 +390,7 @@ const UI = (() => {
     el['panel-body'].querySelectorAll('[data-dexb]').forEach(b => b.addEventListener('click', () => renderKindex({ body: b.dataset.dexb })));
   }
   let explainQ = [], explainBusy = false;
-  function explain(title, text) { explainQ.push([title, text]); if (!explainBusy) nextExplain(); }
+  function explain(title, text) { toast.n = (toast.n || 0) + 1; explainQ.push([title, text]); if (!explainBusy) nextExplain(); }
   function nextExplain() {
     const it = explainQ.shift(); let b = document.getElementById('explain'); if (!it) { explainBusy = false; if (b) b.classList.add('hidden'); return; }
     explainBusy = true; if (!b) { b = document.createElement('div'); b.id = 'explain'; document.getElementById('hud').appendChild(b); b.addEventListener('click', () => { clearTimeout(b._t); nextExplain(); }); }
@@ -1104,5 +1104,5 @@ const UI = (() => {
   function lookLabel(t) { const e = document.getElementById('look'); if (e.textContent !== t) e.textContent = t; }
   function hideStart() { el.start.classList.add('hidden'); el.hud.classList.remove('hidden'); document.body.classList.toggle('desktop', !Controls.isTouch); }
   function loading(v) { el.loading.classList.toggle('hidden', !v); }
-  return { init, sfx, sample, sampleData, preload, audio, toast, explain, renderHud, renderMinimap, renderHotbar, openPanel, closePanel, showStart, hideStart, showTutorial, lookLabel, setButtons, renderSky, loading, floater, floatersTick, get panelOpen() { return panelOpen; }, get soundOn() { return soundOn; } };
+  return { panelOpen: () => !!panelOpen, init, sfx, sample, sampleData, preload, audio, toast, explain, renderHud, renderMinimap, renderHotbar, openPanel, closePanel, showStart, hideStart, showTutorial, lookLabel, setButtons, renderSky, loading, floater, floatersTick, get panelOpen() { return panelOpen; }, get soundOn() { return soundOn; } };
 })();

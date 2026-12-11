@@ -951,3 +951,12 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - Holding the screen with a blade out and a shield owned used to always mean "shield up", so nothing could be dug or felled until the sword was put away. Now it only blocks when an aware warrior is within 18 blocks or a wild Kin is chasing within 14. Otherwise it digs.
 - While digging, the right tool shows in the hand by itself (shovel for soil and snow, axe or hatchet for wood, pick for stone, bare hands for leaves). 2.5 seconds after you stop, whatever you were holding comes back. Your selection never changes.
 - Checked: sword selected, dug sand, not blocking, shovel shown, sword back after (t-digsword). Smoke clean. Not seen on screen: the tool in the hand.
+
+## v164 (11 Dec 2026): dead taps, the sailfin, chapters that share a country
+- Road challengers (the "Wren Castellan, surveyor" kind) ignored every tap after their first speech. They now answer: a parting line after the bout, or hold you to the challenge if you walked off.
+- Catch-all in Village.talk: if anyone's own talk does nothing at all (no speech, pop-up, fight or screen), they say "Nothing more from me just now." No "tap to talk" is silent.
+- Sailfin: once Gill is yours, ride her over open deep water (deep all round for about 34 blocks). After a few seconds a fin shows, then the break-in starts, harder than Gill's (11 s, level 0.55). Win and Sailfin joins: water speed 13 against Gill's 6.5. Brannock hints at it after Gill. Flag c.sail.
+- New games only: the hermit's peak is now placed near the snow camp (natural peak within 700, else a raised crag within 420) instead of nearest to the start. Measured in three seeds: snow to peak 479, 360 and 90 (was up to 1367). Existing saves keep their places.
+- Peak finding: mountains at about y 78 and above are capped by Cloudstone (a sky island sits on the summit; the summit torch is inside it). So the "cannot walk to the summit" result from the sweep was the walker hitting cloudstone. peakStair stays OFF. OPEN: decide whether sky islands should sit on peaks at all, and check The Nest plays from on top of one.
+- OPEN, bigger: the rest of the story map is still laid out round the start (mine, diver, ranch, fort, zoo). Dude wants region by region: "now conquer this side of the map, then that side". Needs a proper pass on site order and placement.
+- Checked: t-again, t-sail (break-in stubbed), t-sites, t-road, smoke. Not played: the real sailfin ride.

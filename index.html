@@ -5999,7 +5999,7 @@ class Player {
     const mountShape = this.mount ? (this.mountMode || 'land') : null; // 'land' | 'water' | 'air'
     const ride = this.mount ? 1 + 0.3 * (this.mount.trust || 0) : 1; // trust: two hours under you to full stride; it fades if you leave it alone
     if (mountShape === 'land' && !inFluid) speed *= (this.mount.sp.fast ? 3.2 : 1.8) * ride;
-    else if (mountShape === 'water' && this.inWater) speed = 6.5 * ride;
+    else if (mountShape === 'water' && this.inWater) speed = (this.mount.sp.sail ? 13 : 6.5) * ride; /* a sailfin runs at twice a river-fish's pace */
     else if (mountShape === 'air' && !inFluid) speed *= 1.3;
     if (this.blocking && typeof Combat !== 'undefined') { const sh = Combat.shield(); if (sh) speed *= sh.slow; }
     // gliding
@@ -17940,7 +17940,7 @@ const Village = (() => {
   ];
   function talk(n) {
     G.talkNpc = n; // the camera turns to whoever is speaking
-    if (n.onTalk) { n.onTalk(n); return; }
+    if (n.onTalk) { const t0 = UI.toast.n || 0; n.onTalk(n); /* v164, across the board: anyone who says 'tap to talk' answers. If their own talk did nothing at all (no speech, no pop-up, no fight, no screen), they at least say so, instead of the tap seeming dead */ if (!Dialogue.active() && !Battle.active && (UI.toast.n || 0) === t0 && !(UI.panelOpen && UI.panelOpen()) && !(typeof Cine !== 'undefined' && Cine.active && Cine.active())) Dialogue.show(n.name, ['Nothing more from me just now.']); return; }
     if (n.role === 'keeper' && n.shop && typeof Fields !== 'undefined' && world.preset.id === 'earth' && active) { /* a hold-up: only in a mask, only what is out on the counter (the rest is locked away the moment they see you), and the shop keeps its shutters down the day after. Whoever's mask it was answers for it, and every job done in it adds two more days to that */
       const hk = active.id + ':' + n.shop, HU = (G.stats.heldUp = G.stats.heldUp || {}), day = G.dayCount || 0, mk = Fields.masked();
       if ((HU[hk] || 0) > day) { Dialogue.show(n.name, ['Shutters are down. We were held up, and I am not opening again until tomorrow.']); return; }
@@ -20051,8 +20051,8 @@ const Campaign = (() => {
 
   // ---------- finding the sites, once, and remembering them ----------
   const land = (x, z) => { const i = world.colInfo(x, z); return i.h > SEA + 2 && i.h < 78 && !i.lost; };
-  function ring(r0, r1, test, salt) {
-    const s = world.spawn; const r = U.rng(U.combine(world.seed, salt));
+  function ring(r0, r1, test, salt, from) {
+    const s = from || world.spawn; /* v164: a place can be looked for round another place, not only round where you started, so one chapter's ground lies next to the last one's */ const r = U.rng(U.combine(world.seed, salt));
     for (let rr = r0; rr <= r1; rr += 12) { const a0 = r() * Math.PI * 2; for (let k = 0; k < 24; k++) { const a = a0 + k / 24 * Math.PI * 2; const x = Math.round(s.x + Math.cos(a) * rr), z = Math.round(s.z + Math.sin(a) * rr); const v = test(x, z); if (v) return v === true ? { x, z } : v; } }
     return null;
   }
@@ -20070,12 +20070,18 @@ const Campaign = (() => {
     if (!S.diver) { const f = ring(120, 400, (x, z) => flat(x, z, 10) && awayFromVillage(x, z) && Math.hypot(x - S.mine.x, z - S.mine.z) > 50, 0x3A); if (f) S.diver = { x: f.x - 9, z: f.z, ux: 1, uz: 0, lake: { x: f.x + 3, z: f.z } }; }
     S.ranch = S.ranch || ring(140, 360, (x, z) => flat(x, z, 9) && awayFromVillage(x, z) && Math.hypot(x - S.mine.x, z - S.mine.z) > 60 && world.colInfo(x, z).biome === BIOME.PLAINS, 0x33) || ring(140, 400, (x, z) => flat(x, z, 9) && awayFromVillage(x, z) && Math.hypot(x - S.mine.x, z - S.mine.z) > 60, 0x34);
     S.snow = S.snow || ring(150, 2000, (x, z) => world.colInfo(x, z).biome === BIOME.SNOW && flat(x, z, 3), 0x35);
-    S.peak = S.peak || ring(150, 2000, (x, z) => { // a steep peak with room to glide out from it
+    /* v164 (Dude, 11 Dec: 'make the quests way more centric to where you go, so you don't do one thing then bugger off to the other side of the world'). The snow camp and the hermit's peak were each the nearest
+       of their kind to the START, which could put them on opposite sides of the map with a sea between. In a new game the peak is the nearest good one to the SNOW CAMP, so the snow chapter and the glider chapter share a country.
+       A game already begun keeps the places it has. */
+    const peakTest = (x, z) => { // a steep peak with room to glide out from it
       const i = world.colInfo(x, z); if (i.biome !== BIOME.MOUNTAIN || i.h < 76) return false;
       let best = { x, z, h: i.h }; for (let dx = -14; dx <= 14; dx += 2) for (let dz = -14; dz <= 14; dz += 2) { const h = world.colInfo(x + dx, z + dz).h; if (h > best.h) best = { x: x + dx, z: z + dz, h }; }
       for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; const nx = Math.round(best.x + Math.cos(a) * 30), nz = Math.round(best.z + Math.sin(a) * 30); const nh = world.colInfo(nx, nz).h;
         if (nh < best.h - 16 && nh > SEA) { let clear = true; for (let t = 6; t < 27 && clear; t += 2) { const tx = Math.round(best.x + Math.cos(a) * t), tz = Math.round(best.z + Math.sin(a) * t); if (world.colInfo(tx, tz).h > best.h - 2 - t * 0.22) clear = false; } if (clear) return { x: best.x, z: best.z, h: best.h, nx, nz, top: best.h - 7 }; } }
-      return false; }, 0x36);
+      return false; };
+    S.peak = S.peak || (S.snow && ring(60, 700, peakTest, 0x41, S.snow));
+    if (!S.peak && S.snow) { const f = ring(90, 420, (x, z) => flat(x, z, 8) && awayFromVillage(x, z), 0x42, S.snow); if (f) { const h = world.colInfo(f.x, f.z).h; S.peak = { x: f.x, z: f.z, h: h + 30, nx: f.x + 30, nz: f.z, top: h + 22, crag: true }; } } /* no real peak near the snow: a crag is raised there instead of sending you over the sea for one */
+    S.peak = S.peak || ring(150, 2000, peakTest, 0x36);
     if (!S.peak) { const f = ring(260, 700, (x, z) => flat(x, z, 8) && awayFromVillage(x, z), 0x3B); if (f) { const h = world.colInfo(f.x, f.z).h; S.peak = { x: f.x, z: f.z, h: h + 30, nx: f.x + 30, nz: f.z, top: h + 22, crag: true }; } }
     S.fort = S.fort || ring(500, 1000, (x, z) => flat(x, z, 10) && flat(x + 30, z, 10) && flat(x + 60, z, 10) && awayFromVillage(x, z) && awayFromVillage(x + 40, z), 0x3F) || ring(400, 1200, (x, z) => land(x, z) && land(x + 40, z) && land(x + 76, z) && awayFromVillage(x, z), 0x40);
     S.zoo = S.zoo || ring(280, 700, (x, z) => flat(x, z, 9) && awayFromVillage(x, z) && [S.mine, S.ranch, S.diver].every(o => !o || Math.hypot(x - o.x, z - o.z) > 70), 0x3C);
@@ -20255,7 +20261,7 @@ const Campaign = (() => {
   function stampShelter(s) { const L = lostOf(s); world.ensureAround(Math.floor(L.x / CH), Math.floor(L.z / CH), 0, 99); const y0 = world.groundY(L.x, L.z); for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (Math.abs(dx) === 2 || Math.abs(dz) === 2) { set(L.x + dx, y0 + 1, L.z + dz, B.SNOW); if ((dx + dz) % 2) set(L.x + dx, y0 + 2, L.z + dz, B.SNOW); } set(L.x + 2, y0 + 1, L.z, B.AIR); set(L.x - 1, y0 + 1, L.z - 1, B.TORCH); L.y0 = y0; }
   /* v161: a way up the peak. The glider quest needs you on the summit, and a mountain here often rises two and three blocks at a step near the top, which nobody can walk.
      A stone stair two wide is walked down from the summit on the side away from the nest, a block a pace on solid footing, until the mountain's own slope can be walked. Found by the sweep of 11 Dec. */
-  function peakStair(s) { world.ensureAround(Math.floor(s.x / CH), Math.floor(s.z / CH), 4, 99); const top = s.peakY || world.groundY(s.x, s.z), a = Math.atan2(s.z - s.nz, s.x - s.nx), ux = Math.cos(a), uz = Math.sin(a), px = -uz, pz = ux;
+  function peakStair(s) { world.ensureAround(Math.floor(s.x / CH), Math.floor(s.z / CH), 4, 99); let top = s.h; for (let y = s.h + 2; y > s.h - 12; y--) { const b = world.getBlock(s.x, y, s.z); if (b !== B.AIR && b !== B.TORCH && isSolid(b)) { top = y; break; } } /* the summit as it really stands: the height noted when the peak was first made can be a few blocks out, and a sky island may hang over it */ const a = Math.atan2(s.z - s.nz, s.x - s.nx), ux = Math.cos(a), uz = Math.sin(a), px = -uz, pz = ux;
     const notGround = (b) => b === B.AIR || b === B.WATER || !isSolid(b) || isLeaf(b) || isTrunk(b), ground = (x, z, from) => { for (let y = from; y > Math.max(1, from - 60); y--) if (!notGround(world.getBlock(x, y, z))) return y; return Math.max(1, from - 60); };
     let cur = top, easy = 0; for (let j = 1; j <= 90 && easy < 10; j++) { const cx = Math.round(s.x + ux * j), cz = Math.round(s.z + uz * j), g = ground(cx, cz, cur + 4), ty = g < cur - 1 ? cur - 1 : g > cur + 1 ? cur + 1 : g; if (ty < 3) break; easy = ty === g ? easy + 1 : 0;
       for (const w of [0, 1]) { const x = Math.round(s.x + ux * j + px * w), z = Math.round(s.z + uz * j + pz * w); for (const [xx, zz] of [[x, z], [x + 1, z]]) { const gg = ground(xx, zz, ty); for (let y = gg + 1; y <= ty; y++) set(xx, y, zz, B.STONE); for (let y = ty + 1; y <= ty + 3; y++) { const b = world.getBlock(xx, y, zz); if (b !== B.AIR && b !== B.TORCH) set(xx, y, zz, B.AIR); } } } cur = ty; } }
@@ -20340,7 +20346,7 @@ const Campaign = (() => {
   function stampTent(at) { world.ensureAround(Math.floor(at.x / CH), Math.floor(at.z / CH), 0, 99); const y0 = world.groundY(at.x, at.z); for (let k = 0; k < 3; k++) for (let dx = -2 + k; dx <= 2 - k; dx++) for (let dz = -2; dz <= 2; dz++) if (Math.abs(dx) === 2 - k) set(at.x + 3 + dx, y0 + 1 + k, at.z + dz, B.PLANKS); set(at.x, y0 + 1, at.z, B.CAMPFIRE); }
   // ---------- each frame ----------
   function update(dt, p, inBattle) {
-    try { gillTick(dt); } catch (e) { console.warn('gill off:', e.message); }
+    try { gillTick(dt); sailTick(dt); } catch (e) { console.warn('gill off:', e.message); }
     if (!onEarth()) { people.length = 0; return; }
     const S = sites(); const c = C();
     tick += dt; if (tick > 0.4) { tick = 0;
@@ -20542,7 +20548,7 @@ const Campaign = (() => {
     const k = KIN.create(gillSpecies(), Math.max(8, G.trainerLevel || 1)); k.nick = 'Gill';
     Taming.start(k, { mode: 'water', need: 8, level: 0.2, noHurt: true, onFall: () => { gillT = 5; UI.toast('Gill rolls you off and circles back. Stay in the water: she will come up again.', 'bad'); },
       onDone: (kk) => { kk.tamed = true; const where = G.addKin(kk); c.fishRide = 2; const fn = people.find(q => q.job === 'fisher') || null;
-        setTimeout(() => Dialogue.show('Old Brannock', ['Ha! Twenty years and she never took to anyone that fast.', where === 'party' ? 'She swims with your party now. To ride her: get in the water, make her your lead Kin (menu, your Kin, tap Gill, Make lead) and press Ride. Hold the down arrow to dive.' : 'Your party was full, so she has gone to storage. Swap her in at a Fusion Table, make her your lead Kin, get in the water and press Ride.', 'Only in water, mind. She will not carry you up a beach.'].concat(c.rod === 1 ? ['Come and see me after. I have something else for you.'] : []), () => {}), 900); } }); }
+        setTimeout(() => Dialogue.show('Old Brannock', ['Ha! Twenty years and she never took to anyone that fast.', where === 'party' ? 'She swims with your party now. To ride her: get in the water, make her your lead Kin (menu, your Kin, tap Gill, Make lead) and press Ride. Hold the down arrow to dive.' : 'Your party was full, so she has gone to storage. Swap her in at a Fusion Table, make her your lead Kin, get in the water and press Ride.', 'Only in water, mind. She will not carry you up a beach.', 'And she is no racer. Out past the shelf, where it goes dark under you, there are sailfins. Maybe one would take to you the way she did.'].concat(c.rod === 1 ? ['Come and see me after. I have something else for you.'] : []), () => {}), 900); } }); }
   /* v161: the snow quest says where it stands (Dude, 11 Dec: cleared the keep, climbed to a Lv 30 beast at the top, never found Tam, 'there's no way I can beat that'). Tam was never behind the beast:
      he is caged in the yard, and the cage opens when the warriors are down. Nothing said so except one pop-up. */
   function frostHint() { const c = C(), S = sites(); if (!S.snow || !c.frost || c.frost >= 4) return ''; const L = lostOf(S.snow), p = G.player, dist = (x, z) => ` · ${Math.round(Math.hypot(x - p.x, z - p.z))}m`;
@@ -20551,6 +20557,17 @@ const Campaign = (() => {
     if (!L.hold) return 'Tam went out into the snow. Maybe he dug in somewhere' + dist(L.x, L.z);
     if (c.cellOpen || (c.cellAt && near(L, p, 60) && cellOpen(L))) return `Something came unlocked down in the yard of ${L.holdName}` + dist(L.x, L.z);
     return `Tam was dragged into ${L.holdName}. Maybe he is down in the yard, not up with the beast` + dist(L.x, L.z); } /* hints, not instructions (Dude, 11 Dec: 'Don't make it so obvious ... make it something like maybe Tam is in the yard. That's how everything should be') */
+  /* v164, the sailfin (Dude, 11 Dec: Gill is slow over a sea crossing, 'now catch a bigger fish, like a sailfish, they go way faster').
+     Once Gill is yours, the open sea has something quicker in it. Ride her out over deep water, well off any shore, and after a while a long fin comes alongside and it goes under you: the same needle, harder than Gill's.
+     Stay on and the sailfin joins you, and it swims at twice her pace. It is hinted at, never announced: Brannock mentions it, and the fin shows before it takes you. */
+  let sailT = 0, sailCool = 20, finSeen = false;
+  function sailSpecies() { const list = KIN.dex('earth').filter(sp => sp.home && sp.home.layer === 'Water' && sp.shape === 'fish').sort((a, b) => (b.rarity || 0) - (a.rarity || 0) || (b.size || 1) - (a.size || 1)); const sp = JSON.parse(JSON.stringify(list[0])); sp.tame = true; sp.sail = true; sp.size = (sp.size || 1) * 1.35; return sp; }
+  function sailTick(dt) { const c = C(); if (c.fishRide !== 2 || c.sail) return; const p = G.player; sailCool -= dt; if (!p.mount || p.mountMode !== 'water' || !p.inWater || p.mount.sp.sail || Taming.active || Dialogue.active() || Battle.active) { sailT = 0; return; }
+    const deep = (x, z) => world.colInfo(Math.floor(x), Math.floor(z)).h < SEA - 7; let open = deep(p.x, p.z); for (let k = 0; k < 8 && open; k++) { const a = k / 8 * Math.PI * 2; if (!deep(p.x + Math.cos(a) * 34, p.z + Math.sin(a) * 34)) open = false; } if (!open || sailCool > 0) { sailT = 0; return; }
+    sailT += dt; if (sailT > 6 && !finSeen) { finSeen = true; UI.toast('A long fin cuts the water, keeping pace with Gill.'); } if (sailT < 12) return; sailT = 0; finSeen = false;
+    const gill = p.mount, k = KIN.create(sailSpecies(), Math.max(12, (G.trainerLevel || 1) + 2)); k.nick = 'Sailfin'; p.mount = null;
+    Taming.start(k, { mode: 'water', need: 11, level: 0.55, noHurt: true, onFall: () => { sailCool = 45; UI.toast('It throws you and is gone, out to sea. Maybe it will come round again.', 'bad'); },
+      onDone: (kk) => { kk.tamed = true; const where = G.addKin(kk); c.sail = true; setTimeout(() => Dialogue.show('Sailfin', [where === 'party' ? 'It settles under you, quivering. Nothing in this sea will catch it.' : 'It is yours, though your party was full: it waits in storage.', 'A sailfin swims at twice a river-fish\'s pace. Lead with it in the water, the same as Gill.']), 900); } }); }
   function fisherHook(n) {
     const c = C(); const P = G.player;
     if (!c.rod) { Dialogue.show(n.name, ['You again. You look like someone who has never held a rod.', 'Here: a whole rod, and a handful of berry bait. Face the water, tap to cast, and tap again when the marker crosses the glow. Bring me news of your first fish.'], () => { c.rod = 1; give('rod'); P.add('bait_berry', 4); }); return true; }
@@ -22544,7 +22561,7 @@ const UI = (() => {
     for (const e of L) { const row = box.querySelector(`[data-fx="${e.id}"]`); if (!row) continue; const bar = row.querySelector('i'), low = e.f < 0.15; bar.style.width = (e.f * 100).toFixed(1) + '%'; bar.style.background = low ? '#ff5a5a' : e.col; row.style.opacity = low && Math.floor(now / 350) % 2 ? '0.55' : '1'; row.querySelector('b').textContent = e.name + ' ' + (e.s >= 60 ? Math.floor(e.s / 60) + ':' + String(e.s % 60).padStart(2, '0') : e.s + 's'); } }
   const TQ = []; let tCur = null, tTimer = 0, tWasFight = false, tHeld = [];
   const tFight = () => (typeof Battle !== 'undefined' && Battle.active) || (typeof Device !== 'undefined' && Device.open) || document.body.classList.contains('cine-on');
-  function toast(msg, cls) { msg = String(msg == null ? '' : msg); if (!msg) return; if ((tCur && tCur.msg === msg) || TQ.some(t => t.msg === msg) || tHeld.some(t => t.msg === msg)) return;
+  function toast(msg, cls) { msg = String(msg == null ? '' : msg); if (!msg) return; toast.n = (toast.n || 0) + 1; if ((tCur && tCur.msg === msg) || TQ.some(t => t.msg === msg) || tHeld.some(t => t.msg === msg)) return;
     TQ.push({ msg, cls: cls || '', fight: tFight() }); while (TQ.length > 6) { const k = TQ.findIndex(t => !t.cls); TQ.splice(k >= 0 ? k : 0, 1); } if (!tCur) tNext(); else tBadge(); }
   function tBadge() { if (!tCur) return; let b = tCur.d.querySelector('.tq'); if (!TQ.length) { if (b) b.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'tq'; b.style.cssText = 'margin-left:8px;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.14);font-size:11px;white-space:nowrap'; tCur.d.appendChild(b); } b.textContent = '+' + TQ.length; }
   function tDrop(dir) { const c = tCur; if (!c) return; tCur = null; clearTimeout(tTimer); const d = c.d; d.style.transition = 'all .22s'; d.style.opacity = '0'; d.style.transform = dir ? `translateX(${dir * 120}%)` : 'translateY(-6px)'; setTimeout(() => d.remove(), 240); setTimeout(tNext, dir ? 60 : 180); }
@@ -22800,7 +22817,7 @@ const UI = (() => {
     el['panel-body'].querySelectorAll('[data-dexb]').forEach(b => b.addEventListener('click', () => renderKindex({ body: b.dataset.dexb })));
   }
   let explainQ = [], explainBusy = false;
-  function explain(title, text) { explainQ.push([title, text]); if (!explainBusy) nextExplain(); }
+  function explain(title, text) { toast.n = (toast.n || 0) + 1; explainQ.push([title, text]); if (!explainBusy) nextExplain(); }
   function nextExplain() {
     const it = explainQ.shift(); let b = document.getElementById('explain'); if (!it) { explainBusy = false; if (b) b.classList.add('hidden'); return; }
     explainBusy = true; if (!b) { b = document.createElement('div'); b.id = 'explain'; document.getElementById('hud').appendChild(b); b.addEventListener('click', () => { clearTimeout(b._t); nextExplain(); }); }
@@ -23514,7 +23531,7 @@ const UI = (() => {
   function lookLabel(t) { const e = document.getElementById('look'); if (e.textContent !== t) e.textContent = t; }
   function hideStart() { el.start.classList.add('hidden'); el.hud.classList.remove('hidden'); document.body.classList.toggle('desktop', !Controls.isTouch); }
   function loading(v) { el.loading.classList.toggle('hidden', !v); }
-  return { init, sfx, sample, sampleData, preload, audio, toast, explain, renderHud, renderMinimap, renderHotbar, openPanel, closePanel, showStart, hideStart, showTutorial, lookLabel, setButtons, renderSky, loading, floater, floatersTick, get panelOpen() { return panelOpen; }, get soundOn() { return soundOn; } };
+  return { panelOpen: () => !!panelOpen, init, sfx, sample, sampleData, preload, audio, toast, explain, renderHud, renderMinimap, renderHotbar, openPanel, closePanel, showStart, hideStart, showTutorial, lookLabel, setButtons, renderSky, loading, floater, floatersTick, get panelOpen() { return panelOpen; }, get soundOn() { return soundOn; } };
 })();
 
 </script>
@@ -27758,7 +27775,9 @@ const Challenge = (() => {
   function spawn(force) { if (cur) return false; const p = G.player, s = S(); if (!force && (day() < (s.next || 0) || (G.trainerLevel || 1) < 3 || !G.kin.some(k => k.hp > 0) || p.mount || p.flying || Battle.active || inTown() || performance.now() < (G.fightGrace || 0) || (typeof Rust !== 'undefined' && (Rust.squad || Rust.camp)))) return false;
     const r = Math.random(), metOren = typeof Episodes !== 'undefined' && Episodes.done('duel'), kind = force && force !== true ? force : metOren && s.oren < OREN.length && r < 0.22 ? 'oren' : (G.trainerLevel || 1) >= 5 && r > 0.8 ? 'rook' : null;
     if (!make(kind === 'folk' ? null : kind)) return false; s.next = day() + 0.35; return true; }
-  function meet() { const o = cur; if (!o || o.said || o.over || Battle.active) return; if (!G.kin.some(k => k.hp > 0)) { UI.toast(`${o.who} looks at your Kin and does not bow. Not today.`); return; } o.said = true; const s = S(), f = (t) => t.replace('{n}', o.who).replace('{s}', o.stake); UI.sfx('util');
+  /* v164: a challenger who has had their say still answers when tapped (Dude, 11 Dec: 'I can't click on him to speak again'). After the bout they pass the time of day; if you walked off mid-challenge they hold you to it */
+  function again(o) { if (o.over) { Dialogue.show(o.who, [o.kind === 'oren' ? 'Oren bows, and says nothing else.' : 'That was a fair bout. Mind how you go.']); return; } if (o.e && G.kin.some(k => k.hp > 0)) Dialogue.show(o.who, ['You bowed. We are not done.'], () => { if (cur === o && o.e && !Battle.active) Battle.start(o.e, false); }); else Dialogue.show(o.who, ['Another day, then.']); }
+  function meet() { const o = cur; if (!o || Battle.active) return; if (o.said || o.over) return again(o); if (!G.kin.some(k => k.hp > 0)) { UI.toast(`${o.who} looks at your Kin and does not bow. Not today.`); return; } o.said = true; const s = S(), f = (t) => t.replace('{n}', o.who).replace('{s}', o.stake); UI.sfx('util');
     const lines = o.kind === 'oren' ? OREN[Math.min(s.oren, OREN.length - 1)] : o.kind === 'rook' ? rookLines(s) : [f(OPEN[s.n % OPEN.length]), o.who + ': ' + f(SAY[(s.n + s.wins) % SAY.length])];
     Dialogue.show(o.who, lines, () => { if (cur === o && o.e) Battle.start(o.e, false); }); }
   /* main.js calls this when a fight with a challenger's Kin ends */
