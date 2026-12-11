@@ -1,0 +1,17 @@
+const { open } = require('/home/claude/strata-test/harness');
+(async () => { const h = await open(); await h.newGame(process.argv[2] || 'reach-1'); await h.calm();
+  const r = await h.ev(async () => { const p = G.player, w = G.world, W8 = (ms) => new Promise(r => setTimeout(r, ms)); const out = []; const S = Campaign.sites(), c = Campaign.C(); for (const k of ['st_mine', 'st_diver', 'st_ranch', 'st_snow', 'snowKnown']) c[k] = true;
+    const list = []; for (const k of Object.keys(S)) { const s = S[k]; if (s && typeof s.x === 'number') list.push({ id: 'camp:' + k, x: s.x, z: s.z, near: 5 }); if (s && s.pen) list.push({ id: 'camp:' + k + '.pen', x: s.pen.x, z: s.pen.z, near: 5 }); if (s && s.chest) list.push({ id: 'camp:' + k + '.chest', x: s.chest.x, z: s.chest.z, near: 4, dive: true }); }
+    for (const k of Keeps.sites().filter(k => !k.core).slice(0, 4)) list.push({ id: 'keep:' + k.id, x: k.x, z: k.z, near: 3, y: k.y });
+    try { for (const v of Village.townList().slice(0, 2)) list.push({ id: 'town:' + (v.name || v.id), x: v.x, z: v.z, near: 4 }); } catch (e) {}
+    try { const ct = Citadel.site && Citadel.site(); if (ct) list.push({ id: 'citadel', x: ct.x, z: ct.z, near: 14 }); } catch (e) {}
+    const only = '__ONLY__'; if (only && only !== '__ON' + 'LY__') { const keep = list.filter(s => s.id.includes(only)); list.length = 0; list.push(...keep); }
+    const skip = (b) => b === B.AIR || !BLOCKS[b].solid || isLeaf(b) || isTrunk(b);
+    for (const s of list) { p.x = s.x + 0.5; p.z = s.z + 20.5; w.ensureAround(s.x, s.z, 5, 9999); p.y = (s.y || w.colInfo(s.x, s.z).h) + 12; p.vy = 0; G.repelUntil = performance.now() + 90000; await W8(6500); p.y = Math.max(p.y, (s.y || 0) + 3); await W8(2500);
+      const R = 46, N = 2 * R + 1, H = new Int16Array(N * N).fill(-999), Wt = new Uint8Array(N * N); const y0 = Math.round(p.y) + 30;
+      for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) { const x = s.x + dx, z = s.z + dz; let t = -999; for (let y = Math.min(y0, 126); y > 1; y--) { const b = w.getBlock(x, y, z); if (b === B.WATER) { t = y; Wt[(dx + R) * N + dz + R] = 1; break; } if (!skip(b)) { /* headroom: two clear blocks */ const a1 = w.getBlock(x, y + 1, z), a2 = w.getBlock(x, y + 2, z); if ((a1 === B.AIR || !BLOCKS[a1].solid || isLeaf(a1)) && (a2 === B.AIR || !BLOCKS[a2].solid || isLeaf(a2))) { t = y; break; } } } H[(dx + R) * N + dz + R] = t; }
+      /* walk inward from the rim */ const seen = new Uint8Array(N * N), q = []; for (let i = 0; i < N; i++) for (const [a, b] of [[0, i], [N - 1, i], [i, 0], [i, N - 1]]) { const k = a * N + b; if (H[k] > -900 && !seen[k]) { seen[k] = 1; q.push(k); } }
+      let best = 1e9, bestK = -1; while (q.length) { const k = q.pop(), a = Math.floor(k / N), b = k % N, d = Math.hypot(a - R, b - R); if (d < best) { best = d; bestK = k; } for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a2 = a + da, b2 = b + db; if (a2 < 0 || b2 < 0 || a2 >= N || b2 >= N) continue; const k2 = a2 * N + b2; if (seen[k2] || H[k2] < -900) continue; const up = H[k2] - H[k]; if (up > 1 && !(Wt[k] && Wt[k2])) continue; seen[k2] = 1; q.push(k2); } }
+      out.push({ id: s.id, closest: Math.round(best * 10) / 10, ok: best <= s.near, hSite: H[R * N + R], hBest: bestK >= 0 ? H[bestK] : null }); }
+    return out; });
+  for (const o of r) console.log(JSON.stringify(o)); console.log(JSON.stringify(h.errors.slice(0, 3))); await h.close(); })();

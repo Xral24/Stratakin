@@ -259,6 +259,7 @@ const Quests = (() => {
     const q = current();
     if (!q) return 'Three worlds, a dome, a legend. Whatever is left is yours to find.';
     let t = q.hint;
+    if (q.id === 'frost') { const fh = typeof Campaign !== 'undefined' && Campaign.frostHint ? Campaign.frostHint() : ''; if (fh) return fh; }
     if (q.id === 'arms') { const has = (f) => [...G.player.inv.keys()].some(k => ITEMS[k] && f(ITEMS[k])), sw = has(i => i.melee), sh = has(i => i.shield), b = G.world.findNearest(B.FUSION, G.player.x, G.player.z, 80); return (sw && !sh ? 'You have a blade. Now a shield: a Wooden Buckler is 4 planks' : !sw && sh ? 'You have a shield. Now a blade: a Wooden Shortsword is 4 wood' : 'Craft a sword (4 wood) and a shield (4 planks)') + ' · Fusion Table › Craft › Weapons and shields' + (b ? ` · ${Math.round(Math.hypot(b.x - G.player.x, b.z - G.player.z))}m ${dirTo(b.x - G.player.x, b.z - G.player.z)}` : ''); }
     { const nt = typeof Campaign !== 'undefined' && Campaign.needsText ? Campaign.needsText(q.id) : ''; if (nt) { const tg = target && target(); const p = G.player; return nt + (tg && tg.x != null ? ` · ${Math.round(Math.hypot(tg.x - p.x, tg.z - p.z))}m ${dirTo(tg.x - p.x, tg.z - p.z)}` : ''); } }
     if (q.id === 'village' && (Village.def || G.village)) { const v = Village.def || G.village, dx = v.x - G.player.x, dz = v.z - G.player.z; t += ` · ${Math.round(Math.hypot(dx, dz))}m ${dirTo(dx, dz)}`; }

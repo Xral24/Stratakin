@@ -222,6 +222,12 @@ const Campaign = (() => {
 
 
   function stampShelter(s) { const L = lostOf(s); world.ensureAround(Math.floor(L.x / CH), Math.floor(L.z / CH), 0, 99); const y0 = world.groundY(L.x, L.z); for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (Math.abs(dx) === 2 || Math.abs(dz) === 2) { set(L.x + dx, y0 + 1, L.z + dz, B.SNOW); if ((dx + dz) % 2) set(L.x + dx, y0 + 2, L.z + dz, B.SNOW); } set(L.x + 2, y0 + 1, L.z, B.AIR); set(L.x - 1, y0 + 1, L.z - 1, B.TORCH); L.y0 = y0; }
+  /* v161: a way up the peak. The glider quest needs you on the summit, and a mountain here often rises two and three blocks at a step near the top, which nobody can walk.
+     A stone stair two wide is walked down from the summit on the side away from the nest, a block a pace on solid footing, until the mountain's own slope can be walked. Found by the sweep of 11 Dec. */
+  function peakStair(s) { world.ensureAround(Math.floor(s.x / CH), Math.floor(s.z / CH), 4, 99); const top = s.peakY || world.groundY(s.x, s.z), a = Math.atan2(s.z - s.nz, s.x - s.nx), ux = Math.cos(a), uz = Math.sin(a), px = -uz, pz = ux;
+    const notGround = (b) => b === B.AIR || b === B.WATER || !isSolid(b) || isLeaf(b) || isTrunk(b), ground = (x, z, from) => { for (let y = from; y > Math.max(1, from - 60); y--) if (!notGround(world.getBlock(x, y, z))) return y; return Math.max(1, from - 60); };
+    let cur = top, easy = 0; for (let j = 1; j <= 90 && easy < 10; j++) { const cx = Math.round(s.x + ux * j), cz = Math.round(s.z + uz * j), g = ground(cx, cz, cur + 4), ty = g < cur - 1 ? cur - 1 : g > cur + 1 ? cur + 1 : g; if (ty < 3) break; easy = ty === g ? easy + 1 : 0;
+      for (const w of [0, 1]) { const x = Math.round(s.x + ux * j + px * w), z = Math.round(s.z + uz * j + pz * w); for (const [xx, zz] of [[x, z], [x + 1, z]]) { const gg = ground(xx, zz, ty); for (let y = gg + 1; y <= ty; y++) set(xx, y, zz, B.STONE); for (let y = ty + 1; y <= ty + 3; y++) { const b = world.getBlock(xx, y, zz); if (b !== B.AIR && b !== B.TORCH) set(xx, y, zz, B.AIR); } } } cur = ty; } }
   function stampPeak(s) {
     world.ensureAround(Math.floor(s.x / CH), Math.floor(s.z / CH), 2, 99); world.ensureAround(Math.floor(s.nx / CH), Math.floor(s.nz / CH), 1, 99);
     if (s.crag) { // no peak tall enough nearby: a crag of stone, steep but climbable by jumping its ledges
@@ -320,6 +326,7 @@ const Campaign = (() => {
           if (k && c.cellAt === at && !c.cellOpen && ((Combat.forHold(k.id).length && Combat.standingIn(k.id) === 0) || Keeps.gates(k.id) >= 4 || Keeps.isTaken(k.id))) { c.cellOpen = true; cellBlocks(L, (x, y, z) => set(x, y, z, B.AIR)); G.meshPass(99); UI.sfx('quest'); UI.toast('Every warrior in the hold is down. Out in the yard the lock on the cage drops open: Tam is in there, in the back corner.', 'good'); } }
         else if (!c.st_shelter || (c.shelterAt ? c.shelterAt !== at : L.moved)) { c.st_shelter = true; c.shelterAt = at; stampShelter(S.snow); G.meshPass(99); } else if (!c.shelterAt) c.shelterAt = at; }
       if (S.peak && near(S.peak, p, 110) && !c.st_peak) { c.st_peak = true; stampPeak(S.peak); G.meshPass(99); }
+      if (false && S.peak && c.st_peak && !c.peakStair && near(S.peak, p, 100)) { c.peakStair = true; try { peakStair(S.peak); G.meshPass(99); } catch (e) { console.warn('peak stair off:', e.message); } }
       if (S.fort && near(S.fort, p, 120) && !c.st_fort) { c.st_fort = true; stampFort(S.fort); G.meshPass(99); }
       if (S.fort && c.st_fort && S.fort.throne && near(S.fort, p, 110)) { const t = S.fort.throne, x = t.x - 2, y = S.fort.floorY + 1, z = t.z + 3; if (world.chunks.get(Math.floor(x / CH) + ',' + Math.floor(z / CH)) && world.getBlock(x, y, z) !== B.DARKTABLE) { world.setBlock(x, y, z, B.DARKTABLE); G.meshPass(99); } } // forts stamped before the table existed
       if (S.zoo && near(S.zoo, p, 90) && !c.st_zoo) { c.st_zoo = true; stampZoo(S.zoo); G.meshPass(99); }
@@ -444,6 +451,7 @@ const Campaign = (() => {
     if (n.job === 'lost') {
       if (c.frost === 2 && lostOf(S.snow) && lostOf(S.snow).hold) return say(['You came in for me? Past all of them?', `I went after a white Kin in the snow and they were on me before I saw them. They have kept me in that cage since. ${lostOf(S.snow).holdName} is no place to be.`, 'I can walk. Tell Ysolde I am coming home.'], () => { c.frost = 3; const i = people.findIndex(x => x.id === 'tam'); if (i >= 0) people.splice(i, 1); });
       if (c.frost === 2) { const ok = P.count('torch') >= 3 && P.count('bread') >= 1; if (!ok) return say(['Cold. So cold. I cannot walk like this.', 'Three torches and something to eat. Please.']); return say(['Warmth. Food. Thank you.', 'I can make it home now. Tell Ysolde I am coming.'], () => { P.take('torch', 3); P.take('bread', 1); c.frost = 3; const i = people.findIndex(x => x.id === 'tam'); if (i >= 0) people.splice(i, 1); }); }
+      if (c.frost === 1 && lostOf(S.snow) && lostOf(S.snow).hold) return say(['In here! Tam. Ysolde sent you?', 'The lock is theirs: it drops when the last of them is down. Every warrior in this hold, the yard and the floors above. Not the beast on the roof, that is the keeper\'s and it is not holding my lock.']);
       return say(['Thank you.']);
     }
     if (n.job === 'merchant') {
@@ -504,6 +512,14 @@ const Campaign = (() => {
     Taming.start(k, { mode: 'water', need: 8, level: 0.2, noHurt: true, onFall: () => { gillT = 5; UI.toast('Gill rolls you off and circles back. Stay in the water: she will come up again.', 'bad'); },
       onDone: (kk) => { kk.tamed = true; const where = G.addKin(kk); c.fishRide = 2; const fn = people.find(q => q.job === 'fisher') || null;
         setTimeout(() => Dialogue.show('Old Brannock', ['Ha! Twenty years and she never took to anyone that fast.', where === 'party' ? 'She swims with your party now. To ride her: get in the water, make her your lead Kin (menu, your Kin, tap Gill, Make lead) and press Ride. Hold the down arrow to dive.' : 'Your party was full, so she has gone to storage. Swap her in at a Fusion Table, make her your lead Kin, get in the water and press Ride.', 'Only in water, mind. She will not carry you up a beach.'].concat(c.rod === 1 ? ['Come and see me after. I have something else for you.'] : []), () => {}), 900); } }); }
+  /* v161: the snow quest says where it stands (Dude, 11 Dec: cleared the keep, climbed to a Lv 30 beast at the top, never found Tam, 'there's no way I can beat that'). Tam was never behind the beast:
+     he is caged in the yard, and the cage opens when the warriors are down. Nothing said so except one pop-up. */
+  function frostHint() { const c = C(), S = sites(); if (!S.snow || !c.frost || c.frost >= 4) return ''; const L = lostOf(S.snow), p = G.player, dist = (x, z) => ` · ${Math.round(Math.hypot(x - p.x, z - p.z))}m`;
+    if (c.frost === 3) return 'Tam is on his way home. Go back to Ysolde at her camp' + dist(S.snow.x, S.snow.z);
+    if (!L) return ''; if (c.frost === 2) return 'You found Tam. Talk to him' + dist(L.x, L.z);
+    if (!L.hold) return 'Tam is out in the snow, in a shelter of packed snow' + dist(L.x, L.z);
+    if (c.cellOpen || (c.cellAt && near(L, p, 60) && cellOpen(L))) return `Tam's cage is open: ground level, back corner of the yard of ${L.holdName}. Walk up to him` + dist(L.x, L.z);
+    return `Tam is caged in the yard of ${L.holdName}, ground level, back corner. Knock down every warrior in the hold and the cage opens. You do not have to beat the beast at the top` + dist(L.x, L.z); }
   function fisherHook(n) {
     const c = C(); const P = G.player;
     if (!c.rod) { Dialogue.show(n.name, ['You again. You look like someone who has never held a rod.', 'Here: a whole rod, and a handful of berry bait. Face the water, tap to cast, and tap again when the marker crosses the glow. Bring me news of your first fish.'], () => { c.rod = 1; give('rod'); P.add('bait_berry', 4); }); return true; }
@@ -559,7 +575,7 @@ const Campaign = (() => {
   function needsText(qid, long) { const n = needs(qid); if (!n) return ''; const ready = n.list.every(i => i.have >= i.need);
     if (!long) return ready ? `You have what ${n.who} asked for. Take it back` : `${n.who} wants: ` + n.list.map(i => `${i.name.toLowerCase()} ${Math.min(i.have, i.need)}/${i.need}`).join(' · ');
     return `<b>${n.who} asked for, to make ${n.what}:</b>` + n.list.map(i => `<br>${i.have >= i.need ? '✓' : '○'} ${i.need} ${i.name} (you have ${i.have})${i.have >= i.need ? '' : ' · ' + i.how}`).join('') + (ready ? `<br><b>You have it all. Go back to ${n.who}.</b>` : ''); }
-  return { needs, needsText, getPerson: (id) => people.find(n => n.id === id) || null, removePerson: (id) => { const i = people.findIndex(n => n.id === id); if (i >= 0) people.splice(i, 1); return i; }, kinmasterSp: () => kinmasterSpecies(), spawnPerson: (...a) => person(...a), hasPerson: (id) => people.some(n => n.id === id), init, update, talk, fisherHook, tryGate, onBoss, target, talkable, entities, locked, give, sites, mapMarks, onRogueTamed, stampPosts, get rogue() { return rogue; }, C };
+  return { frostHint, needs, needsText, getPerson: (id) => people.find(n => n.id === id) || null, removePerson: (id) => { const i = people.findIndex(n => n.id === id); if (i >= 0) people.splice(i, 1); return i; }, kinmasterSp: () => kinmasterSpecies(), spawnPerson: (...a) => person(...a), hasPerson: (id) => people.some(n => n.id === id), init, update, talk, fisherHook, tryGate, onBoss, target, talkable, entities, locked, give, sites, mapMarks, onRogueTamed, stampPosts, get rogue() { return rogue; }, C };
 })();
 
 // ---------- taming: you get on an unbroken Kin and it bucks under you. A big gauge hangs in the middle of the screen, see-through, so you

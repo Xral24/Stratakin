@@ -930,3 +930,15 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - A keep sits on a pad cut level at its own height; where the land in front of the gate fell away or was sea, the pad ended in a sheer face. Each keep now gets a basalt path three wide walked out from the gate: left alone where the land is within a step, stepped down on solid footing where it drops (into the sea bed if need be), cut up where it rises, stakes and trees cleared off it.
 - Keeps already standing get theirs the next time you come within about 110 blocks (flag steps_<id>).
 - Checked on five keeps in one seed: from the gate outward no drop or rise over one block and nothing in the way for 30 paces (t-keepsteps); smoke clean. Not seen by eye, and not walked with the player.
+
+## v161 (11 Dec 2026): the keep says what is going on; sweep results
+- First time a warrior goes down, a tap-away bubble explains: down is not dead, they stay down, your Kin may drop them first, a cleared floor opens the way on.
+- Lost in the Snow tracker now states where it stands: Tam is caged at ground level in the back corner of the yard; the cage opens when every warrior in the hold is down; the beast at the top is not needed; then "cage is open", "talk to him", "go back to Ysolde". Tam says the same through the bars.
+- Sweep (11 Dec, asked by Dude):
+  - Undefined names: linted all 67 files as one program (eslint no-undef). Clean apart from a false alarm (Anim lives on window).
+  - Reachability: walked in from outside to every campaign site, 2 towns, the citadel and 4 keeps (tools/test/t-reach.js). All reachable to the door/gate except the hermit's peak (see open items).
+  - Talk crashes: 17 campaign roles x 13 states clean (t-talkall).
+- OPEN, not fixed:
+  - Hermit's peak (glider quest): the walk-in test stops about 9 blocks short of the summit. A stair (peakStair in campaign.js) is written but switched off: could not verify it on real terrain (sky-island blocks above the peak confused the check, and the summit torch is buried, so peakY looks stale). Needs a proper look before The Nest.
+  - Requests spoken once and not kept in the log (same fault as Marisol): Citadel professor's ship parts, Hub stardust (hub.js:14), Maren's Moon wing (cast.js:13), sky monks and kite-maker (sky.js), Brann's trident parts, village tailor. To add to Campaign.needs or their own logs.
+  - One keep (hold1 in seed reach-1) did not load in the reach test; untested.

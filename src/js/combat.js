@@ -232,6 +232,7 @@ const Combat = (() => {
     if (UI.renderHotbar) UI.renderHotbar(); return msg; }
   function down(f, how) {
     f.state = 'down'; f.hp = 0; f.t = 0; f.hover = -0.55; UI.sfx('win'); G.knockout(f.x, f.y, f.z);
+    /* v161: what a downed warrior is, said once in a bubble you tap away (Dude, 11 Dec: 'are they dead? Are they just not working?') */ try { if (!G.stats.downTold) { G.stats.downTold = true; G.explain('Down, not dead', 'The Bound are ordinary people held by the Kinmaster\'s crystal. Knocked down they stay on their knees, dazed, and do not get up again: you have nothing more to do to them. Your Kin fights beside you, so it will often drop them before you swing. When every warrior on a floor is down, the way on opens by itself.'); } } catch (e) {}
     const P = G.player; const gold = weapon() && weapon().fx === 'loot' ? 2 : 1; const sh = Math.round((8 + f.lv * 6) * gold * (f.kind === 'captain' ? 3 : 1)); G.shards += sh;
     let msg = `${f.name} drops to his knees, dazed. +${sh} shards.`;
     // what he fought with is yours: his sword, axe, shield or bow, as good as his rank (one you already carry turns into shards)
