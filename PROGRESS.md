@@ -872,3 +872,8 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 
 ## v147 (11 Dec 2026): Essence, one miss in seven
 - A win gives its Essence about six times in seven. A miss is never followed by another miss. Not tested beyond the smoke run.
+
+## v148 (11 Dec 2026): the game remembers what you were asked to bring
+- Once Marisol (Breathing Bulb) or Garrick (iron pick, Lava Suit) has named a price, the list stays readable: counted against what you carry on the quest tracker, and in the quest log with where each thing comes from. It turns to "take it back" when you have it all.
+- Checked: text before meeting, part way, ready and after; tracker line; quest log panel (t-needs). Smoke clean.
+- Only those three asks are covered. Other characters who ask for things in speech still need adding as they are found.

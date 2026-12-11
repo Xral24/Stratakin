@@ -518,7 +518,18 @@ const Campaign = (() => {
   function talkable() { return people; }
   function entities() { return people.map(n => ({ x: n.x, y: n.y, z: n.z, yaw: n.yaw, model: n.model, mesh: n.mesh, scale: 1, hover: 0, skyMul: 1, src: n })); }
   function onRogueTamed(k) { C().rogueTamed = true; C().ranch = 3; if (rogue) { Wild.remove(rogue); rogue = null; } }
-  return { getPerson: (id) => people.find(n => n.id === id) || null, removePerson: (id) => { const i = people.findIndex(n => n.id === id); if (i >= 0) people.splice(i, 1); return i; }, kinmasterSp: () => kinmasterSpecies(), spawnPerson: (...a) => person(...a), hasPerson: (id) => people.some(n => n.id === id), init, update, talk, fisherHook, tryGate, onBoss, target, talkable, entities, locked, give, sites, mapMarks, onRogueTamed, stampPosts, get rogue() { return rogue; }, C };
+  /* v148: what somebody asked you to bring, kept where you can read it again (Dude, 11 Dec: Marisol says two glass, two iron, four fronds, you close the bubble, and nothing anywhere remembers it for you).
+     Once a person has named their price it shows in the quest log and on the tracker, counted against what you carry, with where each thing comes from. */
+  function needs(qid) { const c = C(), P = G.player, mk = (who, what, arr) => ({ who, what, list: arr.map(([k, n, how]) => ({ k, name: (ITEMS[k] || {}).name || k, have: P.count(k), need: n, how })) });
+    const IRON = 'pale pinky-grey ore in the stone under the Mines floor', COPPER = 'orange-brown ore under the Mines floor';
+    if (qid === 'diver' && c.diverMet && !c.bulb) return mk('Marisol', 'a Breathing Bulb', [['glass', 2, 'craft it: 4 sand and 1 ember make 4'], ['iron', 2, IRON], ['frond', 4, 'hold your finger on a low bush']]);
+    if (qid === 'ironpick' && c.pick === 1) return mk('Garrick', 'an iron pick', [['copper', 6, COPPER], ['iron', 4, IRON]]);
+    if (qid === 'lavasuit' && c.lava === 1) return mk('Garrick', 'a Lava Suit', [['iron', 5, IRON], ['void', 3, 'purple crystal below y 22, iron pick only'], ['ember', 4, 'bright red-orange ore in the Mines']]);
+    return null; }
+  function needsText(qid, long) { const n = needs(qid); if (!n) return ''; const ready = n.list.every(i => i.have >= i.need);
+    if (!long) return ready ? `You have what ${n.who} asked for. Take it back` : `${n.who} wants: ` + n.list.map(i => `${i.name.toLowerCase()} ${Math.min(i.have, i.need)}/${i.need}`).join(' · ');
+    return `<b>${n.who} asked for, to make ${n.what}:</b>` + n.list.map(i => `<br>${i.have >= i.need ? '✓' : '○'} ${i.need} ${i.name} (you have ${i.have})${i.have >= i.need ? '' : ' · ' + i.how}`).join('') + (ready ? `<br><b>You have it all. Go back to ${n.who}.</b>` : ''); }
+  return { needs, needsText, getPerson: (id) => people.find(n => n.id === id) || null, removePerson: (id) => { const i = people.findIndex(n => n.id === id); if (i >= 0) people.splice(i, 1); return i; }, kinmasterSp: () => kinmasterSpecies(), spawnPerson: (...a) => person(...a), hasPerson: (id) => people.some(n => n.id === id), init, update, talk, fisherHook, tryGate, onBoss, target, talkable, entities, locked, give, sites, mapMarks, onRogueTamed, stampPosts, get rogue() { return rogue; }, C };
 })();
 
 // ---------- taming: you get on an unbroken Kin and it bucks under you. A big gauge hangs in the middle of the screen, see-through, so you
