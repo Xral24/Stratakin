@@ -942,3 +942,7 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
   - Hermit's peak (glider quest): the walk-in test stops about 9 blocks short of the summit. A stair (peakStair in campaign.js) is written but switched off: could not verify it on real terrain (sky-island blocks above the peak confused the check, and the summit torch is buried, so peakY looks stale). Needs a proper look before The Nest.
   - Requests spoken once and not kept in the log (same fault as Marisol): Citadel professor's ship parts, Hub stardust (hub.js:14), Maren's Moon wing (cast.js:13), sky monks and kite-maker (sky.js), Brann's trident parts, village tailor. To add to Campaign.needs or their own logs.
   - One keep (hold1 in seed reach-1) did not load in the reach test; untested.
+
+## v162 (11 Dec 2026): hints, not instructions
+- DESIGN RULE from Dude: tracker and quest text should hint ("Maybe Tam is in the yard"), never spell out the answer. "That's how everything should be." Applies to all new quest text from here on.
+- Snow quest tracker reworded to nudges: "Tam was dragged into X. Maybe he is down in the yard, not up with the beast", "Something came unlocked down in the yard", and so on. Tam still explains the lock himself if you find and talk to him.

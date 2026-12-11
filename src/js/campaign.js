@@ -515,11 +515,11 @@ const Campaign = (() => {
   /* v161: the snow quest says where it stands (Dude, 11 Dec: cleared the keep, climbed to a Lv 30 beast at the top, never found Tam, 'there's no way I can beat that'). Tam was never behind the beast:
      he is caged in the yard, and the cage opens when the warriors are down. Nothing said so except one pop-up. */
   function frostHint() { const c = C(), S = sites(); if (!S.snow || !c.frost || c.frost >= 4) return ''; const L = lostOf(S.snow), p = G.player, dist = (x, z) => ` · ${Math.round(Math.hypot(x - p.x, z - p.z))}m`;
-    if (c.frost === 3) return 'Tam is on his way home. Go back to Ysolde at her camp' + dist(S.snow.x, S.snow.z);
-    if (!L) return ''; if (c.frost === 2) return 'You found Tam. Talk to him' + dist(L.x, L.z);
-    if (!L.hold) return 'Tam is out in the snow, in a shelter of packed snow' + dist(L.x, L.z);
-    if (c.cellOpen || (c.cellAt && near(L, p, 60) && cellOpen(L))) return `Tam's cage is open: ground level, back corner of the yard of ${L.holdName}. Walk up to him` + dist(L.x, L.z);
-    return `Tam is caged in the yard of ${L.holdName}, ground level, back corner. Knock down every warrior in the hold and the cage opens. You do not have to beat the beast at the top` + dist(L.x, L.z); }
+    if (c.frost === 3) return 'Tam is on his way home. Ysolde will want to know' + dist(S.snow.x, S.snow.z);
+    if (!L) return ''; if (c.frost === 2) return 'Tam is out of the cage. See what he says' + dist(L.x, L.z);
+    if (!L.hold) return 'Tam went out into the snow. Maybe he dug in somewhere' + dist(L.x, L.z);
+    if (c.cellOpen || (c.cellAt && near(L, p, 60) && cellOpen(L))) return `Something came unlocked down in the yard of ${L.holdName}` + dist(L.x, L.z);
+    return `Tam was dragged into ${L.holdName}. Maybe he is down in the yard, not up with the beast` + dist(L.x, L.z); } /* hints, not instructions (Dude, 11 Dec: 'Don't make it so obvious ... make it something like maybe Tam is in the yard. That's how everything should be') */
   function fisherHook(n) {
     const c = C(); const P = G.player;
     if (!c.rod) { Dialogue.show(n.name, ['You again. You look like someone who has never held a rod.', 'Here: a whole rod, and a handful of berry bait. Face the water, tap to cast, and tap again when the marker crosses the glow. Bring me news of your first fish.'], () => { c.rod = 1; give('rod'); P.add('bait_berry', 4); }); return true; }
