@@ -121,13 +121,23 @@ const UI = (() => {
       f.el.style.transform = `translate(${pr.x.toFixed(1)}px, ${pr.y.toFixed(1)}px) translate(-50%, -50%) scale(${sc.toFixed(3)})`; f.el.style.opacity = u > 0.65 ? ((1 - u) / 0.35).toFixed(2) : '1';
     }
   }
-  function toast(msg, cls) {
-    const d = document.createElement('div'); d.className = 'toast' + (cls ? ' ' + cls : ''); d.textContent = msg;
-    el.toasts.appendChild(d);
-    setTimeout(() => d.classList.add('show'), 10);
-    setTimeout(() => { d.classList.remove('show'); setTimeout(() => d.remove(), 400); }, 3800);
-    while (el.toasts.children.length > 4) el.toasts.firstChild.remove();
-  }
+  /* v152, pop-ups one at a time (Dude, 11 Dec: 'way too many all of a sudden', a third of the screen, and old ones still arriving over the top of a fight).
+     One shows; the rest wait their turn. Swipe it sideways, or tap it, and it goes at once and the next comes. A small count says how many are waiting. The same message is never queued twice.
+     When a fight starts, whatever was showing or waiting from before it is cleared out of the way: ordinary notes are dropped, the ones marked good or bad wait until the fight is over. Notes raised during a fight are about the fight and show as normal. */
+  const TQ = []; let tCur = null, tTimer = 0, tWasFight = false, tHeld = [];
+  const tFight = () => (typeof Battle !== 'undefined' && Battle.active) || (typeof Device !== 'undefined' && Device.open) || document.body.classList.contains('cine-on');
+  function toast(msg, cls) { msg = String(msg == null ? '' : msg); if (!msg) return; if ((tCur && tCur.msg === msg) || TQ.some(t => t.msg === msg) || tHeld.some(t => t.msg === msg)) return;
+    TQ.push({ msg, cls: cls || '', fight: tFight() }); while (TQ.length > 6) { const k = TQ.findIndex(t => !t.cls); TQ.splice(k >= 0 ? k : 0, 1); } if (!tCur) tNext(); else tBadge(); }
+  function tBadge() { if (!tCur) return; let b = tCur.d.querySelector('.tq'); if (!TQ.length) { if (b) b.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'tq'; b.style.cssText = 'margin-left:8px;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.14);font-size:11px;white-space:nowrap'; tCur.d.appendChild(b); } b.textContent = '+' + TQ.length; }
+  function tDrop(dir) { const c = tCur; if (!c) return; tCur = null; clearTimeout(tTimer); const d = c.d; d.style.transition = 'all .22s'; d.style.opacity = '0'; d.style.transform = dir ? `translateX(${dir * 120}%)` : 'translateY(-6px)'; setTimeout(() => d.remove(), 240); setTimeout(tNext, dir ? 60 : 180); }
+  function tNext() { if (tCur) return; const t = TQ.shift(); if (!t) return; const d = document.createElement('div'); d.className = 'toast' + (t.cls ? ' ' + t.cls : ''); d.textContent = t.msg; d.style.pointerEvents = 'auto'; d.style.touchAction = 'pan-y'; d.style.userSelect = 'none';
+    while (el.toasts.firstChild) el.toasts.firstChild.remove(); el.toasts.appendChild(d); tCur = { d, msg: t.msg, cls: t.cls, fight: t.fight }; tBadge(); setTimeout(() => d.classList.add('show'), 10);
+    const life = TQ.length >= 3 ? 1700 : Math.min(5200, 2200 + t.msg.length * 38); tTimer = setTimeout(() => tDrop(0), life);
+    let x0 = null, dx = 0; const up = () => { if (x0 == null) return; const go = Math.abs(dx) > 34 || Math.abs(dx) < 6; x0 = null; if (go) tDrop(Math.abs(dx) < 6 ? 0 : Math.sign(dx)); else { d.style.transform = ''; d.style.opacity = ''; } };
+    d.addEventListener('pointerdown', (e) => { x0 = e.clientX; dx = 0; e.stopPropagation(); try { d.setPointerCapture(e.pointerId); } catch (_) {} }); d.addEventListener('pointermove', (e) => { if (x0 == null) return; dx = e.clientX - x0; d.style.transition = 'none'; d.style.transform = `translateX(${dx}px)`; d.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 160)); }); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); }
+  function toastTick() { const f = tFight(); if (f && !tWasFight) { /* a fight has begun: clear the decks */ for (const t of TQ.splice(0)) if (t.cls && !t.fight) tHeld.push(t); if (tCur && !tCur.fight) { if (tCur.cls) tHeld.push({ msg: tCur.msg, cls: tCur.cls, fight: false }); tDrop(0); } }
+    if (!f && tWasFight && tHeld.length) { for (const t of tHeld.splice(0)) TQ.push(t); if (!tCur) tNext(); else tBadge(); } tWasFight = f; }
+  setInterval(toastTick, 200);
   let lastHotbar = '', lastSelKey, handT = 0, lastQKey = '', qNewsT = 0;
   function renderHotbar() {
     const p = G.player; const hb = p.hotbar(); const sel = p.selected();

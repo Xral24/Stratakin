@@ -890,3 +890,8 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - On taming, Dusty appears beside you and says in tap-through speech how to ride: make the Kin your lead (menu, your Kin, Make lead), press Ride, press again to get off. Wording changes if Thunderhoof is already lead or went to storage.
 - A game where he was tamed before this version gets the same speech the next time you are at the ranch. Dusty also repeats the how-to whenever you talk to him afterwards.
 - Checked: the speech fires with the right lines after a tame (t-tamed), smoke clean. Not checked: Dusty's position on screen, the already-tamed path.
+
+## v152 (11 Dec 2026): pop-ups one at a time, swipe to dismiss
+- Only one pop-up shows; the rest queue, with a "+N" count. Swipe sideways or tap to dismiss and bring the next. Duplicates are not queued. Longer text stays longer; a long queue moves faster. Queue capped at 6.
+- When a fight, a Link attempt or a film starts, pop-ups from before it are cleared: plain ones dropped, good/bad ones held until it ends. Notes raised during the fight still show.
+- Checked: queue, swipe, fight clear and release (t-toast), smoke clean. Not checked on a phone: the swipe under a real finger.
