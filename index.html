@@ -20061,6 +20061,14 @@ const Campaign = (() => {
   const awayFromVillage = (x, z) => !G.village || Math.hypot(x - G.village.x, z - G.village.z) > 45;
   function sites() {
     const c = C(); if (c.sites && c.sites.v === 3) return c.sites;
+    /* v167, THE STORY BY REGION (Dude, 11 Dec, after looking at how Pokemon, Zelda and RuneScape lay their stories out: 'make a decision on how to position the story with where you need to go, and the distances').
+       Decided: each chapter's places stand round one hub, a few minutes apart on foot, and the next hub is one real journey on, made with what the last chapter gave you.
+         HOME   the first village: the brook, Brannock's shore, the mining camp (within about 220 of the start)
+         COAST  Marisol's shore is the hub: the ranch stands within about 300 of it, so you leave with Thunderhoof and Gill
+         NORTH  the nearest snow to the coast, not to the start; Old Wren's peak within 700 of the snow camp, or a crag raised there
+         FAR    the fort far out, and the trapper's zoo beside it instead of back toward home
+       Only a game with no places yet is laid out this way. A game already begun keeps its map: moving a camp under a player would break their story. */
+    const fresh = !c.sites || !c.sites.mine;
     const S = Object.assign({}, c.sites || {}, { v: 3 }); if (c.sites && c.sites.mine) { const old = c.sites; Object.assign(S, old, { v: 3 }); c.sites = S; if (!S.zoo) { /* add the new places to an older save */ } }
     if (S.mine && S.zoo && S.fort) return S;
     S.mine = S.mine || ring(80, 220, (x, z) => flat(x, z, 6) && awayFromVillage(x, z), 0x31) || { x: Math.round(world.spawn.x + 90), z: Math.round(world.spawn.z) };
@@ -20069,7 +20077,9 @@ const Campaign = (() => {
       for (const [ux, uz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let ok = true; for (let t = 4; t <= 13 && ok; t++) if (world.colInfo(x + ux * t, z + uz * t).h > SEA - 4) ok = false; if (ok && world.colInfo(x + ux * 2, z + uz * 2).h < SEA + 2) return { x, z, ux, uz }; }
       return false; }, 0x32);
     if (!S.diver) { const f = ring(120, 400, (x, z) => flat(x, z, 10) && awayFromVillage(x, z) && Math.hypot(x - S.mine.x, z - S.mine.z) > 50, 0x3A); if (f) S.diver = { x: f.x - 9, z: f.z, ux: 1, uz: 0, lake: { x: f.x + 3, z: f.z } }; }
+    if (fresh && S.diver && !S.ranch) S.ranch = ring(70, 300, (x, z) => flat(x, z, 9) && awayFromVillage(x, z) && Math.hypot(x - S.mine.x, z - S.mine.z) > 60 && world.colInfo(x, z).biome === BIOME.PLAINS, 0x43, S.diver) || ring(70, 320, (x, z) => flat(x, z, 9) && awayFromVillage(x, z) && Math.hypot(x - S.mine.x, z - S.mine.z) > 60, 0x44, S.diver);
     S.ranch = S.ranch || ring(140, 360, (x, z) => flat(x, z, 9) && awayFromVillage(x, z) && Math.hypot(x - S.mine.x, z - S.mine.z) > 60 && world.colInfo(x, z).biome === BIOME.PLAINS, 0x33) || ring(140, 400, (x, z) => flat(x, z, 9) && awayFromVillage(x, z) && Math.hypot(x - S.mine.x, z - S.mine.z) > 60, 0x34);
+    if (fresh && S.diver && !S.snow) S.snow = ring(120, 2000, (x, z) => world.colInfo(x, z).biome === BIOME.SNOW && flat(x, z, 3), 0x45, S.diver);
     S.snow = S.snow || ring(150, 2000, (x, z) => world.colInfo(x, z).biome === BIOME.SNOW && flat(x, z, 3), 0x35);
     /* v164 (Dude, 11 Dec: 'make the quests way more centric to where you go, so you don't do one thing then bugger off to the other side of the world'). The snow camp and the hermit's peak were each the nearest
        of their kind to the START, which could put them on opposite sides of the map with a sea between. In a new game the peak is the nearest good one to the SNOW CAMP, so the snow chapter and the glider chapter share a country.
@@ -20085,6 +20095,8 @@ const Campaign = (() => {
     S.peak = S.peak || ring(150, 2000, peakTest, 0x36);
     if (!S.peak) { const f = ring(260, 700, (x, z) => flat(x, z, 8) && awayFromVillage(x, z), 0x3B); if (f) { const h = world.colInfo(f.x, f.z).h; S.peak = { x: f.x, z: f.z, h: h + 30, nx: f.x + 30, nz: f.z, top: h + 22, crag: true }; } }
     S.fort = S.fort || ring(500, 1000, (x, z) => flat(x, z, 10) && flat(x + 30, z, 10) && flat(x + 60, z, 10) && awayFromVillage(x, z) && awayFromVillage(x + 40, z), 0x3F) || ring(400, 1200, (x, z) => land(x, z) && land(x + 40, z) && land(x + 76, z) && awayFromVillage(x, z), 0x40);
+    if (fresh && S.fort && !S.zoo) S.zoo = ring(140, 420, (x, z) => flat(x, z, 9) && awayFromVillage(x, z) && [S.mine, S.ranch, S.diver].every(o => !o || Math.hypot(x - o.x, z - o.z) > 70), 0x46, S.fort);
+    if (fresh) S.regions = 1;
     S.zoo = S.zoo || ring(280, 700, (x, z) => flat(x, z, 9) && awayFromVillage(x, z) && [S.mine, S.ranch, S.diver].every(o => !o || Math.hypot(x - o.x, z - o.z) > 70), 0x3C);
     if (S.zoo && world.lost) { // the trapper's country: further out, the way the Lost World lies
       const a = Math.atan2(wd(world.lost.z - S.zoo.z), wd(world.lost.x - S.zoo.x));
@@ -20236,7 +20248,7 @@ const Campaign = (() => {
   }
   // where Tam got lost: the same spot every session, and always on land you can stand on (never out on the water or up a cliff face)
   // a dark hold near the snow camp: if there is one, that is where the Bound took Tam
-  function tamHold(s) { if (!s || typeof Keeps === 'undefined') return null; let best = null, bd = 1e9; for (const k of Keeps.sites()) { if (k.core || (k.i || 0) > 2) continue; const d = Math.hypot(k.x - s.x, k.z - s.z); if (d < bd) { bd = d; best = k; } } return best; } /* always one of the first three holds you meet: whichever of them is nearest the snow camp */
+  function tamHold(s) { if (!s || typeof Keeps === 'undefined') return null; let best = null, bd = 1e9; for (const k of Keeps.sites()) { if (k.core || (k.i || 0) > 2) continue; const d = Math.hypot(k.x - s.x, k.z - s.z); if (d < bd) { bd = d; best = k; } } if (C().sites && C().sites.regions && bd > 320) return null; /* v167: in a game laid out by region, a keep more than a few minutes from the snow camp is not Tam's prison. He is found in the snow instead, as the story first had it, and the keeps wait for their own chapter */ return best; } /* always one of the first three holds you meet: whichever of them is nearest the snow camp */
   const holdStamped = (k) => world.getBlock(k.x + 8, k.y + 2, k.z) === B.FORTSTONE;
   // his cell: iron bars in the back corner of the courtyard, and a roof
   function cellBlocks(L, fn) { for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { for (let y = L.y + 1; y <= L.y + 2; y++) if (dx || dz) fn(L.x + dx, y, L.z + dz); fn(L.x + dx, L.y + 3, L.z + dz); } }
@@ -20624,7 +20636,7 @@ const Campaign = (() => {
   function needsText(qid, long) { const n = needs(qid); if (!n) return ''; const ready = n.list.every(i => i.have >= i.need);
     if (!long) return ready ? `You have what ${n.who} asked for. Take it back` : `${n.who} wants: ` + n.list.map(i => `${i.name.toLowerCase()} ${Math.min(i.have, i.need)}/${i.need}`).join(' · ');
     return `<b>${n.who} asked for, to make ${n.what}:</b>` + n.list.map(i => `<br>${i.have >= i.need ? '✓' : '○'} ${i.need} ${i.name} (you have ${i.have})${i.have >= i.need ? '' : ' · ' + i.how}`).join('') + (ready ? `<br><b>You have it all. Go back to ${n.who}.</b>` : ''); }
-  return { frostHint, needs, needsText, getPerson: (id) => people.find(n => n.id === id) || null, removePerson: (id) => { const i = people.findIndex(n => n.id === id); if (i >= 0) people.splice(i, 1); return i; }, kinmasterSp: () => kinmasterSpecies(), spawnPerson: (...a) => person(...a), hasPerson: (id) => people.some(n => n.id === id), init, update, talk, fisherHook, tryGate, onBoss, target, talkable, entities, locked, give, sites, mapMarks, onRogueTamed, stampPosts, get rogue() { return rogue; }, C };
+  return { _lostOf: lostOf, frostHint, needs, needsText, getPerson: (id) => people.find(n => n.id === id) || null, removePerson: (id) => { const i = people.findIndex(n => n.id === id); if (i >= 0) people.splice(i, 1); return i; }, kinmasterSp: () => kinmasterSpecies(), spawnPerson: (...a) => person(...a), hasPerson: (id) => people.some(n => n.id === id), init, update, talk, fisherHook, tryGate, onBoss, target, talkable, entities, locked, give, sites, mapMarks, onRogueTamed, stampPosts, get rogue() { return rogue; }, C };
 })();
 
 // ---------- taming: you get on an unbroken Kin and it bucks under you. A big gauge hangs in the middle of the screen, see-through, so you

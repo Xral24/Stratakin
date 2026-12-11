@@ -975,3 +975,10 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
   - Zelda: a small walled starting area that teaches everything and hands you the glider to leave; after that, regions of fixed difficulty, each opened by an item.
   - RuneScape: quest series are tied to one area, finishing them opens more of that area, and early play stays round the starting town; travel unlocks are quest rewards.
   - For Stratakin: five regions in a fixed order, each a ring of sites no more than about 250 m apart round a hub town, 400 to 600 m between neighbouring hubs, one travel unlock earned at the end of each region and needed for the next crossing (Thunderhoof, Gill, Sailfin, glider). Tracker never points out of the region until its chain is done. New games only.
+
+## v167 (11 Dec 2026): the story laid out by region (new games)
+- Campaign.sites() for a game with no places yet: ranch is searched round Marisol's shore (70 to 320), the snow camp is the nearest snow to the coast rather than to the start, the peak stays near the snow camp (v164), the zoo is searched round the fort (140 to 420). Flag S.regions = 1. A game already begun is untouched.
+- Tam: in a region-laid game, if none of the first three keeps is within 320 of the snow camp he is found in the snow near the camp (the original shelter story) instead of in a distant keep.
+- Measured in four seeds (t-sites): start to mine 80; start to coast 111 to 153; coast to ranch 70 to 118; snow to peak 90 to 480; fort to zoo 152 to 189. Coast to snow is 120, 348, 816 and 828: that leg is as long as the world's nearest snow, which the layout cannot shorten.
+- NOT done from the plan: nothing stops the tracker pointing across regions beyond quest order (the order already runs Home, Coast, North); the Deep and the Far Country quests (lab, skyroot, lost world) are not re-placed; no cap on the snow leg (would need the world generator to guarantee snow near the start).
+- Checked: t-sites, t-lostsnow, t-talkall, smoke. Not played through as a new game.

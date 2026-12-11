@@ -1,4 +1,5 @@
 const { open } = require('/home/claude/strata-test/harness');
-(async () => { for (const seed of ['reach-1', 'rail-1', 'gill-1']) { const h = await open(); await h.newGame(seed); await h.calm();
-  const r = await h.ev(() => { const S = Campaign.sites(), sp = G.world.spawn, d = (a, b) => a && b ? Math.round(Math.hypot(a.x - b.x, a.z - b.z)) : null; return { snowFromStart: d(S.snow, sp), peakFromStart: d(S.peak, sp), snowToPeak: d(S.snow, S.peak), crag: !!(S.peak && S.peak.crag) }; });
+(async () => { for (const seed of (process.argv[2] || 'reach-1,rail-1,gill-1,signs-1').split(',')) { const h = await open(); await h.newGame(seed); await h.calm();
+  const r = await h.ev(() => { const S = Campaign.sites(), sp = G.world.spawn, W = WORLD_W, wd = (a) => ((a % W) + W + W / 2) % W - W / 2, d = (a, b) => a && b ? Math.round(Math.hypot(wd(a.x - b.x), wd(a.z - b.z))) : null; let hold = null; try { const L = Campaign._lostOf ? Campaign._lostOf(S.snow) : null; hold = L && L.hold ? d(S.snow, L) : null; } catch (e) {}
+    return { regions: S.regions || 0, 'start>mine': d(sp, S.mine), 'start>coast': d(sp, S.diver), 'coast>ranch': d(S.diver, S.ranch), 'coast>snow': d(S.diver, S.snow), 'start>snow': d(sp, S.snow), 'snow>peak': d(S.snow, S.peak), 'snow>keep': hold, 'start>fort': d(sp, S.fort), 'fort>zoo': d(S.fort, S.zoo) }; });
   console.log(seed, JSON.stringify(r), JSON.stringify(h.errors.slice(0, 2))); await h.close(); } })();
