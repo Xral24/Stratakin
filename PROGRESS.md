@@ -960,3 +960,9 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - Peak finding: mountains at about y 78 and above are capped by Cloudstone (a sky island sits on the summit; the summit torch is inside it). So the "cannot walk to the summit" result from the sweep was the walker hitting cloudstone. peakStair stays OFF. OPEN: decide whether sky islands should sit on peaks at all, and check The Nest plays from on top of one.
 - OPEN, bigger: the rest of the story map is still laid out round the start (mine, diver, ranch, fort, zoo). Dude wants region by region: "now conquer this side of the map, then that side". Needs a proper pass on site order and placement.
 - Checked: t-again, t-sail (break-in stubbed), t-sites, t-road, smoke. Not played: the real sailfin ride.
+
+## v165 (11 Dec 2026): trade signs on shop fronts
+- New module js/signs.js. Every shop in a land town gets a hanging blade sign on an iron bracket beside its door: a board in the trade's colour with a carved emblem (mug: inn, loaf: bakery, skull: voodoo hut, two cards: games hall where Strata is played, coins: trader, sword: armoury, flask: alchemist, striped pole: barber, and so on for 24 trades plus the elder's crown).
+- In a town still held, the keepers are hidden by design and the shops are empty. Signs there are boarded over (dull board, two planks across), and walking into one gives a hint once per town.
+- Seen: stills along a street in the first village show the boards and emblems (trader, juice, voodoo, bakery). Sizes are a first pass. Not done: Atlantis, stilt villages, Moon and Halo towns; no sign for plain houses. The old marker (an ore block over the door) is still there.
+- Smoke clean.

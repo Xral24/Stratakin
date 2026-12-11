@@ -18169,6 +18169,7 @@ const Village = (() => {
     const out = [];
     if (active) out.push(...trainPieces(active), ...ferryPieces(active));
     if (active && (active.style === 'halo' || G.wallDressOn)) { const wm = wallDress(active); /* parked: not yet checked by eye, and the Moon and Halo are to get shapes of their own */ if (wm) out.push({ x: active.x + 0.5, y: active.y, z: active.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, wide: wallRadius(state(active.id)) + 6, mesh: wm }); } /* judged by its edge, not its middle: a city's wall is a long way from its square */
+    if (active && typeof Signs !== 'undefined') { try { out.push(...Signs.forTown(active, layout(active), !!state(active.id).freed)); } catch (e) {} } /* v165: a trade sign by every shop door */
     if (active) {
       for (const n of active.npcs) if (!n.hidden) out.push({ x: n.x, y: n.y, z: n.z, yaw: n.yaw, model: n.model, mesh: n.mesh, scale: n.scale || 1, hover: 0, skyMul: 1, src: n });
       if (active.gang && !state(active.id).freed) for (const g of active.gang) { g.yaw = Math.atan2(G.player.x - g.x, G.player.z - g.z); g.y = standY(g.x, g.y, g.z) ?? g.y; out.push(g); } /* the ones waiting their turn stand behind the first and watch you */
@@ -27973,6 +27974,66 @@ const Fusing = (() => {
         motes: Array.from({ length: 44 }, (_, i) => ({ a: Math.random() * TAU, r0: 0.28 + Math.random() * 0.3, r: 0.4, d: i % 2 ? 1 : -1, s: 1.5 + Math.random() * 2.5, c: [col, stoneCol, '#ffffff'][i % 3] })) };
       ov.style.display = 'block'; try { UI.sfx('glide'); } catch (e) {} raf = requestAnimationFrame(frame); return true; } catch (e) { console.warn('fusing off:', e.message); st = null; if (ov) ov.style.display = 'none'; return false; } }
   return { play, close, get active() { return !!st; }, get state() { return st; } };
+})();
+
+</script>
+<script>
+/* Signs: a trade sign over every shop door (v165).
+   Dude, 11 Dec 2026: 'the front of them need to be distinct, so you know that, oh, that one is the voodoo doctor. Oh, this is the inn. Oh, this is where you can play Strata.
+   When I went in the bigger village or town, they all look the same, you have no idea where you're going into.'
+   Every shop gets a blade sign on an iron bracket beside its door, the old way a street told you its trades before anyone could read: a painted board in the trade's own colour
+   and a carved thing on it that says what is inside. A mug for the inn, a loaf for the bakery, a skull for the voodoo hut, two cards for the games hall where Strata is played.
+   Drawn in code, lit a little so it reads at dusk, and it swings.
+   In a town that is still held the keepers are in hiding and their shops stand empty: the signs there are boarded over, dull, with two planks nailed across. */
+const Signs = (() => {
+  const IRON = [0.16, 0.16, 0.19], WOOD = [0.42, 0.28, 0.16], CREAM = [0.94, 0.9, 0.8], GOLD = [0.98, 0.78, 0.22], RED = [0.82, 0.2, 0.18], WHITE = [0.96, 0.96, 0.96], BLACK = [0.08, 0.08, 0.1], GREEN = [0.28, 0.66, 0.34], BLUE = [0.26, 0.5, 0.86], PURPLE = [0.5, 0.3, 0.7], PINK = [0.95, 0.5, 0.62], ORANGE = [0.96, 0.56, 0.16], SILVER = [0.8, 0.84, 0.88], TAN = [0.82, 0.62, 0.36], BROWN = [0.36, 0.22, 0.12];
+  const CY = 2.72, CZ = 0.86; /* the middle of the board: this high above the doorstep, this far out from the wall */
+  const E = { emis: true }, t = (mb, pts, r, c, o) => mb.tube(pts.map(p => [p[0], CY + p[1], CZ + p[2]]), Array.isArray(r) ? r : pts.map(() => r), c, Object.assign({ segs: 6, cap0: 'round', cap1: 'round' }, o || {})), b = (mb, x, y, z, r, c, o) => mb.ball(x, CY + y, CZ + z, r, c, Object.assign({ n: 2 }, o || {})), bl = (mb, y0, z0, y1, z1, w, c, rd) => mb.blob(-w, CY + y0, CZ + z0, w, CY + y1, CZ + z1, rd == null ? 0.6 : rd, c, { n: 2 });
+  const arc = (R, a0, a1, n) => { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([0, Math.sin(a) * R, Math.cos(a) * R]); } return o; };
+  /* each: [board colour, what is carved on it]. Everything is built fat through the board so it stands proud of both faces */
+  const KIND = {
+    inn: [[0.5, 0.12, 0.12], (mb) => { bl(mb, -0.2, -0.17, 0.16, 0.13, 0.13, TAN, 0.35); bl(mb, 0.14, -0.19, 0.24, 0.15, 0.14, CREAM, 0.8); t(mb, arc(0.11, -1.2, 1.2, 6).map(p => [0, p[1] - 0.02, p[2] + 0.13]), 0.035, TAN); }], /* a foaming mug */
+    bakery: [[0.72, 0.5, 0.2], (mb) => { bl(mb, -0.14, -0.26, 0.12, 0.26, 0.13, [0.78, 0.5, 0.22], 0.9); for (const z of [-0.12, 0, 0.12]) t(mb, [[0, 0.1, z - 0.04], [0, 0.13, z + 0.04]], 0.03, CREAM); }], /* a loaf, slashed */
+    juice: [[0.2, 0.55, 0.3], (mb) => { bl(mb, -0.22, -0.11, 0.14, 0.11, 0.11, ORANGE, 0.3); t(mb, [[0, 0.05, 0.02], [0, 0.3, 0.14]], 0.022, WHITE); b(mb, 0, 0.2, -0.1, 0.07, GREEN); }], /* a glass, a straw, a leaf */
+    voodoo: [[0.28, 0.14, 0.4], (mb) => { b(mb, 0, 0.05, 0, 0.19, WHITE); bl(mb, -0.2, -0.09, -0.04, 0.09, 0.1, WHITE, 0.4); for (const z of [-0.08, 0.08]) for (const x of [-0.15, 0.15]) b(mb, x, 0.07, z, 0.055, BLACK); }], /* a skull */
+    trader: [[0.2, 0.3, 0.5], (mb) => { for (const [y, z] of [[-0.12, -0.08], [0.0, 0.08], [0.12, -0.04]]) bl(mb, y - 0.045, z - 0.15, y + 0.045, z + 0.15, 0.15, GOLD, 0.9); }], /* a stack of coin */
+    post: [[0.3, 0.36, 0.2], (mb) => { bl(mb, -0.17, -0.2, 0.17, 0.2, 0.12, TAN, 0.25); t(mb, [[0, -0.17, 0], [0, 0.17, 0]], 0.03, BROWN, { segs: 4 }); t(mb, [[0, 0, -0.2], [0, 0, 0.2]], 0.03, BROWN, { segs: 4 }); }], /* a parcel tied with string */
+    games: [[0.1, 0.4, 0.26], (mb) => { mb.plate([[-0.1, CY - 0.2, CZ - 0.2], [-0.1, CY + 0.18, CZ - 0.12], [-0.1, CY + 0.12, CZ + 0.12], [-0.1, CY - 0.26, CZ + 0.04]], 0.2, WHITE); b(mb, 0, -0.04, -0.04, 0.07, RED, E); mb.plate([[-0.1, CY - 0.14, CZ + 0.0], [-0.1, CY + 0.24, CZ + 0.02], [-0.1, CY + 0.24, CZ + 0.24], [-0.1, CY - 0.14, CZ + 0.22]], 0.2, CREAM); b(mb, 0, 0.05, 0.12, 0.07, BLACK); }], /* two cards: Strata is played here */
+    armoury: [[0.3, 0.3, 0.34], (mb) => { t(mb, [[0, -0.28, 0], [0, 0.26, 0]], [0.05, 0.02], SILVER, { segs: 4 }); t(mb, [[0, -0.16, -0.13], [0, -0.16, 0.13]], 0.035, GOLD); b(mb, 0, -0.3, 0, 0.05, GOLD); }], /* a sword, point up */
+    armourer: [[0.34, 0.2, 0.14], (mb) => { bl(mb, -0.2, -0.2, 0.22, 0.2, 0.09, SILVER, 0.7); bl(mb, -0.1, -0.1, 0.12, 0.1, 0.12, RED, 0.7); }], /* a shield with a boss */
+    alchemist: [[0.14, 0.34, 0.36], (mb) => { b(mb, 0, -0.1, 0, 0.19, GREEN, E); t(mb, [[0, 0.02, 0], [0, 0.26, 0]], 0.06, [0.7, 0.9, 0.8]); t(mb, [[0, 0.27, -0.03], [0, 0.27, 0.03]], 0.075, BROWN, { segs: 5 }); }], /* a flask, glowing */
+    restaurant: [[0.56, 0.2, 0.14], (mb) => { bl(mb, -0.14, -0.25, -0.06, 0.25, 0.25, WHITE, 0.9); b(mb, 0, 0.02, 0, 0.16, [0.75, 0.42, 0.2]); t(mb, [[0, 0.2, -0.06], [0, 0.32, -0.02], [0, 0.24, 0.06]], 0.018, WHITE); }], /* a plate of something hot */
+    sanctuary: [[0.9, 0.86, 0.8], (mb) => { b(mb, 0, 0.08, -0.1, 0.13, PINK); b(mb, 0, 0.08, 0.1, 0.13, PINK); t(mb, [[0, 0.04, -0.2], [0, -0.24, 0]], [0.05, 0.03], PINK); t(mb, [[0, 0.04, 0.2], [0, -0.24, 0]], [0.05, 0.03], PINK); bl(mb, -0.1, -0.12, 0.1, 0.12, 0.1, PINK, 0.8); }], /* a heart */
+    stables: [[0.3, 0.2, 0.1], (mb) => { t(mb, arc(0.2, -0.6, Math.PI + 0.6, 10), 0.05, SILVER); }], /* a horseshoe, open end down */
+    aerie: [[0.4, 0.62, 0.86], (mb) => { for (let i = 0; i < 4; i++) t(mb, [[0, -0.2 + i * 0.03, -0.2], [0, 0.0 + i * 0.09, 0.24 - i * 0.07]], [0.04, 0.015], i % 2 ? WHITE : CREAM); }], /* a wing */
+    tailor: [[0.5, 0.16, 0.36], (mb) => { t(mb, [[0, -0.24, -0.16], [0, 0.2, 0.12]], 0.022, SILVER); t(mb, [[0, -0.24, 0.16], [0, 0.2, -0.12]], 0.022, SILVER); t(mb, arc(0.06, 0, 6.3, 8).map(p => [0, p[1] + 0.24, p[2] + 0.15]), 0.022, RED); t(mb, arc(0.06, 0, 6.3, 8).map(p => [0, p[1] + 0.24, p[2] - 0.15]), 0.022, RED); }], /* scissors */
+    enchanter: [[0.16, 0.12, 0.4], (mb) => { for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832 + 1.5708; t(mb, [[0, 0, 0], [0, Math.sin(a) * 0.28, Math.cos(a) * 0.28]], [0.09, 0.012], GOLD, E); } b(mb, 0, 0, 0, 0.1, GOLD, E); }], /* a star, lit */
+    cartographer: [[0.24, 0.36, 0.3], (mb) => { bl(mb, -0.16, -0.22, 0.16, 0.22, 0.09, CREAM, 0.2); for (const z of [-0.22, 0.22]) t(mb, [[0, -0.18, z], [0, 0.18, z]], 0.05, TAN); t(mb, [[0, -0.08, -0.12], [0, 0.04, -0.02], [0, -0.02, 0.08], [0, 0.1, 0.14]], 0.02, RED); }], /* a map with a route on it */
+    daycare: [[0.5, 0.74, 0.86], (mb) => { bl(mb, -0.24, -0.16, 0.24, 0.16, 0.16, CREAM, 1); for (const [y, z] of [[0.08, -0.07], [-0.06, 0.06], [0.14, 0.05]]) b(mb, 0.14, y, z, 0.045, BLUE); for (const [y, z] of [[0.08, -0.07], [-0.06, 0.06], [0.14, 0.05]]) b(mb, -0.14, y, z, 0.045, BLUE); }], /* a spotted egg */
+    barber: [[0.9, 0.9, 0.92], (mb) => { t(mb, [[0, -0.28, 0], [0, 0.28, 0]], 0.09, WHITE, { segs: 8 }); for (let i = 0; i < 5; i++) t(mb, [[0, -0.24 + i * 0.12, -0.095], [0, -0.16 + i * 0.12, 0.095]], 0.03, i % 2 ? BLUE : RED); b(mb, 0, 0.3, 0, 0.1, GOLD); b(mb, 0, -0.3, 0, 0.1, GOLD); }], /* a striped pole */
+    mirror: [[0.2, 0.2, 0.26], (mb) => { t(mb, arc(0.21, 0, 6.3, 14), 0.035, GOLD); bl(mb, -0.19, -0.19, 0.19, 0.19, 0.07, [0.72, 0.86, 0.94], 1); }], /* a looking-glass */
+    designer: [[0.08, 0.08, 0.1], (mb) => { bl(mb, -0.12, -0.26, -0.05, 0.26, 0.26, PINK, 0.9); bl(mb, -0.06, -0.14, 0.2, 0.14, 0.14, PINK, 0.6); t(mb, [[0, -0.03, -0.145], [0, -0.03, 0.145]], 0.03, GOLD); }], /* a hat */
+    kinwear: [[0.36, 0.5, 0.2], (mb) => { t(mb, arc(0.2, 0, 6.3, 14), 0.045, RED); b(mb, 0, -0.26, 0, 0.07, GOLD, E); }], /* a collar and its tag */
+    kinmarket: [[0.5, 0.36, 0.14], (mb) => { b(mb, 0, -0.08, 0, 0.14, BROWN); for (const [y, z] of [[0.1, -0.16], [0.18, -0.05], [0.18, 0.06], [0.1, 0.17]]) b(mb, 0, y, z, 0.06, BROWN); }], /* a paw */
+    kinshow: [[0.16, 0.22, 0.5], (mb) => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; b(mb, 0, 0.06 + Math.sin(a) * 0.15, Math.cos(a) * 0.15, 0.07, i % 2 ? GOLD : BLUE); } b(mb, 0, 0.06, 0, 0.11, GOLD, E); t(mb, [[0, -0.06, -0.04], [0, -0.3, -0.12]], 0.035, BLUE); t(mb, [[0, -0.06, 0.04], [0, -0.3, 0.12]], 0.035, BLUE); }], /* a rosette */
+    station: [[0.2, 0.2, 0.22], (mb) => { t(mb, arc(0.22, 0, 6.3, 14), 0.04, SILVER); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; t(mb, [[0, 0, 0], [0, Math.sin(a) * 0.21, Math.cos(a) * 0.21]], 0.02, SILVER, { segs: 4 }); } b(mb, 0, 0, 0, 0.06, RED); }], /* a wheel */
+    elder: [[0.44, 0.1, 0.14], (mb) => { bl(mb, -0.14, -0.2, -0.02, 0.2, 0.2, GOLD, 0.3); for (const z of [-0.17, 0, 0.17]) { t(mb, [[0, -0.02, z], [0, 0.2, z]], [0.06, 0.02], GOLD); b(mb, 0, 0.22, z, 0.04, RED, E); } }], /* a crown: the hall */
+  };
+  const ALIAS = { voodoohut: 'voodoo' };
+  function build(mb, kind, shut) { const K = KIND[kind] || KIND[ALIAS[kind]] || null, col = shut ? [0.22, 0.2, 0.19] : (K ? K[0] : [0.4, 0.3, 0.2]);
+    /* the bracket: out from the wall, a brace under it, two short chains */ mb.tube([[0, 3.42, 0.02], [0, 3.42, 1.42]], [0.04, 0.035], IRON, { segs: 5, cap1: 'round' }); mb.tube([[0, 3.0, 0.02], [0, 3.4, 0.5]], [0.03, 0.03], IRON, { segs: 4 }); mb.tube(arc(0.09, 0, 6.3, 8).map(p => [0, 3.42 + p[1], 1.46 + p[2]]), [0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02], IRON, { segs: 4 });
+    for (const z of [CZ - 0.34, CZ + 0.34]) mb.tube([[0, 3.4, z], [0, CY + 0.42, z]], [0.018, 0.018], IRON, { segs: 4 });
+    /* the board, with a darker frame so it reads against a pale wall */ mb.plate([[-0.045, CY - 0.44, CZ - 0.5], [-0.045, CY + 0.44, CZ - 0.5], [-0.045, CY + 0.44, CZ + 0.5], [-0.045, CY - 0.44, CZ + 0.5]], 0.09, WOOD); mb.plate([[-0.06, CY - 0.38, CZ - 0.44], [-0.06, CY + 0.38, CZ - 0.44], [-0.06, CY + 0.38, CZ + 0.44], [-0.06, CY - 0.38, CZ + 0.44]], 0.12, col);
+    if (shut) { for (const s of [-1, 1]) mb.plate([[-0.08, CY - 0.36 * s - 0.05, CZ - 0.46], [-0.08, CY - 0.36 * s + 0.05, CZ - 0.46], [-0.08, CY + 0.36 * s + 0.05, CZ + 0.46], [-0.08, CY + 0.36 * s - 0.05, CZ + 0.46]], 0.16, [0.5, 0.38, 0.24]); return; }
+    if (K) K[1](mb); else mb.ball(0, CY, CZ, 0.16, GOLD, { n: 2 }); }
+  /* the signs for the town you are in. L is its layout (shops with their lot centres and the way each faces) */
+  const told = new Set();
+  function forTown(v, L, freed) { const out = []; if (!v || !L || !L.shops) return out; if (v.atlantis || v.type === 'sea') return out; /* the glass city and the stilt villages are built another way: not yet */
+    for (const s of L.shops) { if (!s || s.castle || s.raised || s.kind === 'house' || s.dirX == null) continue; const shut = !freed, key = 'sign:' + s.kind + (shut ? ':shut' : ''), px = -s.dirZ, pz = s.dirX; /* beside the door, on its right as you face it */
+      if (shut && !told.has(v.id) && typeof G !== 'undefined' && G.player && Math.abs(G.player.x - s.x - 0.5) < 2.6 && Math.abs(G.player.z - s.z - 0.5) < 2.6) { told.add(v.id); try { UI.toast('Bare shelves, and nobody answers. Maybe they went to ground when the town was taken.'); } catch (e) {} }
+      out.push({ x: s.x + 0.5 + s.dirX * 3.56 + px * 1.9, y: (s.y != null ? s.y : v.y) - 0.45, z: s.z + 0.5 + s.dirZ * 3.56 + pz * 1.9, yaw: Math.atan2(s.dirX, s.dirZ), scale: 1.3, hover: 0, skyMul: 1, sign: s.kind, mesh: R.entityMesh(key, (mb) => build(mb, s.kind, shut)) }); }
+    return out; }
+  return { forTown, kinds: () => Object.keys(KIND), _build: build };
 })();
 
 </script>

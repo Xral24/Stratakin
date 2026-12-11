@@ -3209,6 +3209,7 @@ const Village = (() => {
     const out = [];
     if (active) out.push(...trainPieces(active), ...ferryPieces(active));
     if (active && (active.style === 'halo' || G.wallDressOn)) { const wm = wallDress(active); /* parked: not yet checked by eye, and the Moon and Halo are to get shapes of their own */ if (wm) out.push({ x: active.x + 0.5, y: active.y, z: active.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, wide: wallRadius(state(active.id)) + 6, mesh: wm }); } /* judged by its edge, not its middle: a city's wall is a long way from its square */
+    if (active && typeof Signs !== 'undefined') { try { out.push(...Signs.forTown(active, layout(active), !!state(active.id).freed)); } catch (e) {} } /* v165: a trade sign by every shop door */
     if (active) {
       for (const n of active.npcs) if (!n.hidden) out.push({ x: n.x, y: n.y, z: n.z, yaw: n.yaw, model: n.model, mesh: n.mesh, scale: n.scale || 1, hover: 0, skyMul: 1, src: n });
       if (active.gang && !state(active.id).freed) for (const g of active.gang) { g.yaw = Math.atan2(G.player.x - g.x, G.player.z - g.z); g.y = standY(g.x, g.y, g.z) ?? g.y; out.push(g); } /* the ones waiting their turn stand behind the first and watch you */
