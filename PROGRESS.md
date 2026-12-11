@@ -917,3 +917,6 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - After your first fish, Old Brannock offers Gill, his river-fish. Wade in near him and the break-in starts by itself: the Thunderhoof needle, gentler (8 seconds, no damage if thrown, she comes back after 5 s). Win and Gill joins your party, already rideable in water at any level. Then Brannock gives the water egg as the reward.
 - A game that already has the egg is offered Gill the next time you talk to him.
 - Checked with the break-in stubbed: offer, start in water, Gill joins and is rideable, egg after (t-gill). Smoke clean. Not played: the real needle game in water, or Gill's speed across a sea.
+
+## v158 (11 Dec 2026): Gill's break-in fixed
+- v157 passed a name where the break-in expects a function, which crashed the game loop every frame once the gauge came up: no fish, nothing moving. My test had the break-in stubbed out, so it did not catch it. Fixed and re-tested with the real needle game in real water (t-gill2): Gill is under you, the count runs, no errors.
