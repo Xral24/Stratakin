@@ -79,6 +79,7 @@ const Avatar = (() => {
     const key = p && p.selected ? p.selected() : null; const item = key ? ITEMS[key] : null;
     if (typeof G !== 'undefined' && (G._glK || 0) > 0.16) return { main: null, off: null }; /* both hands are for the glider: what he held is put away until he lands */
     let main = item ? key : null, off = null;
+    if (p && p.workUntil && performance.now() < p.workUntil && !p.blocking) { if (p.workKey && ITEMS[p.workKey]) return { main: p.workKey, off: null }; return { main: null, off: null }; } /* digging: the tool for the job is in his hand, or his bare hands, until a moment after he stops */
     if (main && main.startsWith('sh_')) { off = main; main = null; }
     if (main && ITEMS[main] && ITEMS[main].arrow && typeof Combat !== 'undefined' && Combat.bow) { const bw = Combat.bow(); if (bw && bw !== 'raygun' && ITEMS[bw]) main = bw; } /* arrows picked: he holds the bow they go in */
     if (p && p.blocking && !off && typeof Combat !== 'undefined' && Combat.shield) { const sh = Combat.shield(); if (sh && ITEMS[sh.id]) off = sh.id; }

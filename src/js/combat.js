@@ -376,7 +376,8 @@ const Combat = (() => {
     armT -= dt; if (armT <= 0) { armT = 1; const hb = G.buffOn ? G.buffOn('hearts') : null; const mx = 10 + (wornPerk('heart', true) ? 2 : 0) + (hb ? hb.amt : 0); if (p.maxHp !== mx) { p.maxHp = mx; if (p.hp > mx) p.hp = mx; } }
     // holding a weapon with a shield in the bag: hold means block, not dig
     const w = weapon(); const sh = shield();
-    const wantBlock = !!(sh && ((w && input && input.mine) || G.blockHeld)); // hold the screen with a weapon out, or hold the shield button
+    const threat = !!(nearestFoe(p, 18) || (typeof Wild !== 'undefined' && Wild.engagedNear(p, 14))); /* v163: holding the screen with a blade out only means 'shield up' when there is someone to raise it against. With nobody near it digs and fells as it always did, so you need not put the sword away to cut a tree (Dude, 11 Dec) */
+    const wantBlock = !!(sh && ((w && threat && input && input.mine) || G.blockHeld)); // hold the screen with a weapon out and a foe near, or hold the shield button
     if (wantBlock && !p.blocking) blockT = 0; p.blocking = wantBlock; if (p.blocking) blockT += dt;
     if (G.foeFocusT > 0) G.foeFocusT -= dt;
     for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.t += dt; if (b.t > 0) { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; } if (b.t > b.life) bolts.splice(i, 1); }

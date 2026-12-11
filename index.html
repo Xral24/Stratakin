@@ -6247,6 +6247,9 @@ class Player {
   // a tool you own that is not broken (the first stone pick and the rods never wear)
   tool(k) { return this.has(k) && !(typeof Combat !== 'undefined' && Combat.broken && Combat.broken(k)); }
   pickTier() { return this.tool('pick') ? 3 : this.tool('pick_iron') ? 2 : this.has('pick_stone') ? 1 : 0; }
+  /* the tool this block is worked with, of the ones you own: a shovel for soil and snow, an axe or hatchet for wood, a pick for stone. Bare hands for leaves and the like */
+  workTool(id) { const kind = this.toolKind(id); if (kind === 'hand') return null; const pk = this.tool('pick') ? 'pick' : this.tool('pick_iron') ? 'pick_iron' : this.has('pick_stone') ? 'pick_stone' : null;
+    if (kind === 'soil') return this.tool('shovel') ? 'shovel' : pk; if (kind === 'wood') return this.tool('axe_iron') ? 'axe_iron' : this.tool('hatchet') ? 'hatchet' : null; return pk; }
   // which tool took the wear for breaking this block
   wearTool(id) {
     if (typeof Combat === 'undefined' || !Combat.use) return; const kind = this.toolKind(id); if (kind === 'hand') return;
@@ -6286,6 +6289,7 @@ class Player {
     const tm = this.toolMul(hit.id);
     if (tm <= 0) { this.mineProgress = 0; this.cantMine = hit.id; return null; }
     this.cantMine = null;
+    { const wk = this.workTool(hit.id); this.workKey = wk; this.workUntil = performance.now() + 2500; } /* v163: the right tool comes to hand by itself while you dig, and what you were holding comes back two and a half seconds after you stop */
     this.mineProgress += dt * this.mineMul * tm * (typeof G !== 'undefined' && G.buffMul ? G.buffMul('mine') : 1) / BLOCKS[hit.id].hard;
     if (this.mineProgress >= 1) {
       this.mineProgress = 0; this.mineTarget = null;
@@ -21625,6 +21629,7 @@ const Avatar = (() => {
     const key = p && p.selected ? p.selected() : null; const item = key ? ITEMS[key] : null;
     if (typeof G !== 'undefined' && (G._glK || 0) > 0.16) return { main: null, off: null }; /* both hands are for the glider: what he held is put away until he lands */
     let main = item ? key : null, off = null;
+    if (p && p.workUntil && performance.now() < p.workUntil && !p.blocking) { if (p.workKey && ITEMS[p.workKey]) return { main: p.workKey, off: null }; return { main: null, off: null }; } /* digging: the tool for the job is in his hand, or his bare hands, until a moment after he stops */
     if (main && main.startsWith('sh_')) { off = main; main = null; }
     if (main && ITEMS[main] && ITEMS[main].arrow && typeof Combat !== 'undefined' && Combat.bow) { const bw = Combat.bow(); if (bw && bw !== 'raygun' && ITEMS[bw]) main = bw; } /* arrows picked: he holds the bow they go in */
     if (p && p.blocking && !off && typeof Combat !== 'undefined' && Combat.shield) { const sh = Combat.shield(); if (sh && ITEMS[sh.id]) off = sh.id; }
@@ -24076,7 +24081,8 @@ const Combat = (() => {
     armT -= dt; if (armT <= 0) { armT = 1; const hb = G.buffOn ? G.buffOn('hearts') : null; const mx = 10 + (wornPerk('heart', true) ? 2 : 0) + (hb ? hb.amt : 0); if (p.maxHp !== mx) { p.maxHp = mx; if (p.hp > mx) p.hp = mx; } }
     // holding a weapon with a shield in the bag: hold means block, not dig
     const w = weapon(); const sh = shield();
-    const wantBlock = !!(sh && ((w && input && input.mine) || G.blockHeld)); // hold the screen with a weapon out, or hold the shield button
+    const threat = !!(nearestFoe(p, 18) || (typeof Wild !== 'undefined' && Wild.engagedNear(p, 14))); /* v163: holding the screen with a blade out only means 'shield up' when there is someone to raise it against. With nobody near it digs and fells as it always did, so you need not put the sword away to cut a tree (Dude, 11 Dec) */
+    const wantBlock = !!(sh && ((w && threat && input && input.mine) || G.blockHeld)); // hold the screen with a weapon out and a foe near, or hold the shield button
     if (wantBlock && !p.blocking) blockT = 0; p.blocking = wantBlock; if (p.blocking) blockT += dt;
     if (G.foeFocusT > 0) G.foeFocusT -= dt;
     for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.t += dt; if (b.t > 0) { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; } if (b.t > b.life) bolts.splice(i, 1); }

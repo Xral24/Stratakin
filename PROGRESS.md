@@ -946,3 +946,8 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 ## v162 (11 Dec 2026): hints, not instructions
 - DESIGN RULE from Dude: tracker and quest text should hint ("Maybe Tam is in the yard"), never spell out the answer. "That's how everything should be." Applies to all new quest text from here on.
 - Snow quest tracker reworded to nudges: "Tam was dragged into X. Maybe he is down in the yard, not up with the beast", "Something came unlocked down in the yard", and so on. Tam still explains the lock himself if you find and talk to him.
+
+## v163 (11 Dec 2026): dig and fell with a sword in hand
+- Holding the screen with a blade out and a shield owned used to always mean "shield up", so nothing could be dug or felled until the sword was put away. Now it only blocks when an aware warrior is within 18 blocks or a wild Kin is chasing within 14. Otherwise it digs.
+- While digging, the right tool shows in the hand by itself (shovel for soil and snow, axe or hatchet for wood, pick for stone, bare hands for leaves). 2.5 seconds after you stop, whatever you were holding comes back. Your selection never changes.
+- Checked: sword selected, dug sand, not blocking, shovel shown, sword back after (t-digsword). Smoke clean. Not seen on screen: the tool in the hand.

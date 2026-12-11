@@ -479,6 +479,9 @@ class Player {
   // a tool you own that is not broken (the first stone pick and the rods never wear)
   tool(k) { return this.has(k) && !(typeof Combat !== 'undefined' && Combat.broken && Combat.broken(k)); }
   pickTier() { return this.tool('pick') ? 3 : this.tool('pick_iron') ? 2 : this.has('pick_stone') ? 1 : 0; }
+  /* the tool this block is worked with, of the ones you own: a shovel for soil and snow, an axe or hatchet for wood, a pick for stone. Bare hands for leaves and the like */
+  workTool(id) { const kind = this.toolKind(id); if (kind === 'hand') return null; const pk = this.tool('pick') ? 'pick' : this.tool('pick_iron') ? 'pick_iron' : this.has('pick_stone') ? 'pick_stone' : null;
+    if (kind === 'soil') return this.tool('shovel') ? 'shovel' : pk; if (kind === 'wood') return this.tool('axe_iron') ? 'axe_iron' : this.tool('hatchet') ? 'hatchet' : null; return pk; }
   // which tool took the wear for breaking this block
   wearTool(id) {
     if (typeof Combat === 'undefined' || !Combat.use) return; const kind = this.toolKind(id); if (kind === 'hand') return;
@@ -518,6 +521,7 @@ class Player {
     const tm = this.toolMul(hit.id);
     if (tm <= 0) { this.mineProgress = 0; this.cantMine = hit.id; return null; }
     this.cantMine = null;
+    { const wk = this.workTool(hit.id); this.workKey = wk; this.workUntil = performance.now() + 2500; } /* v163: the right tool comes to hand by itself while you dig, and what you were holding comes back two and a half seconds after you stop */
     this.mineProgress += dt * this.mineMul * tm * (typeof G !== 'undefined' && G.buffMul ? G.buffMul('mine') : 1) / BLOCKS[hit.id].hard;
     if (this.mineProgress >= 1) {
       this.mineProgress = 0; this.mineTarget = null;
