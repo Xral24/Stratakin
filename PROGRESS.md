@@ -869,3 +869,6 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - A wild Kin that has not seen you now shows two buttons: "Link it" and "Fight it". Fight it starts a normal battle with your Kin (it used to be Link only, so the way into a fight was to fail a link).
 - Beating a wild Kin always gives one Essence of its main element. It was 60%.
 - Checked: both buttons show on a calm Kin and Fight it starts a plain battle (t-fightit), smoke test clean.
+
+## v147 (11 Dec 2026): Essence, one miss in seven
+- A win gives its Essence about six times in seven. A miss is never followed by another miss. Not tested beyond the smoke run.

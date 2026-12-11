@@ -691,7 +691,7 @@ G.onBattleEnd = function (result, wildE, wild, mine, ambush) {
     if (wildE.epGuard && typeof Episodes !== 'undefined') Episodes.onBattle(wildE, result);
     if (result === 'won') {
       const dom = KIN.dominant(wild.sp.elem, 1)[0];
-      /* v146: every win gives the Essence of what you beat. It was three times in five, and four wins for one Essence read as broken */ { p.add('ess_' + dom, 1); UI.toast(`${dom} Essence collected.`); }
+      /* v146: every win gives the Essence of what you beat. It was three times in five, and four wins for one Essence read as broken */ if (this.stats.essMiss || Math.random() >= 1 / 7) { this.stats.essMiss = false; p.add('ess_' + dom, 1); UI.toast(`${dom} Essence collected.`); } else this.stats.essMiss = true; /* about one win in seven gives nothing, never two running (Dude, 11 Dec) */
       if (st) { this.stats.mythicDone = true; UI.toast('The Mantlewyrm sinks back into the Starmetal. Next time, bring Void Cartridges.', 'good'); }
     } else {
       wild.buffs = null; wild.hp = Math.max(1, wild.hp);
