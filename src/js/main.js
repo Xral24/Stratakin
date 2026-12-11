@@ -150,7 +150,7 @@ G.stealthSnare = function () {
 G.deployKin = function () {
   if (this.kin.length && !this.kin.some(k => k.hp > 0)) { UI.toast('Every Kin you carry has fainted. Rest at a camp fire or give one a tonic, then come back.', 'bad'); return; }
   const p = this.player; if (Battle.active) return;
-  const e = Wild.engagedNear(p) || Wild.pick(p); if (!e) { UI.toast('Nothing is on you.'); return; }
+  const e = Wild.engagedNear(p) || Wild.pick(p) || this.stealthTarget(); if (!e) { UI.toast('Nothing is on you.'); return; } /* v146: a calm Kin that has not seen you can be fought too, not only linked (Dude, 11 Dec: the only way into a fight with one was to fail a link on purpose) */
   const healthy = this.healthyKin(); if (!healthy.length) { UI.toast('All your Kin are down. Revive them at the Voodoo Hut or with a tonic.', 'bad'); return; }
   if (healthy.length === 1) { this.sendIn(healthy[0], e); return; }
   UI.openPanel('deploy', e);
@@ -691,7 +691,7 @@ G.onBattleEnd = function (result, wildE, wild, mine, ambush) {
     if (wildE.epGuard && typeof Episodes !== 'undefined') Episodes.onBattle(wildE, result);
     if (result === 'won') {
       const dom = KIN.dominant(wild.sp.elem, 1)[0];
-      if (Math.random() < ((wild.sp.rarity || 0) >= 2 || wildE.elite ? 1 : 0.6)) { p.add('ess_' + dom, 1); UI.toast(`${dom} Essence collected.`); }
+      /* v146: every win gives the Essence of what you beat. It was three times in five, and four wins for one Essence read as broken */ { p.add('ess_' + dom, 1); UI.toast(`${dom} Essence collected.`); }
       if (st) { this.stats.mythicDone = true; UI.toast('The Mantlewyrm sinks back into the Starmetal. Next time, bring Void Cartridges.', 'good'); }
     } else {
       wild.buffs = null; wild.hp = Math.max(1, wild.hp);
@@ -1072,7 +1072,7 @@ G.loop = function (t) {
     const lead = this.activeKin();
     const eng = Wild.engagedNear(p);
     if (!this.stats.netTold && (p.has('snare') || p.has('snare2')) && ((eng && eng.dazed > 0) || (st && !eng))) { this.stats.netTold = true; this.explain('Now: the Kin-Link', (eng && eng.dazed > 0 ? 'It is down and dazed for about ten seconds. ' : 'It has not seen you. ') + 'Tap it, or tap the Link button. Drag to keep the ring on it until it locks, then hold your thumb down to draw it in. When it turns red, lift off, or the beam snaps.'); }
-    UI.setButtons({ deployLabel: this.kin.some(k => k.hp > 0) ? 'Deploy Kin' : 'No Kin fit · go and heal', deploy: !!eng && !(eng.dazed > 0) && !p.flying, snare: !!st && (p.has('snare') || p.has('snare2')) && !(eng && !(eng.dazed > 0)), ride: !p.flying && (!!p.mount || !!(this._rideable = this.rideable())), rideLabel: p.mount ? 'Off' : (this._rideable ? this._rideable.label : 'Ride'), riding: !!p.mount, ship: p.has('ship') && (p.flying || this.world.layerAt(Math.floor(p.y), Math.floor(p.x), Math.floor(p.z)) !== 'Mines'), flying: p.flying, canLand: p.flying && (p.autoLand || this.landHeight() <= G.LAND_REACH) });
+    UI.setButtons({ deployLabel: !this.kin.some(k => k.hp > 0) ? 'No Kin fit · go and heal' : eng ? 'Deploy Kin' : 'Fight it', deploy: ((!!eng && !(eng.dazed > 0)) || (!eng && !!st && !(st.dazed > 0) && this.kin.length > 0)) && !p.flying, snare: !!st && (p.has('snare') || p.has('snare2')) && !(eng && !(eng.dazed > 0)), ride: !p.flying && (!!p.mount || !!(this._rideable = this.rideable())), rideLabel: p.mount ? 'Off' : (this._rideable ? this._rideable.label : 'Ride'), riding: !!p.mount, ship: p.has('ship') && (p.flying || this.world.layerAt(Math.floor(p.y), Math.floor(p.x), Math.floor(p.z)) !== 'Mines'), flying: p.flying, canLand: p.flying && (p.autoLand || this.landHeight() <= G.LAND_REACH) });
     if (p.mount && !Taming.active && !p.mount.borrowed && (p.mount.hp <= 0 || !this.kin.includes(p.mount))) { p.mount = null; UI.toast('Your mount is down.', 'bad'); } /* while you are breaking one in, it is not yours yet (Thunderhoof, the seahorse in the ring) */
     if (p.mount && !Taming.active && p.mountMode === 'water' && !p.inWater && p.onGround) { p.mount = null; UI.toast('It cannot follow you onto land.'); }
     if (p.mount && !Taming.active && p.mountMode === 'air' && (this.frame & 15) === 0 && this.noKinFlight()) { p.mount = null; UI.toast('No room down here for wings that size. You climb off.'); }

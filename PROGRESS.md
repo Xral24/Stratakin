@@ -864,3 +864,8 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - A wild Kin no longer heals at near-full health, and cannot pick a resting move.
 - Your move button shows "Resting: N more turns" while it waits.
 - Checked: rest counts and heal amounts by test (t-cool), smoke test clean. Not played through in a real fight.
+
+## v146 (11 Dec 2026): fight a calm Kin; Essence every win
+- A wild Kin that has not seen you now shows two buttons: "Link it" and "Fight it". Fight it starts a normal battle with your Kin (it used to be Link only, so the way into a fight was to fail a link).
+- Beating a wild Kin always gives one Essence of its main element. It was 60%.
+- Checked: both buttons show on a calm Kin and Fight it starts a plain battle (t-fightit), smoke test clean.
