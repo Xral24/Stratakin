@@ -1,0 +1,6 @@
+const { open } = require('/home/claude/strata-test/harness');
+(async () => { const h = await open(); await h.newGame('talk-1'); await h.calm();
+  const r = await h.ev(async () => { const jobs = ['diver','farmer','foreman','hand','hermit','keeper','kinmaster','kinmaster_final','lost','merchant','miner','professor','rancher','runesmith','snow','spellbound','turncoat',]; const ds = Dialogue.show, op = UI.openPanel; Dialogue.show = () => {}; UI.openPanel = () => {}; const errs = {}; const c = Campaign.C(); const save = JSON.stringify(c), inv = JSON.stringify(G.player.inv || {});
+    for (const job of jobs) for (const st of [{}, { frost: 1 }, { frost: 2 }, { frost: 3 }, { pick: 1 }, { pick: 2, lava: 1 }, { ranch: 1 }, { ranch: 2 }, { ranch: 3, rogueTamed: true }, { diverMet: true }, { bulb: true, bulbStep: 1 }, { bulb: true, bulbStep: 2 }, { rod: 1 }]) { for (const k of Object.keys(c)) delete c[k]; Object.assign(c, JSON.parse(save), st); try { Campaign.talk({ id: job, name: job, job, role: 'camp', x: G.player.x, y: G.player.y, z: G.player.z }); } catch (e) { errs[job + ' ' + JSON.stringify(st)] = e.message; } }
+    for (const k of Object.keys(c)) delete c[k]; Object.assign(c, JSON.parse(save)); Dialogue.show = ds; UI.openPanel = op; return { n: jobs.length, errs }; });
+  console.log(JSON.stringify(r)); await h.close(); })();

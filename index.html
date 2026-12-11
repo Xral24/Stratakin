@@ -20428,7 +20428,7 @@ const Campaign = (() => {
 
   // ---------- talking ----------
   function talk(n) {
-    G.talkNpc = n; const c = C(); const P = G.player; const say = (lines, then) => Dialogue.show(n.name, lines, then);
+    G.talkNpc = n; const c = C(); const P = G.player; const say = (lines, then) => Dialogue.show(n.name, lines, then); const S = sites(); /* v153: the snow camp's lines asked about a place the talk never looked up, so tapping Ysolde or her brother threw an error and nothing was said */
     const relic = (seller) => () => { if (!(seller === 'turncoat' || Relics.forSeller(seller).some(r => r.need(G, c)))) return; const no = Relics.gate(seller); if (no) { setTimeout(() => Dialogue.show(n.name, [no]), 50); return; } UI.openPanel('relics', { seller, who: n.name }); };
     if (n.job === 'foreman') {
       if (!c.pick) return say(['Another one who wants to dig with their fingernails. I can see it on you.', 'Here. A stone pick. Stone gives way to it, copper and iron will, slowly. Do not lose it.', 'Go down the shaft. Ladder\'s on the side. The gallery at the bottom has ore in every wall.'], () => { c.pick = 1; give('pick_stone'); });

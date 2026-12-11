@@ -895,3 +895,7 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - Only one pop-up shows; the rest queue, with a "+N" count. Swipe sideways or tap to dismiss and bring the next. Duplicates are not queued. Longer text stays longer; a long queue moves faster. Queue capped at 6.
 - When a fight, a Link attempt or a film starts, pop-ups from before it are cleared: plain ones dropped, good/bad ones held until it ends. Notes raised during the fight still show.
 - Checked: queue, swipe, fight clear and release (t-toast), smoke clean. Not checked on a phone: the swipe under a real finger.
+
+## v153 (11 Dec 2026): Ysolde and her brother talk again
+- Tapping Ysolde or Tam at the snow camp threw an error (the talk used the camp's location without looking it up), so nothing happened. Fixed.
+- Swept every campaign character (17 roles) across 13 quest states for crashes on talk: none (t-talkall). Tap on Ysolde gives her first line (t-ysolde). Smoke clean.

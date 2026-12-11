@@ -1,0 +1,11 @@
+const { open } = require('/home/claude/strata-test/harness');
+(async () => { const h = await open(); await h.newGame(process.argv[2] || 'ys-1'); await h.calm();
+  const r = await h.ev(async () => { const p = G.player, w = G.world, S = Campaign.sites(), c = Campaign.C(); const out = { snow: S.snow ? [S.snow.x, S.snow.z] : null }; if (!S.snow) return out; c.st_snow = true; c.snowKnown = true;
+    p.x = S.snow.x + 0.6; p.z = S.snow.z + 0.6; w.ensureAround(p.x, p.z, 5, 9999); await new Promise(r => setTimeout(r, 6000)); p.y = w.groundY(Math.floor(p.x), Math.floor(p.z), 200) + 1; await new Promise(r => setTimeout(r, 2500));
+    const n = Campaign.getPerson('ysolde'); if (!n) return Object.assign(out, { err: 'no ysolde' }); out.n = [n.x, n.y, n.z, n.model.height * n.model.scale]; out.p = [p.x, p.y, p.z]; out.gyAtHer = w.groundY(Math.floor(n.x), Math.floor(n.z), 200); out.blocksAtHer = [-1, 0, 1, 2].map(q => (BLOCKS[w.getBlock(Math.floor(n.x), Math.floor(n.y) + q, Math.floor(n.z))] || {}).name);
+    const shown = []; const ds = Dialogue.show; Dialogue.show = (a, l, cb) => { shown.push([a, l[0]]); };
+    const eye = p.eye(), h2 = n.model.height * n.model.scale, dx = n.x - eye.x, dy = n.y + h2 / 2 - eye.y, dz = n.z - eye.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(dy, Math.hypot(dx, dz)); out.dist = Math.hypot(dx, dy, dz);
+    const f = U.forwardVec(p.yaw, p.pitch); out.aimDot = (f[0] * dx + f[1] * dy + f[2] * dz) / out.dist; if (out.aimDot < 0.9) { p.yaw = Math.atan2(dx, dz); const f2 = U.forwardVec(p.yaw, p.pitch); out.aimDot2 = (f2[0] * dx + f2[1] * dy + f2[2] * dz) / out.dist; }
+    out.pick = !!Npcs.pick(p) && Npcs.pick(p).name; const steps = {}; for (const [k, fn] of [['village', () => Village.pick(p)], ['first', () => 0], ['dlg', () => Dialogue.active()], ['fish', () => Fishing.active], ['taming', () => Taming.active], ['sounding', () => Side.sounding]]) { try { steps[k] = !!fn(); } catch (e) { steps[k] = 'err ' + e.message; } } out.steps = steps;
+    const yaw0 = p.yaw; G.faceCamera = () => {}; G.onTap(); out.shown = shown; Dialogue.show = ds; return out; });
+  console.log(JSON.stringify(r)); console.log(JSON.stringify(h.errors.slice(0, 3))); await h.close(); })();
