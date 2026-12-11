@@ -303,6 +303,7 @@ const Campaign = (() => {
   function stampTent(at) { world.ensureAround(Math.floor(at.x / CH), Math.floor(at.z / CH), 0, 99); const y0 = world.groundY(at.x, at.z); for (let k = 0; k < 3; k++) for (let dx = -2 + k; dx <= 2 - k; dx++) for (let dz = -2; dz <= 2; dz++) if (Math.abs(dx) === 2 - k) set(at.x + 3 + dx, y0 + 1 + k, at.z + dz, B.PLANKS); set(at.x, y0 + 1, at.z, B.CAMPFIRE); }
   // ---------- each frame ----------
   function update(dt, p, inBattle) {
+    try { gillTick(dt); } catch (e) { console.warn('gill off:', e.message); }
     if (!onEarth()) { people.length = 0; return; }
     const S = sites(); const c = C();
     tick += dt; if (tick > 0.4) { tick = 0;
@@ -495,10 +496,25 @@ const Campaign = (() => {
     }
   }
   // the fisherman, from Village: the rod first, then the water egg after your first fish
+  function giveEgg(n) { const c = C(); Dialogue.show(n.name, ['Oh, and I forgot. I found this in my net last week. An egg, slippery. You have earned it.', 'Walk it, they say, and it hatches. Into something that swims, I would bet.'], () => { const sp = waterEggSpecies(); sp.eggLabel = 'water egg'; if (G.addEgg(sp, n.name, 400)) { c.rod = 2; c.waterEgg = true; UI.toast('A water egg. It hatches as you walk.', 'good'); } }); }
+  let gillT = 0;
+  function gillSpecies() { const list = KIN.dex('earth').filter(sp => sp.home && sp.home.layer === 'Water' && sp.shape === 'fish' && sp.rarity <= 1); const sp = JSON.parse(JSON.stringify(list[0] || list[1])); sp.tame = true; return sp; }
+  function gillTick(dt) { const c = C(); if (c.fishRide !== 1 || !c.fishAt) return; const p = G.player; gillT -= dt; if (gillT > 0 || !p.inWater || p.mount || Taming.active || Dialogue.active() || Battle.active || Math.hypot(p.x - c.fishAt.x, p.z - c.fishAt.z) > 60) return;
+    const k = KIN.create(gillSpecies(), Math.max(8, G.trainerLevel || 1)); k.nick = 'Gill';
+    Taming.start(k, { mode: 'water', need: 8, level: 0.2, noHurt: true, label: 'Gill', onFall: () => { gillT = 5; UI.toast('Gill rolls you off and circles back. Stay in the water: she will come up again.', 'bad'); },
+      onDone: (kk) => { kk.tamed = true; const where = G.addKin(kk); c.fishRide = 2; const fn = people.find(q => q.job === 'fisher') || null;
+        setTimeout(() => Dialogue.show('Old Brannock', ['Ha! Twenty years and she never took to anyone that fast.', where === 'party' ? 'She swims with your party now. To ride her: get in the water, make her your lead Kin (menu, your Kin, tap Gill, Make lead) and press Ride. Hold the down arrow to dive.' : 'Your party was full, so she has gone to storage. Swap her in at a Fusion Table, make her your lead Kin, get in the water and press Ride.', 'Only in water, mind. She will not carry you up a beach.'].concat(c.rod === 1 ? ['Come and see me after. I have something else for you.'] : []), () => {}), 900); } }); }
   function fisherHook(n) {
     const c = C(); const P = G.player;
     if (!c.rod) { Dialogue.show(n.name, ['You again. You look like someone who has never held a rod.', 'Here: a whole rod, and a handful of berry bait. Face the water, tap to cast, and tap again when the marker crosses the glow. Bring me news of your first fish.'], () => { c.rod = 1; give('rod'); P.add('bait_berry', 4); }); return true; }
-    if (c.rod === 1 && (G.stats.fished || 0) >= 1) { Dialogue.show(n.name, ['A fish! Well done. Really.', 'Oh, and I forgot. I found this in my net last week. An egg, slippery. I do not know what it does. You keep it. Walk it, they say, and it hatches.'], () => { const sp = waterEggSpecies(); sp.eggLabel = 'water egg'; if (G.addEgg(sp, n.name, 400)) { c.rod = 2; c.waterEgg = true; UI.toast('A water egg. It will hatch as you walk, into a Kin that can carry you through water.', 'good'); } }); return true; }
+    /* v157, the fish that carries you (Dude, 11 Dec: crossing water takes forever, 'shouldn't I be able to ride one of the fish? ... a bit like how you ride Thunderhoof, where it's got the gauge thing to stay on it', and the egg as the reward).
+       After your first fish Brannock offers Gill, his old river-fish. Wade in near him and she comes up under you: the same needle as Thunderhoof, gentler. Stay on and she is yours to ride, and then he gives you the egg.
+       A game that already has the egg is offered Gill the next time you speak to him. */
+    const offer = (lines, then) => Dialogue.show(n.name, lines.concat(['Gill, my old river-fish, has carried me over this water for twenty years. She is too old for my weight, but not for yours.', 'Wade in off the bank here. She will come up under you and try to roll you off: lean against her with the stick and keep the needle in the middle. Stay on and she is yours.']), () => { c.fishRide = 1; c.fishAt = { x: Math.round(n.x), z: Math.round(n.z) }; if (then) then(); });
+    if (c.rod === 1 && (G.stats.fished || 0) >= 1 && !c.fishRide) { offer(['A fish! Well done. Really.', 'Now, the other thing a fish is good for: getting across. You will be all day swimming this water.']); return true; }
+    if (c.rod === 2 && !c.fishRide) { offer(['You have been swimming it, have you not? I can tell by the state of you.']); return true; }
+    if (c.fishRide === 1) { Dialogue.show(n.name, [G.player.inWater ? 'She is coming. Hold on.' : 'Get in the water, off the bank here. Gill will come up under you.']); return true; }
+    if (c.fishRide === 2 && c.rod === 1) { giveEgg(n); return true; }
     return false;
   }
 

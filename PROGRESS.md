@@ -912,3 +912,8 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 
 ## v156 (11 Dec 2026): shield button only when needed
 - The shield button shows only with a shield owned and an aware warrior within 18 blocks or a wild Kin chasing within 14. Holding a weapon alone no longer keeps it on screen. Smoke clean; not tested against a live warrior.
+
+## v157 (11 Dec 2026): Gill, the fish you ride
+- After your first fish, Old Brannock offers Gill, his river-fish. Wade in near him and the break-in starts by itself: the Thunderhoof needle, gentler (8 seconds, no damage if thrown, she comes back after 5 s). Win and Gill joins your party, already rideable in water at any level. Then Brannock gives the water egg as the reward.
+- A game that already has the egg is offered Gill the next time you talk to him.
+- Checked with the break-in stubbed: offer, start in water, Gill joins and is rideable, egg after (t-gill). Smoke clean. Not played: the real needle game in water, or Gill's speed across a sea.
