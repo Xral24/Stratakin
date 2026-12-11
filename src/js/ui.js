@@ -124,6 +124,14 @@ const UI = (() => {
   /* v152, pop-ups one at a time (Dude, 11 Dec: 'way too many all of a sudden', a third of the screen, and old ones still arriving over the top of a fight).
      One shows; the rest wait their turn. Swipe it sideways, or tap it, and it goes at once and the next comes. A small count says how many are waiting. The same message is never queued twice.
      When a fight starts, whatever was showing or waiting from before it is cleared out of the way: ordinary notes are dropped, the ones marked good or bad wait until the fight is over. Notes raised during a fight are about the fight and show as normal. */
+  /* v154, what is working on you and for how long (Dude, 11 Dec: drink a broth and there should be a little gauge that runs down, empty when it is spent).
+     A small bar under your hearts for each timed thing: the broth's warmth, an amulet, going unnoticed. It drains as the time goes, turns red and blinks in the last stretch, and goes when it is done. */
+  let fxSig = '';
+  function effects() { const now = performance.now(), L = [], add = (id, icon, name, until, total, col) => { const left = (until || 0) - now; if (left > 0) L.push({ id, icon, name, f: U.clamp(left / (total || left), 0, 1), s: Math.ceil(left / 1000), col }); };
+    add('warm', '♨', 'Warm', G.warmUntil, G.warmFor || 240000, '#ffab4a'); add('shadow', '◐', 'Unnoticed', G.shadowUntil, G.shadowFor, '#b9a2ff'); { const A = G.amulet; if (A && A.until > now) add('amu', '✦', A.name || 'Amulet', A.until, A.total, '#7fe0ff'); }
+    let box = document.getElementById('effects'); if (!box) { if (!L.length) return; box = document.createElement('div'); box.id = 'effects'; box.style.cssText = 'display:flex;flex-direction:column;gap:3px;margin-top:4px;pointer-events:none'; el.hearts.insertAdjacentElement('afterend', box); }
+    const sig = L.map(e => e.id).join(','); if (sig !== fxSig) { fxSig = sig; box.innerHTML = L.map(e => `<div data-fx="${e.id}" style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 0 #000"><span style="width:13px;text-align:center;color:${e.col}">${e.icon}</span><div style="width:84px;height:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);border-radius:5px;overflow:hidden"><i style="display:block;height:100%;background:${e.col}"></i></div><b style="font-size:10px;opacity:.9"></b></div>`).join(''); }
+    for (const e of L) { const row = box.querySelector(`[data-fx="${e.id}"]`); if (!row) continue; const bar = row.querySelector('i'), low = e.f < 0.15; bar.style.width = (e.f * 100).toFixed(1) + '%'; bar.style.background = low ? '#ff5a5a' : e.col; row.style.opacity = low && Math.floor(now / 350) % 2 ? '0.55' : '1'; row.querySelector('b').textContent = e.name + ' ' + (e.s >= 60 ? Math.floor(e.s / 60) + ':' + String(e.s % 60).padStart(2, '0') : e.s + 's'); } }
   const TQ = []; let tCur = null, tTimer = 0, tWasFight = false, tHeld = [];
   const tFight = () => (typeof Battle !== 'undefined' && Battle.active) || (typeof Device !== 'undefined' && Device.open) || document.body.classList.contains('cine-on');
   function toast(msg, cls) { msg = String(msg == null ? '' : msg); if (!msg) return; if ((tCur && tCur.msg === msg) || TQ.some(t => t.msg === msg) || tHeld.some(t => t.msg === msg)) return;
@@ -155,6 +163,7 @@ const UI = (() => {
   }
   function renderHud(dt) {
     const p = G.player;
+    effects();
     el.hearts.innerHTML = Array.from({ length: p.maxHp }, (_, i) => `<i class="${i < p.hp ? 'on' : ''}"></i>`).join(''); el.hearts.classList.toggle('low', p.hp <= 3);
     if (p.wingsOn || (p.has('wings') && p.wingE != null && p.wingE < 59)) { el.breath.classList.remove('hidden'); el['breath-fill'].style.width = ((p.wingE || 0) / 60 * 100) + '%'; el.breath.classList.toggle('low', (p.wingE || 0) < 12); } else
     if (p.underwater) { el.breath.classList.remove('hidden'); el['breath-fill'].style.width = (p.breath * 100) + '%'; el.breath.classList.toggle('low', p.breath < 0.3); } else el.breath.classList.add('hidden');

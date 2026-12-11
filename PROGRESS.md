@@ -899,3 +899,7 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 ## v153 (11 Dec 2026): Ysolde and her brother talk again
 - Tapping Ysolde or Tam at the snow camp threw an error (the talk used the camp's location without looking it up), so nothing happened. Fixed.
 - Swept every campaign character (17 roles) across 13 quest states for crashes on talk: none (t-talkall). Tap on Ysolde gives her first line (t-ysolde). Smoke clean.
+
+## v154 (11 Dec 2026): gauges for timed effects
+- Under the hearts, one small draining bar per timed effect: Warm (broth, 4 min), Unnoticed (shadow amulet), and any timed amulet. Shows time left, turns red and blinks under 15%, disappears when spent.
+- Checked: appears, drains, reddens, goes (t-gauge). Smoke clean. Not seen on screen: the stills kept catching the opening film, so placement under the hearts is unverified by eye.
