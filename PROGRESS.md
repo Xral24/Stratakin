@@ -903,3 +903,9 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 ## v154 (11 Dec 2026): gauges for timed effects
 - Under the hearts, one small draining bar per timed effect: Warm (broth, 4 min), Unnoticed (shadow amulet), and any timed amulet. Shows time left, turns red and blinks under 15%, disappears when spent.
 - Checked: appears, drains, reddens, goes (t-gauge). Smoke clean. Not seen on screen: the stills kept catching the opening film, so placement under the hearts is unverified by eye.
+
+## v155 (11 Dec 2026): Sword and Board, before the snow
+- New main quest "Sword and Board" between Hale's Ranch and Lost in the Snow: craft any sword and any shield (Wooden Shortsword 4 wood, Wooden Buckler 4 planks; Fusion Table, Craft, Weapons and shields). The tracker says which half is missing and points at the nearest table.
+- Ysolde, once Tam is known to be in a keep, will not just send you: unarmed, she tells you to make a blade and a shield first.
+- A game sitting on Lost in the Snow drops back onto Sword and Board until both are in the bag (quest progress is by position, so the new quest takes that slot).
+- Checked: order, tracker lines, completion (t-arms), talk sweep and smoke clean. Not played: the keep fight with the wooden set.

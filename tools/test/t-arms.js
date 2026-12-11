@@ -1,0 +1,4 @@
+const { open } = require('/home/claude/strata-test/harness');
+(async () => { const h = await open(); await h.newGame('arms-1'); await h.calm();
+  const r = await h.ev(async () => { const p = G.player, w = (ms) => new Promise(r => setTimeout(r, ms)); const out = {}; const L = Quests.QUESTS.map(q => q.id); out.order = L.slice(L.indexOf('ranch'), L.indexOf('ranch') + 4); Quests.skipTo({ main: 'arms' }); out.cur = Quests.current().id; out.h0 = Quests.hintText(); p.add('sw_wood_short', 1); out.h1 = Quests.hintText(); out.recipes = ['sw_wood_short', 'sh_wood_buckler'].map(id => !!Quests.RECIPES.find(r => r.id === id)); p.add('sh_wood_buckler', 1); out.chk = Quests.QUESTS.find(q => q.id === 'arms').check(G); out.keys = [...p.inv.keys()].filter(k => /^s[wh]_/.test(k)); await w(9000); out.cur2 = (Quests.current() || {}).id; return out; });
+  console.log(JSON.stringify(r)); console.log(JSON.stringify(h.errors.slice(0, 3))); await h.close(); })();
