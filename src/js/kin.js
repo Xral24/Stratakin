@@ -32,7 +32,7 @@ const KIN = (() => {
   const ENDS = { quadruped: ['ox', 'fang', 'paw', 'hoof', 'mane', 'tusk'], biped: ['kin', 'ling', 'gar', 'mon', 'dor', 'bo'], serpent: ['coil', 'wyrm', 'tail', 'nag', 'ssa', 'vex'], blob: ['blob', 'bulb', 'glop', 'puff', 'mote', 'gum'], bird: ['wing', 'beak', 'ryl', 'swift', 'talon', 'quill'], floater: ['orb', 'wisp', 'gaze', 'halo', 'drift', 'eye'], fish: ['fin', 'gill', 'scale', 'ray', 'jaw', 'maw'], raptor: ['raptor', 'rex', 'claw', 'don', 'saur', 'tooth'], longneck: ['saurus', 'neck', 'docus', 'titan', 'pod', 'lodon'], horned: ['ceros', 'tops', 'horn', 'frill', 'ankyl', 'shield'] };
   const SUFFIX = ['ior', 'ax', 'on', 'eth', 'ius', 'ara'];
   const UTIL = { quadruped: 'Guard', biped: 'Focus', serpent: 'Coil', blob: 'Mend', bird: 'Dash', floater: 'Mend', fish: 'Dash', raptor: 'Dash', longneck: 'Mend', horned: 'Guard' };
-  const UTIL_DESC = { Guard: 'Halves the next hit taken.', Focus: 'Raises Attack and Power for the fight.', Coil: 'Raises Agility for the fight.', Mend: 'Heals 30% of max health.', Dash: 'Raises Speed; strikes first next turn.' };
+  const UTIL_DESC = { Guard: 'Halves the next hit taken. Not twice running.', Focus: 'Raises Attack and Power for the fight.', Coil: 'Raises Agility for the fight.', Mend: 'Heals 30% of max health, less each time. Rests 3 turns.', Dash: 'Raises Speed; strikes first next turn.' };
   const STAT_KEYS = ['hp', 'atk', 'pow', 'spd', 'agi'];
   const STAT_NAMES = { hp: 'Health', atk: 'Attack', pow: 'Power', spd: 'Speed', agi: 'Agility' };
   const ELEM_W = { // stat weight tweaks by element
@@ -750,7 +750,7 @@ const KIN = (() => {
     { name: 'Riptide', elem: 'Tide', kind: 'phys', power: 84, acc: 0.95, drain: true, fx: 'rush', desc: 'Heals a third of the damage dealt.' },
     { name: 'Tsunami', elem: 'Tide', kind: 'spec', power: 100, acc: 0.82, fx: 'own', desc: 'A wall of water. Heavy, less sure.' },
     { name: 'Maelstrom', elem: 'Tide', kind: 'spec', power: 88, acc: 0.92, pierce: true, fx: 'ringin', desc: 'Goes through Guard.' },
-    { name: 'Regrowth', elem: 'Bloom', kind: 'util', desc: 'Heals half of max health.' },
+    { name: 'Regrowth', elem: 'Bloom', kind: 'util', desc: 'Heals half of max health, less each time. Rests 4 turns.' },
     { name: 'Thorn Cage', elem: 'Bloom', kind: 'spec', power: 90, acc: 0.9, pierce: true, fx: 'ground', ail: 'poison', ailP: 0.45, desc: 'Goes through Guard; may poison.' },
     { name: 'Bloom Burst', elem: 'Bloom', kind: 'spec', power: 86, acc: 0.94, drain: true, fx: 'cloud', desc: 'Heals a third of the damage dealt.' },
     { name: 'Bulwark', elem: 'Stone', kind: 'util', desc: 'Halves the next two hits taken.' },

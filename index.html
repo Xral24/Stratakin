@@ -6811,7 +6811,7 @@ const KIN = (() => {
   const ENDS = { quadruped: ['ox', 'fang', 'paw', 'hoof', 'mane', 'tusk'], biped: ['kin', 'ling', 'gar', 'mon', 'dor', 'bo'], serpent: ['coil', 'wyrm', 'tail', 'nag', 'ssa', 'vex'], blob: ['blob', 'bulb', 'glop', 'puff', 'mote', 'gum'], bird: ['wing', 'beak', 'ryl', 'swift', 'talon', 'quill'], floater: ['orb', 'wisp', 'gaze', 'halo', 'drift', 'eye'], fish: ['fin', 'gill', 'scale', 'ray', 'jaw', 'maw'], raptor: ['raptor', 'rex', 'claw', 'don', 'saur', 'tooth'], longneck: ['saurus', 'neck', 'docus', 'titan', 'pod', 'lodon'], horned: ['ceros', 'tops', 'horn', 'frill', 'ankyl', 'shield'] };
   const SUFFIX = ['ior', 'ax', 'on', 'eth', 'ius', 'ara'];
   const UTIL = { quadruped: 'Guard', biped: 'Focus', serpent: 'Coil', blob: 'Mend', bird: 'Dash', floater: 'Mend', fish: 'Dash', raptor: 'Dash', longneck: 'Mend', horned: 'Guard' };
-  const UTIL_DESC = { Guard: 'Halves the next hit taken.', Focus: 'Raises Attack and Power for the fight.', Coil: 'Raises Agility for the fight.', Mend: 'Heals 30% of max health.', Dash: 'Raises Speed; strikes first next turn.' };
+  const UTIL_DESC = { Guard: 'Halves the next hit taken. Not twice running.', Focus: 'Raises Attack and Power for the fight.', Coil: 'Raises Agility for the fight.', Mend: 'Heals 30% of max health, less each time. Rests 3 turns.', Dash: 'Raises Speed; strikes first next turn.' };
   const STAT_KEYS = ['hp', 'atk', 'pow', 'spd', 'agi'];
   const STAT_NAMES = { hp: 'Health', atk: 'Attack', pow: 'Power', spd: 'Speed', agi: 'Agility' };
   const ELEM_W = { // stat weight tweaks by element
@@ -7529,7 +7529,7 @@ const KIN = (() => {
     { name: 'Riptide', elem: 'Tide', kind: 'phys', power: 84, acc: 0.95, drain: true, fx: 'rush', desc: 'Heals a third of the damage dealt.' },
     { name: 'Tsunami', elem: 'Tide', kind: 'spec', power: 100, acc: 0.82, fx: 'own', desc: 'A wall of water. Heavy, less sure.' },
     { name: 'Maelstrom', elem: 'Tide', kind: 'spec', power: 88, acc: 0.92, pierce: true, fx: 'ringin', desc: 'Goes through Guard.' },
-    { name: 'Regrowth', elem: 'Bloom', kind: 'util', desc: 'Heals half of max health.' },
+    { name: 'Regrowth', elem: 'Bloom', kind: 'util', desc: 'Heals half of max health, less each time. Rests 4 turns.' },
     { name: 'Thorn Cage', elem: 'Bloom', kind: 'spec', power: 90, acc: 0.9, pierce: true, fx: 'ground', ail: 'poison', ailP: 0.45, desc: 'Goes through Guard; may poison.' },
     { name: 'Bloom Burst', elem: 'Bloom', kind: 'spec', power: 86, acc: 0.94, drain: true, fx: 'cloud', desc: 'Heals a third of the damage dealt.' },
     { name: 'Bulwark', elem: 'Stone', kind: 'util', desc: 'Halves the next two hits taken.' },
@@ -18338,7 +18338,7 @@ const Battle = (() => {
     if (e.chase) { Wild.disengage(e, 0); e.alert = 1; }
     if (e.dazed > 0) { e.dazed = 0; e.hover = e.model.hover; e.jawOpen = 0; }
     e.stunT = 0; e.flee = 0;
-    active = true; busy = true; wildE = e; wild = e.kin; ambush = isAmbush; turn = 0;
+    active = true; busy = true; wildE = e; wild = e.kin; ambush = isAmbush; turn = 0; CDS = new WeakMap();
     if (e.woodKin) wild.hp = 1; /* a creature of the dark wood does not fight: one touch and it staggers, and then it is the net or nothing */
     wild.buffs = buffs(); wild.hp = Math.min(wild.hp, KIN.stats(wild).hp); if (G.seenDex) G.seenDex(wild.sp, "seen");
     mine = G.activeKin() || party[0]; mine.buffs = buffs(); if (el.mine) el.mine.style.visibility = mine.ghost ? 'hidden' : '';
@@ -18468,8 +18468,8 @@ const Battle = (() => {
       const eff = m.kind === 'util' ? null : KIN.effectiveness(m.elem, wild);
       const tag = eff == null ? '' : eff > 1.25 ? '<i class="eff good">strong</i>' : eff < 0.8 ? '<i class="eff bad">weak</i>' : '';
       const col = m.kind === 'util' ? '#8899aa' : ELEM_COLOR[m.elem];
-      const rest = m.sig ? sigWait('m') : 0; /* the turn counter moves on before the next choice, so this is how many more turns */
-      html += `<button class="act move ${m.sig ? 'sig' : m.tech ? 'tech' : ''}" data-i="${i}" style="--c:${col}" ${rest ? 'disabled' : ''}><b>${m.name}${m.sig ? ' ★' : m.tech ? ' ✦' : ''}</b><small>${rest ? 'Gathering: ' + rest + (rest === 1 ? ' more turn' : ' more turns') : m.kind === 'util' ? m.desc : m.kind + ' · ' + m.power + (m.desc ? ' · ' + m.desc : '')}</small>${rest ? '' : tag}</button>`;
+      const rest = m.sig ? sigWait('m') : cdWait(mine, m, false), restWord = m.sig ? 'Gathering' : 'Resting'; /* the turn counter moves on before the next choice, so this is how many more turns */
+      html += `<button class="act move ${m.sig ? 'sig' : m.tech ? 'tech' : ''}" data-i="${i}" style="--c:${col}" ${rest ? 'disabled' : ''}><b>${m.name}${m.sig ? ' ★' : m.tech ? ' ✦' : ''}</b><small>${rest ? restWord + ': ' + rest + (rest === 1 ? ' more turn' : ' more turns') : m.kind === 'util' ? m.desc : m.kind + ' · ' + m.power + (m.desc ? ' · ' + m.desc : '')}</small>${rest ? '' : tag}</button>`;
     });
     const snareLabel = snares.length ? `${ITEMS[snares[0]].name} ×${G.player.count(snares[0])}` : rule.why;
     html += `<button class="act snare" data-a="snare" ${(!snares.length || bagFull) ? 'disabled' : ''}><b>Link</b><small>${bagFull ? 'Bag full (20). Fuse first.' : snareLabel}</small></button>`;
@@ -18484,7 +18484,7 @@ const Battle = (() => {
   function onAction(ev) {
     if (busy || !active) return;
     const b = ev.currentTarget;
-    if (b.dataset.i != null) { const mvv = KIN.moves(mine)[+b.dataset.i]; if (mvv.sig) { if (sigWait('m')) return; sigAt.m = turn + 1; } doTurn({ type: 'move', move: mvv }); }
+    if (b.dataset.i != null) { const mvv = KIN.moves(mine)[+b.dataset.i]; if (mvv.sig) { if (sigWait('m')) return; sigAt.m = turn + 1; } else if (cdWait(mine, mvv, false)) return; doTurn({ type: 'move', move: mvv }); }
     else if (b.dataset.a === 'snare') beginSnare();
     else if (b.dataset.a === 'tonic') doTurn({ type: 'tonic' });
     else if (b.dataset.a === 'draught') doTurn({ type: 'draught' });
@@ -18516,13 +18516,14 @@ const Battle = (() => {
     const an = KIN.name(att), dn = KIN.name(def);
     if (att.buffs.ail && att.buffs.ail.type === 'shock' && Math.random() < AIL.shock.skip) { ailFx(attIsMine ? mineE : wildE, AIL.shock); log(`${an} is jolted and cannot move!`, attIsMine ? 'bad' : 'good'); G.sfx('miss'); await sleep(700); return; }
     if (move.kind === 'util') {
+      if (UTIL_REST[move.name]) cdOf(att).at[move.name] = turn;
       switch (move.name) {
         case 'Guard': att.buffs.guard = true; log(`${an} braces itself.`); break;
         case 'Focus': att.buffs.focus = true; log(`${an} focuses. Attack and Power rise.`); break;
         case 'Coil': att.buffs.coil = true; log(`${an} coils, ready to slip away.`); break;
         case 'Dash': att.buffs.dash = true; log(`${an} dashes. It will strike first.`); break;
-        case 'Mend': { const st = KIN.stats(att); const h = Math.round(st.hp * 0.3); att.hp = Math.min(st.hp, att.hp + h); log(`${an} mends ${h} health.`, 'good'); break; }
-        case 'Regrowth': { const st = KIN.stats(att); const h = Math.round(st.hp * 0.5); att.hp = Math.min(st.hp, att.hp + h); log(`${an} regrows ${h} health.`, 'good'); break; }
+        case 'Mend': { const st = KIN.stats(att); const h = healAmt(att, 0.3); att.hp = Math.min(st.hp, att.hp + h); log(`${an} mends ${h} health.`, 'good'); break; }
+        case 'Regrowth': { const st = KIN.stats(att); const h = healAmt(att, 0.5); att.hp = Math.min(st.hp, att.hp + h); log(`${an} regrows ${h} health.`, 'good'); break; }
         case 'Bulwark': att.buffs.guard = true; att.buffs.guard2 = true; log(`${an} raises a bulwark: the next two hits are halved.`); break;
         case 'Tailwind': att.buffs.dash = true; att.buffs.coil = true; log(`${an} rides a tailwind.`); break;
       }
@@ -18546,11 +18547,18 @@ const Battle = (() => {
   }
   // A signature attack is thrown, then has to gather again: two turns before it can be used a second time, for you and for the wild one. Otherwise it
   // is simply the best move every turn and the rest of a legendary's moves never get seen.
+  /* v145, healing and guarding need a rest (Dude, 11 Dec: a Kin that mends 30% every time you hit it cannot be beaten, 'you just lose').
+     A heal cannot be used again for three turns (Regrowth four), a Guard not on the very next turn, a Bulwark not for three. And each heal in one fight restores less than the last: full, two thirds, two fifths, then a quarter. The same rules bind your Kin and the wild one. */
+  let CDS = new WeakMap(); const UTIL_REST = { Mend: 3, Regrowth: 4, Guard: 1, Bulwark: 3 }, HEAL_FADE = [1, 0.66, 0.4, 0.25];
+  const cdOf = (k) => { let c = CDS.get(k); if (!c) { c = { at: {}, heals: 0 }; CDS.set(k, c); } return c; };
+  const cdWait = (k, m, isWild) => { const r = UTIL_REST[m.name]; if (!r || !k) return 0; const last = cdOf(k).at[m.name]; return last == null ? 0 : Math.max(0, r - (turn - last) + (isWild ? 1 : 0)); };
+  const healAmt = (k, frac) => { const c = cdOf(k), f = HEAL_FADE[Math.min(c.heals, HEAL_FADE.length - 1)]; c.heals++; return Math.round(KIN.stats(k).hp * frac * f); };
   const sigAt = { m: -9, w: -9 }, SIG_REST = 2; const sigWait = (who) => Math.max(0, SIG_REST - (turn - sigAt[who]) + (who === 'w' ? 1 : 0)); /* yours is asked between turns, the wild one's during its turn: both come to two turns of rest */
   function wildChoose() {
     const mv = KIN.moves(wild).filter(m => !m.sig || !sigWait('w')); const st = KIN.stats(wild);
-    if (wild.hp < st.hp * 0.35 && mv[2].name === 'Mend' && Math.random() < 0.5) return mv[2];
-    if (Math.random() < 0.15) return mv[2];
+    const ut = mv.find(m => m.kind === 'util' && !cdWait(wild, m, true)), isHeal = ut && /Mend|Regrowth/.test(ut.name); /* it cannot reach for a move that is resting, and it does not waste a heal at full health */
+    if (ut && isHeal && wild.hp < st.hp * 0.35 && Math.random() < 0.5) return ut;
+    if (ut && !(isHeal && wild.hp > st.hp * 0.8) && Math.random() < 0.15) return ut;
     const score = (m) => m.kind === 'util' ? 0 : m.power * KIN.effectiveness(m.elem, mine);
     const atk = mv.filter(m => m.kind !== 'util').sort((a, b) => score(b) - score(a));
     const pick = Math.random() < 0.75 ? atk[0] : atk[1]; if (pick.sig) sigAt.w = turn; return pick;
@@ -19175,7 +19183,7 @@ const Battle = (() => {
   function move0(k) { return KIN.moves(k)[0]; }
   function fxAt(elem, t, k) { fx.length = 0; spr.length = 0; G.fxHold = null; if (elem == null) return; playMove(mineE, wildE, SIGFX[elem] ? { elem: 'Light', kind: 'spec', sig: elem } : { elem, kind: 'spec', tech: k === true }, true); for (const L of [fx, spr]) for (let i = L.length - 1; i >= 0; i--) { L[i].t += t; if (L[i].t > L[i].dur) L.splice(i, 1); } G.fxHold = 1; } /* test: an element's attack, stopped t seconds in */
   function fxTest(elem, kind, tech, hit) { if (!mineE || !wildE) return -1; return kind === 'util' ? (playUtil(mineE, { name: elem }), 0) : playMove(mineE, wildE, { elem, kind, tech: tech === true, fx: typeof tech === 'string' ? tech : undefined }, hit !== false); } // test hook
-  return { get bossFight() { return !!(active && wildE && (bossKin() || wildE.finalBoss || wildE.isLegend || wildE.isApex || wildE.isMythic || wildE.isWarden || wildE.isLabBoss)); }, get net() { return snareState && snareState.net; }, fxTest, init, start, _end: (r) => end(r), tick, camera, fxEntities, fxSprites, artReady, sigReady, sigArt, fxAt, get fxSound() { return soundDone; }, spawnFx, calcDamage, dodges, abort, get active() { return active; }, get mineEntity() { return mineE; }, get wildEntity() { return wildE; } };
+  return { _cd: { wait: cdWait, heal: healAmt, use: (k, n) => { cdOf(k).at[n] = turn; }, tick: () => ++turn, pick: () => wildChoose() }, get bossFight() { return !!(active && wildE && (bossKin() || wildE.finalBoss || wildE.isLegend || wildE.isApex || wildE.isMythic || wildE.isWarden || wildE.isLabBoss)); }, get net() { return snareState && snareState.net; }, fxTest, init, start, _end: (r) => end(r), tick, camera, fxEntities, fxSprites, artReady, sigReady, sigArt, fxAt, get fxSound() { return soundDone; }, spawnFx, calcDamage, dodges, abort, get active() { return active; }, get mineEntity() { return mineE; }, get wildEntity() { return wildE; } };
 })();
 
 </script>

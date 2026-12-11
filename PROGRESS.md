@@ -857,3 +857,10 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - The rectangular holes in a village wall are raid breaches. Standing by one now says so, and a tap mends it for 5 shards.
 - Checked: no step bigger than one block on any line in three seeds (t-rail), rails present with clearance near the first village, smoke test clean, breach label and tap (t-breach, unpaid path only). Seen by eye only inside a tunnel outside the first station. Not seen: viaducts, banks, trains running on the new grades.
 - Existing saves get the new lines too, since the country is rebuilt from the seed.
+
+## v145 (11 Dec 2026): heals and guards need a rest
+- Mend rests 3 turns after use, Regrowth 4, Bulwark 3, and Guard cannot be used twice running. Same rule for your Kin and the wild one.
+- Each heal in one fight restores less: full, two thirds, two fifths, then a quarter.
+- A wild Kin no longer heals at near-full health, and cannot pick a resting move.
+- Your move button shows "Resting: N more turns" while it waits.
+- Checked: rest counts and heal amounts by test (t-cool), smoke test clean. Not played through in a real fight.
