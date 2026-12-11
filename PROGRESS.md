@@ -909,3 +909,6 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - Ysolde, once Tam is known to be in a keep, will not just send you: unarmed, she tells you to make a blade and a shield first.
 - A game sitting on Lost in the Snow drops back onto Sword and Board until both are in the bag (quest progress is by position, so the new quest takes that slot).
 - Checked: order, tracker lines, completion (t-arms), talk sweep and smoke clean. Not played: the keep fight with the wooden set.
+
+## v156 (11 Dec 2026): shield button only when needed
+- The shield button shows only with a shield owned and an aware warrior within 18 blocks or a wild Kin chasing within 14. Holding a weapon alone no longer keeps it on screen. Smoke clean; not tested against a live warrior.
