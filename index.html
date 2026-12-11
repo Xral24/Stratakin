@@ -18169,7 +18169,7 @@ const Village = (() => {
     const out = [];
     if (active) out.push(...trainPieces(active), ...ferryPieces(active));
     if (active && (active.style === 'halo' || G.wallDressOn)) { const wm = wallDress(active); /* parked: not yet checked by eye, and the Moon and Halo are to get shapes of their own */ if (wm) out.push({ x: active.x + 0.5, y: active.y, z: active.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, wide: wallRadius(state(active.id)) + 6, mesh: wm }); } /* judged by its edge, not its middle: a city's wall is a long way from its square */
-    if (active && typeof Signs !== 'undefined') { try { out.push(...Signs.forTown(active, layout(active), !!state(active.id).freed)); } catch (e) {} } /* v165: a trade sign by every shop door */
+    if (active && typeof Signs !== 'undefined') { try { { const st0 = state(active.id), P0 = partOf(st0); out.push(...Signs.forTown(active, layout(active), !!st0.freed || P0.shops, { part: !st0.freed && (st0.gangOut || []).length > 0, retaken: !st0.freed && !!st0.retakenOnce })); } } catch (e) {} } /* v165: a trade sign by every shop door */
     if (active) {
       for (const n of active.npcs) if (!n.hidden) out.push({ x: n.x, y: n.y, z: n.z, yaw: n.yaw, model: n.model, mesh: n.mesh, scale: n.scale || 1, hover: 0, skyMul: 1, src: n });
       if (active.gang && !state(active.id).freed) for (const g of active.gang) { g.yaw = Math.atan2(G.player.x - g.x, G.player.z - g.z); g.y = standY(g.x, g.y, g.z) ?? g.y; out.push(g); } /* the ones waiting their turn stand behind the first and watch you */
@@ -28028,9 +28028,9 @@ const Signs = (() => {
     if (K) K[1](mb); else mb.ball(0, CY, CZ, 0.16, GOLD, { n: 2 }); }
   /* the signs for the town you are in. L is its layout (shops with their lot centres and the way each faces) */
   const told = new Set();
-  function forTown(v, L, freed) { const out = []; if (!v || !L || !L.shops) return out; if (v.atlantis || v.type === 'sea') return out; /* the glass city and the stilt villages are built another way: not yet */
+  function forTown(v, L, freed, info) { const out = []; if (!v || !L || !L.shops) return out; if (v.atlantis || v.type === 'sea') return out; /* the glass city and the stilt villages are built another way: not yet */
     for (const s of L.shops) { if (!s || s.castle || s.raised || s.kind === 'house' || s.dirX == null) continue; const shut = !freed, key = 'sign:' + s.kind + (shut ? ':shut' : ''), px = -s.dirZ, pz = s.dirX; /* beside the door, on its right as you face it */
-      if (shut && !told.has(v.id) && typeof G !== 'undefined' && G.player && Math.abs(G.player.x - s.x - 0.5) < 2.6 && Math.abs(G.player.z - s.z - 0.5) < 2.6) { told.add(v.id); try { UI.toast('Bare shelves, and nobody answers. Maybe they went to ground when the town was taken.'); } catch (e) {} }
+      if (shut && !told.has(v.id) && typeof G !== 'undefined' && G.player && Math.abs(G.player.x - s.x - 0.5) < 2.6 && Math.abs(G.player.z - s.z - 0.5) < 2.6) { told.add(v.id); try { UI.toast(info && info.part ? 'Still shut up. Maybe whoever holds the keys to this town is not beaten yet.' : info && info.retaken ? 'Bare shelves again. Maybe they walked back in while you were away.' : 'Bare shelves, and nobody answers. Maybe they went to ground when the town was taken.'); } catch (e) {} }
       out.push({ x: s.x + 0.5 + s.dirX * 3.56 + px * 1.9, y: (s.y != null ? s.y : v.y) - 0.45, z: s.z + 0.5 + s.dirZ * 3.56 + pz * 1.9, yaw: Math.atan2(s.dirX, s.dirZ), scale: 1.3, hover: 0, skyMul: 1, sign: s.kind, mesh: R.entityMesh(key, (mb) => build(mb, s.kind, shut)) }); }
     return out; }
   return { forTown, kinds: () => Object.keys(KIND), _build: build };

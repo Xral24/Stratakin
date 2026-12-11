@@ -966,3 +966,12 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - In a town still held, the keepers are hidden by design and the shops are empty. Signs there are boarded over (dull board, two planks across), and walking into one gives a hint once per town.
 - Seen: stills along a street in the first village show the boards and emblems (trader, juice, voodoo, bakery). Sizes are a first pass. Not done: Atlantis, stilt villages, Moon and Halo towns; no sign for plain houses. The old marker (an ore block over the door) is still there.
 - Smoke clean.
+
+## v166 (11 Dec 2026): "freed it and it was still empty"
+- Could not reproduce: in the first village and in a city (Great Clouddale, 24 shops), every keeper is hidden while held, shown at their shop the moment Village.freed runs, and still there after the party, at night and next morning (t-keepers, t-keepers2).
+- Two real ways a town looks freed and is not: a gang of three where the key-holder (Keychain) is still standing, so shops stay locked; and a town retaken while you were away. The empty-shop hint now says which, and signs un-board as soon as the shops themselves reopen.
+- STORY MAP DECISION (after reading up on Pokemon, Zelda and RuneScape, asked by Dude). Not built yet.
+  - Pokemon: one road, town after town, each stretch short, and the travel tool for the next stretch is earned at the end of this one. Linear order keeps difficulty rising.
+  - Zelda: a small walled starting area that teaches everything and hands you the glider to leave; after that, regions of fixed difficulty, each opened by an item.
+  - RuneScape: quest series are tied to one area, finishing them opens more of that area, and early play stays round the starting town; travel unlocks are quest rewards.
+  - For Stratakin: five regions in a fixed order, each a ring of sites no more than about 250 m apart round a hub town, 400 to 600 m between neighbouring hubs, one travel unlock earned at the end of each region and needed for the next crossing (Thunderhoof, Gill, Sailfin, glider). Tracker never points out of the region until its chain is done. New games only.

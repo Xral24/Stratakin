@@ -48,9 +48,9 @@ const Signs = (() => {
     if (K) K[1](mb); else mb.ball(0, CY, CZ, 0.16, GOLD, { n: 2 }); }
   /* the signs for the town you are in. L is its layout (shops with their lot centres and the way each faces) */
   const told = new Set();
-  function forTown(v, L, freed) { const out = []; if (!v || !L || !L.shops) return out; if (v.atlantis || v.type === 'sea') return out; /* the glass city and the stilt villages are built another way: not yet */
+  function forTown(v, L, freed, info) { const out = []; if (!v || !L || !L.shops) return out; if (v.atlantis || v.type === 'sea') return out; /* the glass city and the stilt villages are built another way: not yet */
     for (const s of L.shops) { if (!s || s.castle || s.raised || s.kind === 'house' || s.dirX == null) continue; const shut = !freed, key = 'sign:' + s.kind + (shut ? ':shut' : ''), px = -s.dirZ, pz = s.dirX; /* beside the door, on its right as you face it */
-      if (shut && !told.has(v.id) && typeof G !== 'undefined' && G.player && Math.abs(G.player.x - s.x - 0.5) < 2.6 && Math.abs(G.player.z - s.z - 0.5) < 2.6) { told.add(v.id); try { UI.toast('Bare shelves, and nobody answers. Maybe they went to ground when the town was taken.'); } catch (e) {} }
+      if (shut && !told.has(v.id) && typeof G !== 'undefined' && G.player && Math.abs(G.player.x - s.x - 0.5) < 2.6 && Math.abs(G.player.z - s.z - 0.5) < 2.6) { told.add(v.id); try { UI.toast(info && info.part ? 'Still shut up. Maybe whoever holds the keys to this town is not beaten yet.' : info && info.retaken ? 'Bare shelves again. Maybe they walked back in while you were away.' : 'Bare shelves, and nobody answers. Maybe they went to ground when the town was taken.'); } catch (e) {} }
       out.push({ x: s.x + 0.5 + s.dirX * 3.56 + px * 1.9, y: (s.y != null ? s.y : v.y) - 0.45, z: s.z + 0.5 + s.dirZ * 3.56 + pz * 1.9, yaw: Math.atan2(s.dirX, s.dirZ), scale: 1.3, hover: 0, skyMul: 1, sign: s.kind, mesh: R.entityMesh(key, (mb) => build(mb, s.kind, shut)) }); }
     return out; }
   return { forTown, kinds: () => Object.keys(KIND), _build: build };
