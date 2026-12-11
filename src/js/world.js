@@ -593,7 +593,16 @@ class World {
       }
       if (this.preset.water && h < SEA) for (let y = h + 1; y <= SEA; y++) blocks[base + y] = B.WATER;
       if (info.lost && h < LOST_WATER) for (let y = h + 1; y <= LOST_WATER; y++) blocks[base + y] = B.WATER;
-      if (this.trackAt && this.trackAt(x, z)) { const wl = this.preset.water ? SEA : this.preset.brine ? this.preset.brineLevel : -1, earth = this.preset.id === 'earth'; /* dry worlds have no sea to bridge: the line lies on the land wherever it goes. Halo decks its brine crossings in scrap plate */ if (h > wl) { if (earth) blocks[base + h] = B.GRAVEL; blocks[base + h + 1] = B.TRACK; for (let y = h + 2; y <= h + 4 && y < WH; y++) blocks[base + y] = B.AIR; } else if (h === wl && wl + 5 < WH) { blocks[base + h + 1] = earth ? B.GRAVEL : B.IRONWALL; blocks[base + h + 2] = B.TRACK; for (let y = h + 3; y <= h + 5; y++) blocks[base + y] = B.AIR; } /* the last of the land, level with the water: banked up to the height of the deck, so the line runs straight out onto the bridge. It used to lie on the sand in the wash and meet the end of the deck as a wall */ else if (wl + 2 < WH) { blocks[base + wl + 1] = earth ? B.PLANKS : B.IRONWALL; blocks[base + wl + 2] = B.TRACK; } } /* the railway: ballast under it on land, a plank deck where it crosses water */
+      { const ty = this.trackY ? this.trackY(x, z) : 0, sy = !ty && this.trackSide ? this.trackSide(x, z) : 0; /* the railway, graded (v144): the line keeps its own level and the land is cut or banked to meet it. Ballast under it on land, a deck where it crosses water or a deep drop */
+        if (ty > 1 && ty + 5 < WH) { const wl = this.preset.water ? SEA : this.preset.brine ? this.preset.brineLevel : -1, earth = this.preset.id === 'earth', fill = earth ? B.GRAVEL : B.IRONWALL, gap = ty - 1 - h;
+          if (gap <= 0) { if (earth) blocks[base + ty - 1] = B.GRAVEL; }
+          else if (h <= wl) { blocks[base + ty - 1] = earth ? B.PLANKS : B.IRONWALL; if (gap > 2 && U.mod(x + z, 6) === 0) for (let y = h + 1; y < ty - 1; y++) blocks[base + y] = earth ? B.LOG : B.IRONWALL; }
+          else if (gap <= 5) { for (let y = h + 1; y <= ty - 1; y++) blocks[base + y] = fill; }
+          else { blocks[base + ty - 1] = earth ? B.MASONRY : B.IRONWALL; blocks[base + ty - 2] = earth ? B.MASONRY : B.IRONWALL; if (U.mod(x + z, 6) === 0) for (let y = h + 1; y < ty - 2; y++) blocks[base + y] = earth ? B.MASONRY : B.IRONWALL; }
+          blocks[base + ty] = B.TRACK; for (let y = ty + 1; y <= ty + 4; y++) blocks[base + y] = B.AIR; }
+        else if (sy > 1 && sy + 5 < WH) { const wl = this.preset.water ? SEA : this.preset.brine ? this.preset.brineLevel : -1, earth = this.preset.id === 'earth';
+          if (h >= sy) { for (let y = sy; y <= Math.min(h, sy + 4); y++) blocks[base + y] = B.AIR; if (h > sy + 4 && earth) blocks[base + sy + 5] = B.STONE; } /* a cutting as wide as the bed; under a real hill it is a tunnel, with a stone crown */
+          else if (h > wl && sy - 2 - h > 0 && sy - 2 - h <= 4) { for (let y = h + 1; y <= sy - 2; y++) blocks[base + y] = earth ? B.GRAVEL : B.IRONWALL; } } } /* the shoulder of a bank, a step below the rails */
       if (this.preset.brine && h < this.preset.brineLevel) for (let y = h + 1; y <= this.preset.brineLevel; y++) blocks[base + y] = B.BRINE;
       if (this.preset.ringfall && h >= this.preset.brineLevel && h < WH - 2 && biome !== BIOME.MESA && U.hash3(x, 13, z, s + 931) < 0.0012) blocks[base + h + 1] = B.RINGSHARD;
       // sky islands

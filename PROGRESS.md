@@ -849,3 +849,11 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - The pull stage has no instructions on screen any more. The beam runs green, yellow, orange, red by how hard the Kin is fighting. Pull in green, ease off as it turns, wait for green. Pulling into red strains the beam and the Kin pushes itself back out. The "!" stays. Harder Kin go from green to red much faster.
 - Temper decides the pattern: shy bolts hard for the first few seconds then comes easily; cross fights at one even pace to the end, less wild; bright has no rhythm and feints; drowsy is slow then jolts once near the mouth; steady is the plain pattern.
 - Checked headless: catches complete for all five tempers on auto-play, a too-strong Kin (hold 0.02) drags free after the full 40 s, smoke test clean. Not checked on a phone: how the timings feel under a real thumb.
+
+## v144 (11 Dec 2026): the railway is graded; wall breaches explain themselves
+- Railway lines no longer lie on the land column by column (they fell down ravine sides and dropped off the end of a station's level run). Each line now has a smoothed height profile held to about 1 in 4, pinned to its station's level at both ends. Higher land is cut through (a tunnel under a real hill), lower land is banked, a deep drop gets a masonry viaduct on piers, water a plank deck on posts.
+- Near a town the line is surveyed to the town's own level and re-laid after the town is built, because the town levels its surroundings afterwards and used to wipe pieces of the line.
+- Lines keep clear of a town's square wall. One used to clip the corner and run through the palisade.
+- The rectangular holes in a village wall are raid breaches. Standing by one now says so, and a tap mends it for 5 shards.
+- Checked: no step bigger than one block on any line in three seeds (t-rail), rails present with clearance near the first village, smoke test clean, breach label and tap (t-breach, unpaid path only). Seen by eye only inside a tunnel outside the first station. Not seen: viaducts, banks, trains running on the new grades.
+- Existing saves get the new lines too, since the country is rebuilt from the seed.

@@ -1,7 +1,9 @@
-const { open } = require('./harness');
-(async () => { const h = await open(); const { ev, page } = h; await h.newGame(process.argv[2] || 'gal-1'); await h.calm();
-  const r = await ev(() => { const w = G.world, p = G.player, R = 700, cells = new Map(), X0 = Math.floor(p.x), Z0 = Math.floor(p.z); const ty = (x, z) => { const hh = w.colInfo(U.mod(x, WORLD_W), U.mod(z, WORLD_W)).h; return hh >= SEA ? hh + 1 : SEA + 2; };
-    for (let x = X0 - R; x <= X0 + R; x++) for (let z = Z0 - R; z <= Z0 + R; z++) if (w.trackAt(x, z)) cells.set(x + ',' + z, ty(x, z));
-    const hist = {}, ex = []; let wet = 0; for (const [k, y] of cells) { const [x, z] = k.split(',').map(Number); let worst = 0; for (const [a, b] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { const y2 = cells.get((x + a) + ',' + (z + b)); if (y2 != null) worst = Math.max(worst, Math.abs(y2 - y)); } hist[worst] = (hist[worst] || 0) + 1; if (worst >= 2 && ex.length < 12) ex.push([x, z, y, w.colInfo(x, z).h, worst]); if (y === SEA + 2) wet++; }
-    return { SEA, n: cells.size, wet, hist, ex }; });
-  console.log(JSON.stringify(r)); await h.close(); })().catch(e => { console.log('ERR', e.message); process.exit(1); });
+const { open } = require('/home/claude/strata-test/harness');
+(async () => { const h = await open(); const seed = process.argv[2] || 'rail-1'; await h.newGame(seed); await h.calm();
+  const r = await h.ev(() => { const w = G.world; w.trackAt(0, 0); const out = { cells: 0, maxStep: 0, steps: 0, air: 0, bury: 0, gapMax: 0, cutMax: 0 }; const T = []; 
+    /* walk every cell: compare with each neighbour cell */ const W = 4096; let tr = null; try { tr = Village._trails ? Village._trails() : null; } catch (e) {}
+    if (!tr) return { err: 'no _trails' }; out.cells = tr.track.size; let big = [];
+    for (const [k, y] of tr.track) { const x = Math.floor(k / 65536), z = k % 65536; let nb = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const y2 = tr.track.get(((x + a + WORLD_W) % WORLD_W) * 65536 + ((z + b + WORLD_W) % WORLD_W)); if (y2) { nb++; const d = Math.abs(y2 - y); if (d > out.maxStep) out.maxStep = d; if (d > 1) { out.steps++; if (big.length < 6) big.push([x, z, y, y2]); } } }
+      const hh = w.colInfo(x, z).h; out.gapMax = Math.max(out.gapMax, y - 1 - hh); out.cutMax = Math.max(out.cutMax, hh + 1 - y); }
+    out.big = big; return out; });
+  console.log(JSON.stringify(r)); console.log(JSON.stringify(h.errors.slice(0, 3))); await h.close(); })();
