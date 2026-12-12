@@ -20,7 +20,7 @@ const Battle = (() => {
     if (e && e.isBoss && typeof First !== 'undefined' && First.gate && First.gate(e)) return; /* Keychain does not get up for one Kin */
     if (active) return;
     if (e && (e.thief || e.raider) && G.stats && !G.stats.truceTold && typeof G.explain === 'function') { G.stats.truceTold = true; G._afterBattle = () => G.explain('The Hearth Truce', "After the tyrants used Kin to flatten whole towns, every village swore no Kin would ever fight for real inside its walls again. Grudges, bets and who's the best Link in town all get settled on the Strata table instead, where only the echo on the cartridge can break. There's one exception, and everyone agrees on it: a Kin may fight in town to protect it. A thief in the flour store, raiders at the wall, a guard on the gate. That's a noble cause, and nobody will say a word."); }
-    stunUsed = false; stunned = false; lastMine = null; lull = 1; lullN = 0; sigAt.m = sigAt.w = -9; if (stunTimer) { clearInterval(stunTimer); stunTimer = null; }
+    stunUsed = false; stunned = false; glowArm = !!(e && e.firstRival) || Math.random() < 0.1; lastMine = null; lull = 1; lullN = 0; sigAt.m = sigAt.w = -9; if (stunTimer) { clearInterval(stunTimer); stunTimer = null; }
     const party = G.healthyKin(); solo = false;
     /* sneaking up with every Kin knocked out: you're still allowed to try the link yourself. Nothing stands between you, so if it fails it bolts */
     /* and with no Kin at all (the very start, before you have chosen one): the same. You do not need a Kin to throw a net. The fight screen wants somebody on your side, so a stand-in that is never seen, never fights and is never kept takes the place */
@@ -302,6 +302,14 @@ const Battle = (() => {
   async function afterTurn() {
     await ailTick();
     refresh();
+    /* v181, THE GLOW: the egg's Kin, when it is nearly down or about to finish the fight, sometimes lights up and does something nothing else can. Always in the fight with Rook;
+       about one fight in ten otherwise; never on purpose (Dude, 12 Dec 2026: 'it just does it kind of spontaneously, it's random ... there's no way to tame that') */
+    if (glowArm && mine && (mine.sp.wish || mine.sp.wishOf) && (mine.hp <= KIN.stats(mine).hp * 0.3 || wild.hp <= strongestHit())) {
+      glowArm = false; if (mine.hp <= 0) mine.hp = 1; if (wild.hp <= 0) wild.hp = 1; refresh(); log(`${KIN.name(mine)} is glowing.`, 'good');
+      await new Promise(res => { if (typeof HatchFilm !== 'undefined') HatchFilm.glow({ mine, foe: wild, done: res }); else res(); });
+      if (wildE && wildE.firstRival) return end('glow');
+      wild.hp = 0; stunUsed = true; log(`Whatever that was, ${KIN.name(wild)} wants no more of it.`, 'good'); refresh();
+    }
     // the net moment: as soon as one more of your Kin's strongest attack would finish it (however much life it has left), it is out of it for a
     // few seconds. A blow that finishes it outright from above that line staggers it instead, so the moment is never skipped
     if (!stunUsed && mine.hp > 0 && (wild.hp <= 0 || wild.hp <= strongestHit())) { stunUsed = true; if (wild.hp <= 0) wild.hp = 1; refresh(); return stunWindow(); }
@@ -360,7 +368,7 @@ const Battle = (() => {
     c *= lull; /* after the cap on the great ones: a draught is the way past it */
     return { chance: U.clamp(c, gap > 1.2 ? 0.002 : 0.04, 0.95), item, gap, grip };
   }
-  let stunUsed = false, stunTimer = null, lastMine = null;
+  let stunUsed = false, stunTimer = null, lastMine = null, glowArm = false;
   /* a draught given to the wild one: how much better a net holds it for the rest of this fight, and how many doses it has had */
   let lull = 1, lullN = 0;
   const draughtOf = () => G.player.count('draught_sleep') && !(lullN && lull >= 2.2) ? 'draught_sleep' : G.player.count('draught_calm') ? 'draught_calm' : G.player.count('draught_sleep') ? 'draught_sleep' : null;

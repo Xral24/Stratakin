@@ -1111,3 +1111,9 @@ Without the Breathing Bulb you hold your breath about 4 s (was 20), and once out
 - Egg-Kin rules: cannot be ridden (toggleRide message), noFuse (already), levels 1.3x slower (xp bar too), stats x0.95 at low level rising to x1.6 by level 60.
 - HatchFilm.glow is written (freeze, lift, light pulled in, shockwave, colour that runs through every hue, foe's "!" and bolt, quiet) but not yet used: it goes into the Rook fight next.
 - Tests: t-hatchlings.js (renders all; note the card canvas shows the previous Kin, a lag in the test only), t-open2.js FORM=0/1/2.
+
+## v181 (12 Dec 2026): Rook, the stolen egg, the glow, the Link
+- Rook (v3): on his way to throw Keychain out of the next town so they know who runs things; sees the hatchling, "You stole an egg from us, Maren!"; You: "She did not. I did ... A Kin is not stock"; Maren: "It looked at them first. It is theirs now"; Rook: "It is Garrow property. I am taking it back." Fight.
+- THE GLOW (battle.js afterTurn, `glowArm`): egg-Kin only. Fires when yours is at 30% or less, or the next hit would finish the foe. Always armed against `e.firstRival`; 10% chance in any other fight. Plays `HatchFilm.glow`. Against Rook it ends the fight with result 'glow'; elsewhere the foe is beaten.
+- After: Rook's Kin bolts, "Whoa! Come back! That is not fair! ... I am telling my father. And you had better watch your Kin." He runs. A Garrow Link lies where he stood (gold ring, oxblood, `first.link` 1 then 2 when tapped). Maren: "What was THAT?" then gives three empty cartridges (`snare` x3). The net-bag on the snag is skipped for v3 (`bag = 2`).
+- Tested: real fight with the glow firing, the Link pickup, cartridges, quest text. Smoke and talk sweep clean.
