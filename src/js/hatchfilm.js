@@ -21,7 +21,7 @@ const HatchFilm = (() => {
 
   // ---------- the hatch ----------
   function hatch(o) { const sp = o.sp, size = Math.min(innerWidth, innerHeight) * 0.85; const img = pic(sp, 1, 256);
-    start({ done: o.done, end: 7.2, frame: (t) => { const W = st.W, H = st.H, X = W / 2, Y = H * 0.5, R = size * 0.38;
+    start({ done: o.done, end: 7.2, frame: (t) => { const W = st.W, H = st.H, X = W / 2, Y = H * 0.5, R = size * 0.38; try { G.filmMood = t < 3.9 ? 'egg' : 'free'; } catch (e) {}
       /* the fire's light from below, breathing */ const fl = 0.75 + 0.25 * Math.sin(t * 7) * Math.sin(t * 3.1); cx.fillStyle = '#07040a'; cx.fillRect(0, 0, W, H); const quiet = t > 3.1 && t < 3.9 ? 0.35 : 1; glowAt(X, H * 1.05, H * 0.75, 'rgba(255,140,50,0.55)', fl * quiet);
       for (let i = 0; i < 14; i++) { const u = ((t * 0.18 + rnd(i, 1)) % 1); glowAt(W * (0.2 + 0.6 * rnd(i, 2)) + Math.sin(t + i) * 12, H * (1 - u * 0.9), 4, 'rgba(255,190,90,0.9)', (1 - u) * 0.8 * quiet); }
       if (t < 3.9) { /* the egg: rocking harder, then cracks with light behind them */ const rock = t < 1.5 ? Math.sin(t * 9) * 0.05 * t : t < 3.1 ? Math.sin(t * 16) * 0.16 * (1 - (t - 1.5) / 2.2) : 0, lift = t > 3.1 ? (t - 3.1) * 6 : 0;

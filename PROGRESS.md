@@ -1132,3 +1132,8 @@ Without the Breathing Bulb you hold your breath about 4 s (was 20), and once out
 - **Women** (kin.js human, build 'woman'): long skirt flaring to the ankle (hem 1.5x, down to 0.16), narrow waist, a bust, a ribbon at the waist instead of a belt buckle, and long hair down the back and over the shoulders. Named women are always built as women: Maren, Ada, Old Ivy, Ysolde, Marisol, Old Wren, Townswoman, Isla, Edda, Quill.
 - Ivy and Hob are no longer 'elder' role (that drew a wizard's hat and beard). Doctor Pell is always a man.
 - Not yet: hatchery coats and wardens' tabards in other towns (no hatchery or other Garrow pens yet), the Rustcoats' crooked Rings.
+
+## v184 (12 Dec 2026): first play of act one
+- You wake sitting by Maren's fire, with her standing opposite (no more waking on the bank). Her first speech no longer says Keychain holds her village: it is her village, everyone there has a Kin but her, the Garrows sell them.
+- The egg is paced: Maren leaves; at 7 s near the fire the egg moves once with a "!" over your head ("The egg moved."), at 13 s again, harder, and at 18 s it will not stop and the touch/ignore/watch choice comes up (`first.wt`, `w1`, `w2`).
+- Music: new mood 'egg' (slow drone and bells) from when Maren leaves; the hatch film switches to 'free' at the burst; back to normal once the temper is chosen (`G.filmMood`).
