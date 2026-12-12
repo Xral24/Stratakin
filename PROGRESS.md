@@ -1080,3 +1080,12 @@ Dude: "this annoying guy, he should be in the rest of the story ... that's like 
 - Test t-rookarc.js: all five beats fire and clear; fights won and lost; smoke clean.
 - NOT checked in play: where he stands at each site, and whether five is too many or too few.
 - Open: the Rustcoats' own end (the lab "turn" scene exists). Rook beyond the snow.
+
+## v177 (12 Dec 2026): the Garrow Pens
+
+Dude: Rook's uncle should be famous, one of the first to breed/domesticate Kin; Rook must live up to it and take over the family business; "we need a pen as well in the actual village. And tie that into a story."
+- **Hob Garrow** (elder NPC at the pen gate once the village is free): first man to breed Kin behind a fence, 41 years. Keychain came for the pens and the know-how and kept him in his cellar to pick pairings. No Garrow has lost in the square in three generations; Rook takes the pens at midsummer. Opens the gate; asks for your Kin's first egg.
+- **The pens**: 11x9 fenced paddock with a lean-to, stamped outside the first village wall on the camp side (wall radius from `Village.townList()`, +9; avoids rails and water). Gate chained (fence) until Hob opens it. The two pen Kin wander inside from the bag stage on; tapping before freeing tells you about Keychain's padlock. After Hob, the first you tap joins.
+- Rook's lines through the opening and rookarc.js now carry the Garrow pressure (the book, supper, "a Garrow does not fish/race"), and at the snow he says he never wanted the pens.
+- Story bible doc made for Dude: https://claude.ai/artifact/Jq3xvS6iyLea2L2P1mpJ4z (he will read a different story to replace it).
+- Test t-pens.js: built, chained, Hob, open, join; picture checked.
