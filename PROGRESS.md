@@ -1089,3 +1089,7 @@ Dude: Rook's uncle should be famous, one of the first to breed/domesticate Kin; 
 - Rook's lines through the opening and rookarc.js now carry the Garrow pressure (the book, supper, "a Garrow does not fish/race"), and at the snow he says he never wanted the pens.
 - Story bible doc made for Dude: https://claude.ai/artifact/Jq3xvS6iyLea2L2P1mpJ4z (he will read a different story to replace it).
 - Test t-pens.js: built, chained, Hob, open, join; picture checked.
+
+## v178 (12 Dec 2026): three choices at the hatch
+
+Dude: when it hatches, three choices on screen that indirectly set its character. Overlay `#hatchask` 1.4 s after the shell goes: "Give it the bread, and pet it" = bright (3), "Ignore it" = cross (2), "Call for Maren" = shy (1). Nothing says which temper. The old walk/stand/tap detection is switched off. Maren's return line and the toast follow the choice. Reopens after a reload mid-hatch. t-open2 MODE tap/still/walk = the three buttons; all clean.

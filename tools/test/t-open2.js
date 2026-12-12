@@ -9,9 +9,8 @@ const { open } = require('./harness');
   console.log('bank', await ev(() => JSON.stringify({ step: G.stats.first.step, dFire: +Math.hypot(G.player.x - G.camp.x, G.player.z - G.camp.z).toFixed(1), dMaren: +Math.hypot(G.player.x - First.maren.x, G.player.z - First.maren.z).toFixed(1), hint: Quests.hintText() })));
   await page.waitForTimeout(4500); await ev(() => { const c = G.camp, p = G.player; p.x = c.x + 2.2; p.z = c.z - 1.2; p.y = c.y + 1; }); await page.waitForTimeout(3500); await adv('fire'); console.log('watching', await ev(() => JSON.stringify({ step: G.stats.first.step, bread: G.player.count('bread'), hint: Quests.hintText() })));
   await page.waitForTimeout(8500); console.log('maren away', await ev(() => +Math.hypot(First.maren.x - G.camp.x, First.maren.z - G.camp.z).toFixed(1))); console.log('hatched', await ev(() => JSON.stringify({ f: G.stats.first, bread: G.player.count('bread'), ents: First.entities().length, hint: Quests.hintText(), title: Quests.current().title })));
-  if (M === 'tap') { await ev(() => { const e = First.entities().find(e => e.kin), p = G.player; p.x = e.x + 1.5; p.z = e.z; p.yaw = Math.atan2(-(e.x - p.x), -(e.z - p.z)); First.tap(p); }); }
-  else if (M === 'still') { await ev(() => { const e = First.entities().find(e => e.kin), p = G.player; p.x = e.x + 4; p.z = e.z; p.vx = p.vz = 0; }); await page.waitForTimeout(9000); }
-  else { await ev(() => { const e = First.entities().find(e => e.kin), p = G.player; p.x = e.x + 12; p.z = e.z; p.y += 3; }); await page.waitForTimeout(7000); }
+  await page.waitForTimeout(1800); console.log('buttons', await ev(() => [...document.querySelectorAll('#hatchask button')].map(b => b.textContent).join(' | ')));
+  await page.click('#hatchask button >> nth=' + ({ tap: 0, still: 1, walk: 2 }[M] || 0)); await page.waitForTimeout(600);
   console.log('took', M, await ev(() => JSON.stringify({ stage: G.stats.first.stage, t: G.stats.first.temper, kin: G.kin.map(k => KIN.name(k) + ' t' + k.temper), bread: G.player.count('bread') })));
   await page.waitForTimeout(4200); await adv('maren back'); await page.waitForTimeout(3200); await adv('rook hello'); await page.waitForTimeout(500); await adv('maren go on');
   await page.waitForTimeout(1500); await adv('challenge'); await page.waitForTimeout(1200);
