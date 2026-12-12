@@ -191,6 +191,7 @@ G.toggleRide = function () {
   if (Battle.active || Dialogue.active() || Taming.active) return;
   if (p.mount) { const was = p.mount; p.mount = null; if (was.borrowed) Camps.horseHome(); else UI.toast('You climb off.'); return; }
   const k = this.activeKin(); if (!k) return;
+  if (k.sp.wish || k.sp.wishOf) { UI.toast(`${KIN.name(k)} walks beside you. It will not carry anyone, not even you.`); return; } /* v180: the egg's Kin is not a mount (Dude, 12 Dec 2026) */
   if (!(this.stats.camp || {}).rogueTamed && !k.sp.tame && !k.sp.fast && !k.sp.tidal) { UI.toast('You do not know how to ride yet. Dusty Hale teaches it, out at his ranch (♞ on the map).'); return; }
   if (this.rideMode(k) === 'land' && !((k.sp.steed || k.sp.fast || k.sp.tame || k.sp.legend || k.sp.apex) && !k.sp.noRide)) { UI.toast(`${KIN.name(k)} will not carry a rider. Only a few kinds of land Kin ever do: steeds (marked in your Kindex), the dinosaurs, and the legendaries.`); return; }
   const req = this.rideRequirement(k);

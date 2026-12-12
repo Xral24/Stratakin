@@ -1104,3 +1104,10 @@ The story now lives in the story bible doc (https://claude.ai/artifact/Jq3xvS6iy
 
 ## v179 (12 Dec 2026): breath
 Without the Breathing Bulb you hold your breath about 4 s (was 20), and once out of air you lose a heart every 0.5 s (was 1 s). Reef Fins, traits and buffs still multiply the 4 s; the bulb is still 120 s. Dude: "it should be like 3-4 seconds max ... very easy to get it, even without the bulb".
+
+## v180 (12 Dec 2026): the egg's three Kin and the hatch film
+- While Maren is away, `#eggask`: Touch it / Ignore it / Watch it sets `first.form` w/u/g, then `HatchFilm.hatch` (new js/hatchfilm.js: fire light, rocking, cracks with light, quiet, burst ring and shell, the hatchling shaking, its name). Then the temper choice as before.
+- New species (kin.js, end of the earth list, in NATP so they get the hand-drawn body): k_burlop (plates down the back, brow plate, short ears, small clock) and k_glimlop (slender, big eyes, two feelers lit at the tips), each with Flame/Tide/Bloom lines k_burlop_f/t/b, k_glimlop_f/t/b (`wishFrom`). `wishInto` picks the line matching the hatchling (by `KIN.nativeId`). Names are working names.
+- Egg-Kin rules: cannot be ridden (toggleRide message), noFuse (already), levels 1.3x slower (xp bar too), stats x0.95 at low level rising to x1.6 by level 60.
+- HatchFilm.glow is written (freeze, lift, light pulled in, shockwave, colour that runs through every hue, foe's "!" and bolt, quiet) but not yet used: it goes into the Rook fight next.
+- Tests: t-hatchlings.js (renders all; note the card canvas shows the previous Kin, a lag in the test only), t-open2.js FORM=0/1/2.
