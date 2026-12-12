@@ -10,7 +10,7 @@ const { open } = require('./harness');
   await page.waitForTimeout(1500); await adv('rook hello'); console.log('rook', await ev(() => G.stats.first.rook));
   await page.waitForTimeout(3200);
   for (let i = 0; i < 2; i++) { await ev((I) => { const e = First.three[I], p = G.player; if (e) { p.yaw = Math.atan2(-(e.x - p.x), -(e.z - p.z)); First.tap(p); } }, I); await page.waitForTimeout(500); }
-  console.log('picked', await ev(() => JSON.stringify({ f: G.stats.first, kin: G.kin.map(k => KIN.name(k) + ' t' + k.temper), ents: First.entities().length })));
+  console.log('three', await ev(() => JSON.stringify(KIN.starters(1).map(s => s.names[0] + ' ' + KIN.dominant(s.elem, 1)[0])))); console.log('picked', await ev(() => JSON.stringify({ why: G.stats.first.rookWhy, f: G.stats.first, kin: G.kin.map(k => KIN.name(k) + ' t' + k.temper), ents: First.entities().length })));
   await page.waitForTimeout(3600); await adv('challenge'); await page.waitForTimeout(1200);
   console.log('fight', await ev(() => JSON.stringify({ active: !!Battle.active, rival: !!(Battle.wildEntity && Battle.wildEntity.firstRival), lv: Battle.wildEntity && Battle.wildEntity.kin.level, t: Battle.wildEntity && Battle.wildEntity.kin.temper })));
   await ev((r) => { Battle._end(r); }, process.env.LOSE ? 'lost' : 'won'); await page.waitForTimeout(2500); await adv('rook after');

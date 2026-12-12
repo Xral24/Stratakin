@@ -208,6 +208,7 @@ const Quests = (() => {
       if (p >= 1) { G.questState.arcs[a] = (G.questState.arcs[a] || 0) + 1; G.questState.index = (G.questState.index || 0) + 1; giveReward(q.reward); events.push({ type: 'quest', q, arc: a }); }
     }
     const b = G.questState.bounty;
+    if (G.stats.first && G.stats.first.v === 2 && G.stats.first.bag !== 2 && !G.stats.villageFreed) b.base = G.stats.battlesWon; /* no cartridge falls out of the sky while the Link is still on the snag (Dude, 12 Dec: 'she gives me the cartridges anyway ... it makes no sense') */
     if (G.stats.battlesWon - (b.base || 0) >= b.need) {
       b.base = G.stats.battlesWon; b.round++; b.need = 3 + b.round;
       giveReward({ items: { snare: 1 }, xp: 20 * b.round });

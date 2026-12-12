@@ -525,7 +525,7 @@ const KIN = (() => {
   }
   /* the three by the brook are somebody before you meet them: the coal pup is cross, the tadpole shy, the rose drowsy. Everything else gets the temper its seed gives it */
   const FIXT = {}; function temperOf(sp) { if (!FIXT.done) { FIXT.done = 1; FIXT[U.combine(SPECIES_SEED.earth, 1)] = 2; FIXT[U.combine(SPECIES_SEED.earth, 2)] = 1; FIXT[U.combine(SPECIES_SEED.earth, 3)] = 4; } const f = FIXT[sp.seed]; return f != null ? f : (sp.seed >>> 0) % 5; }
-  function starters(worldSeed) { buildUniverse(); const w = DEX.earth.find(sp => sp.wish); return w ? [w, w, w] : [1, 2, 3].map(n => DEX.earth.find(sp => sp.starter === n)); } /* one kind, three tempers (30 Nov 2026): the stone it is first given decides the rest */
+  function starters(worldSeed) { buildUniverse(); const three = [1, 2, 3].map(n => DEX.earth.find(sp => sp.starter === n)); if (three.every(Boolean)) return three; /* v173: three different Kin again (Dude, 12 Dec 2026: 'should it be 1 out of 3, completely different ones ... more interesting visually'). Wishlop is kept in the Kindex but is no longer what you start with */ const w = DEX.earth.find(sp => sp.wish); return [w, w, w]; } /* one kind, three tempers (30 Nov 2026): the stone it is first given decides the rest */
   function isStarter(k) { return !!(k && k.sp && (k.sp.wish || k.sp.wishOf || k.wasWish || k.sp.starter)); } /* the three by the brook are species of the Kindex like any other (rare ones) */
 
   // ---- evolution lines: what a Kin IS, and what it grows into ----

@@ -1031,3 +1031,14 @@ Still to do on "make the tasks fun" (next, same principles): Brannock (his late 
 - NOT checked in play: the real cast and the moment the rod goes; real Gill ride after it.
 
 Next on the same lines: Garrick's mining camp, Marisol, Rook reappearing by region.
+
+## v173 (12 Dec 2026): after Dude's first play of the new opening
+
+He liked Rook stepping in ("he really is awesome"). Fixes from that play:
+- **Three different starters again**: Sootkit (Flame), Tadplop (Tide), Rosequill (Bloom). `KIN.starters()` returns the three `sp.starter` species; Wishlop stays in the Kindex but is no longer the starter (reverses the 30 Nov one-Kin decision, at his suggestion: "1 out of 3, completely different ones"). Rook now takes the one whose element beats yours and says so ("Tide over Flame").
+- **More after the Rook fight**: longer exchange, he pays up (9 Shards and a Heal Tonic if you win, a tonic if you lose), Maren reacts to whether you beat him.
+- **No cartridge before the bag**: the every-few-wins bounty handed one out after the Rook fight. Held back until the Link is found.
+- **"Downstream" removed**: the brook is short and still, so Maren and the tracker now say the far end of the water, where it runs out.
+- **Brook never laid across the railway** (candidate lines with track on them are rejected). Checked on four seeds, not on his.
+- **Card angle**: the caught-Kin card could turn a Kin nearly side-on with its face away. Angles capped at three-quarters. This re-rolls the angle on existing cards.
+- NOT done: making the brook an actual running stream; keeping the railway away from the camp altogether.

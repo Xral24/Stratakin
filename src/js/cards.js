@@ -161,7 +161,7 @@ const Cards = (() => {
       const pc = document.createElement('canvas'), m = KIN.model(spx, k.stage);
       const mesh = R.entityMesh('card:' + KIN.meshKey(k.sp, k.stage) + ':' + skinId, (mb) => KIN.buildMesh(mb, m));
       /* how it stands on this card: turned one way or the other, a little nearer or further, off to one side */
-      const YAWS = [-0.62, -0.35, -0.95, -1.35, 0.62, 0.35, 0.95], yaw = opts.yaw != null ? opts.yaw : YAWS[Math.floor(PK() * YAWS.length)], pitch = -0.08 - PK() * 0.22, size = 0.92 + PK() * 0.22, shift = (PK() - 0.5) * 0.16;
+      const YAWS = [-0.62, -0.35, -0.8, -0.5, 0.62, 0.35, 0.8] /* v173: nothing past three-quarters. At -1.35 a Kin stood side-on with its face turned away (Dude, 12 Dec: 'it's kind of backwards, you can't see it') */, yaw = opts.yaw != null ? opts.yaw : YAWS[Math.floor(PK() * YAWS.length)], pitch = -0.08 - PK() * 0.22, size = 0.92 + PK() * 0.22, shift = (PK() - 0.5) * 0.16;
       const PN = Object.keys(POSES), poseId = opts.pose || k.pose || PN[Math.floor(PK() * PN.length)], P = POSES[poseId] || {}; const anim = Object.assign({ ph: 0, mv: 0, air: 0, seed: 0, lt: 0 }, P);
       if (P.air && !(m.flyer || (k.sp.feat || {}).wings)) anim.air = 0;
       if (R.renderPortrait(pc, mesh, m, opts.live ? 110 : 320, { yaw, pitch, anim })) { // a rim of the element's light round the Kin, then the Kin
