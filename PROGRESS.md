@@ -1022,3 +1022,12 @@ Checked headless: two seeds, two picks, won and lost rival fight; bag 15-16 bloc
 NOT checked in play: how the rival fight feels at L4 v L5, whether the bag is easy enough to spot, Rook's run-off, real catch of the dazed guard with the Device.
 
 Still to do on "make the tasks fun" (next, same principles): Brannock (his late wife's rod, the first bite drags it away, getting it back is Gill), Garrick's mining camp, Marisol; Rook reappearing by region.
+
+## v172 (12 Dec 2026): Brannock rebuilt, and why the first Kin needs no Link
+
+- Dude asked: if the Kin-Link is found later, how do you get a Kin before it? Answer in the fiction, now said by Maren: the three are pen-raised and one chooses you for bread; a wild one never will without the Link.
+- **Brannock** (only for a game that has not met him: `c.edda`): he fishes with the bad rod, his late wife Edda's hangs unused. He lets you have one cast. The first bite is Gill, who takes the rod out of your hands (fishing.js calls `Campaign.firstBite()`; must be within 70 of him). He cannot go in past his knees. Wade in, ride Gill (existing break-in), the rod comes back wound on her fin, he gives you the rod for keeps and then the egg. Quest text for `fisher` is now getters that follow `c.edda` (1 one cast, 2 Gill has it, 3 done).
+- Test: tools/test/t-edda.js. Smoke, t-talkall, t-open2 clean.
+- NOT checked in play: the real cast and the moment the rod goes; real Gill ride after it.
+
+Next on the same lines: Garrick's mining camp, Marisol, Rook reappearing by region.

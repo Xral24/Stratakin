@@ -1,0 +1,12 @@
+const { open } = require('/home/claude/strata-test/harness');
+(async () => { const h = await open(); await h.newGame('gill-1'); await h.calm();
+  const r = await h.ev(async () => { const p = G.player, c = Campaign.C(), w = (ms) => new Promise(r => setTimeout(r, ms)); const out = {}; const said = []; Dialogue.show = (a, l, cb) => { said.push(a + ': ' + l[0].slice(0, 46) + ' (' + l.length + ')'); cb && cb(); }; const t = []; UI.toast = (m) => t.push(m.slice(0, 60)); G.explain = () => {};
+    const n = { name: 'Old Brannock', x: p.x, z: p.z, job: 'fisher' }; G.fisherSpot = { x: p.x, z: p.z };
+    const q = () => { const f = Quests.arcList('main').find(x => x.id === 'fisher'); return f.desc.slice(0, 50) + ' | ' + f.hint; };
+    out.q0 = q(); out.h0 = Campaign.fisherHook(n); out.a = { rod: c.rod, edda: c.edda, has: p.has('rod'), bait: p.count('bait_berry') }; out.q1 = q(); Campaign.fisherHook(n);
+    out.bite = Campaign.firstBite(); out.b = { edda: c.edda, ride: c.fishRide, has: p.has('rod') }; out.q2 = q(); out.bite2 = Campaign.firstBite(); await w(1700); Campaign.fisherHook(n);
+    let started = null; Taming.start = (k, o) => { started = k.nick; setTimeout(() => o.onDone(k), 100); };
+    for (let i = 0; i < 40 && !started; i++) { p.inWater = true; Campaign.update(0.2, p, false); } out.started = started; await w(3500);
+    out.c = { edda: c.edda, ride: c.fishRide, has: p.has('rod'), rodN: p.count('rod'), rod: c.rod, egg: c.waterEgg, gill: !!G.kin.find(k => k.nick === 'Gill') || !!G.box.find(k => k.nick === 'Gill') }; out.q3 = q(); out.h9 = Campaign.fisherHook(n);
+    out.said = said; out.t = t; return out; });
+  console.log(JSON.stringify(r, null, 1)); console.log('ERRORS', JSON.stringify(h.errors.slice(0, 3))); await h.close(); })();

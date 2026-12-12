@@ -41,6 +41,7 @@ const Fishing = (() => {
     state.t += dt;
     if (state.phase === 'wait') {
       if (state.t >= state.bite) {
+        if (typeof Campaign !== 'undefined' && Campaign.firstBite && Campaign.firstBite()) { end(null); return; }
         state.phase = 'bite'; state.t = 0; state.sp = pickSpecies(state);
         const r = state.sp.rarity || 0;
         state.zone = Math.max(0.06, 0.16 + 0.05 * (state.rod.tier - 1) - 0.035 * r); state.speed = 0.9 + 0.3 * r + 0.1 * (state.rod.tier - 1); state.pos = 0; state.dir = 1; state.center = 0.3 + Math.random() * 0.4;

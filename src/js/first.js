@@ -76,7 +76,8 @@ const First = (() => {
   function sendOff2() { const k = G.kin[0], nm = k ? KIN.name(k) : 'That one', s = S();
     say([`Well. ${nm}. I would have bet on one of the others.`,
       s.rook >= 4 ? 'That boy will get himself killed. And the third has bolted for the village: Keychain will have it penned by dark.' : 'The other two have bolted for the village. Keychain will have them penned by dark.',
-      `${nm} alone against his pack is thin. There is a way to make it two: my father\'s Kin-Link. It quiets a worn-out Kin, and a quiet Kin makes up its own mind to stay.`,
+      `${nm} came to you for bread. Pen-raised, and it chose. A wild one never will, not without help.`,
+      'The help is my father\'s Kin-Link. It quiets a wild Kin that is worn out, and a quiet Kin makes up its own mind to stay. Keychain will not look twice at you with one.',
       'It was in my net-bag. The brook took the bag when I went in after you.',
       'Everything this water takes fetches up on the old snag, downstream. Go quietly. Things sit on what smells of fish.'],
       () => { s.stage = 3; s.bag = 1; bagSpot(); }); }
