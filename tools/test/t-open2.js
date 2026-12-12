@@ -5,13 +5,14 @@ const { open } = require('./harness');
   await ev(() => { G.explain = (t) => { (window.__ex = window.__ex || []).push(t); }; const pa = G.player.add.bind(G.player); G.player.add = (k, n) => { if (k === 'snare') (window.__sn = window.__sn || []).push(new Error().stack.split('\n').slice(2, 4).join(' < ').slice(0, 200)); return pa(k, n); }; R.render = () => {}; G.repelUntil = performance.now() + 600000; });
   await page.waitForTimeout(3500); await adv('wake');
   console.log('v', await ev(() => JSON.stringify(G.stats.first)), 'quest:', await ev(() => Quests.current().desc.slice(0, 70) + ' | ' + Quests.hintText()));
-  const I = +process.env.PICK || 0;
-  await ev((I) => { const e = First.three[I], p = G.player; p.x = e.x + 2; p.z = e.z; p.y = e.y + 0.2; p.vx = p.vz = 0; }, I);
-  await page.waitForTimeout(1500); await adv('rook hello'); console.log('rook', await ev(() => G.stats.first.rook));
-  await page.waitForTimeout(3200);
-  for (let i = 0; i < 2; i++) { await ev((I) => { const e = First.three[I], p = G.player; if (e) { p.yaw = Math.atan2(-(e.x - p.x), -(e.z - p.z)); First.tap(p); } }, I); await page.waitForTimeout(500); }
-  console.log('three', await ev(() => JSON.stringify(KIN.starters(1).map(s => s.names[0] + ' ' + KIN.dominant(s.elem, 1)[0])))); console.log('picked', await ev(() => JSON.stringify({ why: G.stats.first.rookWhy, f: G.stats.first, kin: G.kin.map(k => KIN.name(k) + ' t' + k.temper), ents: First.entities().length })));
-  await page.waitForTimeout(3600); await adv('challenge'); await page.waitForTimeout(1200);
+  const M = process.env.MODE || 'tap';
+  await page.waitForTimeout(2600); await adv('wake2'); console.log('hatched', await ev(() => JSON.stringify({ f: G.stats.first, bread: G.player.count('bread'), ents: First.entities().length, hint: Quests.hintText(), title: Quests.current().title })));
+  if (M === 'tap') { await ev(() => { const e = First.entities().find(e => e.kin), p = G.player; p.x = e.x + 1.5; p.z = e.z; p.yaw = Math.atan2(-(e.x - p.x), -(e.z - p.z)); First.tap(p); }); }
+  else if (M === 'still') { await ev(() => { const e = First.entities().find(e => e.kin), p = G.player; p.x = e.x + 4; p.z = e.z; p.vx = p.vz = 0; }); await page.waitForTimeout(9000); }
+  else { await ev(() => { const e = First.entities().find(e => e.kin), p = G.player; p.x = e.x + 12; p.z = e.z; p.y += 3; }); await page.waitForTimeout(7000); }
+  console.log('took', M, await ev(() => JSON.stringify({ stage: G.stats.first.stage, t: G.stats.first.temper, kin: G.kin.map(k => KIN.name(k) + ' t' + k.temper), bread: G.player.count('bread') })));
+  await page.waitForTimeout(3200); await adv('rook hello');
+  await page.waitForTimeout(1500); await adv('challenge'); await page.waitForTimeout(1200);
   console.log('fight', await ev(() => JSON.stringify({ active: !!Battle.active, rival: !!(Battle.wildEntity && Battle.wildEntity.firstRival), lv: Battle.wildEntity && Battle.wildEntity.kin.level, t: Battle.wildEntity && Battle.wildEntity.kin.temper })));
   await ev((r) => { Battle._end(r); }, process.env.LOSE ? 'lost' : 'won'); await page.waitForTimeout(2500); await adv('rook after');
   console.log('after rival', await ev(() => JSON.stringify({ f: G.stats.first, hp: G.kin[0].hp, max: KIN.stats(G.kin[0]).hp, active: !!Battle.active })));

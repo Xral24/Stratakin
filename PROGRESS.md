@@ -1042,3 +1042,18 @@ He liked Rook stepping in ("he really is awesome"). Fixes from that play:
 - **Brook never laid across the railway** (candidate lines with track on them are rejected). Checked on four seeds, not on his.
 - **Card angle**: the caught-Kin card could turn a Kin nearly side-on with its face away. Angles capped at three-quarters. This re-rolls the angle on existing cards.
 - NOT done: making the brook an actual running stream; keeping the railway away from the camp altogether.
+
+## v174 (12 Dec 2026): the egg
+
+Dude: three starters of fire, water and grass "is exactly the same as Pokemon". Looked at how Digimon, Yu-Gi-Oh, the Pokemon show, Monster Hunter Stories, How to Train Your Dragon and Yo-kai Watch begin: the first creature is never picked off a menu, it is hatched, inherited, rescued or made, and it is one of a kind. He approved: "That's much better. So do that, then have the same logic for everything else, all the requests."
+
+New games (`first.v === 3`):
+- You were pulled out of the brook holding a "river stone". It hatches at Maren's fire into the Wishlop. Nobody knows what it is.
+- Temper comes from its first minute: hold the bread out (bright, 3), stand and let it come (cross, 2), walk off and it follows unfed (steady, 0). No chooser.
+- Rook arrives with a pen-raised Kin (one of Sootkit/Tadplop/Rosequill by seed), calls yours wrong and wants it. Lose: it will not go with him. Either way "it glowed, pen Kin do not glow".
+- The other two pen Kin are in the square once the village is free; the first you tap joins, the other stays.
+- `KIN.starters(seed)` is Wishlop x3 again; `KIN.starters('pens')` gives the three pen species. Bag, Link, guard and Keychain's gate unchanged.
+- Test: t-open2.js with MODE=tap|still|walk and LOSE=1. All three clean; smoke clean.
+- NOT checked in play: how readable the three ways are without being told; the hatch moment on a phone.
+
+THE RULE FOR EVERYTHING ELSE (his instruction): no request is "go there, fetch that". Each one has a person who wants something for a reason, something that goes wrong, a small thing you work out for yourself, and a reward that is one of a kind or changes what you can do. Hints, never instructions. Done so far: opening, Brannock. To do in order: Garrick, Marisol, Dusty Hale, Sword and Board, Ysolde/Tam, Old Wren, then the later chapters and the side requests.
