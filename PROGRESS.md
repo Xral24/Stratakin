@@ -1101,3 +1101,6 @@ The story now lives in the story bible doc (https://claude.ai/artifact/Jq3xvS6iy
 - New opening: Garrow men chase you into the brook; you recognise the egg; Rook says it was stolen from his family; you say it was you; Maren: it saw you first; fight.
 - Garrow pen in every town; Garrow clothes for Hob and Rook; Garrow hatchery + the Professor; the Loom (renamed from Loomhouse) and Severin over the meteorite fragment; the Rustcoats' turn.
 - Lore: meteorite fragment + lightning made the Thread; Kin replaced animals; Lost World is the crater the Thread missed (dinosaurs). Garrows first domesticated Kin, invented the Link, own every pen, want imprinted-from-egg Kin ("Born yours"). You were a Kin scientist at their hatchery; you and the Professor made the first Kin egg; you were fired for objecting. No memory loss.
+
+## v179 (12 Dec 2026): breath
+Without the Breathing Bulb you hold your breath about 4 s (was 20), and once out of air you lose a heart every 0.5 s (was 1 s). Reef Fins, traits and buffs still multiply the 4 s; the bulb is still 120 s. Dude: "it should be like 3-4 seconds max ... very easy to get it, even without the bulb".

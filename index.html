@@ -6142,9 +6142,9 @@ class Player {
     // breath
     if (this.underwater && this.has('tidelung')) { this.breath = Math.min(1, this.breath + dt * 0.5); } // the Tidal Lung: water is air to you
     else if (this.underwater) {
-      const max = (this.has('bulb') ? 120 * this.gearMul('bulb') : 20) * this.breathMul * (this.has('reeffins') ? 2 : 1) * (typeof G !== 'undefined' && G.buffMul ? G.buffMul('breath') : 1);
+      const max = (this.has('bulb') ? 120 * this.gearMul('bulb') : 4) /* v179: about four seconds without the bulb (Dude, 12 Dec 2026: 'it should be like 3-4 seconds max ... very easy to get it, even without the bulb') */ * this.breathMul * (this.has('reeffins') ? 2 : 1) * (typeof G !== 'undefined' && G.buffMul ? G.buffMul('breath') : 1);
       this.breath -= dt / max;
-      if (this.breath <= 0) { this.breath = 0; this.lavaTick += dt; if (this.lavaTick > 1) { this.lavaTick = 0; this.damage(1, 'drown'); } }
+      if (this.breath <= 0) { this.breath = 0; this.lavaTick += dt; if (this.lavaTick > 0.5) { this.lavaTick = 0; this.damage(1, 'drown'); } } /* out of air, a heart every half second: get up or drown */
     } else { this.breath = Math.min(1, this.breath + dt * 0.5); }
     if (this.inLava) { if (!this.lavaTouch) { this.lavaTouch = true; this.damage(Math.ceil(6 * this.lavaMul), 'lava'); } this.lavaTick += dt; if (this.lavaTick > 0.2 / this.lavaMul) { this.lavaTick = 0; this.damage(3, 'lava'); } } else this.lavaTouch = false;
     if (this.inBrine && !this.has('lavasuit')) { this.brineTick = (this.brineTick || 0) + dt; if (this.brineTick > 0.7) { this.brineTick = 0; this.damage(1, 'brine'); } } else this.brineTick = 0;
