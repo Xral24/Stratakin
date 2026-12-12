@@ -20286,6 +20286,14 @@ const Campaign = (() => {
     const notGround = (b) => b === B.AIR || b === B.WATER || b === B.CLOUD || !isSolid(b) || isLeaf(b) || isTrunk(b), /* cloudstone is not ground: a sky island can sit round a summit, and a stair that stopped on it led nowhere */ ground = (x, z, from) => { for (let y = from; y > Math.max(1, from - 60); y--) if (!notGround(world.getBlock(x, y, z))) return y; return Math.max(1, from - 60); };
     let cur = top, easy = 0; for (let j = 1; j <= 90 && easy < 10; j++) { const cx = Math.round(s.x + ux * j), cz = Math.round(s.z + uz * j), g = ground(cx, cz, cur + 4), ty = g < cur - 1 ? cur - 1 : g > cur + 1 ? cur + 1 : g; if (ty < 3) break; easy = ty === g ? easy + 1 : 0;
       for (const w of [0, 1]) { const x = Math.round(s.x + ux * j + px * w), z = Math.round(s.z + uz * j + pz * w); for (const [xx, zz] of [[x, z], [x + 1, z]]) { const gg = ground(xx, zz, ty); for (let y = gg + 1; y <= ty; y++) set(xx, y, zz, B.STONE); for (let y = ty + 1; y <= ty + 3; y++) { const b = world.getBlock(xx, y, zz); if (b !== B.AIR && b !== B.TORCH) set(xx, y, zz, B.AIR); } } } cur = ty; } }
+  function realTop(s) { for (let y = Math.min(WH - 3, s.h + 4); y > s.h - 20; y--) { const b = world.getBlock(s.x, y, s.z); if (b !== B.AIR && b !== B.TORCH && b !== B.CLOUD && isSolid(b)) return y; } return world.groundY(s.x, s.z); }
+  /* the nest pillar raised to where it was meant to stand, seven below the summit, with a torch at each corner of its crown so it shows against the hill by day and burns by night. For a peak stamped before v170 */
+  function nestRaise(s) { world.ensureAround(Math.floor(s.nx / CH), Math.floor(s.nz / CH), 2, 99); const top = realTop(s), old = s.top || 0, tt = Math.max(old, top - 7);
+    if (tt > old) { for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) if (world.getBlock(s.nx + dx, old + 1, s.nz + dz) === B.LOG) set(s.nx + dx, old + 1, s.nz + dz, B.AIR);
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { if (dx * dx + dz * dz > 6) continue; for (let y = Math.max(1, old - 1); y <= tt; y++) set(s.nx + dx, y, s.nz + dz, y >= tt - 1 ? B.MOSS : B.STONE); clearAbove(s.nx + dx, s.nz + dz, tt + 1, 6); }
+      for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) set(s.nx + dx, tt + 1, s.nz + dz, B.LOG); set(s.nx, tt + 1, s.nz, B.AIR); s.top = tt; }
+    for (const [dx, dz] of [[-2, -1], [2, -1], [-2, 1], [2, 1]]) if (world.getBlock(s.nx + dx, s.top + 1, s.nz + dz) === B.AIR) set(s.nx + dx, s.top + 1, s.nz + dz, B.TORCH);
+    const st = realTop(s); if (world.getBlock(s.x, st + 1, s.z) === B.AIR) set(s.x, st + 1, s.z, B.TORCH); s.peakY = st; }
   function stampPeak(s) {
     world.ensureAround(Math.floor(s.x / CH), Math.floor(s.z / CH), 2, 99); world.ensureAround(Math.floor(s.nx / CH), Math.floor(s.nz / CH), 1, 99);
     if (s.crag) { // no peak tall enough nearby: a crag of stone, steep but climbable by jumping its ledges
@@ -20293,7 +20301,7 @@ const Campaign = (() => {
       for (let dx = -9; dx <= 9; dx++) for (let dz = -9; dz <= 9; dz++) { const d = Math.hypot(dx, dz); const hgt = Math.round((s.h - g0) * Math.max(0, 1 - d / 9.5) ** 0.8 + (U.hash3(s.x + dx, 3, s.z + dz, 9) - 0.5) * 2); if (hgt <= 0) continue; const X = s.x + dx, Z = s.z + dz; const gy = world.groundY(X, Z); for (let y = gy + 1; y <= g0 + hgt; y++) set(X, y, Z, U.hash3(X, y, Z, 4) < 0.15 ? B.MOSS : B.STONE); if (g0 + hgt >= s.h - 6) set(X, g0 + hgt, Z, B.SNOW); }
       s.crag = false;
     }
-    const top = world.groundY(s.x, s.z); set(s.x, top + 1, s.z, B.TORCH); s.peakY = top;
+    const top = realTop(s); set(s.x, top + 1, s.z, B.TORCH); s.peakY = top; /* v170: the summit as it really stands. The old reading came back about fifteen blocks low (77 on a 92 block peak in every world tried), so the torch was buried in the rock and the nest pillar, set seven below it, was a stub among the trees that nobody could pick out */
     // the nest pillar: 5 wide at the top, sheer stone, no way up but from the air
     const gy = world.groundY(s.nx, s.nz); const tt = Math.max(gy + 8, top - 7); s.top = tt;
     for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const r2 = dx * dx + dz * dz; if (r2 > 6) continue; for (let y = world.groundY(s.nx + dx, s.nz + dz); y <= tt; y++) set(s.nx + dx, y, s.nz + dz, y >= tt - 1 ? B.MOSS : B.STONE); clearAbove(s.nx + dx, s.nz + dz, tt + 1, 6); }
@@ -20385,6 +20393,7 @@ const Campaign = (() => {
         else if (!c.st_shelter || (c.shelterAt ? c.shelterAt !== at : L.moved)) { c.st_shelter = true; c.shelterAt = at; stampShelter(S.snow); G.meshPass(99); } else if (!c.shelterAt) c.shelterAt = at; }
       if (S.peak && near(S.peak, p, 110) && !c.st_peak) { c.st_peak = true; stampPeak(S.peak); G.meshPass(99); }
       if (S.peak && c.st_peak && !c.peakStair && near(S.peak, p, 100)) { c.peakStair = true; try { peakStair(S.peak); G.meshPass(99); } catch (e) { console.warn('peak stair off:', e.message); } }
+      if (S.peak && c.st_peak && c.peakStair && !c.nestTall && near(S.peak, p, 100)) { c.nestTall = true; try { nestRaise(S.peak); G.meshPass(99); } catch (e) { console.warn('nest raise off:', e.message); } }
       if (S.fort && near(S.fort, p, 120) && !c.st_fort) { c.st_fort = true; stampFort(S.fort); G.meshPass(99); }
       if (S.fort && c.st_fort && S.fort.throne && near(S.fort, p, 110)) { const t = S.fort.throne, x = t.x - 2, y = S.fort.floorY + 1, z = t.z + 3; if (world.chunks.get(Math.floor(x / CH) + ',' + Math.floor(z / CH)) && world.getBlock(x, y, z) !== B.DARKTABLE) { world.setBlock(x, y, z, B.DARKTABLE); G.meshPass(99); } } // forts stamped before the table existed
       if (S.zoo && near(S.zoo, p, 90) && !c.st_zoo) { c.st_zoo = true; stampZoo(S.zoo); G.meshPass(99); }
@@ -20613,7 +20622,7 @@ const Campaign = (() => {
     if (id === 'frost') { c.snowKnown = true; if ((c.frost === 1 || c.frost === 2) && S.snow && lostOf(S.snow)) { const L = lostOf(S.snow); return { x: L.x, z: L.z, note: L.hold ? `Tam, held in ${L.holdName}` : 'Tam' }; } return S.snow && { x: S.snow.x, z: S.snow.z, note: 'the snow camp' }; }
     if (id === 'kinmaster' && S.fort) { const gate = { x: S.fort.x + (c.st_fort ? 30 : -18), z: S.fort.z }; const P = G.player; if (c.st_fort && S.fort.throne && !c.kinmaster && P && Math.hypot(P.x - gate.x, P.z - gate.z) < 50) return { x: S.fort.throne.x, z: S.fort.throne.z, note: 'the Kinmaster, on his throne' }; return Object.assign(gate, { note: 'Thornhold' }); } // the gate first, then the throne once you are at the walls
     if (id === 'lost' && !G.stats.lostMap) { if (!c.zoo && S.zoo) return { x: S.zoo.x, z: S.zoo.z, note: 'Quill\'s Menagerie' }; if (S.halfA && !c.mapA) return { x: S.halfA.x, z: S.halfA.z, note: 'Trapper Jo' }; if (S.halfB && !c.mapB) return { x: S.halfB.x, z: S.halfB.z, note: 'Old Sela' }; }
-    if (id === 'glider') { c.peakKnown = true; if (c.glider === 1 && S.peak) return { x: S.peak.x, z: S.peak.z, note: 'the peak' }; return S.peak && { x: S.peak.x, z: S.peak.z, note: 'Old Wren\'s peak' }; }
+    if (id === 'glider') { c.peakKnown = true; if (c.glider === 1 && S.peak) { const P = G.player, up = P && Math.hypot(P.x - S.peak.x, P.z - S.peak.z) < 12 && P.y > (S.peak.top || 0) + 2; return up ? { x: S.peak.nx, z: S.peak.nz, note: 'the nest pillar, below you' } : { x: S.peak.x, z: S.peak.z, note: 'the peak. Maybe there is a way up round the back' }; } /* v170: from the summit the star swings to the nest itself, so you know which way to jump */ return S.peak && { x: S.peak.x, z: S.peak.z, note: 'Old Wren\'s peak' }; }
     return null;
   }
   function stampPosts() { const S = sites(); if (!S.ranch) return; const pen = S.ranch.pen; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = pen.x + a * 5, z = pen.z + b * 5; const g = world.groundY(x, z); world.setBlock(x, g + 1, z, B.BASALT); world.setBlock(x, g + 2, z, B.TORCH); } }
@@ -28368,7 +28377,7 @@ G.designerNest = function () {
   const pool = KIN.dex('earth').filter(sp => sp.baseSet && !sp.mythic && !sp.legend && !sp.noFuse && !sp.fusion && (sp.rarity || 0) <= 1 && !(sp.home && sp.home.layer === 'Water') && !this.kin.some(k => k.sp === sp));
   for (let i = 0; this.kin.length < 4 && i < 12 && pool.length; i++) { const sp = pool[Math.floor((i + 0.5) / 4 * pool.length) % pool.length]; if (this.kin.some(k => k.sp === sp)) continue; this.kin.push(KIN.create(sp, LV - 2)); if (sp.dex) { if (!this.stats.dex) this.stats.dex = {}; this.stats.dex[sp.seed] = 'caught'; } }
   const ex0 = UI.explain; UI.explain = () => {}; setTimeout(() => { UI.explain = ex0; }, 2500); /* no parade of 'you got an Iron Pick' cards for kit you are simply handed */
-  for (const [it, n] of [['pick_stone', 1], ['pick_iron', 1], ['hatchet', 1], ['shovel', 1], ['sw_stone_short', 1], ['sh_wood_buckler', 1], ['rod', 1], ['frostcloak', 1], ['broth', 3], ['torch', 4], ['snare', 12], ['bread', 8], ['tonic_heal', 4], ['wood', 12]]) if (ITEMS[it] && p.count(it) < n) p.add(it, n - p.count(it));
+  for (const [it, n] of [['pick_stone', 1], ['pick_iron', 1], ['hatchet', 1], ['shovel', 1], ['sw_stone_short', 1], ['sh_wood_buckler', 1], ['rod', 1], ['frostcloak', 1], ['lavasuit', 1], ['broth', 3], ['torch', 4], ['snare', 12], ['bread', 8], ['tonic_heal', 4], ['wood', 12]]) if (ITEMS[it] && p.count(it) < n) p.add(it, n - p.count(it));
   this.shards = Math.max(this.shards || 0, 300); if (this.trainerXpFor) { this.xp = Math.max(this.xp || 0, this.trainerXpFor(14)); this.trainerLevel = this.trainerLevelFor(this.xp); }
   const c = (this.stats.camp = this.stats.camp || {}); c.pick = Math.max(c.pick || 0, 2); c.rod = Math.max(c.rod || 0, 1); c.diverMet = true; c.bulb = true; c.ranch = 3; c.rogueTamed = true; c.rideTold = true; c.frost = 4; this.stats.fished = Math.max(this.stats.fished || 0, 1); this.stats.downTold = true;
   if (Quests.skipTo) Quests.skipTo({ main: 'glider' });
