@@ -1093,3 +1093,11 @@ Dude: Rook's uncle should be famous, one of the first to breed/domesticate Kin; 
 ## v178 (12 Dec 2026): three choices at the hatch
 
 Dude: when it hatches, three choices on screen that indirectly set its character. Overlay `#hatchask` 1.4 s after the shell goes: "Give it the bread, and pet it" = bright (3), "Ignore it" = cross (2), "Call for Maren" = shy (1). Nothing says which temper. The old walk/stand/tap detection is switched off. Maren's return line and the toast follow the choice. Reopens after a reload mid-hatch. t-open2 MODE tap/still/walk = the three buttons; all clean.
+
+## Story pass (12 Dec 2026, evening): to build
+
+The story now lives in the story bible doc (https://claude.ai/artifact/Jq3xvS6iyLea2L2P1mpJ4z), which has its own "To build in the game" list. Short version:
+- RIVERS: real running rivers from the mountains to the sea. You put the egg in the river upstream at the Garrow hatchery; Maren netted it downstream. Her brook becomes part of one, snag where it runs out.
+- New opening: Garrow men chase you into the brook; you recognise the egg; Rook says it was stolen from his family; you say it was you; Maren: it saw you first; fight.
+- Garrow pen in every town; Garrow clothes for Hob and Rook; Garrow hatchery + the Professor; the Loom (renamed from Loomhouse) and Severin over the meteorite fragment; the Rustcoats' turn.
+- Lore: meteorite fragment + lightning made the Thread; Kin replaced animals; Lost World is the crater the Thread missed (dinosaurs). Garrows first domesticated Kin, invented the Link, own every pen, want imprinted-from-egg Kin ("Born yours"). You were a Kin scientist at their hatchery; you and the Professor made the first Kin egg; you were fired for objecting. No memory loss.
