@@ -125,6 +125,7 @@ const ITEMS = {
   void: { name: 'Void Crystal', col: '#9a4de0', elem: 'Void', desc: 'Deep crystal (below y 22). Void ingredient.' },
   torch: { name: 'Torch', block: B.TORCH, col: '#ffd36a', light: true, crafted: true, desc: 'Hold it to see in the dark, or place it.' },
   fusion: { name: 'Fusion Table', block: B.FUSION, col: '#7ad7ff', crafted: true, desc: 'Place it, then tap it to fuse Kin.' },
+  ivy_tonic: { name: 'Pell\'s Tonic', col: '#9fe0a8', desc: 'A brown bottle with a cork, from Doctor Pell. It is for old Ivy at the end house.' },
   snare: { name: 'Cartridge', col: '#7fe0c0', snare: 0.40, desc: 'A blank cartridge for your Kin-Link, wound inside with hushweave. It does not hold a Kin by force: it quiets one, like a blanket over the eyes, and the Kin lives on its screen. A fresh, angry Kin shrugs it off, so tire it first.' },
   deepchart: { name: 'The Deep Chart', col: '#6a4a8a', keep: true, desc: 'An old miner\'s chart of the Core. It marks where to dig down to the twelfth Hold, out on the lava, and one older mark further on: the Heart, the Starmetal chamber where something enormous sleeps. Your compass follows it.' },
   painted_piece: { name: 'Indian Cloth', col: '#c96a3a', keep: true, desc: 'A strip of painted cloth from an Indian camp. One of the pieces of something. Somebody in a town might know what.' },
