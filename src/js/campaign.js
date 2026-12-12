@@ -62,9 +62,12 @@ const Campaign = (() => {
     if (!S.peak && S.snow) { const f = ring(90, 420, (x, z) => flat(x, z, 8) && awayFromVillage(x, z), 0x42, S.snow); if (f) { const h = world.colInfo(f.x, f.z).h; S.peak = { x: f.x, z: f.z, h: h + 30, nx: f.x + 30, nz: f.z, top: h + 22, crag: true }; } } /* no real peak near the snow: a crag is raised there instead of sending you over the sea for one */
     S.peak = S.peak || ring(150, 2000, peakTest, 0x36);
     if (!S.peak) { const f = ring(260, 700, (x, z) => flat(x, z, 8) && awayFromVillage(x, z), 0x3B); if (f) { const h = world.colInfo(f.x, f.z).h; S.peak = { x: f.x, z: f.z, h: h + 30, nx: f.x + 30, nz: f.z, top: h + 22, crag: true }; } }
+    if (fresh && S.snow && world.spawn && !S.fort) { /* Thornhold, the Kinmaster's fortress: at the far end of the same road, past the snow and under the sky city, not back across the map */
+      const a = Math.atan2(wd(S.snow.z - world.spawn.z), wd(S.snow.x - world.spawn.x)), P = { x: Math.round(S.snow.x + Math.cos(a) * 520), z: Math.round(S.snow.z + Math.sin(a) * 520) };
+      S.fort = ring(20, 460, (x, z) => flat(x, z, 10) && flat(x + 30, z, 10) && flat(x + 60, z, 10) && awayFromVillage(x, z) && Math.hypot(x - S.snow.x, z - S.snow.z) > 260, 0x47, P) || ring(20, 520, (x, z) => land(x, z) && land(x + 40, z) && land(x + 76, z) && Math.hypot(x - S.snow.x, z - S.snow.z) > 260, 0x48, P) || ring(260, 900, (x, z) => land(x, z) && land(x + 40, z) && land(x + 76, z) && awayFromVillage(x, z), 0x49, S.snow); /* no ground on the bearing: then anywhere within reach of the snow, before the far side of the world */ }
     S.fort = S.fort || ring(500, 1000, (x, z) => flat(x, z, 10) && flat(x + 30, z, 10) && flat(x + 60, z, 10) && awayFromVillage(x, z) && awayFromVillage(x + 40, z), 0x3F) || ring(400, 1200, (x, z) => land(x, z) && land(x + 40, z) && land(x + 76, z) && awayFromVillage(x, z), 0x40);
     if (fresh && S.fort && !S.zoo) S.zoo = ring(140, 420, (x, z) => flat(x, z, 9) && awayFromVillage(x, z) && [S.mine, S.ranch, S.diver].every(o => !o || Math.hypot(x - o.x, z - o.z) > 70), 0x46, S.fort);
-    if (fresh) S.regions = 1;
+    if (fresh) { S.regions = 1; if (S.snow && world.spawn) S.skyA = Math.atan2(wd(S.snow.z - world.spawn.z), wd(S.snow.x - world.spawn.x)); /* the way the story leaves home: the sky city and the Black Citadel are set out along the same bearing, beyond the snow */ }
     S.zoo = S.zoo || ring(280, 700, (x, z) => flat(x, z, 9) && awayFromVillage(x, z) && [S.mine, S.ranch, S.diver].every(o => !o || Math.hypot(x - o.x, z - o.z) > 70), 0x3C);
     if (S.zoo && world.lost) { // the trapper's country: further out, the way the Lost World lies
       const a = Math.atan2(wd(world.lost.z - S.zoo.z), wd(world.lost.x - S.zoo.x));

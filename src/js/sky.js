@@ -25,17 +25,20 @@ const Sky = (() => {
   function init(game) { G = game; world = game.world; SITES = null; LAY.clear(); }
   function sites() {
     if (SITES) return SITES; if (!onEarth()) return (SITES = []); if (!world.spawn) return [];
-    const sp = world.spawn || { x: 0, z: 0 }, s = world.seed || 1; const a0 = U.hash3(3, 401, 7, s) * Math.PI * 2;
+    const sp = world.spawn || { x: 0, z: 0 }, s = world.seed || 1; let skyA = null, skyD = 560, pending = false; /* v168: in a game laid out by region, Highmere hangs 300 past the snow camp on the road you are already on, and Stormspire near it, not on the far side of the world.
+       The story's places are only read here, never worked out: asking for them this early, before the start point has settled, laid the whole map out from the wrong spot. Until they exist the answer is not kept. */
+    try { const cs = typeof Campaign !== 'undefined' && Campaign.C ? Campaign.C().sites : null; if (!cs || !cs.mine) pending = !!(G && G.questState && G.questState.ord === 2); else if (cs.regions && cs.skyA != null) { skyA = cs.skyA; if (cs.snow) skyD = Math.max(560, Math.hypot(cs.snow.x - sp.x, cs.snow.z - sp.z) + 300); } } catch (e) { pending = true; }
+    const a0 = skyA != null ? skyA : U.hash3(3, 401, 7, s) * Math.PI * 2, fortOff = skyA != null ? 0.5 : 2.6, treeOff = skyA != null ? 0.3 : 4.4; /* the Skyroot too: on the road out, a little past the Lab */
     // keep every sky place well clear of high ground: no peak to glide from, only wings get you up there
     const clear = (x, z, y) => { for (let dx = -96; dx <= 96; dx += 12) for (let dz = -96; dz <= 96; dz += 12) { if (dx * dx + dz * dz > 96 * 96) continue; const h = world.colInfo(x + dx, z + dz).h; if (h > y - 24) return false; } return true; };
     const fit = (a, d, y) => { for (let t = 0; t < 14; t++) { const D = d + t * 70, x = Math.round(sp.x + Math.cos(a) * D), z = Math.round(sp.z + Math.sin(a) * D); if (clear(x, z, y)) return { x, z }; } return { x: Math.round(sp.x + Math.cos(a) * d), z: Math.round(sp.z + Math.sin(a) * d) }; };
-    const out = [Object.assign({ id: 'highmere', kind: 'city', name: 'Highmere', y: 92, R: 26 }, fit(a0, 560, 92)), Object.assign({ id: 'stormspire', kind: 'fort', name: 'Stormspire', y: 94, R: 17 }, fit(a0 + 2.6, 1350, 94))];
+    const out = [Object.assign({ id: 'highmere', kind: 'city', name: 'Highmere', y: 92, R: 26 }, fit(a0, skyD, 92)), Object.assign({ id: 'stormspire', kind: 'fort', name: 'Stormspire', y: 94, R: 17 }, fit(a0 + fortOff, 1350, 94))];
     for (let i = 0; i < 6; i++) { const a = a0 + 0.7 + i * 1.03 + U.hash3(i, 402, 1, s) * 0.4, d = 280 + i * 210 + U.hash3(i, 403, 2, s) * 90; const y = 88 + (i % 3) * 2; out.push(Object.assign({ id: 'isle' + i, kind: 'isle', name: ISLE_FOLK[i].name.split(' ').slice(-1)[0] + '\'s Cloud', folk: ISLE_FOLK[i], y, R: 9 + (i % 3) }, fit(a, d, y))); }
     // the Skyroot: a giant tree on low ground, with nothing high within reach of the cloud chain above it
-    { let tree = null; for (let t = 0; t < 24 && !tree; t++) { const a = a0 + 4.4 + t * 0.13, D = 360 + t * 35; const x = Math.round(sp.x + Math.cos(a) * D), z = Math.round(sp.z + Math.sin(a) * D); const h = world.colInfo(x, z).h; if (h <= SEA + 1 || h > 58) continue; let ok = true; for (let dx = -150; dx <= 150 && ok; dx += 15) for (let dz = -150; dz <= 150; dz += 15) if (world.colInfo(x + dx, z + dz).h > 64) { ok = false; break; } if (ok) tree = { x, z, h }; }
-      if (!tree) { const x = Math.round(sp.x + Math.cos(a0 + 4.4) * 360), z = Math.round(sp.z + Math.sin(a0 + 4.4) * 360); tree = { x, z, h: world.colInfo(x, z).h }; }
+    { let tree = null; for (let t = 0; t < 24 && !tree; t++) { const a = a0 + treeOff + t * 0.13, D = 360 + t * 35; const x = Math.round(sp.x + Math.cos(a) * D), z = Math.round(sp.z + Math.sin(a) * D); const h = world.colInfo(x, z).h; if (h <= SEA + 1 || h > 58) continue; let ok = true; for (let dx = -150; dx <= 150 && ok; dx += 15) for (let dz = -150; dz <= 150; dz += 15) if (world.colInfo(x + dx, z + dz).h > 64) { ok = false; break; } if (ok) tree = { x, z, h }; }
+      if (!tree) { const x = Math.round(sp.x + Math.cos(a0 + treeOff) * 360), z = Math.round(sp.z + Math.sin(a0 + treeOff) * 360); tree = { x, z, h: world.colInfo(x, z).h }; }
       out.push({ id: 'skyroot', kind: 'tree', name: 'the Skyroot', x: tree.x, z: tree.z, h: tree.h, y: Math.min(72, tree.h + 30), R: 12 }); }
-    return (SITES = out);
+    if (pending) return out; return (SITES = out);
   }
   // ---------- drawing ----------
   function layout(k) {

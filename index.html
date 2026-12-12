@@ -19361,8 +19361,13 @@ const Quests = (() => {
   const ARC_OF = { kinmaster: 'dark', holds: 'dark', storm: 'dark', citadel: 'dark', scientist: 'dark', ship: 'dark', heart: 'old', mythic: 'old', lost: 'old', abyss: 'old', rex: 'old', legend: 'old', atlantis: 'deep', skerry: 'deep', calder: 'deep', trident: 'deep', town: 'land', towns: 'land', city: 'land', cities: 'land', woodfind: 'wood', woodone: 'wood', woodall: 'wood', stones: 'wood', harvest: 'wood', garrison: 'dark', laststand: 'dark', starwell: 'moonarc', lampspeech: 'moonside', longhang: 'moonside', heartrun: 'moonside', dusthull: 'moonside', moonwing: 'moonside', howlers: 'haloside', stormstand: 'haloside', devilride: 'haloside', halowing: 'haloside', moontown: 'moonarc', mooncity: 'moonarc', moonall: 'moonarc', halofree: 'haloarc', pit1: 'haloarc', pit: 'haloarc', halocity: 'haloarc', haloall: 'haloarc' };
   const AFTER = { heartrun: 'moon', dusthull: 'moon', howlers: 'halo', lampspeech: 'moon', longhang: 'moon', stormstand: 'halo', devilride: 'halo', starwell: 'moon', halo: 'starwell', moonwing: 'moon', halowing: 'halo', moontown: 'moon', garrison: 'moon', laststand: 'garrison', lost: 'garrison', halofree: 'halo', town: 'village', woodfind: 'village', storm: 'sky', kinmaster: 'glider', loom: 'laststand', heart: 'legend', moon: 'ship', legend: 'ship', atlantis: 'diver' };
   const ARCS = { main: { name: 'The Journey', col: '#4fb0ff' }, dark: { name: 'The Dark Arc', col: '#b07aff' }, old: { name: 'The Old Ones', col: '#ffc94a' }, deep: { name: 'The Deep', col: '#3fd4ff' }, land: { name: 'The Free Land', col: '#7bd66a' }, moonarc: { name: 'The Quiet Side', col: '#9fd0ff' }, moonside: { name: 'Moon Lore', col: '#c8b8ff', loose: true }, haloarc: { name: 'The Burning Ring', col: '#ff9a4a' }, haloside: { name: 'Ring Lore', col: '#ffd070', loose: true }, wood: { name: 'The Country', col: '#c9a03a' } };
-  const arcList = (a) => QUESTS.filter(q => (ARC_OF[q.id] || 'main') === a);
-  function init(game) { G = game; if (!G.questState) G.questState = { index: 0, bounty: { need: 3, done: 0, round: 1 } }; }
+  /* v168, the story in the order the land lies (Dude, 12 Dec: 'we don't have to go from one side to another for one mission, then back').
+     The old order went out to the snow for Ysolde and the glider, then straight back home for the Deep Crystal, the Lava Suit and the Core, the Lab and the Skyroot, all of which sit round the first village,
+     and then out again for Highmere. In a game begun from now on, everything round home is done before you leave it: the Deep, the odd jobs, the Lab, the Skyroot; then the snow and the peak; then on, the same way, to the sky.
+     A game already under way keeps the order it started with (its place in the story is a number counted along the old list). */
+  const HOME_LATE = ['void', 'lavasuit', 'core', 'job', 'lab', 'skyroot'];
+  const arcList = (a) => { const L = QUESTS.filter(q => (ARC_OF[q.id] || 'main') === a); if (a !== 'main' || !G || !G.questState || G.questState.ord !== 2) return L; const mv = L.filter(q => HOME_LATE.includes(q.id)), rest = L.filter(q => !HOME_LATE.includes(q.id)), i = rest.findIndex(q => q.id === 'frost'); if (i < 0) return L; return rest.slice(0, i).concat(mv, rest.slice(i)); };
+  function init(game) { G = game; if (!G.questState) G.questState = { index: 0, ord: 2, bounty: { need: 3, done: 0, round: 1 } }; }
   /* most arcs are a chain: one quest at a time, in order. A loose arc is a shelf: everything on it is open at once and each is ticked off on its own, so one odd job never hides another */
   const looseDone = () => (G.questState.loose = G.questState.loose || {});
   function doneIds() { const out = new Set(); const A = G.questState.arcs || {}; for (const a in ARCS) { if (ARCS[a].loose) { const L = looseDone(); arcList(a).forEach(q => { if (L[q.id]) out.add(q.id); }); } else arcList(a).slice(0, A[a] || 0).forEach(q => out.add(q.id)); } return out; }
@@ -20094,9 +20099,12 @@ const Campaign = (() => {
     if (!S.peak && S.snow) { const f = ring(90, 420, (x, z) => flat(x, z, 8) && awayFromVillage(x, z), 0x42, S.snow); if (f) { const h = world.colInfo(f.x, f.z).h; S.peak = { x: f.x, z: f.z, h: h + 30, nx: f.x + 30, nz: f.z, top: h + 22, crag: true }; } } /* no real peak near the snow: a crag is raised there instead of sending you over the sea for one */
     S.peak = S.peak || ring(150, 2000, peakTest, 0x36);
     if (!S.peak) { const f = ring(260, 700, (x, z) => flat(x, z, 8) && awayFromVillage(x, z), 0x3B); if (f) { const h = world.colInfo(f.x, f.z).h; S.peak = { x: f.x, z: f.z, h: h + 30, nx: f.x + 30, nz: f.z, top: h + 22, crag: true }; } }
+    if (fresh && S.snow && world.spawn && !S.fort) { /* Thornhold, the Kinmaster's fortress: at the far end of the same road, past the snow and under the sky city, not back across the map */
+      const a = Math.atan2(wd(S.snow.z - world.spawn.z), wd(S.snow.x - world.spawn.x)), P = { x: Math.round(S.snow.x + Math.cos(a) * 520), z: Math.round(S.snow.z + Math.sin(a) * 520) };
+      S.fort = ring(20, 460, (x, z) => flat(x, z, 10) && flat(x + 30, z, 10) && flat(x + 60, z, 10) && awayFromVillage(x, z) && Math.hypot(x - S.snow.x, z - S.snow.z) > 260, 0x47, P) || ring(20, 520, (x, z) => land(x, z) && land(x + 40, z) && land(x + 76, z) && Math.hypot(x - S.snow.x, z - S.snow.z) > 260, 0x48, P) || ring(260, 900, (x, z) => land(x, z) && land(x + 40, z) && land(x + 76, z) && awayFromVillage(x, z), 0x49, S.snow); /* no ground on the bearing: then anywhere within reach of the snow, before the far side of the world */ }
     S.fort = S.fort || ring(500, 1000, (x, z) => flat(x, z, 10) && flat(x + 30, z, 10) && flat(x + 60, z, 10) && awayFromVillage(x, z) && awayFromVillage(x + 40, z), 0x3F) || ring(400, 1200, (x, z) => land(x, z) && land(x + 40, z) && land(x + 76, z) && awayFromVillage(x, z), 0x40);
     if (fresh && S.fort && !S.zoo) S.zoo = ring(140, 420, (x, z) => flat(x, z, 9) && awayFromVillage(x, z) && [S.mine, S.ranch, S.diver].every(o => !o || Math.hypot(x - o.x, z - o.z) > 70), 0x46, S.fort);
-    if (fresh) S.regions = 1;
+    if (fresh) { S.regions = 1; if (S.snow && world.spawn) S.skyA = Math.atan2(wd(S.snow.z - world.spawn.z), wd(S.snow.x - world.spawn.x)); /* the way the story leaves home: the sky city and the Black Citadel are set out along the same bearing, beyond the snow */ }
     S.zoo = S.zoo || ring(280, 700, (x, z) => flat(x, z, 9) && awayFromVillage(x, z) && [S.mine, S.ranch, S.diver].every(o => !o || Math.hypot(x - o.x, z - o.z) > 70), 0x3C);
     if (S.zoo && world.lost) { // the trapper's country: further out, the way the Lost World lies
       const a = Math.atan2(wd(world.lost.z - S.zoo.z), wd(world.lost.x - S.zoo.x));
@@ -21401,9 +21409,10 @@ const Lab = (() => {
     // dry, flat-ish ground well above the water, searched round the circle and outwards until found
     const dry = (x, z) => { const info = world.colInfo(x, z); if (!(info.h > sea() + 3 && info.h < 66) || info.lost || info.lostRim) return null; for (const [dx, dz] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) { const c = world.colInfo(x + dx, z + dz); if (c.h <= sea() + 1 || Math.abs(c.h - info.h) > 4) return null; } return info; };
     const land = (ang, d0, cx, cz) => { for (let d = d0; d < d0 + 900; d += 40) for (let k = 0; k < 52; k++) { const a = ang + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.12; const x = Math.round(cx + Math.cos(a) * d), z = Math.round(cz + Math.sin(a) * d); const info = dry(x, z); if (info) return { x, z, y: info.h + 1, a }; } return null; };
-    const a0 = r() * Math.PI * 2;
+    let a0 = r() * Math.PI * 2, pending = false; /* v168: in a game laid out by region the apprentice's tent is on the road out of home, the way the Skyroot and the snow lie, not off on the other side */ if (world.preset.id === 'earth') { try { const cs = Campaign.C().sites; if (!cs || !cs.mine) pending = !!(G.questState && G.questState.ord === 2); else if (cs.regions && cs.skyA != null) a0 = cs.skyA + 0.35; } catch (e) {} }
     const tent = land(a0, 300, o.x, o.z) || { x: o.x + 300, z: o.z, y: world.colInfo(o.x + 300, o.z).h + 1, a: 0 };
     const hatch = land(tent.a + 0.9, 90, tent.x, tent.z) || { x: tent.x + 90, z: tent.z + 40, y: world.colInfo(tent.x + 90, tent.z + 40).h + 1 };
+    if (pending) return { tent, hatch, roomY: hatch.y - 8 };
     site = { tent, hatch, roomY: hatch.y - 8 };
     return site;
   }
@@ -24623,7 +24632,7 @@ const Citadel = (() => {
   function onEarth() { return G.world && G.world.preset.id === 'earth'; }
   function site() {
     if (!onEarth()) return null; const c = C(); if (c.site) return c.site;
-    const w = G.world; const base = U.hash3(3, 1, 4, w.seed + 0xC17) * Math.PI * 2;
+    const w = G.world; let base = U.hash3(3, 1, 4, w.seed + 0xC17) * Math.PI * 2; let pending = false; try { const cs = Campaign.C().sites; if (!cs || !cs.mine) pending = !!(G.questState && G.questState.ord === 2); else if (cs.regions && cs.skyA != null) base = cs.skyA + 0.25; } catch (e) {} /* v168: the Black Citadel stands at the end of the same road, past the snow and the sky city */
     for (let t = 0; t < 400; t++) {
       const a = base + t * 0.37, r = 1500 + (t % 12) * 40;
       const x = Math.round(w.spawn.x + Math.cos(a) * r), z = Math.round(w.spawn.z + Math.sin(a) * r);
@@ -24631,7 +24640,7 @@ const Citadel = (() => {
       for (let dx = -6; dx <= L + 6 && ok; dx += 6) for (let dz = -14; dz <= 14; dz += 7) { const ci = w.colInfo(x + dx, z + dz); if (ci.h <= SEA + 2 || ci.lost || ci.lostRim || ci.h > 76) ok = false; sum += ci.h; n++; }
       if (!ok) continue;
       if (Keeps.sites().some(k => Math.hypot(k.x - x, k.z - z) < 200)) continue;
-      c.site = { x, z, y: Math.max(SEA + 3, Math.round(sum / n)) }; return c.site;
+      const found = { x, z, y: Math.max(SEA + 3, Math.round(sum / n)) }; if (pending) return found; /* asked before the story's places exist: answered, not kept, so it is not fixed in the wrong direction */ c.site = found; return c.site;
     }
     c.site = { x: w.spawn.x + 1600, z: w.spawn.z, y: SEA + 6 }; return c.site;
   }
@@ -24892,17 +24901,20 @@ const Sky = (() => {
   function init(game) { G = game; world = game.world; SITES = null; LAY.clear(); }
   function sites() {
     if (SITES) return SITES; if (!onEarth()) return (SITES = []); if (!world.spawn) return [];
-    const sp = world.spawn || { x: 0, z: 0 }, s = world.seed || 1; const a0 = U.hash3(3, 401, 7, s) * Math.PI * 2;
+    const sp = world.spawn || { x: 0, z: 0 }, s = world.seed || 1; let skyA = null, skyD = 560, pending = false; /* v168: in a game laid out by region, Highmere hangs 300 past the snow camp on the road you are already on, and Stormspire near it, not on the far side of the world.
+       The story's places are only read here, never worked out: asking for them this early, before the start point has settled, laid the whole map out from the wrong spot. Until they exist the answer is not kept. */
+    try { const cs = typeof Campaign !== 'undefined' && Campaign.C ? Campaign.C().sites : null; if (!cs || !cs.mine) pending = !!(G && G.questState && G.questState.ord === 2); else if (cs.regions && cs.skyA != null) { skyA = cs.skyA; if (cs.snow) skyD = Math.max(560, Math.hypot(cs.snow.x - sp.x, cs.snow.z - sp.z) + 300); } } catch (e) { pending = true; }
+    const a0 = skyA != null ? skyA : U.hash3(3, 401, 7, s) * Math.PI * 2, fortOff = skyA != null ? 0.5 : 2.6, treeOff = skyA != null ? 0.3 : 4.4; /* the Skyroot too: on the road out, a little past the Lab */
     // keep every sky place well clear of high ground: no peak to glide from, only wings get you up there
     const clear = (x, z, y) => { for (let dx = -96; dx <= 96; dx += 12) for (let dz = -96; dz <= 96; dz += 12) { if (dx * dx + dz * dz > 96 * 96) continue; const h = world.colInfo(x + dx, z + dz).h; if (h > y - 24) return false; } return true; };
     const fit = (a, d, y) => { for (let t = 0; t < 14; t++) { const D = d + t * 70, x = Math.round(sp.x + Math.cos(a) * D), z = Math.round(sp.z + Math.sin(a) * D); if (clear(x, z, y)) return { x, z }; } return { x: Math.round(sp.x + Math.cos(a) * d), z: Math.round(sp.z + Math.sin(a) * d) }; };
-    const out = [Object.assign({ id: 'highmere', kind: 'city', name: 'Highmere', y: 92, R: 26 }, fit(a0, 560, 92)), Object.assign({ id: 'stormspire', kind: 'fort', name: 'Stormspire', y: 94, R: 17 }, fit(a0 + 2.6, 1350, 94))];
+    const out = [Object.assign({ id: 'highmere', kind: 'city', name: 'Highmere', y: 92, R: 26 }, fit(a0, skyD, 92)), Object.assign({ id: 'stormspire', kind: 'fort', name: 'Stormspire', y: 94, R: 17 }, fit(a0 + fortOff, 1350, 94))];
     for (let i = 0; i < 6; i++) { const a = a0 + 0.7 + i * 1.03 + U.hash3(i, 402, 1, s) * 0.4, d = 280 + i * 210 + U.hash3(i, 403, 2, s) * 90; const y = 88 + (i % 3) * 2; out.push(Object.assign({ id: 'isle' + i, kind: 'isle', name: ISLE_FOLK[i].name.split(' ').slice(-1)[0] + '\'s Cloud', folk: ISLE_FOLK[i], y, R: 9 + (i % 3) }, fit(a, d, y))); }
     // the Skyroot: a giant tree on low ground, with nothing high within reach of the cloud chain above it
-    { let tree = null; for (let t = 0; t < 24 && !tree; t++) { const a = a0 + 4.4 + t * 0.13, D = 360 + t * 35; const x = Math.round(sp.x + Math.cos(a) * D), z = Math.round(sp.z + Math.sin(a) * D); const h = world.colInfo(x, z).h; if (h <= SEA + 1 || h > 58) continue; let ok = true; for (let dx = -150; dx <= 150 && ok; dx += 15) for (let dz = -150; dz <= 150; dz += 15) if (world.colInfo(x + dx, z + dz).h > 64) { ok = false; break; } if (ok) tree = { x, z, h }; }
-      if (!tree) { const x = Math.round(sp.x + Math.cos(a0 + 4.4) * 360), z = Math.round(sp.z + Math.sin(a0 + 4.4) * 360); tree = { x, z, h: world.colInfo(x, z).h }; }
+    { let tree = null; for (let t = 0; t < 24 && !tree; t++) { const a = a0 + treeOff + t * 0.13, D = 360 + t * 35; const x = Math.round(sp.x + Math.cos(a) * D), z = Math.round(sp.z + Math.sin(a) * D); const h = world.colInfo(x, z).h; if (h <= SEA + 1 || h > 58) continue; let ok = true; for (let dx = -150; dx <= 150 && ok; dx += 15) for (let dz = -150; dz <= 150; dz += 15) if (world.colInfo(x + dx, z + dz).h > 64) { ok = false; break; } if (ok) tree = { x, z, h }; }
+      if (!tree) { const x = Math.round(sp.x + Math.cos(a0 + treeOff) * 360), z = Math.round(sp.z + Math.sin(a0 + treeOff) * 360); tree = { x, z, h: world.colInfo(x, z).h }; }
       out.push({ id: 'skyroot', kind: 'tree', name: 'the Skyroot', x: tree.x, z: tree.z, h: tree.h, y: Math.min(72, tree.h + 30), R: 12 }); }
-    return (SITES = out);
+    if (pending) return out; return (SITES = out);
   }
   // ---------- drawing ----------
   function layout(k) {

@@ -13,7 +13,7 @@ const Citadel = (() => {
   function onEarth() { return G.world && G.world.preset.id === 'earth'; }
   function site() {
     if (!onEarth()) return null; const c = C(); if (c.site) return c.site;
-    const w = G.world; const base = U.hash3(3, 1, 4, w.seed + 0xC17) * Math.PI * 2;
+    const w = G.world; let base = U.hash3(3, 1, 4, w.seed + 0xC17) * Math.PI * 2; let pending = false; try { const cs = Campaign.C().sites; if (!cs || !cs.mine) pending = !!(G.questState && G.questState.ord === 2); else if (cs.regions && cs.skyA != null) base = cs.skyA + 0.25; } catch (e) {} /* v168: the Black Citadel stands at the end of the same road, past the snow and the sky city */
     for (let t = 0; t < 400; t++) {
       const a = base + t * 0.37, r = 1500 + (t % 12) * 40;
       const x = Math.round(w.spawn.x + Math.cos(a) * r), z = Math.round(w.spawn.z + Math.sin(a) * r);
@@ -21,7 +21,7 @@ const Citadel = (() => {
       for (let dx = -6; dx <= L + 6 && ok; dx += 6) for (let dz = -14; dz <= 14; dz += 7) { const ci = w.colInfo(x + dx, z + dz); if (ci.h <= SEA + 2 || ci.lost || ci.lostRim || ci.h > 76) ok = false; sum += ci.h; n++; }
       if (!ok) continue;
       if (Keeps.sites().some(k => Math.hypot(k.x - x, k.z - z) < 200)) continue;
-      c.site = { x, z, y: Math.max(SEA + 3, Math.round(sum / n)) }; return c.site;
+      const found = { x, z, y: Math.max(SEA + 3, Math.round(sum / n)) }; if (pending) return found; /* asked before the story's places exist: answered, not kept, so it is not fixed in the wrong direction */ c.site = found; return c.site;
     }
     c.site = { x: w.spawn.x + 1600, z: w.spawn.z, y: SEA + 6 }; return c.site;
   }

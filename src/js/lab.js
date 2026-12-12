@@ -28,9 +28,10 @@ const Lab = (() => {
     // dry, flat-ish ground well above the water, searched round the circle and outwards until found
     const dry = (x, z) => { const info = world.colInfo(x, z); if (!(info.h > sea() + 3 && info.h < 66) || info.lost || info.lostRim) return null; for (const [dx, dz] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) { const c = world.colInfo(x + dx, z + dz); if (c.h <= sea() + 1 || Math.abs(c.h - info.h) > 4) return null; } return info; };
     const land = (ang, d0, cx, cz) => { for (let d = d0; d < d0 + 900; d += 40) for (let k = 0; k < 52; k++) { const a = ang + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.12; const x = Math.round(cx + Math.cos(a) * d), z = Math.round(cz + Math.sin(a) * d); const info = dry(x, z); if (info) return { x, z, y: info.h + 1, a }; } return null; };
-    const a0 = r() * Math.PI * 2;
+    let a0 = r() * Math.PI * 2, pending = false; /* v168: in a game laid out by region the apprentice's tent is on the road out of home, the way the Skyroot and the snow lie, not off on the other side */ if (world.preset.id === 'earth') { try { const cs = Campaign.C().sites; if (!cs || !cs.mine) pending = !!(G.questState && G.questState.ord === 2); else if (cs.regions && cs.skyA != null) a0 = cs.skyA + 0.35; } catch (e) {} }
     const tent = land(a0, 300, o.x, o.z) || { x: o.x + 300, z: o.z, y: world.colInfo(o.x + 300, o.z).h + 1, a: 0 };
     const hatch = land(tent.a + 0.9, 90, tent.x, tent.z) || { x: tent.x + 90, z: tent.z + 40, y: world.colInfo(tent.x + 90, tent.z + 40).h + 1 };
+    if (pending) return { tent, hatch, roomY: hatch.y - 8 };
     site = { tent, hatch, roomY: hatch.y - 8 };
     return site;
   }
