@@ -689,6 +689,7 @@ G.onBattleEnd = function (result, wildE, wild, mine, ambush) {
   document.getElementById('hud').classList.remove('in-battle');
   if (mine) mine.buffs = null;
   const st = wild.sp.mythic;
+  if (wildE && (wildE.firstRival || wildE.firstGuard) && typeof First !== 'undefined' && First.fightEnd) First.fightEnd(result, wildE);
   if (wildE && wildE.bandit) Roads.holdupEnd(result); if (wildE && wildE.rust && typeof Rust !== 'undefined') Rust.fightEnd(result, wildE); if (wildE && wildE.fray && typeof Fray !== 'undefined') Fray.fightEnd(result, wildE); if (wildE && wildE.duel && typeof Challenge !== 'undefined') Challenge.fightEnd(result, wildE); if (wildE && wildE.airPatrol && typeof Patrol !== 'undefined') Patrol.fightEnd(result, wildE); if (wildE && wildE.favQ && typeof Favours !== 'undefined') Favours.fightEnd(result, wildE); if (wildE && wildE.pit) Arena.boutEnd(result); if (wildE && wildE.sideFight) Side.fightEnd(wildE, result); if (wildE && wildE.garrison) Garrison.bossEnd(result);
   const baseXp = Math.floor(9 * wild.level * (1 + 0.4 * (wild.stage - 1)) * KIN.RARITY[wild.sp.rarity || 0].xp * (st ? 6 : 1) * (wildE && wildE.isBoss ? 2.5 : 1)); /* throwing a tyrant out teaches a Kin a great deal */
   if (result === 'won' || result === 'caught') {

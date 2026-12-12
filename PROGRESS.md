@@ -1001,3 +1001,24 @@ See SUNDAY.md section 0. Anim 'life' bones (geo.js) for smoke, glows, flames, sp
 - With the glider in hand, the tracker points at the peak ("maybe there is a way up round the back") until you stand on the summit, then swings to the nest pillar itself.
 - Jump kit now includes the Lava Suit (in the new story order a player has it before the North anyway).
 - Checked: pillar top 85 under a 92 summit with logs and torches, tracker swings on the summit, still from the summit shows the pillar dead ahead (t-nest2); climb still reaches the top; smoke clean. NOT checked: the glide and landing, and where the lava Dude met actually is.
+
+## v171 (12 Dec 2026): the opening rebuilt
+
+Dude: "the tasks are kind of a bit boring ... look into Pokemon, Zelda and RuneScape and understand how the tasks are made fun" then "go for it. Make it very good" and "do even more, that's just the first bit".
+
+What the research said the first ten minutes need: someone else who wants what you want, something you can see and not have yet, a person in the way, a first tool you find, and nobody talking in instructions.
+
+New games only (`G.stats.first.v === 2`; older saves keep the opening they had):
+- **Rook** (working name, still awaiting Dude's decision) walks up as you first go near the three Kin: they came out of his uncle's pens. You pick first, he takes the one whose temper has the better of yours (cross > shy > bright > cross) and fights you on the bank at once, L4 against your L5. Win or lose your Kin is put right and he runs for the village. He is in the square after Keychain falls, then goes off to find the next tyrant first. (Hook left open: he should turn up ahead of you in later regions.)
+- **The third Kin** bolts for the village. Free the village and it is in the square: tap it and it joins you.
+- **The Kin-Link is found, not given.** It went down the brook in Maren's net-bag. The bag sits on a snag ~15 blocks downstream with a wild L3 Kin on it. Beat it and it is left lying dazed 30 s by the bag with the Link in your hand: the first catch.
+- **Keychain will not get up for one Kin** (Battle.start gate, village boss only, until you own two).
+- Maren's wake speech cut from nine lines to five; her send-off no longer explains the Link's controls.
+- Tracker and quest text for first, firstcatch, mend, village rewritten as hints.
+
+Code: first.js (rook*, rivalEnd, gate, hint, bagSpot, bagEnt, v2, fightEnd), quests.js (getter descs, hint and target hooks), main.js (First.fightEnd on battle end), battle.js (gate at top of start). Test: tools/test/t-open2.js (PICK, LOSE, SEED env) plays the whole thing; t-bagshot.js photographs the bag.
+
+Checked headless: two seeds, two picks, won and lost rival fight; bag 15-16 blocks from camp; guard fight; Link given and guard dazed; gate true with one Kin, false with two; third joins in the square; smoke and t-talkall clean.
+NOT checked in play: how the rival fight feels at L4 v L5, whether the bag is easy enough to spot, Rook's run-off, real catch of the dazed guard with the Device.
+
+Still to do on "make the tasks fun" (next, same principles): Brannock (his late wife's rod, the first bite drags it away, getting it back is Gill), Garrick's mining camp, Marisol; Rook reappearing by region.
