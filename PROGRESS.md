@@ -1064,3 +1064,19 @@ His version, built as said: it is **Maren's** egg (came up in her net, eleven da
 - first.js: wake3 (steps 0 bank, 1 to the fire, 2 watching), marenWalk, awaySpot, hatch on a 6.5 s timer while you are within 9 of the fire, marenBack (`s.back`), Rook's hello chains into Maren's line then the fight.
 - Test t-open2.js updated; tap and walk/lose runs clean; smoke clean.
 - NOT checked in play: Maren's walk to the fire and away (she has no path-finding, she walks straight and is put there after 9 s if stuck).
+
+## v176 (12 Dec 2026): Rook through the story, and the Rustcoats given a reason
+
+Dude: "this annoying guy, he should be in the rest of the story ... that's like the competition. He's a bit of a bully" and the Rustcoats felt like "two random people".
+
+- **rookarc.js** (new): Rook is the pen-keeper's nephew who did everything by his uncle's book and keeps losing to a Kin out of a net. Five beats, each once, when its condition is true and you come within 26 of the place; he walks up to you:
+  - bank, after Gill (`c.edda === 3`): he has chased that fish a week. He sold news of your Kin to two men at the inn for nine Shards (`G.stats.rookSold`).
+  - mine (Garrick's quest reached): already on the crew. Fight at your best level. Win: 20 Shards.
+  - ranch (`c.rogueTamed`): thrown four times by Thunderhoof. He lied to the Rustcoats for you.
+  - rust (after your first Rustcoat meeting, at Maren's camp): owns up, says they sold Keychain his pack, tells you how their camp works, gives the nine back.
+  - snow (frost quest reached): couldn't climb. Tam was his friend. Last fight, then he keeps Ysolde's fire in.
+- **Rustcoats** (rust.js): in v3 games their first hello names your Kin ("came up in a net, glows when it is cross"), Rook's nine Shards, and that they sold Keychain every beast he had. Rook in the freed square now mentions the rust-coated men's cart.
+- challenge.js: road-Rook tag and first lines match (pen-keeper's nephew).
+- Test t-rookarc.js: all five beats fire and clear; fights won and lost; smoke clean.
+- NOT checked in play: where he stands at each site, and whether five is too many or too few.
+- Open: the Rustcoats' own end (the lab "turn" scene exists). Rook beyond the snow.

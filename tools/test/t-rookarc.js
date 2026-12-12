@@ -1,0 +1,14 @@
+const { open } = require('./harness');
+(async () => { const h = await open(); await h.newGame('look-3'); await h.calm();
+  const r = await h.ev(async () => { const w = (ms) => new Promise(r => setTimeout(r, ms)), p = G.player, out = {}, said = []; Dialogue.show = (a, l, cb) => { said.push(a + ': ' + l[0].slice(0, 40) + ' (' + l.length + ')'); cb && cb(); }; UI.toast = () => {}; G.explain = () => {};
+    let fights = 0; Battle.start = (e) => { fights++; setTimeout(() => { G.onBattleEnd(fights % 2 ? 'won' : 'lost', e, e.kin, G.kin[0], false); }, 50); };
+    const c = Campaign.C(), S = Campaign.sites(); out.sites = Object.keys(S).join(',');
+    const go = async (id, set, at) => { set(); p.x = at.x + 3; p.z = at.z + 3; const y = G.world.groundY(Math.floor(p.x), Math.floor(p.z), 200); if (y != null) p.y = y + 2; for (let i = 0; i < 160; i++) { RookArc.update(0.5); await w(60); if (G.stats.rookArc && G.stats.rookArc.done[id] && !RookArc._cur()) break; } return { done: !!(G.stats.rookArc && G.stats.rookArc.done[id]), gone: !RookArc._cur() }; };
+    const sh0 = G.shards;
+    out.bank = await go('bank', () => { c.edda = 3; G.fisherSpot = G.fisherSpot || { x: p.x + 40, z: p.z }; }, G.fisherSpot || { x: p.x + 40, z: p.z });
+    out.mine = await go('mine', () => { Quests.skipTo({ main: 'foreman' }); }, S.mine);
+    out.ranch = S.ranch ? await go('ranch', () => { c.rogueTamed = 1; }, S.ranch) : 'no site';
+    out.rust = await go('rust', () => { G.stats.rust = { wins: 0, losses: 1, next: 99, taken: null, market: [] }; }, G.camp);
+    out.snow = S.snow ? await go('snow', () => { Quests.skipTo({ main: 'frost' }); }, S.snow) : 'no site';
+    out.arc = G.stats.rookArc; out.sold = G.stats.rookSold; out.shards = G.shards - sh0; out.fights = fights; out.said = said; return out; });
+  console.log(JSON.stringify(r, null, 1)); console.log('ERRORS', JSON.stringify(h.errors.slice(0, 3))); await h.close(); })();
