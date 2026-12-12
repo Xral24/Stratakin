@@ -99,12 +99,22 @@ const Home = (() => {
     if (!s.newsSaid && Math.hypot(p.x - maren.x, p.z - maren.z) < 16 && !Dialogue.active()) news(); }
   function news() { const s = S(); G.talkNpc = maren; s.newsSaid = 1; Dialogue.show('Maren', ['I heard about the two in the coats. Half the village heard.', 'Those were the cheap ones. Next time the Garrows will send wardens, and everyone here works for the Garrows. You cannot hide in a Garrow town.', 'There is one place close by they cannot reach: the next town down the valley. Keychain holds it. He hates the Garrows, and he has taken their pens there.', 'And there is something else. Rook rode out at dawn to beat Keychain on his own, to make up for losing to you. He has not come back.', 'His family will not ask for help. Least of all from you.', '...', 'He is a pig. But he is somebody\'s son.', 'Keychain will not even get up for one Kin. Find a second on the road. You have the Link.'], () => { s.left = 1; UI.sfx('quest'); }); }
   // ---------- loop ----------
-  function update(dt) { if (!on()) return; const p = G.player, f = G.stats.first; if (!f || f.stage < 3) return; tick -= dt; const P = S().at;
+  function update(dt) { if (!on()) return; const p = G.player, f = G.stats.first; if (!f) return; tick -= dt; const P = S().at;
+    if (f.stage < 3) { if (!S().built && tick <= 0) { tick = 1; if (site()) build(); } if (S().built && !S().chim) chimneys(); return; } /* the village stands from the first morning, smoking, before you are ever sent up to it */
     if (!S().built) { if (tick <= 0) { tick = 1; if (site()) build(); } return; }
+    if (!S().chim) chimneys();
     const d = Math.hypot(p.x - P.x, p.z - P.z); if (d < 70) spawnPeople(); else if (d > 100 && npcs.length) dropPeople();
     if (npcs.length) for (const n of npcs) { const dx = p.x - n.x, dz = p.z - n.z; if (Math.hypot(dx, dz) < 8) n.yaw = Math.atan2(dx, dz); }
     if (stray) strayTick(dt, p); if (npcs.length) marenNews(p); }
-  function entities() { if (!on()) return []; const out = []; if (stray) out.push(stray); if (ring) out.push(ring); return out; }
+  /* v185: the smoke Maren points at (Dude, 12 Dec 2026: 'is there any smoke? ... there's never any smoke from the villages'). Chimneys on four roofs, and from each a column of
+     soft grey puffs that climbs well above the trees and leans with the wind, so you can see the village from her fire */
+  const CHIM = [[-7, -7], [7, -7], [-7, 8], [4, 17]];
+  function chimneys() { const s = S(), P = s.at; if (!P || s.chim) return; const y = P.y; for (const [lx, lz] of CHIM) { const [x, z] = L(P, lx, lz); for (let k = 3; k <= 7; k++) set(x, y + k, z, B.MASONRY); set(x, y + 8, z, B.CHIMNEY); } s.chim = 1; try { G.meshPass(99); } catch (e) {} }
+  const puffMesh = () => R.entityMesh('home:puff', (mb) => { mb.ball(0, 0, 0, 0.5, [0.84, 0.84, 0.87], { n: 2 }); mb.ball(0.22, 0.12, 0.1, 0.34, [0.9, 0.9, 0.92], { n: 2 }); mb.ball(-0.2, 0.08, -0.12, 0.3, [0.78, 0.78, 0.82], { n: 2 }); });
+  function smoke(out) { const s = S(), P = s.at; if (!P || !s.built) return; const p = G.player; if (Math.hypot(p.x - P.x, p.z - P.z) > 260) return; const now = performance.now() / 1000, m = puffMesh();
+    CHIM.forEach(([lx, lz], ci) => { const [x, z] = L(P, lx, lz), top = P.y + 9.2; for (let i = 0; i < 15; i++) { const a = ((now * 0.05 + i / 15 + ci * 0.37) % 1), sz = 0.55 + a * 3.8, fade = a > 0.8 ? (1 - a) / 0.2 : 1;
+      out.push({ x: x + 0.5 + a * a * 9 + Math.sin(now * 0.6 + i) * 0.3 * a, y: top + a * 36, z: z + 0.5 + a * a * 2.4, yaw: i * 1.7 + now * 0.1, scale: Math.max(0.05, sz * fade), hover: 0, skyMul: 1, wide: 240, farFog: 120, isFx: true, noOutline: true, noShadow: true, mesh: m, model: { height: 1 } }); } }); } /* wide: drawn far past the usual view distance, so the smoke shows over the trees from a long way off */
+  function entities() { if (!on()) return []; const out = []; if (stray) out.push(stray); if (ring) out.push(ring); try { smoke(out); } catch (e) {} return out; }
   function hint() { const s = S(); if (!s.built || done() === 0 && !s.took) return 'The village is up the path from the camp. People there want things'; if (s.rustCalled && !rustSeen()) return 'Two people in rust-red coats are in your way';
     if (done() >= 2 && rustSeen()) return s.left ? '' : 'Maren has come up from the camp'; if (D('baker') === 1) return 'Ada needs three bits of wood'; if (D('doctor') === 1) return s.ivy ? 'Doctor Pell will want to hear what Ivy said' : 'Old Ivy, at the end house'; if (D('tobin') === 1) return 'Something small and red, in the trees behind the houses'; if (D('pip') === 1) return S().ringGot === 1 ? 'Pip is waiting by the well' : 'Right at the bottom of the well'; return 'Someone else in the village might want a hand'; }
   function target() { const s = S(); if (!s.at) return null; if (stray && stray.state === 'lost') return { x: stray.x, z: stray.z, note: 'the foal' }; return { x: s.at.x, z: s.at.z, note: 'the village' }; }

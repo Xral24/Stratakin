@@ -1137,3 +1137,7 @@ Without the Breathing Bulb you hold your breath about 4 s (was 20), and once out
 - You wake sitting by Maren's fire, with her standing opposite (no more waking on the bank). Her first speech no longer says Keychain holds her village: it is her village, everyone there has a Kin but her, the Garrows sell them.
 - The egg is paced: Maren leaves; at 7 s near the fire the egg moves once with a "!" over your head ("The egg moved."), at 13 s again, harder, and at 18 s it will not stop and the touch/ignore/watch choice comes up (`first.wt`, `w1`, `w2`).
 - Music: new mood 'egg' (slow drone and bells) from when Maren leaves; the hatch film switches to 'free' at the burst; back to normal once the temper is chosen (`G.filmMood`).
+
+## v185 (12 Dec 2026): smoke over the trees
+- Dude: "is there any smoke? ... there's never any smoke from the villages". Maren's village is now built from the first morning (not when you are sent there), with chimneys on four roofs and, from each, a column of 15 soft grey puffs climbing ~36 blocks and leaning with the wind (home.js `smoke`). Visible from her fire over the hill (tools/test/t-villagesmoke.js, K=0).
+- render.js: an entity can set `farFog` (pushes the fog back for itself) and `wide` (drawn past the view distance). Used only by the smoke.

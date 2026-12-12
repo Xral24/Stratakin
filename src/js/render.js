@@ -2790,7 +2790,8 @@ const R = (() => {
   function drawEntities(entities, cam, now) {
     const outlineW = state.outlines === false ? 0 : (isMobile ? 0.013 : 0.015);
     let bonesId = true; gl.uniformMatrix4fv(eloc.uBones, false, IDENT_BONES);
-    const drawOne = (e, outline) => {
+    const drawOne = (e, outline) => { if (e.farFog) { gl.uniform1f(eloc.uFogNear, state.fogNear + e.farFog); gl.uniform1f(eloc.uFogFar, state.fogFar + e.farFog * 1.4); drawOne0(e, outline); gl.uniform1f(eloc.uFogNear, state.fogNear); gl.uniform1f(eloc.uFogFar, state.fogFar); return; } drawOne0(e, outline); }; /* v185: something meant to be seen from a long way off (the village smoke) pushes the fog back for itself */
+    const drawOne0 = (e, outline) => {
       gl.uniformMatrix4fv(eloc.uModel, false, e.M || U.m4model(e.x, e.y + (e.hover || 0), e.z, e.glb && e.glb.ry != null ? e.glb.ry : e.yaw, e.scale || 1)); // an entity may bring its own matrix (a felled tree tipping over)
       const pose = poseOf(e, now);
       if (pose) { gl.uniformMatrix4fv(eloc.uBones, false, pose.mats); bonesId = false; gl.uniform4fv(eloc.uSway, pose.sway); }
