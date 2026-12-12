@@ -90,7 +90,7 @@ G.newWorld = function (seed, starterIdx, name) {
     p.add('torch', 2); if (!story) { p.add('snare', 1); p.add('bread', 1); }
     this.start();
     if (starter) UI.toast(`Welcome to Stratakin. ${KIN.name(starter)} is with you.`, 'good');
-    const jump = typeof window !== 'undefined' && window.__jump; if (jump) { window.__jump = null; const f0 = this.frame || 0; const go = () => { if ((this.frame || 0) < f0 + 3) { setTimeout(go, 200); return; } /* wait until the world is actually running */ try { const t = document.getElementById('tutorial'); if (t) t.classList.add('hidden'); if (jump === 'moon') this.designerMoon(); else if (jump === 'lost') this.designerLost(); else this.designerHalo(); } catch (e) { UI.toast('The jump failed: ' + e.message, 'bad'); } }; setTimeout(go, 400); } /* a test start chosen on the way in */
+    const jump = typeof window !== 'undefined' && window.__jump; if (jump) { window.__jump = null; const f0 = this.frame || 0; const go = () => { if ((this.frame || 0) < f0 + 3) { setTimeout(go, 200); return; } /* wait until the world is actually running */ try { const t = document.getElementById('tutorial'); if (t) t.classList.add('hidden'); if (jump === 'moon') this.designerMoon(); else if (jump === 'lost') this.designerLost(); else if (jump === 'nest') this.designerNest(); else this.designerHalo(); } catch (e) { UI.toast('The jump failed: ' + e.message, 'bad'); } }; setTimeout(go, 400); } /* a test start chosen on the way in */
     else UI.showTutorial();
   }, 30);
 };
@@ -296,6 +296,22 @@ G.designerHalo = function () {
 };
 /* the Lost World as the story reaches it: Halo done up to the night Umbrarch shrugged your Kin off, the Kinmaster's survey in your hand, the same kit and party as the Halo jump,
    and you are set down on Earth at the outside mouth of the tunnel, facing in, so the way through is yours to walk */
+/* v169: start a new game already standing at Old Wren's peak, with the glider quest next (Dude, 12 Dec: 'I'm gonna start a new game ... can you position me where the quest with the glider thing?').
+   It gives what a player who walked there would be carrying: four Kin about level 16, the tools, a stone sword and a buckler, the rod, the Frost Cloak, broth, cartridges. Everything before the glider counts as done. */
+G.designerNest = function () {
+  if (Battle.active || Taming.active) return; const p = this.player, LV = 16; UI.closePanel(); if (typeof Cine !== 'undefined' && Cine.active()) Cine.stop(true);
+  for (const k of this.kin) { const lv = Math.max(LV, k.level || 1), t = KIN.create(k.sp, lv); k.level = lv; k.stage = t.stage; k.xp = 0; k.status = null; k.hp = KIN.stats(k).hp; }
+  const pool = KIN.dex('earth').filter(sp => sp.baseSet && !sp.mythic && !sp.legend && !sp.noFuse && !sp.fusion && (sp.rarity || 0) <= 1 && !(sp.home && sp.home.layer === 'Water') && !this.kin.some(k => k.sp === sp));
+  for (let i = 0; this.kin.length < 4 && i < 12 && pool.length; i++) { const sp = pool[Math.floor((i + 0.5) / 4 * pool.length) % pool.length]; if (this.kin.some(k => k.sp === sp)) continue; this.kin.push(KIN.create(sp, LV - 2)); if (sp.dex) { if (!this.stats.dex) this.stats.dex = {}; this.stats.dex[sp.seed] = 'caught'; } }
+  const ex0 = UI.explain; UI.explain = () => {}; setTimeout(() => { UI.explain = ex0; }, 2500); /* no parade of 'you got an Iron Pick' cards for kit you are simply handed */
+  for (const [it, n] of [['pick_stone', 1], ['pick_iron', 1], ['hatchet', 1], ['shovel', 1], ['sw_stone_short', 1], ['sh_wood_buckler', 1], ['rod', 1], ['frostcloak', 1], ['broth', 3], ['torch', 4], ['snare', 12], ['bread', 8], ['tonic_heal', 4], ['wood', 12]]) if (ITEMS[it] && p.count(it) < n) p.add(it, n - p.count(it));
+  this.shards = Math.max(this.shards || 0, 300); if (this.trainerXpFor) { this.xp = Math.max(this.xp || 0, this.trainerXpFor(14)); this.trainerLevel = this.trainerLevelFor(this.xp); }
+  const c = (this.stats.camp = this.stats.camp || {}); c.pick = Math.max(c.pick || 0, 2); c.rod = Math.max(c.rod || 0, 1); c.diverMet = true; c.bulb = true; c.ranch = 3; c.rogueTamed = true; c.rideTold = true; c.frost = 4; this.stats.fished = Math.max(this.stats.fished || 0, 1); this.stats.downTold = true;
+  if (Quests.skipTo) Quests.skipTo({ main: 'glider' });
+  const S = Campaign.sites(); if (!S.peak) { UI.toast('This world has no peak for Old Wren.', 'bad'); return; } const s = S.peak, a = Math.atan2(s.nz - s.z, s.nx - s.x) + Math.PI, w = this.world; let x = Math.round(s.x + Math.cos(a) * 22) + 0.5, z = Math.round(s.z + Math.sin(a) * 22) + 0.5;
+  p.mount = null; p.flying = false; p.gliding = false; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.frozen = false; w.ensureAround(Math.floor(x / CH), Math.floor(z / CH), 2, 9999); p.x = x; p.z = z; p.y = w.groundY(Math.floor(x), Math.floor(z)) + 1.2; p.yaw = Math.atan2(-(s.x - x), -(s.z - z)); p.pitch = 0; if (this.orbit) { this.orbit.yaw = p.yaw; this.orbit.pitch = -0.08; }
+  this.warmUntil = performance.now() + 240000; this.warmFor = 240000; UI.toast('Old Wren\'s peak. He lives at the foot of it.', 'good'); this.save && this.save();
+};
 G.designerLost = function () {
   if (Battle.active || Taming.active) return; const p = this.player, LV = 150; UI.closePanel(); if (typeof Cine !== 'undefined' && Cine.active()) Cine.stop(true);
   for (const k of this.kin) { const lv = Math.max(LV, k.level || 1), t = KIN.create(k.sp, lv); k.level = lv; k.stage = t.stage; k.xp = 0; k.status = null; k.hp = KIN.stats(k).hp; }
