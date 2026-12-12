@@ -54,8 +54,8 @@ const Home = (() => {
     { id: 'doctor', name: 'Doctor Pell', tag: 'the doctor', role: 'keeper', at: [4, -8] },
     { id: 'tobin', name: 'Tobin', tag: 'Garrow pen-hand', role: 'villager', at: [-4, 8] },
     { id: 'pip', name: 'Pip', tag: 'by the well', role: 'villager', at: [4, 6], kid: true },
-    { id: 'ivy', name: 'Old Ivy', tag: 'the end house', role: 'elder', at: [-11, 0] },
-    { id: 'hob', name: 'Hob Garrow', tag: 'Garrow & Kin', role: 'elder', at: [0, 11] },
+    { id: 'ivy', name: 'Old Ivy', tag: 'the end house', role: 'villager', at: [-11, 0] },
+    { id: 'hob', name: 'Hob Garrow', tag: 'Garrow & Kin', role: 'villager', at: [0, 11] },
     { id: 'warden', name: 'Warden Crale', tag: 'Garrow pens', role: 'explorer', at: [8, 12] },
   ];
   function spawnPeople() { const P = site(); if (!P || npcs.length) return; for (const q of PEOPLE) { const [x, z] = L(P, q.at[0], q.at[1]); const n = Village.makeNpc(900 + npcs.length, q.role, x + 0.5, z + 0.5, q.name, null, P.y, 'home', 'land', !!q.kid); /* the square is levelled: stand on it, not on an eave */ n.wander = false; n.tag = q.tag; n.homeId = q.id; n.onTalk = () => talk(q.id, n); try { if (typeof Garb !== 'undefined') Garb.dress(n, q.id); } catch (e) {} Village.addLoose(n); npcs.push(n); } }

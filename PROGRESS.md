@@ -1126,3 +1126,9 @@ Without the Breathing Bulb you hold your breath about 4 s (was 20), and once out
 - Keychain (v3) hail/beaten lines; beaten: "You think it is the Garrows you should be afraid of? He will come for that thing himself."
 - Keychain's town after freeing (first.js cageTick): a townswoman on "the man on the mountain", Rook in an iron cage: "How dare you! I was about to beat him ... I am a Garrow." Choice `#cageask`: Let him out / Leave him for the town / Make him say thank you first (`G.stats.rookCage`), then the catchphrase. The pen there opens; its Kin are Garrow stock and do not join you any more. Hob is at home now, not at that pen.
 - Tests: t-home.js (whole village, ambush, dive, news, cage), t-homeshot.js.
+
+## v183 (12 Dec 2026): Garrow colours, the Ring, and women
+- **garb.js** (new, loaded before village.js): `Garb.apply(sp, name, role)` before a person's body is built and `Garb.after(m, name, role)` once dressed (hooked in Village.makeNpc; mesh key now includes the name). Garrow & Kin: oxblood #6a1622 / #8a2230 and gold #d8a840. Hob (stout, oxblood, gold), Rook (oxblood coat), Warden Crale (oxblood), Tobin (pen-hand brown) all wear the **Garrow Ring** (new decoration 'garrowring': a gold ring with an oxblood centre on the left breast).
+- **Women** (kin.js human, build 'woman'): long skirt flaring to the ankle (hem 1.5x, down to 0.16), narrow waist, a bust, a ribbon at the waist instead of a belt buckle, and long hair down the back and over the shoulders. Named women are always built as women: Maren, Ada, Old Ivy, Ysolde, Marisol, Old Wren, Townswoman, Isla, Edda, Quill.
+- Ivy and Hob are no longer 'elder' role (that drew a wizard's hat and beard). Doctor Pell is always a man.
+- Not yet: hatchery coats and wardens' tabards in other towns (no hatchery or other Garrow pens yet), the Rustcoats' crooked Rings.

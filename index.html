@@ -12821,14 +12821,15 @@ const KIN = (() => {
         kind = 'human';
         const skin = C.belly, cloth = C.body, dark = C.dark, hair = sp.hair || hexMix(C.dark, '#2a1a10', 0.5), skin2 = hexMix(skin, '#c8604a', 0.22), trim = C.accent, glowc = hexMix(C.accent, '#ffffff', 0.35);
         /* builds: the folk are not one body in different clothes. A man is broad in the chest, a woman narrower with a longer, fuller skirt, a stout one carries a belly, a slim one is narrow all the way up */
-        const bld = sp.build || 'man', BM = ({ man: [1, 1, 1, 0.5], woman: [1.16, 0.86, 0.9, 0.38], stout: [1.06, 1.34, 1.1, 0.5], slim: [0.9, 0.88, 0.9, 0.5] })[bld] || [1, 1, 1, 0.5], hemY = BM[3];
+        const bld = sp.build || 'man', BM = ({ man: [1, 1, 1, 0.5], woman: [1.5, 0.76, 0.84, 0.16], stout: [1.06, 1.34, 1.1, 0.5], slim: [0.9, 0.88, 0.9, 0.5] })[bld] || [1, 1, 1, 0.5], hemY = BM[3];
         tube([[0, hemY, 0], [0, hemY + 0.1, 0], [0, 0.74, 0], [0, 0.9, 0], [0, 1.08, 0], [0, 1.22, 0], [0, 1.28, 0]], [[0.31 * BM[0], 0.225 * BM[0]], [0.285 * BM[0], 0.205 * BM[0]], [0.255 * BM[1], 0.18 * BM[1]], [0.24 * BM[1], 0.165 * BM[1]], [0.315 * BM[2], 0.195 * BM[2]], [0.325 * BM[2], 0.195 * BM[2]], [0.26, 0.16]], cloth, { cap0: 'flat', cap1: 'round', segs: 16 }); hring(0, hemY + 0.015, 0, 0.3 * BM[0], 0.018, trim); /* one line from hem to shoulder */
-        ring(0, 0.67, 0, 0.3, 0.19, 0.03, dark); blob(-0.1, 0.6, 0.12, 0.1, 0.74, 0.24, 0.5, hexMix(C.accent, '#000000', 0.15), { n: 2 }); // belt, and the buckle on the front only
+        if (bld === 'woman') { /* v183: a woman's figure (Dude: 'the ladies need to look like ladies a bit more'): a long skirt flaring to the ankle, a narrow waist, a bust, and the waist tied with a ribbon, not a buckle */ for (const sd of [-1, 1]) blob(sd * 0.115 - 0.085, 0.98, 0.07, sd * 0.115 + 0.085, 1.16, 0.215, 0.95, cloth, { n: 3 }); ring(0, 0.8, 0, 0.21, 0.15, 0.028, trim); blob(-0.05, 0.74, 0.13, 0.05, 0.84, 0.2, 0.6, trim, { n: 2 }); }
+        else { ring(0, 0.67, 0, 0.3, 0.19, 0.03, dark); blob(-0.1, 0.6, 0.12, 0.1, 0.74, 0.24, 0.5, hexMix(C.accent, '#000000', 0.15), { n: 2 }); } // belt, and the buckle on the front only
         plate([[-0.09, 1.25, 0.172], [0.09, 1.25, 0.172], [0, 1.1, 0.198]], 0.014, trim); /* a collar cut in a V */
         tube([[0, 1.18, 0], [0, 1.36, 0]], [0.085, 0.08], skin, { cap0: 'none', cap1: 'none', segs: 6 });
         B(1, 'head', [0, 1.3, 0]);
         blob(-0.27, 1.28, -0.28, 0.27, 1.88, 0.28, 0.92, skin, { n: 5, tap: [0.82, 1.0] }); // the head: a soft chin, a wide crown
-        if (!sp.bald) { const hv = sp.hairVar != null ? sp.hairVar : bld === 'woman' ? 3 : 0; blob(-0.29, 1.56, -0.31, 0.29, 1.92, 0.19, 0.9, hair, { n: 4, tap: [0.98, 0.92] });
+        if (!sp.bald) { const hv = sp.hairVar != null ? sp.hairVar : bld === 'woman' ? 3 : 0; blob(-0.29, 1.56, -0.31, 0.29, 1.92, 0.19, 0.9, hair, { n: 4, tap: [0.98, 0.92] }); if (bld === 'woman') { blob(-0.27, 1.02, -0.33, 0.27, 1.76, -0.08, 0.85, hair, { n: 4, tap: [0.85, 1] }); for (const sd of [-1, 1]) blob(sd * 0.27 - 0.06, 1.12, -0.12, sd * 0.27 + 0.06, 1.66, 0.12, 0.85, hair, { n: 3 }); } /* long hair, down the back and over the shoulders */
           /* four heads of hair: spiked, swept to one side, a round bowl, and long. All keep the one bright lock */
           const FR = hv === 1 ? [[-0.2, 0.07, hair, 0.1], [-0.09, 0.07, hair, 0.1], [0.02, 0.065, glowc, 0.1], [0.12, 0.07, hair, 0.09], [0.21, 0.05, hair, 0.06]] : hv === 2 ? [[-0.21, 0.05, hair, 0], [-0.14, 0.05, hair, 0], [-0.07, 0.05, hair, 0], [0, 0.05, glowc, 0], [0.07, 0.05, hair, 0], [0.14, 0.05, hair, 0], [0.21, 0.05, hair, 0]] : hv === 3 ? [[-0.18, 0.08, hair, -0.07], [-0.05, 0.07, hair, -0.05], [0.06, 0.06, glowc, 0.05], [0.18, 0.08, hair, 0.07]] : [[-0.19, 0.075, hair, -0.03], [-0.07, 0.07, hair, -0.02], [0.03, 0.06, glowc, 0.03], [0.14, 0.08, hair, 0.05], [0.22, 0.05, hair, 0.03]];
           { const t0 = parts.length; for (const [x, w, c, ln] of FR) plate([[x - w, 1.83, 0.185], [x + w, 1.83, 0.185], [x + ln, hv === 2 ? 1.74 : 1.71, 0.272]], 0.03, c, c === glowc ? { emis: true } : undefined); for (let i = t0; i < parts.length; i++) parts[i].tag = 'fringe'; }
@@ -13149,6 +13150,7 @@ const KIN = (() => {
   function decorate(m, kind, tint) {
     const H = partHelpers(m); const { box, blob, ball, tube, plate, ring, cone, disc, faceZ, feather } = H;
     const setB = (b) => { H.bone = b; };
+    if (kind === 'garrowring') { /* v183: the Garrow Ring, gold, on the left breast of everyone the Garrows pay */ setB(0); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; ball(0.11 + Math.cos(a) * 0.06, 1.1 + Math.sin(a) * 0.06, 0.235, 0.017, '#e0b44a', { n: 2 }); } ball(0.11, 1.1, 0.24, 0.026, '#7a1a26', { n: 2 }); return; }
     /* headgear and the folk's own head: a helmet hides the ears and all the hair, a hat or crown sits where the swept clumps were, a mask lies where the fringe was */
     { const drop = kind === 'visor' ? ['hairtop', 'fringe', 'ear'] : ['hat', 'lamp', 'crown', 'veil', 'miner', 'silas', 'elder'].includes(kind) ? ['hairtop'] : ['mask', 'voodoo', 'diver'].includes(kind) ? ['fringe'] : null; if (drop) { for (let i = m.boxes.length - 1; i >= 0; i--) if (m.boxes[i].tag && drop.includes(m.boxes[i].tag)) m.boxes.splice(i, 1); } }
     const brimHat = (c, band, crownH, crownR, brimR) => { setB(1); disc(0, 1.86, 0, brimR, 0.05, c); blob(-crownR, 1.86, -crownR, crownR, 1.86 + crownH, crownR, 0.55, c, { tap: [1, 0.85] }); if (band) ring(0, 1.93, 0, crownR + 0.01, crownR + 0.01, 0.025, band); setB(0); };
@@ -14973,6 +14975,37 @@ const Books = (() => {
 
 </script>
 <script>
+/* Garb (v183): who wears what. Dude, 12 Dec 2026: 'the ladies need to look like ladies a bit more, there needs to be them too' and 'create a brand for the Garrows ... everybody affiliated
+   to the Garrows, they've all got at least an emblem ... different types of workers'. Garrow & Kin: oxblood and gold, and the Garrow Ring on the breast of everyone they pay.
+   Village.makeNpc asks Garb.apply(sp, name, role) before the body is built and Garb.after(m, name, role) once it is dressed. Women are drawn as women everywhere (kin.js, build 'woman'). */
+const Garb = (() => {
+  const OX = '#6a1622', OX2 = '#8a2230', GOLD = '#d8a840';
+  const WOMEN = new Set(['Maren', 'Ada', 'Old Ivy', 'Ysolde', 'Marisol', 'Old Wren', 'Townswoman', 'Isla', 'Edda', 'Quill']);
+  /* name > { build, body, accent, hair, garb, ring } */
+  const WHO = {
+    'Hob Garrow': { build: 'stout', body: OX, accent: GOLD, hair: '#d8d8dc', garb: 'garb4', tint: OX, ring: true },
+    'Rook': { build: 'slim', body: OX2, accent: GOLD, hair: '#2a1a12', garb: 'garb2', tint: OX2, ring: true },
+    'Warden Crale': { build: 'man', body: OX, accent: '#3a2a20', garb: 'garb1', tint: OX, ring: true },
+    'Tobin': { build: 'man', body: '#6a5a44', accent: OX, garb: 'garb0', tint: '#6a5a44', ring: true },
+    'Maren': { build: 'woman', body: '#4a6a7a', accent: '#c9a070', hair: '#8a3a1a', garb: 'garb5', tint: '#4a6a7a' },
+    'Ada': { build: 'woman', body: '#c9b28a', accent: '#f2ead8', hair: '#b8862e', garb: 'garb3', tint: '#c9b28a' },
+    'Old Ivy': { build: 'woman', body: '#6a5a7a', accent: '#d8d0c0', hair: '#e8e8ec', garb: 'garb1', tint: '#6a5a7a' },
+    'Townswoman': { build: 'woman', body: '#7a5a3a', garb: 'garb5', tint: '#7a5a3a' },
+    'Doctor Pell': { build: 'slim', body: '#2f3a4a', accent: '#e8e0d0', hair: '#4a4a52', garb: 'garb1', tint: '#2f3a4a' },
+    'Pip': { build: 'slim', body: '#6a7a4a', hair: '#b8862e' },
+  };
+  function key(name) { if (!name) return null; if (WHO[name]) return name; if (name.startsWith('Rook')) return 'Rook'; return null; }
+  function woman(name) { return !!name && ([...WOMEN].some(w => name === w || name.startsWith(w + ' ') || name.endsWith(' ' + w))); }
+  function apply(sp, name, role) { const k = key(name), o = k && WHO[k]; if (woman(name)) { sp.build = 'woman'; if (sp.hairVar == null || sp.hairVar < 2) sp.hairVar = 3; }
+    if (!o) return; if (o.build) sp.build = o.build; if (o.body) sp.colors.body = o.body; if (o.accent) sp.colors.accent = o.accent; if (o.hair) sp.hair = o.hair; }
+  function after(m, name, role) { const k = key(name), o = k && WHO[k]; if (!o) return; try { if (o.garb) KIN.decorate(m, o.garb, o.tint); if (o.ring) KIN.decorate(m, 'garrowring'); } catch (e) { console.warn('garb:', e.message); } }
+  function dress() {} /* kept for callers from v182: dressing now happens as the person is made */
+  const has = (name) => !!(key(name) && WHO[key(name)].garb);
+  return { apply, after, dress, woman, has, OX, GOLD };
+})();
+
+</script>
+<script>
 'use strict';
 // Villages. Many of them, spread across the map a good walk apart, each held by a tyrant until you free it. A freed village is under
 // your protection: it pays Shards at every dawn, levels up on what it has earned, and can be walled (wood, stone, iron, voidsteel),
@@ -16734,14 +16767,16 @@ const Village = (() => {
   function makeNpc(i, role, x, z, name, shop, y, vid, style, kid) {
     style = style || (vid === 'shore' ? 'land' : (world.preset.people || 'land'));
     const sp = villagerSpecies(i, role, vid, style);
+    if (typeof Garb !== 'undefined') try { Garb.apply(sp, name, role); } catch (e) {}
     const child = role === 'villager' && (kid === true || (kid !== false && U.strHash((vid || 's') + ':' + i + ':kid') % 4 === 0)); if (child) { sp.build = 'slim'; sp.hairVar = U.strHash((vid || 's') + ':' + i) % 3; } /* one villager in four is a child */
     const m = KIN.model(sp, 2);
+    const garbAfter = () => { if (typeof Garb !== 'undefined') try { Garb.after(m, name, role); } catch (e) {} };
     if (style === 'alien') KIN.decorate(m, 'alien'); else if (style === 'halo') KIN.decorate(m, 'veil'); else if (style === 'atlantis') KIN.decorate(m, 'merfolk'); else if (style === 'sea') KIN.decorate(m, 'reef'); else if (style === 'frontier' && role !== 'hermit' && role !== 'traveller') KIN.decorate(m, 'hat');
     if ((role === 'elder' && (style === 'land' || !style)) || role === 'voodoo' || role === 'fisher' || role === 'traveller' || role === 'hermit') KIN.decorate(m, role);
     if (role === 'elder' && style === 'frontier') KIN.decorate(m, 'star');
     { /* everyday dress, the same on the same person every time */ const hh = U.strHash((vid || 's') + ':' + i + ':garb'), tint = CLOTH[(hh >> 3) % CLOTH.length];
       if (role === 'banker') { KIN.decorate(m, 'banker'); if (world.preset.id !== 'earth' && KIN.tyrSuit) KIN.tyrSuit(m, world.preset.id === 'moon' ? 'moon' : 'halo'); } /* the same man on every world: the hat and the tails, with the Moon's breather rig or Halo's goggles over the top */
-      else if ((style === 'land') && (role === 'villager' || role === 'keeper') && !child) KIN.decorate(m, role === 'keeper' ? (hh % 2 ? 'garb1' : 'garb4') : sp.build === 'woman' ? ['garb5', 'garb1', 'garb3', 'garb0'][hh % 4] : ['garb0', 'garb2', 'garb3', 'garb4', 'garb2', 'garb0'][hh % 6], tint);
+      else if ((style === 'land') && (role === 'villager' || role === 'keeper') && !child && !(typeof Garb !== 'undefined' && Garb.has(name))) KIN.decorate(m, role === 'keeper' ? (hh % 2 ? 'garb1' : 'garb4') : sp.build === 'woman' ? ['garb5', 'garb1', 'garb3', 'garb0'][hh % 4] : ['garb0', 'garb2', 'garb3', 'garb4', 'garb2', 'garb0'][hh % 6], tint);
       else if (style === 'land' && child && hh % 2) KIN.decorate(m, 'garb0', tint);
       else if (style === 'frontier' && (role === 'villager' || role === 'keeper')) KIN.decorate(m, 'west' + (hh % 3), CLOTH_STYLE.frontier[(hh >> 3) % 6]);
       else if (style === 'atlantis' && (role === 'villager' || role === 'keeper' || role === 'elder')) KIN.decorate(m, 'atl' + (role === 'elder' ? 0 : hh % 3));
@@ -16750,7 +16785,8 @@ const Village = (() => {
       else if (role === 'explorer' || (role === 'traveller' && style === 'land' && hh % 2)) KIN.decorate(m, 'explorer'); }
     if (child) KIN.childify(m, 1.32);
     const v = vid ? villages.get(vid) : null;
-    return { id: i, role, name, shop, shopTitle: shop ? shopDef(shop, v).title : null, x: x + 0.5, y, z: z + 0.5, yaw: Math.random() * 6.28, tx: x + 0.5, tz: z + 0.5, wait: 2 + Math.random() * 4, model: m, child, scale: child ? 0.64 : role === 'elder' ? 1 : 0.93 + (U.strHash((vid || 's') + ':' + i) % 100) / 100 * 0.14, hover: 0, mesh: R.entityMesh('npc3:' + (vid || '') + ':' + i + ':' + role + ':' + style + (child ? ':k' : '') + (role === 'banker' ? ':' + world.preset.id : ''), (mb) => KIN.buildMesh(mb, m)), skyMul: 1, hidden: false, home: { x: x + 0.5, z: z + 0.5 } };
+    garbAfter();
+    return { id: i, role, name, shop, shopTitle: shop ? shopDef(shop, v).title : null, x: x + 0.5, y, z: z + 0.5, yaw: Math.random() * 6.28, tx: x + 0.5, tz: z + 0.5, wait: 2 + Math.random() * 4, model: m, child, scale: child ? 0.64 : role === 'elder' ? 1 : 0.93 + (U.strHash((vid || 's') + ':' + i) % 100) / 100 * 0.14, hover: 0, mesh: R.entityMesh('npc4:' + (vid || '') + ':' + i + ':' + (name || '') + ':' + role + ':' + style + (child ? ':k' : '') + (role === 'banker' ? ':' + world.preset.id : ''), (mb) => KIN.buildMesh(mb, m)), skyMul: 1, hidden: false, home: { x: x + 0.5, z: z + 0.5 } };
   }
   // ---- inside a town: shops with their own troubles. Freeing the town opens the gates; some of the shops still need you ----
   const PROBLEMS = {
@@ -28482,8 +28518,8 @@ const Home = (() => {
     { id: 'doctor', name: 'Doctor Pell', tag: 'the doctor', role: 'keeper', at: [4, -8] },
     { id: 'tobin', name: 'Tobin', tag: 'Garrow pen-hand', role: 'villager', at: [-4, 8] },
     { id: 'pip', name: 'Pip', tag: 'by the well', role: 'villager', at: [4, 6], kid: true },
-    { id: 'ivy', name: 'Old Ivy', tag: 'the end house', role: 'elder', at: [-11, 0] },
-    { id: 'hob', name: 'Hob Garrow', tag: 'Garrow & Kin', role: 'elder', at: [0, 11] },
+    { id: 'ivy', name: 'Old Ivy', tag: 'the end house', role: 'villager', at: [-11, 0] },
+    { id: 'hob', name: 'Hob Garrow', tag: 'Garrow & Kin', role: 'villager', at: [0, 11] },
     { id: 'warden', name: 'Warden Crale', tag: 'Garrow pens', role: 'explorer', at: [8, 12] },
   ];
   function spawnPeople() { const P = site(); if (!P || npcs.length) return; for (const q of PEOPLE) { const [x, z] = L(P, q.at[0], q.at[1]); const n = Village.makeNpc(900 + npcs.length, q.role, x + 0.5, z + 0.5, q.name, null, P.y, 'home', 'land', !!q.kid); /* the square is levelled: stand on it, not on an eave */ n.wander = false; n.tag = q.tag; n.homeId = q.id; n.onTalk = () => talk(q.id, n); try { if (typeof Garb !== 'undefined') Garb.dress(n, q.id); } catch (e) {} Village.addLoose(n); npcs.push(n); } }
