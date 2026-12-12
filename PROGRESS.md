@@ -1057,3 +1057,10 @@ New games (`first.v === 3`):
 - NOT checked in play: how readable the three ways are without being told; the hatch moment on a phone.
 
 THE RULE FOR EVERYTHING ELSE (his instruction): no request is "go there, fetch that". Each one has a person who wants something for a reason, something that goes wrong, a small thing you work out for yourself, and a reward that is one of a kind or changes what you can do. Hints, never instructions. Done so far: opening, Brannock. To do in order: Garrick, Marisol, Dusty Hale, Sword and Board, Ysolde/Tam, Old Wren, then the later chapters and the side requests.
+
+## v175 (12 Dec 2026): the opening as Dude told it
+
+His version, built as said: it is **Maren's** egg (came up in her net, eleven days and nothing; everyone in the village has a Kin but her). You wake on the brook bank, she walks you to her fire, gives you bread to eat and asks you to watch the egg while she fetches wood. It hatches while she is gone and you are the first thing it sees. The bread still decides temper (hold it out / let it come / walk off). She comes back: "I suppose it is yours now." Rook comes up behind her and mocks her for still having no Kin; she tells you to show him. Fight, then the bag and the Link as before.
+- first.js: wake3 (steps 0 bank, 1 to the fire, 2 watching), marenWalk, awaySpot, hatch on a 6.5 s timer while you are within 9 of the fire, marenBack (`s.back`), Rook's hello chains into Maren's line then the fight.
+- Test t-open2.js updated; tap and walk/lose runs clean; smoke clean.
+- NOT checked in play: Maren's walk to the fire and away (she has no path-finding, she walks straight and is put there after 9 s if stuck).
