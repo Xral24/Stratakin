@@ -1141,3 +1141,7 @@ Without the Breathing Bulb you hold your breath about 4 s (was 20), and once out
 ## v185 (12 Dec 2026): smoke over the trees
 - Dude: "is there any smoke? ... there's never any smoke from the villages". Maren's village is now built from the first morning (not when you are sent there), with chimneys on four roofs and, from each, a column of 15 soft grey puffs climbing ~36 blocks and leaning with the wind (home.js `smoke`). Visible from her fire over the hill (tools/test/t-villagesmoke.js, K=0).
 - render.js: an entity can set `farFog` (pushes the fog back for itself) and `wide` (drawn past the view distance). Used only by the smoke.
+
+
+## v186 (13 Dec): night glow
+Kin show markings at night in their element's colour (stripes, spots, rings or veins; the egg Kin's shift colour). Water rings out where you move through it, sand keeps glowing footprints a while. The glow eases in through dusk with the light (faint at sunset, full in deep dark), never a switch. Fixed a crash for Kin with no native id. Tests: t-night.js, t-ramp.js.
