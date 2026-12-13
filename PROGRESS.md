@@ -1185,3 +1185,15 @@ Plumeherald's back is one rounded hump with five chimneys rising out of it at di
 
 ## v199 (13 Dec): Plumeherald cleaned up
 No rump ledge and no vent mounds: the chimneys flare straight out of the hump, the tail straight out of the body.
+
+## v200 to v207 (13 Dec): Plumeherald as the model for every Kin
+Clawed hands and feet everywhere, thigh-shaped haunches, body and tail one sweep. Ink pushed back so joins have no seam. Head built on its bones: skull, hinged jaw, a mouth that is a hole with roof, floor, tongue and teeth. Pecs as flat slabs into the shoulders. Brows moulded into the skull with the angry tilt instead of sausages.
+
+## v208 to v209 (13 Dec): head kit and one clay skin
+headKit gives rules, never the same face (teeth sets, moods, brows, jaw). skin.js melts each Kin's shapes into one skin over a skeleton (smooth union, surface nets, exact normals, baked hollows, paint volumes, two-bone vertices) with a matte dry-clay finish. Hard pieces (eyes, claws, teeth, horns, shards) stay separate.
+
+## v210 to v217 (13 Dec): batch 1 redone one line at a time with Dude
+Snapkin (fists, ears; the bolts stay as horns), Paddlet (boat hull, stalk eyes, paddles), Grubble (stone brows, underbites, drill), Trimble (leaf hedge, shears beak, Topiarch's leaf armour), Packrime (low stocky body away from the horse, wool clouds; Caravice's ice crystals grow out of its humps), Shalewing as the slate falcon (split-slate crest, wing tiles and tail, orange lichen, falcon helmet). Before and after sheets in docs/trial/. Small hard pieces get finer ink.
+
+## v218 (13 Dec): slate falcon polish
+Shards taper to points, broad overlapping secondaries with a scalloped trailing edge, Slatehawk glides in a higher V, Cragmantle mantles in a deeper arch, bird feet with toes and talons, moss as flat cushions, lighter slate. Young Shalewing skin coarser: 57k to 40k triangles, same look.
