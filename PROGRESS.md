@@ -1173,3 +1173,6 @@ Plumeherald/Smokelark chimneys rise from mounds of hide; Regattan/Oarfin masts f
 
 ## v195 (13 Dec): Topiarch's leaf cape
 A cape of big overlapping leaves down Topiarch's back, hem cut into points; its Kindex line rewritten for the leaf soldier.
+
+## v196 (13 Dec): Topiarch's leaves one suit
+Leaf armour wraps right round (14 leaves a row, four rows, longer at the back like a cape), hem all round. No gap between front and back.
