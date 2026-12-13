@@ -1253,3 +1253,6 @@ A shared four-legged skeleton (`beast` in the COMMON block: shoulders, haunches,
 - Glow fawn > white hart: it carries light on its head. Two antler buds with a lit bulb each, then a full rack with a lantern hung from every tine, a ruff on its chest, spots fading with age.
 - Fox kit > ice wolf (the kit is also where the leaf, wind and shade fox lines start): ears and a brush far too big for it, the brush ending in a cut stone of its element. The wolf has a ridge of ice down its spine, ice claws, fangs, breath that shows and the end of its tail frozen into a blade.
 Sheet: docs/trial/fawn_and_fox_lines_v233.jpg.
+
+## v234 (14 Dec, overnight): the raven line; Ampstag's jaws
+Ravenlet > Raven > Raven king: a third eye in its brow that opens as it grows (a shut line, half open, wide and lit), a gold ring always in its beak, a crown of feathers on the king. The bird helpers (legs, feathered wings) are shared now, so the next bird line is quick. Ampstag's jaws are dark, lower and wider: they no longer read as a beak and its eyes show. Sheet: docs/trial/ravenlet_line_v234.jpg.
