@@ -28064,7 +28064,7 @@ const Rust = (() => {
   /* rows for the Kin Sale Yard: anything of yours they sold on */
   function rows() { const s = G && G.stats.rust; if (!s || !s.market || !s.market.length) return []; return s.market.map((e, i) => ({ service: 'rustbuy', idx: i, name: `The back room: ${e.name}`, sub: 'Briggs does not ask where it came from and would rather you did not either. It knows you through the bars.', price: e.price, btn: 'Buy back' })); }
   function buyBack(i) { const s = S(), e = s.market[i]; if (!e) return false; if (G.shards < e.price) { UI.toast('Not enough Shards.', 'bad'); return false; } G.shards -= e.price; s.market.splice(i, 1); const k = KIN.deserialize(e.data); k.hp = KIN.stats(k).hp; const where = G.addKin(k); UI.toast(`${e.name} is yours again${where === 'party' ? '' : ', and gone to your box'}. It does not let go of your sleeve for a while.`, 'good'); return true; }
-  return { init, update, entities, fightEnd, rows, buyBack, victim, _ambush: ambush, _meet: meet, get squad() { return sq; }, get camp() { return camp; }, WINDOW };
+  return { coat, init, update, entities, fightEnd, rows, buyBack, victim, _ambush: ambush, _meet: meet, get squad() { return sq; }, get camp() { return camp; }, WINDOW };
 })();
 
 </script>
@@ -28620,6 +28620,119 @@ const Veil = (() => {
 
 </script>
 <script>
+/* THE RUST YARD (v188). Dude, 13 Dec 2026: "certain missions where being invisible is really, really useful ... something that you could try doing time and time again, you just can't do it
+   because there are too many ... then you hear of this thing and you're able to catch it, then you can do it in discreet mode".
+   What the Rustcoats take goes here: a palisade yard out past Maren's village, with a fire on its watchtower you can see at night. The Kin are caged along the back wall, behind a gate
+   held by one lock. The keys hang on a post in the lit middle of the yard, and Grist, who runs the yard, sits beside them and does not look away. Four men walk the yard.
+   Get seen and you are thrown out of the gate; there are far too many of them to fight. Every time you come back you can try again, and Grist says a little more than he means to.
+   With Veilwisp you can walk straight past all of them: take the keys from beside Grist, open the lock, and every Kin in the yard runs for home.
+   State: G.stats.yard = { at, built, tries, keys, done, told }. Only in games begun with the v3 opening, and only once the Rustcoats have shown themselves. */
+const Yard = (() => {
+  let G = null, men = [], grist = null, tick = 0, cageKin = [], openT = 0, caughtUntil = 0, beacon = null;
+  const S = () => G.stats.yard || (G.stats.yard = { tries: 0 });
+  const W = () => G.world;
+  const rustSeen = () => { const r = G.stats.rust; return !!(r && (r.wins + r.losses) > 0); };
+  const on = () => !!(G && G.stats && G.stats.first && G.stats.first.v === 3 && G.worldId === 'earth' && rustSeen());
+  function init(g) { G = g; men = []; grist = null; tick = 0; cageKin = []; openT = 0; caughtUntil = 0; beacon = null; }
+  const L = (P, lx, lz) => { const ca = Math.cos(P.a), sa = Math.sin(P.a); return [P.x + lx * ca + lz * sa, P.z - lx * sa + lz * ca]; };
+  const Li = (P, lx, lz) => L(P, lx, lz).map(Math.round);
+  const fwd = (P, lx, lz) => { const ca = Math.cos(P.a), sa = Math.sin(P.a); return [lx * ca + lz * sa, -lx * sa + lz * ca]; };
+
+  /* where: well out from Maren's village, on level dry ground, away from every town. Picked from the land's shape, so no chunks are needed to choose it */
+  function site() { const s = S(); if (s.at) return s.at; const h0 = (typeof Home !== 'undefined' && Home.site && Home.site()) || null; if (!h0) return null;
+    const w = W(), h = (x, z) => w.colInfo(Math.floor(x), Math.floor(z)).h; let towns = []; try { towns = Village.townList(); } catch (e) {}
+    const a0 = (h0.a || 0) + Math.PI * 0.6; let best = null, bs = 1e9;
+    for (let i = 0; i < 40; i++) for (const d of [100, 125, 150, 175, 200, 230]) { const a = a0 + (i % 2 ? 1 : -1) * Math.floor((i + 1) / 2) * 0.16, x = h0.x + Math.sin(a) * d, z = h0.z + Math.cos(a) * d;
+      if (towns.some(v => Math.hypot(v.x - x, v.z - z) < 70)) continue; let lo = 1e9, hi = -1e9, sum = 0, n = 0; for (let dx = -24; dx <= 24; dx += 6) for (let dz = -24; dz <= 24; dz += 6) { const ci = w.colInfo(Math.floor(x + dx), Math.floor(z + dz)), v = ci.h; lo = Math.min(lo, v); hi = Math.max(hi, v); sum += v; n++; if (ci.river) lo = -1e9; }
+      if (lo < SEA + 2) continue; /* dry land only. Then the lowest, levellest meadow wins: no mountain tops, no cliffs cut round it */ const sc = (hi - lo) * 3 + Math.max(0, hi - SEA - 16) * 4 + Math.abs(sum / n - SEA - 8) * 0.3 + Math.abs(i) * 0.05 + d * 0.01; if (sc < bs) { bs = sc; best = { x: Math.round(x), z: Math.round(z), a: Math.atan2(x - h0.x, z - h0.z) }; } }
+    if (!best) return null; s.at = best; return best; }
+
+  // ---------- building ----------
+  function build() { const s = S(), P = site(); if (!P) return false; if (s.built) return true; const w = W();
+    const [cx, cz] = Li(P, 0, 0); w.ensureAround(Math.floor(cx / CH), Math.floor(cz / CH), 2, 99);
+    const hs = []; for (let dx = -12; dx <= 12; dx += 4) for (let dz = -12; dz <= 12; dz += 4) { const g = w.groundY(cx + dx, cz + dz); if (g != null) hs.push(g); } hs.sort((a, b) => a - b); const y = (hs[hs.length >> 1] || SEA + 4) + 1; P.y = y;
+    const set = (x, yy, z, b) => w.setBlock(x, yy, z, b);
+    for (let lx = -20; lx <= 20; lx++) for (let lz = -22; lz <= 20; lz++) { const [x, z] = Li(P, lx, lz); for (let k = y - 5; k < y - 1; k++) { const b = w.getBlock(x, k, z); if (b === B.AIR || b === B.WATER || b === B.LEAVES) set(x, k, z, B.DIRT); }
+      const inside = Math.abs(lx) <= 16 && lz >= -16 && lz <= 16; set(x, y - 1, z, inside ? B.GRAVEL : B.GRASS); for (let k = y; k < y + 12; k++) set(x, k, z, B.AIR); }
+    for (let lx = -16; lx <= 16; lx++) for (let lz = -16; lz <= 16; lz++) { const edge = Math.abs(lx) === 16 || Math.abs(lz) === 16; if (!edge) continue; const gate = Math.abs(lx) <= 1 && (lz === -16 || lz === 16); const [x, z] = Li(P, lx, lz);
+      for (let k = 0; k < 4; k++) set(x, y + k, z, gate ? (lz === 16 ? B.PLANKS : B.AIR) : B.PALISADE); }
+    /* the shed, the lamps, the cage floor, the tower */ for (let lx = -14; lx <= -9; lx++) for (let lz = -6; lz <= 2; lz++) { const [x, z] = Li(P, lx, lz), edge = lx === -14 || lx === -9 || lz === -6 || lz === 2; for (let k = 0; k < 3; k++) set(x, y + k, z, edge && !(lx === -9 && lz === -2 && k < 2) ? B.PLANKS : B.AIR); set(x, y + 3, z, B.SLATE); }
+    for (const [lx, lz] of [[-4, -1], [4, -1], [-4, 5], [4, 5], [-6, 12], [6, 12], [0, -13]]) { const [x, z] = Li(P, lx, lz); set(x, y, z, B.LAMP); }
+    for (let lx = -11; lx <= 11; lx++) for (let lz = 10; lz <= 15; lz++) { const [x, z] = Li(P, lx, lz); set(x, y - 1, z, B.COBBLE); }
+    { const [x, z] = Li(P, 12, -12); for (let k = 0; k < 9; k++) for (const [ox, oz] of [[0, 0]]) set(x + ox, y + k, z + oz, B.LOG); for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) set(x + ox, y + 9, z + oz, B.PLANKS); }
+    s.built = true; try { G.meshPass(99); } catch (e) {} return true; }
+  function openGate() { const P = S().at; if (!P) return; for (let lx = -1; lx <= 1; lx++) { const [x, z] = Li(P, lx, 16); for (let k = 0; k < 4; k++) W().setBlock(x, P.y + k, z, B.AIR); } try { G.meshPass(99); } catch (e) {} }
+
+  // ---------- the men ----------
+  /* four routes, in yard coordinates; each man walks his loop and looks where he walks. One stands at the gate and looks out */
+  const ROUTES = [[[-12, -12], [12, -12], [12, -3], [-12, -3]], [[12, 8], [-12, 8], [-12, 3], [12, 3]], [[-10, 9], [10, 9]], [[0, -18]]];
+  function spawnMen() { const P = S().at; if (!P || men.length || S().done) return;
+    ROUTES.forEach((r, i) => { const [x, z] = L(P, r[0][0], r[0][1]); const n = Village.makeNpc(960 + i, 'explorer', Math.floor(x), Math.floor(z), ['Rennick', 'Moss', 'Tull', 'Varga'][i] + ' of the Rustcoats', null, P.y, 'bandit', 'land', false);
+      n.wander = false; n.tag = 'Rustcoat'; n.route = r; n.leg = 0; n.onTalk = () => { caught(n); }; try { Rust.coat(n, i % 2); } catch (e) {} Village.addLoose(n); men.push(n); });
+    { const [x, z] = L(P, 0, 4.2); grist = Village.makeNpc(964, 'keeper', Math.floor(x), Math.floor(z), 'Grist', null, P.y, 'bandit', 'land', false); grist.wander = false; grist.tag = 'runs the yard'; grist.x = x; grist.z = z;
+      const f = fwd(P, 0, -1); grist.yaw = Math.atan2(f[0], f[1]); grist.onTalk = () => caught(grist); try { Rust.coat(grist, 0); grist.scale = 1.25; } catch (e) {} Village.addLoose(grist); } }
+  function clearMen() { for (const n of men) Village.dropLoose(n); men = []; if (grist) Village.dropLoose(grist); grist = null; }
+  function walk(dt) { const P = S().at; for (const n of men) { const r = n.route; if (r.length < 2) { const f = fwd(P, 0, -1); n.yaw = Math.atan2(f[0], f[1]); continue; }
+      const [tx, tz] = L(P, r[(n.leg + 1) % r.length][0], r[(n.leg + 1) % r.length][1]); const dx = tx - n.x, dz = tz - n.z, d = Math.hypot(dx, dz); if (d < 0.3) { n.leg = (n.leg + 1) % r.length; continue; }
+      const v = Math.min(d, 1.5 * dt); n.x += dx / d * v; n.z += dz / d * v; n.tx = n.x; n.tz = n.z; n.yaw = Math.atan2(dx, dz); n.moving = true; } }
+
+  /* seen: they do not fight you one at a time. They all come, and you are out of the gate */
+  function sees(n, p, range, cone) { const dx = p.x - n.x, dz = p.z - n.z, d = Math.hypot(dx, dz); if (d > range || Math.abs(p.y - n.y) > 4) return false; if (d < 1.6) return true; return (Math.sin(n.yaw) * dx + Math.cos(n.yaw) * dz) / d > cone; }
+  const LINES = [
+    ['Rennick: Oi! Grist! Got one!', 'Grist: Course you have. Out with it.', 'Grist: Count us, stranger. Then count your Kin. Then go home.'],
+    ['Grist: Back again. You are like a fox at a henhouse.', 'Grist: The keys are right here. Every man in this yard is looking at them. I am looking at them.', 'Grist: Out.'],
+    ['Grist: Third time. I like you. I still throw you out.', 'Grist: Nobody has walked past me in eleven years. Not one I could see.', 'Grist: Out.'],
+    ['Grist: Again?', 'Grist: Bring an army. Bring a ghost. Out.']];
+  function caught(by) { const s = S(), P = s.at, p = G.player; if (performance.now() < caughtUntil || s.done || !P) return; caughtUntil = performance.now() + 3000; s.tries = (s.tries || 0) + 1; const had = s.keys; s.keys = 0;
+    UI.sfx && UI.sfx('bad'); p.frozen = true;
+    Dialogue.show('Grist', LINES[Math.min(s.tries, LINES.length) - 1].concat(had ? ['Grist: And I will have those back. Thank you.'] : []), () => { const [x, z] = L(P, 0, -26), f = fwd(P, 0, -1); p.x = x; p.z = z; const g = W().groundY(Math.floor(x), Math.floor(z)); p.y = (g == null ? P.y : g) + 1.2; p.vx = p.vz = 0; p.yaw = Math.atan2(f[0], f[1]) + Math.PI; p.frozen = false; }); }
+
+  // ---------- the caged Kin ----------
+  function kinEnt(sp, x, y, z) { try { const m = KIN.model(sp, 1); return { kin: null, model: m, mesh: R.entityMesh('kin:' + KIN.meshKey(sp, 1), (mb) => KIN.buildMesh(mb, m)), scale: 0.9, hover: m.hover || 0, skyMul: 1, x, y, z, yaw: 0, _an: { ph: 0, mv: 0, lx: 0, lz: 0, ly: 0, lt: performance.now(), vy: 0, seed: 7, air: 0 } }; } catch (e) { return null; } }
+  function fillCages() { const P = S().at; if (cageKin.length || !P) return; const pool = KIN.dex('earth').filter(q => !q.noWild && !q.legend && !q.mythic && !q.dino && !q.boss && (q.rarity || 0) <= 1);
+    for (let i = 0; i < 4; i++) { const sp = pool[(i * 7 + 3) % pool.length]; const [x, z] = L(P, -7.5 + i * 5, 12.6); const e = kinEnt(sp, x, P.y, z); if (e) { const f = fwd(P, 0, -1); e.yaw = Math.atan2(f[0], f[1]); e.cage = i; cageKin.push(e); } } }
+
+  // ---------- update ----------
+  function update(dt) { if (!on()) { if (men.length || grist) clearMen(); return; } const s = S(), p = G.player; tick -= dt;
+    const P = site(); if (!P) return; const [cx, cz] = L(P, 0, 0), d = Math.hypot(p.x - cx, p.z - cz);
+    if (!s.built) { if (d < 110 && tick <= 0) { tick = 1; build(); } return; }
+    if (P.y == null) return;
+    if (d > 120) { if (men.length || grist) clearMen(); cageKin = []; return; }
+    if (!s.done) { spawnMen(); fillCages(); walk(dt);
+      const hidden = typeof Veil !== 'undefined' && Veil.hidden(), busy = (typeof Battle !== 'undefined' && Battle.active) || Dialogue.active() || performance.now() < caughtUntil;
+      if (!hidden && !busy && d < 26) { const sneak = !!p.sneak, night = R.nightOf ? R.nightOf() : 0, r = (sneak ? 5.5 : 8.5) * (1 - 0.25 * night);
+        for (const n of men) if (sees(n, p, r, 0.5)) { caught(n); break; }
+        if (grist && performance.now() >= caughtUntil && Math.hypot(p.x - grist.x, p.z - grist.z) < 7) caught(grist); } }
+    if (openT > 0) { openT += dt; const [gx, gz] = L(P, 0, 24); for (const e of cageKin) { const k = Math.min(1, Math.max(0, (openT - e.cage * 0.35) / 4)); if (!e.x0) { e.x0 = e.x; e.z0 = e.z; } e.x = e.x0 + (gx - e.x0) * k; e.z = e.z0 + (gz - e.z0) * k; e.yaw = Math.atan2(gx - e.x0, gz - e.z0); }
+      if (openT > 6) { cageKin = []; openT = 0; } } }
+
+  // ---------- the keys and the lock ----------
+  function keysAt() { const P = S().at; return L(P, 0, 2); }
+  function lockAt() { const P = S().at; return L(P, 0, 14.6); }
+  function tap(p) { if (!on()) return false; const s = S(); if (!s.built || s.done || !s.at) return false;
+    const [kx, kz] = keysAt(); if (!s.keys && Math.hypot(p.x - kx, p.z - kz) < 2.4) { if (typeof Veil !== 'undefined' && Veil.hidden()) { s.keys = 1; UI.sfx && UI.sfx('gift'); UI.toast('The keys come off the hook without a sound. Grist does not even blink.', 'good'); } else caught(grist || men[0]); return true; }
+    const [lx, lz] = lockAt(); if (Math.hypot(p.x - lx, p.z - lz) < 2.6) { if (!s.keys) { UI.toast('A Black Link lock. It wants a key.'); return true; } free(); return true; }
+    return false; }
+  function free() { const s = S(); s.done = 1; s.keys = 0; openGate(); openT = 0.01; UI.sfx && UI.sfx('quest'); G.shards += 150; if (typeof Veil !== 'undefined') Veil.breakOff();
+    Dialogue.show('Grist', ['...', 'Grist: The gate. Who opened the — RENNICK!', 'Every cage in the yard is open, and every Kin in it is already through the back gate and gone, the way they came.', 'Grist: Find them! All of you! Find them!'], () => { clearMen(); UI.toast('They are going home. 150 Shards from the strongbox under the lock.', 'good'); }); }
+
+  // ---------- what you see ----------
+  function entities() { if (!on()) return []; const s = S(), P = s.at; if (!P || !s.built || P.y == null) return []; const out = cageKin.slice(), y = P.y;
+    const st = (key, lx, lz, fn, extra) => { const [x, z] = L(P, lx, lz); return Object.assign({ x, y, z, yaw: P.a, scale: 1, hover: 0, skyMul: 1, mesh: R.entityMesh('yard:' + key, fn) }, extra || {}); };
+    const iron = [0.22, 0.22, 0.25], wood = [0.42, 0.3, 0.18], gold = [1, 0.8, 0.3], rust = [0.62, 0.26, 0.12];
+    if (!s.done) for (let i = 0; i < 4; i++) out.push(st('cage', -7.5 + i * 5, 12.6, (mb) => { mb.blob(-1.6, 0, -1.4, 1.6, 0.15, 1.4, 0.1, iron, { n: 2 }); mb.blob(-1.6, 2.2, -1.4, 1.6, 2.35, 1.4, 0.1, iron, { n: 2 }); for (let k = 0; k <= 8; k++) { const x = -1.5 + k * 0.375; mb.tube([[x, 0.1, -1.35], [x, 2.25, -1.35]], [0.04, 0.04], iron, { segs: 4 }); mb.tube([[x, 0.1, 1.35], [x, 2.25, 1.35]], [0.04, 0.04], iron, { segs: 4 }); } for (const x of [-1.55, 1.55]) for (let k = 0; k <= 6; k++) { const z = -1.35 + k * 0.45; mb.tube([[x, 0.1, z], [x, 2.25, z]], [0.04, 0.04], iron, { segs: 4 }); } }));
+    out.push(st('lock' + (s.done ? 'o' : ''), 0, 14.6, (mb) => { mb.blob(-0.3, 0.6, -0.2, 0.3, 1.2, 0.2, 0.2, [0.12, 0.1, 0.12], { n: 2 }); mb.ball(0, 0.95, -0.22, 0.07, s.done ? [0.3, 0.3, 0.3] : [0.7, 0.3, 1], { emis: !s.done, n: 2 }); }));
+    if (!s.keys && !s.done) out.push(st('keys', 0, 2, (mb) => { mb.tube([[0, 0, 0], [0, 1.6, 0]], [0.07, 0.06], wood, { segs: 5 }); mb.tube([[0, 1.5, 0], [0, 1.5, -0.3]], [0.03, 0.03], iron, { segs: 4 }); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; mb.ball(Math.cos(a) * 0.12, 1.32 + Math.sin(a) * 0.12, -0.3, 0.035, gold, { n: 1 }); } mb.tube([[-0.04, 1.2, -0.3], [-0.04, 1.0, -0.3]], [0.02, 0.02], gold, { segs: 3 }); mb.tube([[0.06, 1.22, -0.3], [0.08, 0.98, -0.3]], [0.02, 0.02], gold, { segs: 3 }); }));
+    if (!s.done) out.push(st('stool', 0, 4.2, (mb) => { mb.blob(-0.3, 0, -0.3, 0.3, 0.45, 0.3, 0.2, wood, { n: 2 }); }));
+    /* the tower fire: seen from a long way off at night, so you can find the yard */ out.push(st('beacon' + (s.done ? 'x' : ''), 12, -12, (mb) => { if (s.done) return mb.ball(0, 10.2, 0, 0.3, [0.2, 0.2, 0.2], { n: 2 }); for (let i = 0; i < 6; i++) { const a = i * 1.047; mb.ball(Math.cos(a) * 0.5, 10.15, Math.sin(a) * 0.5, 0.16, [0.4, 0.4, 0.42], { n: 2 }); } mb.cone(0, 10.15, 0, [0, 1, 0], 1.2, 0.45, [1, 0.6, 0.15], { emis: true }); mb.cone(0.05, 10.15, 0.04, [0, 1, 0], 0.8, 0.25, [1, 0.9, 0.5], { emis: true }); mb.blob(-1.2, 9.9, -1.2, 1.2, 10.1, 1.2, 0.1, rust, { n: 1 }); }, { wide: 240, farFog: 140 }));
+    return out; }
+
+  function target() { const s = S(); if (!on() || s.done || !s.told || !s.at) return null; return { x: s.at.x, z: s.at.z, note: 'the yard' }; }
+  return { init, update, tap, entities, target, site, done: () => !!S().done, _caught: caught,  get men() { return men; }, get grist() { return grist; } };
+})();
+
+</script>
+<script>
 /* HOME: Maren's village (v182). Dude, 12 Dec 2026: the first village should not be one you free straight away. It is home: free and safe, and a Garrow town.
    'you could go there and kind of explore a bit' ... 'organic freedom' ... the Rustcoats come 'when you're about to do the second deed' ... then Maren's warning and Rook gone
    alone push you out to the next town, where Keychain is.
@@ -28697,7 +28810,8 @@ const Home = (() => {
       take('doctor'); P.add('ivy_tonic', 1); UI.renderHotbar && UI.renderHotbar(); return Dialogue.show('Doctor Pell', ['The Garrows sell tonics at the pens for twelve Shards a bottle. I make the same thing for nothing, and they do not like it.', 'Old Ivy at the end house has not opened her door to me in a week. She thinks I am one of theirs.', 'She might open it to a stranger. Take her this. Knock twice.']); }
     if (id === 'ivy') { if (D('doctor') === 1 && P.has('ivy_tonic')) { P.take('ivy_tonic', 1); s.ivy = 1; return Dialogue.show('Old Ivy', ['From Pell? Not from the pens?', 'Then I will take it. My husband worked those pens forty years, and when his back went they sent a warden round to count the spoons.', 'Tell Pell I said thank you. Tell him I said it twice.']); }
       if (s.ivy && D('doctor') === 1) return Dialogue.show('Old Ivy', ['Go and tell Pell. Twice, I said.']); if (D('doctor') === 2) return Dialogue.show('Old Ivy', ['My husband used to talk about a Kin down on the shore. You only see it by night, he said. It lights up like the sea does.', 'In the day you only see where it has been. He went looking for forty years. Never got near it.']); return Dialogue.show('Old Ivy', ['Who is it? ... You are not a warden. You do not stand like one.']); }
-    if (id === 'tobin') { if (D('tobin') === 2) return Dialogue.show('Tobin', ['Maren says you sleep by her fire now. She does not let anyone sleep by her fire.']);
+    if (id === 'tobin') { if (rustSeen() && D('tobin') !== 1 && typeof Yard !== 'undefined' && !Yard.done()) { const y = G.stats.yard || (G.stats.yard = { tries: 0 }); const first = !y.told; y.told = 1; return Dialogue.show('Tobin', first ? ['Those two in the rust coats. They do not keep what they take. It goes to their yard, out past the ridge. At night you can see the fire on their tower from the top of the slope.', 'Ada\'s Kin is in there. Pip\'s. Half this village\'s.', 'Grist runs it. He sits by the keys and he does not look away, and there are more of them than you have Kin. Hob\'s cousin went in once. They threw him back out over the gate.'] : ['Grist sits by the keys and he does not look away. Not from anything he can see.']); }
+      if (D('tobin') === 2) return Dialogue.show('Tobin', ['Maren says you sleep by her fire now. She does not let anyone sleep by her fire.']);
       if (D('tobin') === 1) return Dialogue.show('Tobin', ['Behind the houses, in the trees. Small, red, and frightened of everything.']);
       take('tobin'); spawnStray(); return Dialogue.show('Tobin', ['You are the one in the brook. My Maren pulled you out. She has told me about nothing else.', 'I work the Garrow pens. Twenty years. A foal got out this morning, and if Warden Crale counts one short, it comes off my wages.', 'It is in the trees behind the houses. It will not come to me. It might come to you. Things seem to.']); }
     if (id === 'pip') { if (D('pip') === 2) return Dialogue.show('Pip', ['Mum cried when she saw the ring. The good kind of crying.']);
@@ -28800,7 +28914,7 @@ G.setupWorld = function (seed, presetId) {
   this.world.findSpawn();
   Wild.init(this.world, this.mobile);
   Weather.init(this.world.seed);
-  Village.init(this); if (typeof Episodes !== 'undefined') Episodes.init(this); if (typeof Lost !== 'undefined') Lost.init(this); if (typeof Unweave !== 'undefined') Unweave.init(this); if (typeof Loom !== 'undefined') Loom.init(this); if (typeof Rust !== 'undefined') Rust.init(this); if (typeof RookArc !== 'undefined') RookArc.init(this); if (typeof Home !== 'undefined') Home.init(this); if (typeof Fray !== 'undefined') Fray.init(this); if (typeof Challenge !== 'undefined') Challenge.init(this); if (typeof Patrol !== 'undefined') Patrol.init(this); if (typeof Favours !== 'undefined') Favours.init(this); Hazards.init(this); Campaign.init(this); Npcs.init(this); Camps.init(this); Mer.init(this); Lab.init(this); Avatar.init(this); Combat.init(this); Buddy.init(this); Cine.init(this); Wood.init(this); Roads.init(this); Arena.init(this); Garrison.init(this); First.init(this); Breath.init(this); Ruins.init(this); Harvest.init(this); Cast.init(this); Hub.init(this); Side.init(this); Fields.init(this); Felling.init(this); Relics.init(this); Gems.init(this); Keeps.init(this); Citadel.init(this); Farms.init(this); Sky.init(this);
+  Village.init(this); if (typeof Episodes !== 'undefined') Episodes.init(this); if (typeof Lost !== 'undefined') Lost.init(this); if (typeof Unweave !== 'undefined') Unweave.init(this); if (typeof Loom !== 'undefined') Loom.init(this); if (typeof Rust !== 'undefined') Rust.init(this); if (typeof RookArc !== 'undefined') RookArc.init(this); if (typeof Home !== 'undefined') Home.init(this); if (typeof Yard !== 'undefined') Yard.init(this); if (typeof Fray !== 'undefined') Fray.init(this); if (typeof Challenge !== 'undefined') Challenge.init(this); if (typeof Patrol !== 'undefined') Patrol.init(this); if (typeof Favours !== 'undefined') Favours.init(this); Hazards.init(this); Campaign.init(this); Npcs.init(this); Camps.init(this); Mer.init(this); Lab.init(this); Avatar.init(this); Combat.init(this); Buddy.init(this); Cine.init(this); Wood.init(this); Roads.init(this); Arena.init(this); Garrison.init(this); First.init(this); Breath.init(this); Ruins.init(this); Harvest.init(this); Cast.init(this); Hub.init(this); Side.init(this); Fields.init(this); Felling.init(this); Relics.init(this); Gems.init(this); Keeps.init(this); Citadel.init(this); Farms.init(this); Sky.init(this);
   Quests.init(this);
 };
 G.newWorld = function (seed, starterIdx, name) {
@@ -29702,7 +29816,7 @@ G.loop = function (t) {
       const trig = (Dialogue.active() || Village.walking) ? null : Wild.update(dt, p, performance.now() / 1000, false);
       { const tn = this.talkNpc, on = tn && Dialogue.active() && !(typeof Cine !== 'undefined' && Cine.active()); if (this._spoke && this._spoke !== tn) this._spoke.talkOpen = 0; if (tn) { const tt = performance.now() / 1000; tn.talkOpen = on ? Math.abs(Math.sin(tt * 11.5)) * (0.35 + 0.65 * Math.abs(Math.sin(tt * 3.3 + 1))) : 0; this._spoke = tn; } } /* whoever is speaking moves their mouth */
       R.setSeason(this.worldId === 'earth' && !(this.world.colInfo(Math.floor(p.x), Math.floor(p.z)).lost) ? Fields.season() : 1); Cine.update(dt); if (typeof Episodes !== 'undefined') Episodes.update(dt, p); if (typeof Lost !== 'undefined') { Lost.update(dt); Lost.fins(); } if (typeof Episodes !== 'undefined' && Episodes.solid) Episodes.solid(); if (typeof Rust !== 'undefined') Rust.update(dt); if (typeof RookArc !== 'undefined') RookArc.update(dt); if (typeof Veil !== 'undefined') Veil.update(dt); { const p = this.player; this._glowT = (this._glowT || 0) - dt; if (p && R.nightOf && this._glowT <= 0 && R.nightOf() > 0.05 && Math.hypot(p.vx || 0, p.vz || 0) > 0.6) { /* v186: the night glow: rings where you move through water, prints where you walk on sand */ if (p.inWater) { R.glowPoint(p.x, p.z, 0); this._glowT = 0.3; } else { const b = this.world.getBlock(Math.floor(p.x), Math.floor(p.y - 0.4), Math.floor(p.z)); if (b === B.SAND) { R.glowPoint(p.x, p.z, 1); this._glowT = 0.36; } } } }
-  if (typeof Home !== 'undefined') { try { Home.update(dt); } catch (e) { if (!Home._w) { Home._w = 1; console.warn('home:', e.message); } } } if (typeof Fray !== 'undefined') Fray.update(dt); if (typeof Challenge !== 'undefined') Challenge.update(dt); if (typeof Patrol !== 'undefined') Patrol.update(dt); if (typeof Favours !== 'undefined') Favours.update(dt); Wood.update(dt, p); Roads.update(dt, p); Arena.update(dt, p); Garrison.update(dt, p); Buddy.update(dt, p); First.update(dt, p); Breath.update(dt, p); Ruins.update(dt, p); Fields.update(dt, p); Harvest.update(dt, p); Cast.update(dt, p); Hub.update(dt, p); Side.update(dt, p); this.dustTick(dt, p); Gems.update(dt, p); Felling.update(dt); Keeps.update(dt, p); Citadel.update(dt, p); Farms.update(dt, p); Sky.update(dt, p); Combat.update(dt, p, input);
+  if (typeof Home !== 'undefined') { try { Home.update(dt); } catch (e) { if (!Home._w) { Home._w = 1; console.warn('home:', e.message); } } } if (typeof Yard !== 'undefined') { try { Yard.update(dt); } catch (e) { if (!Yard._w) { Yard._w = 1; console.warn('yard:', e.message); } } } if (typeof Fray !== 'undefined') Fray.update(dt); if (typeof Challenge !== 'undefined') Challenge.update(dt); if (typeof Patrol !== 'undefined') Patrol.update(dt); if (typeof Favours !== 'undefined') Favours.update(dt); Wood.update(dt, p); Roads.update(dt, p); Arena.update(dt, p); Garrison.update(dt, p); Buddy.update(dt, p); First.update(dt, p); Breath.update(dt, p); Ruins.update(dt, p); Fields.update(dt, p); Harvest.update(dt, p); Cast.update(dt, p); Hub.update(dt, p); Side.update(dt, p); this.dustTick(dt, p); Gems.update(dt, p); Felling.update(dt); Keeps.update(dt, p); Citadel.update(dt, p); Farms.update(dt, p); Sky.update(dt, p); Combat.update(dt, p, input);
       Wild.ensureHeart(p, this.trainerLevel, this.mythicCaught); Wild.ensureLegend(p); Wild.ensureApex(p);
       if (trig && !trig.e.cool && !Dialogue.active() && !Taming.active && !p.flying && !(this.fightGrace > performance.now()) && !((Keeps.inHold(p) || Citadel.inside(p) || Sky.inFort(p)) && !trig.e.keepBoss && !trig.e.skyBoss)) Wild.engage(trig.e, trig.ambush);
       for (const e of Wild.list) if (e.cool > 0) e.cool -= dt;
@@ -29818,7 +29932,7 @@ G.loop = function (t) {
           mb.tube([[-1.2, 0.2, 0.3], [1.2, 0.2, 0.3]], [0.025, 0.025], spar, { segs: 4 }); }) }); } }
   } else this.meEnt = null;
   if (p.mount) { const k = p.mount; const m = KIN.dress(KIN.model(k.sp, k.stage), k.wear); const fwd = U.forwardVec(p.yaw, 0); if (!k._an) k._an = { ph: 0, mv: 0, lx: p.x, lz: p.z, ly: p.y, lt: performance.now(), vy: 0, seed: 5, air: 0 }; k._an.swim = p.mountMode === 'water' ? 1 : 0; const mt = { x: p.x + fwd[0] * 0.5, y: G.mountBase(p), z: p.z + fwd[2] * 0.5, yaw: p.yaw + Math.PI, model: m, mesh: R.entityMesh(KIN.meshKey(k.sp, k.stage) + KIN.wearKey(k.wear), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: 0, skyMul: 1, isMount: true, flying: p.mountMode === 'air' && !p.onGround, _an: k._an }; ents.push(mt); if (Taming.active) Taming.pose(mt, this.meEnt, cam.yaw); /* it bucks, and you with it */ }
-  if (typeof Home !== 'undefined') ents.push(...Home.entities()); if (typeof Archery !== 'undefined') ents.push(...Archery.entities()); ents.push(...Battle.fxEntities()); ents.push(...Sky.puffEntities()); ents.push(...Wild.dropEntities()); ents.push(...Gems.entities()); ents.push(...Buddy.entities()); ents.push(...First.entities()); ents.push(...Cine.entities()); ents.push(...Wood.entities()); ents.push(...Arena.entities()); ents.push(...Roads.entities()); ents.push(...Garrison.entities()); ents.push(...Sky.entities()); ents.push(...Ruins.entities()); ents.push(...Fields.entities()); ents.push(...Harvest.entities()); ents.push(...Hub.entities()); ents.push(...Side.entities()); ents.push(...Farms.entities()); ents.push(...Felling.entities()); ents.push(...Combat.entities()); ents.push(...Hazards.entities()); ents.push(...Npcs.entities());
+  if (typeof Home !== 'undefined') ents.push(...Home.entities()); if (typeof Yard !== 'undefined') ents.push(...Yard.entities()); if (typeof Archery !== 'undefined') ents.push(...Archery.entities()); ents.push(...Battle.fxEntities()); ents.push(...Sky.puffEntities()); ents.push(...Wild.dropEntities()); ents.push(...Gems.entities()); ents.push(...Buddy.entities()); ents.push(...First.entities()); ents.push(...Cine.entities()); ents.push(...Wood.entities()); ents.push(...Arena.entities()); ents.push(...Roads.entities()); ents.push(...Garrison.entities()); ents.push(...Sky.entities()); ents.push(...Ruins.entities()); ents.push(...Fields.entities()); ents.push(...Harvest.entities()); ents.push(...Hub.entities()); ents.push(...Side.entities()); ents.push(...Farms.entities()); ents.push(...Felling.entities()); ents.push(...Combat.entities()); ents.push(...Hazards.entities()); ents.push(...Npcs.entities());
   /* in a film the one speaking is whoever stands where the view is put: their mouth works, as it does across a counter */
   { const sa = Cine.speakAt, tt = performance.now() / 1000; for (const e of ents) { if (!e || !e.model) continue; const o = e.src || e, on = !!sa && Math.abs(e.x - sa.x) < 0.9 && Math.abs(e.z - sa.z) < 0.9 && Math.abs(e.y - sa.y) < 3; if (on) { o.talkOpen = Math.abs(Math.sin(tt * 11.5)) * (0.35 + 0.65 * Math.abs(Math.sin(tt * 3.3 + 1))); o._said = true; } else if (o._said) { o._said = false; o.talkOpen = 0; } } }
   if (typeof GLB !== 'undefined') GLB.dressAll(ents); /* the cast who have models from files wear them (see glb.js) */
@@ -29865,6 +29979,7 @@ G.onTap = function () {
   if (Fishing.active) { Fishing.tap(); return; }
   if (Side.sounding) { Side.soundTap(); return; }
   if (Taming.active) { Taming.tap(); return; }
+  if (typeof Yard !== 'undefined' && Yard.tap(p)) return; /* the keys by Grist's elbow: a tap there must not turn into talking to Grist */
   const npc = Village.pick(p);
   if (npc) { Village.talk(npc); return; }
   if (First.tap(p)) return; if (typeof Home !== 'undefined' && Home.tap(p)) return;

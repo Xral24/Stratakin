@@ -83,5 +83,5 @@ const Rust = (() => {
   /* rows for the Kin Sale Yard: anything of yours they sold on */
   function rows() { const s = G && G.stats.rust; if (!s || !s.market || !s.market.length) return []; return s.market.map((e, i) => ({ service: 'rustbuy', idx: i, name: `The back room: ${e.name}`, sub: 'Briggs does not ask where it came from and would rather you did not either. It knows you through the bars.', price: e.price, btn: 'Buy back' })); }
   function buyBack(i) { const s = S(), e = s.market[i]; if (!e) return false; if (G.shards < e.price) { UI.toast('Not enough Shards.', 'bad'); return false; } G.shards -= e.price; s.market.splice(i, 1); const k = KIN.deserialize(e.data); k.hp = KIN.stats(k).hp; const where = G.addKin(k); UI.toast(`${e.name} is yours again${where === 'party' ? '' : ', and gone to your box'}. It does not let go of your sleeve for a while.`, 'good'); return true; }
-  return { init, update, entities, fightEnd, rows, buyBack, victim, _ambush: ambush, _meet: meet, get squad() { return sq; }, get camp() { return camp; }, WINDOW };
+  return { coat, init, update, entities, fightEnd, rows, buyBack, victim, _ambush: ambush, _meet: meet, get squad() { return sq; }, get camp() { return camp; }, WINDOW };
 })();
