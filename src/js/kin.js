@@ -2232,7 +2232,7 @@ const KIN = (() => {
               blob(Math.min(X(0.0), X(0.27)), sh - R(0.3), R(0.12), Math.max(X(0.0), X(0.27)), sh - R(0.15), R(0.245), 1, hide, { n: 4 });
               blob(Math.min(X(0.12), X(0.31)), sh - R(0.24), R(0.06), Math.max(X(0.12), X(0.31)), sh - R(0.06), R(0.2), 1, hide, { n: 4 });
               tube([[X(0.01), sh - R(0.3), R(0.235)], [X(0.14), sh - R(0.305), R(0.235)], [X(0.25), sh - R(0.25), R(0.2)], [X(0.31), sh - R(0.14), R(0.12)]], [R(0.004), R(0.007), R(0.006), R(0.003)], hexMix(hide, hide2, 0.85), { segs: 5, cap0: 'round', cap1: 'round' }); }
-            tube([[0, sh - R(0.27), R(0.243)], [0, sh - R(0.21), R(0.248)], [0, sh - R(0.15), R(0.235)]], [R(0.004), R(0.006), R(0.003)], hexMix(hide, hide2, 0.85), { segs: 5, cap0: 'round', cap1: 'round' }); /* breastbone */ /* two slabs of chest muscle over the plate */
+            /* the breastbone is the line where the two pecs meet, no extra piece */ /* two slabs of chest muscle over the plate */
             arm2(sh - R(0.06), R(0.28), R(0.32), R(0.075), hide, hide2, { out: 0.55, fwd: 0.4 });
             B(1, 'head', [0, sh, R(0.06)], { still: true });
             /* v203: the head built on its bones first (Dude, 13 Dec: an open mouth is a hole). A skull that stops at the top of the mouth, a lower jaw hinged under it with a real gap between, the mouth's roof, floor and back wall set inside, so from the side you see into it and through it */
@@ -2250,7 +2250,12 @@ const KIN = (() => {
               for (let i = 0; i < 5; i++) { const x = (-0.6 + i * 0.3) * w, tusk = i === 0 || i === 4; cone([x, y - w * 0.68 + J, zz(x) - w * 0.04], [tusk ? x / w * 0.3 : 0, 1, 0.1], w * (tusk ? 0.34 : 0.14), w * (tusk ? 0.08 : 0.055), toothC, { segs: 5 }); }
               }
             /* eyes set into the face under a brow ridge, a crease below each, nothing stuck on top */
-            for (const sd of [-1, 1]) { tube([[sd * R(0.04), sh + R(0.115), R(0.262)], [sd * R(0.12), sh + R(0.14), R(0.258)], [sd * R(0.21), sh + R(0.16), R(0.2)]], [R(0.022), R(0.026), R(0.012)], hide, { segs: 7, cap0: 'round', cap1: 'none' }); /* the brow is the ridge itself, angled down to the nose, not a separate eyebrow */ tube([[sd * R(0.07), sh + R(0.058), R(0.252)], [sd * R(0.12), sh + R(0.05), R(0.256)], [sd * R(0.17), sh + R(0.064), R(0.232)]], [R(0.004), R(0.006), R(0.003)], hexMix(hide2, '#1a0e0a', 0.5), { segs: 4, cap0: 'round', cap1: 'round' }); /* a crease under it */ }
+            for (const sd of [-1, 1]) { { /* v206: the brow follows the curve of the head (Dude, 13 Dec): every point sits on the skin of the skull or snout, a low ridge with a crease under it, nothing standing off */
+                const E = [[0, sh + R(0.11), R(0.0675), R(0.23), R(0.11), R(0.1675)], [0, sh + R(0.0525), R(0.1815), R(0.1725), R(0.0595), R(0.1065)]];
+                const surf = (x, y) => { let zb = -9; for (const [cx, cy, cz, hx, hy, hz] of E) { const q = 1 - ((x - cx) / hx) ** 2 - ((y - cy) / hy) ** 2; if (q > 0) zb = Math.max(zb, cz + hz * Math.sqrt(q)); } return zb; };
+                const pts = (dy, out) => [[0.035, 0.112], [0.09, 0.135], [0.15, 0.148], [0.2, 0.135]].map(([x, y]) => { const X = sd * R(x), Y = sh + R(y) + dy; return [X, Y, surf(X, Y) + out]; });
+                tube(pts(0, -R(0.006)), [R(0.008), R(0.016), R(0.014), R(0.006)], hide, { segs: 6, cap0: 'round', cap1: 'round' }); /* the ridge, mostly sunk in the skin */
+                tube(pts(-R(0.012), R(0.002)), [R(0.002), R(0.004), R(0.0035), R(0.0015)], hexMix(hide2, '#1a0e0a', 0.5), { segs: 4, cap0: 'round', cap1: 'round' }); /* the crease under it */ } tube([[sd * R(0.07), sh + R(0.058), R(0.252)], [sd * R(0.12), sh + R(0.05), R(0.256)], [sd * R(0.17), sh + R(0.064), R(0.232)]], [R(0.004), R(0.006), R(0.003)], hexMix(hide2, '#1a0e0a', 0.5), { segs: 4, cap0: 'round', cap1: 'round' }); /* a crease under it */ }
             glare(R(0.12), sh + R(0.07), R(0.235), R(0.045), { mood: 'grim', col: '#d8402a', lid: hide, noBrow: true }); bone = 0;
             /* a pair of swept horns growing out of the brow, back over the head */ for (const sd of [-1, 1]) tube([[sd * R(0.15), sh + R(0.13), R(0.06)], [sd * R(0.22), sh + R(0.2), R(-0.04)], [sd * R(0.26), sh + R(0.24), R(-0.16)]], [R(0.05), R(0.032), R(0.006)], hide2, { segs: 6, cap0: 'none', cap1: 'round' });
             blob(-0.27 * k, sh - 0.28 * k, -0.36 * k, 0.27 * k, sh + 0.1 * k, 0.04 * k, 1, hide, { n: 5 }); /* the hump the chimneys rise from */
