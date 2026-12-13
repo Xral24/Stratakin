@@ -195,3 +195,7 @@ Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick
 30. Paint: a part with `{ paint: true, soft }` recolours the skin that passes through it and is not a shape: the inside of a mouth, bands round a tail, markings.
 31. Kin are matte dry clay: no shine, soft light, and the hollows (neck line, armpits, mouth corners) darken a little, baked from the skin's own shape.
 32. A face has a profile: brow, a step down to a muzzle that juts, an overbite, a chin, the jaw line running back to the throat. The head sits forward of the shoulders with a neck line behind it.
+33. A fist is the Kin's own hand grown big at the end of the forearm, knuckles in a ridge and a thumb folded in, all in the same clay (kin.js `fist`, `boxArm`). Never a ball on a stick. Wraps are painted round the wrist; sparks and bands are hard pieces of light.
+34. Keep clear air between a limb and the body everywhere but its joint (at least a finger's width). Closer than that, the skin bridges them with a strand.
+35. Ears and tails of light (`bolt`) grow out of a root of skin, then turn to light.
+36. Each Kin gets its own pose and face from its story: Snapkin a cheeky guard and one-fang grin, Clapjab caught mid-jab with a sly cocked brow, Thunderfist standing easy with fists hanging and a scowl. The kit gives the rules (bones, skin, mouth as a hole), never the same face.

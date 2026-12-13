@@ -118,7 +118,7 @@ const SKIN = (() => {
       for (let it = 0; it < (opts.smooth == null ? 1 : opts.smooth); it++) { step(0.5); step(-0.53); }
       for (let i = 0; i < pos.length; i++) pos[i] = P2[i];
       for (let it = 0; it < 1; it++) { const N0 = nrm.slice(); for (let v = 0; v < nv; v++) { const L = nb[v]; let x = N0[v * 3] * 2, y = N0[v * 3 + 1] * 2, z = N0[v * 3 + 2] * 2; for (const q of L) { x += N0[q * 3]; y += N0[q * 3 + 1]; z += N0[q * 3 + 2]; } const l = len(x, y, z) || 1; nrm[v * 3] = x / l; nrm[v * 3 + 1] = y / l; nrm[v * 3 + 2] = z / l; } } }
-    return { pos, nrm, col, bone, bone2, tris };
+    return { pos, nrm, col, bone, bone2, tris, cell: h };
   }
   return { build, prim };
 })();
