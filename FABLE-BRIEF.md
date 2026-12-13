@@ -144,3 +144,25 @@ He played the published build on his phone and sent nine screenshots. In his ord
 - What players say makes a WoW town feel lived in: people who walk about, talk to each other, sit at tables, sleep, children playing in the street, guards on patrol, folk who react to you. Not one busy square with dead streets round it.
 
 So for Stratakin: every town gets one thing only it does, one game with a champion and real stakes, one list of local deeds with a perk, and its people spread over the whole town with things to be doing.
+
+## Direction from Alexander, 13 December: every Kin its own creature
+
+The ask, in his words: "none of them look like each other ... even from behind, from front. Like the bodies are completely different, everything is different ... plus the mouths." The reference is Pokémon Red/Blue: even as Game Boy sprites, every one is unmistakable.
+
+What we found when we compared. Of our hand-drawn Kin, 57 are four-legged, 16 floating, 4 two-legged, 1 fish, 1 blob; every one uses the same eye helper (look(), 273 calls) and many the same smile() (71). That is why they read as siblings. Pokémon's biggest groups are bipedal-with-tail, then quadruped, then bipedal-without-tail, and inside each group no two share a balance point.
+
+The rules for the redesign:
+1. Silhouette first. Render the Kin solid black, front AND back. If it could be confused with another Kin, it is not done. (tools/test/t-trial.js renders front, back and silhouette.)
+2. One defining idea per Kin, pushed until it is the silhouette: the throat sac, the shears for a beak, the fists bigger than the head. Everything else stays simple. Two to four colours.
+3. Spread the body plans: kaiju bipeds leaning forward, spindly bipeds, no-neck blobs, serpents, shell-carriers, many-legged, flat hulls. Far fewer plain quadrupeds.
+4. Move the balance point: front-heavy, back-heavy, all head, all legs. Never the same twice.
+5. Necks: none, or long. No middle necks.
+6. The outline's edge carries the element: spiky for Flame and Spark, flowing for Tide, leafy for Bloom, blocky/boulder for Stone, shards for Frost.
+7. Every Kin its own eyes and its own mouth. The mouth is often the biggest thing on the face, and usually open: gaping, fanged, beaked, a one-fang grin, a glum underbite. Use glare() and maw() and make new ones; stop copying look()+smile().
+8. A back worth seeing: tail, spines, crest, shell, a bush, something that says who it is from behind.
+9. Muscle definition where it makes sense (his addition): on the fighters, the kaiju, the stone and armoured ones, the boxers (bulges for shoulders, biceps, forearms, chest, thighs; a ridge or two across the belly). Never on the furry or woolly ones, the serpents, the fish or the floaters.
+10. Ferocious enough to fight for you, loveable enough to keep. Not a real animal (Packrime's first try came out a llama: rejected), not a pure monster.
+
+The trial: six young forms rebuilt in kin.js behind window.KIN_TRIAL (off in the game): Cindrel (front-heavy toad, all throat sac and singing mouth), Paddlet (a flat grinning hull with eyes on stalks), Grubble (nearly all head: stone brow, drill nose, tusked underbite), Trimble (a hedge-ball on its back, shears for a beak), Snapkin (stilt legs, fists bigger than its head, lightning ears, one-fang grin), Packrime (a question-mark neck, a hanging glum face, baskets too big for it). Alexander approved the direction ("Yeah, definitely"). Before/after: docs/trial/six-kin-trial.png. Weak spots he was told about: Packrime still reads a bit horse, Paddlet's paddles too thin. Next: carry the same push through their middle and final forms, then the rest of the set, and switch the trial on.
+
+Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick ink outline, ink inside where colours meet, soft element-coloured backdrop (docs/trial/cartridges-v191.png).

@@ -2122,6 +2122,64 @@ const KIN = (() => {
         else { const tp = []; for (let i = 0; i <= 10; i++) { const u = i / 10; tp.push(t === 1 ? [0, by + 0.1 * k - u * 0.12 * k + u * u * 0.1 * k, -L * 0.8 - u * 0.5 * k] : [Math.sin(u * 3) * 0.1, by + 0.1 * k + Math.pow(u, 1.4) * 1.5 * k, -L * 0.8 - Math.sin(u * 2.9) * 0.55 * k + u * 0.3 * k]); }
           const st = t === 1 ? 5 : 7; tube(tp.slice(0, st + 1), tp.slice(0, st + 1).map((_, i) => w * (0.75 - i * 0.07)), ink, { segs: 6 }); hring(tp[st][0], tp[st][1], tp[st][2], w * 0.32, 0.02, paper2);
           const e0 = tp[st], e1 = tp[10], d = [e1[0] - e0[0], e1[1] - e0[1], e1[2] - e0[2]]; for (let i = 0; i < 9; i++) { const a = i * 0.7, o2 = 0.045 * k; const pts = [e0, [e0[0] + d[0] * 0.5 + Math.cos(a) * o2 * 2.2, e0[1] + d[1] * 0.5 + Math.sin(a) * o2 * 1.4, e0[2] + d[2] * 0.5], [e1[0] + Math.cos(a) * o2, e1[1] + Math.sin(a) * o2, e1[2] + (t === 2 ? 0.25 : 0)]]; tube(pts, [0.03 * k, 0.05 * k, 0.012], i % 3 ? paper : paper2, { segs: 5 }); } ball(e1[0], e1[1], e1[2] + (t === 2 ? 0.25 : 0), 0.04 * k, ink2, { n: 3 }); } bone = 0;
+      } else if (typeof window !== 'undefined' && window.KIN_TRIAL && t === 0 && ['k_cindrel', 'k_paddlet', 'k_grubble', 'k_trimble', 'k_snapkin', 'k_packrime'].includes(P)) {
+        /* TRIAL (v192, Dude 13 Dec 2026: "none of them look like each other ... even from behind ... plus the mouths"): six young Kin rebuilt so no two share a build, a balance point, eyes or a mouth.
+           Each keeps its idea but pushes it until it is the whole silhouette. Off unless window.KIN_TRIAL is set. */
+        if (P === 'k_cindrel') { /* the smoke-singer toad, front-heavy and no neck: most of it is the throat sac and the open singing mouth; ember spikes down the back; eyes like domes on top */
+          kind = 'quadruped'; const hide = '#8a5a44', hide2 = '#6f4636', ember = '#ff9a2e', sac = '#f4cf9a', smoke = '#d8cec6';
+          leg4(0.1, 0.24, 0.12, -0.22, 0.055, hide, hide2, { splay: 0.55, toe: 1.5 });
+          blob(-0.3, 0.07, -0.32, 0.3, 0.4, 0.2, 1, hide, { under: hide2, n: 5 }); core(-0.3, 0.07, -0.32, 0.3, 0.4, 0.2);
+          B(1, 'head', [0, 0.3, 0.12], { still: true }); blob(-0.27, 0.12, 0.08, 0.27, 0.44, 0.42, 1, hide, { n: 5 });
+          ball(0, 0.17, 0.4, 0.17, sac, { n: 4 }); /* the throat sac, bigger than the head is high */
+          maw(0.3, 0.45, 0.16, 'glee'); /* mid-song, mouth wide */
+          for (const sd of [-1, 1]) ball(sd * 0.13, 0.45, 0.24, 0.085, hide, { n: 3 }); glare(0.13, 0.43, 0.3, 0.06, { mood: 'sly' });
+          bone = 0; for (let i = 0; i < 7; i++) { const z = 0.1 - i * 0.065, x = (i % 2 ? 0.07 : -0.07); cone([x, 0.38 - i * 0.012, z], [x * 2, 1, -0.4], 0.14 - i * 0.01, 0.04, i % 2 ? ember : hexMix(ember, hide, 0.4), i % 2 ? G : {}); }
+          hring(0, 0.72, 0.3, 0.11, 0.03, smoke); hring(0, 0.92, 0.33, 0.075, 0.022, smoke);
+        } else if (P === 'k_paddlet') { /* the racer: a flat wide hull that is all grin, eyes up on stalks, four flat paddles out to the sides, a pennant of a tail */
+          kind = 'quadruped'; const hull = '#e6cf9c', hull2 = '#d2b67e', blue = '#4f86b8', blue2 = '#8fb4d2'; legLen = 0.08; hover = 0;
+          blob(-0.34, 0.05, -0.34, 0.34, 0.24, 0.32, 1, hull, { under: hull2, n: 5 }); core(-0.34, 0.05, -0.34, 0.34, 0.24, 0.32);
+          for (let i = 0; i < 3; i++) blob(-0.3 + i * 0.01, 0.2, -0.26 + i * 0.18, 0.3 - i * 0.01, 0.245, -0.2 + i * 0.18, 1, blue, { n: 2 }); /* painted stripes across the deck */
+          maw(0.14, 0.33, 0.24, 'glee'); /* the bow is a grin */
+          for (const [sd, z, bi, ph] of [[-1, 0.16, 2, 0], [1, 0.16, 3, Math.PI], [-1, -0.18, 4, Math.PI], [1, -0.18, 5, 0]]) { B(bi, 'leg', [sd * 0.3, 0.12, z], { phase: ph, len: 0.1, amp: 0.7 }); plate([[sd * 0.3, 0.13, z - 0.07], [sd * 0.58, 0.09, z - 0.12], [sd * 0.62, 0.08, z + 0.05], [sd * 0.3, 0.13, z + 0.07]], 0.018, blue, { edge: blue2 }); } bone = 0;
+          B(1, 'head', [0, 0.24, 0.16], { still: true }); for (const sd of [-1, 1]) { tube([[sd * 0.1, 0.23, 0.17], [sd * 0.13, 0.36, 0.2], [sd * 0.15, 0.46, 0.2]], [0.03, 0.025, 0.022], hull, { segs: 6 }); } look(0.15, 0.48, 0.23, 0.055, { col: '#2a6fb0' }); bone = 0;
+          B(6, 'tail', [0, 0.16, -0.32], { amp: 0.8 }); plate([[0, 0.18, -0.32], [0, 0.42, -0.5], [0, 0.3, -0.62], [0, 0.14, -0.4]], 0.015, blue, { edge: '#ffffff' });
+        } else if (P === 'k_grubble') { /* the digger: nearly all head, a stone brow over small hard eyes, a drill for a nose, an underbite with tusks; a little body trailing behind */
+          kind = 'quadruped'; const sh = '#d9944e', sh2 = '#b8743a', pl = '#9f8a70', plD = '#7a6a56', tusk = '#f0e2c4';
+          leg4(0.09, 0.15, 0.06, -0.3, 0.05, sh2, plD, { splay: 0.4, toe: 1.4 });
+          blob(-0.17, 0.06, -0.42, 0.17, 0.3, -0.02, 0.8, sh, { n: 4 }); for (let i = 0; i < 3; i++) blob(-0.175, 0.2, -0.36 + i * 0.12, 0.175, 0.31, -0.3 + i * 0.12, 0.4, pl, { n: 2 }); core(-0.17, 0.06, -0.42, 0.17, 0.3, -0.02);
+          B(1, 'head', [0, 0.2, 0.0], { still: true }); blob(-0.28, 0.04, -0.06, 0.28, 0.46, 0.38, 0.62, pl, { under: sh, n: 5 }); /* the skull: a boulder of a head */ for (const [x, y, z, r] of [[-0.2, 0.42, 0.0, 0.07], [0.22, 0.4, 0.05, 0.06], [-0.05, 0.47, -0.02, 0.05]]) ball(x, y, z, r, plD, { n: 2 }); /* stones it has picked up and kept */
+          blob(-0.26, 0.35, 0.16, 0.26, 0.45, 0.4, 0.55, plD, { n: 3 }); /* the brow, a ledge of stone */
+          glare(0.12, 0.3, 0.37, 0.045, { mood: 'grim', brow: plD }); maw(0.15, 0.4, 0.17, 'grim', tusk);
+          for (const sd of [-1, 1]) cone([sd * 0.19, 0.12, 0.35], [sd * 0.25, 0.9, 0.5], 0.2, 0.045, tusk, { segs: 6 });
+          cone([0, 0.25, 0.38], [0, 0.02, 1], 0.3, 0.1, hexMix(pl, '#c8c0b0', 0.4), { segs: 8 }); for (let i = 0; i < 3; i++) hring(0, 0.25, 0.43 + i * 0.07, 0.085 - i * 0.022, 0.012, plD); bone = 0;
+        } else if (P === 'k_trimble') { /* the gardener: a clipped hedge-ball on its back taller than all the rest of it, a little head out front with a beak that is a pair of open shears, a sleepy smug look */
+          kind = 'quadruped'; const lf1 = '#8fa840', lf2 = '#6f9038', lf3 = '#b4c05a', bark = '#c8b070', blade = '#d8d4c4', rivet = '#5a5040';
+          leg4(0.11, 0.12, 0.08, -0.12, 0.035, bark, rivet, { toe: 1.6 });
+          blob(-0.18, 0.1, -0.2, 0.18, 0.3, 0.14, 1, bark, { n: 4 }); core(-0.18, 0.1, -0.2, 0.18, 0.3, 0.14);
+          ball(0, 0.58, -0.07, 0.31, lf2, { n: 4 }); for (let i = 0; i < 26; i++) { const a = i * 2.399, yy = 0.58 + (((i * 37) % 11) / 11 - 0.5) * 0.5, rr = Math.sqrt(Math.max(0, 0.31 * 0.31 - (yy - 0.58) * (yy - 0.58))); cone([Math.cos(a) * rr * 0.92, yy, -0.07 + Math.sin(a) * rr * 0.92], [Math.cos(a), (yy - 0.58) * 2, Math.sin(a)], 0.12, 0.06, [lf1, lf2, lf3][i % 3], { segs: 4 }); }
+          ball(0, 0.92, -0.07, 0.05, '#f2c8d8', { n: 2 }); /* one flower on top, clipped round */
+          B(1, 'head', [0, 0.28, 0.14], { still: true }); ball(0, 0.3, 0.22, 0.11, bark, { n: 4 }); glare(0.055, 0.33, 0.29, 0.028, { mood: 'sly', brow: '#5a4a30' });
+          cone([0, 0.3, 0.31], [0, 0.28, 1], 0.26, 0.04, blade, { segs: 4 }); cone([0, 0.27, 0.31], [0, -0.38, 1], 0.24, 0.035, blade, { segs: 4 }); ball(0, 0.285, 0.32, 0.025, rivet, { n: 1 }); bone = 0;
+        } else if (P === 'k_snapkin') { /* the boxer: legs like stilts, a body no bigger than a fist, two fists each bigger than its head, lightning for ears, a cocky one-fang grin */
+          kind = 'biped'; const fur = '#e8cfa0', og = '#d99a3a', sl = '#7c7780', glow = '#ffd45a';
+          leg2(0.32, 0.06, 0.024, sl, og, { toe: 2.8, digi: true });
+          blob(-0.1, 0.29, -0.08, 0.1, 0.5, 0.09, 1, sl, { n: 4 }); blob(-0.07, 0.31, 0.0, 0.07, 0.47, 0.1, 1, fur, { n: 3 }); core(-0.1, 0.29, -0.08, 0.1, 0.5, 0.09);
+          arm2(0.47, 0.1, 0.2, 0.022, sl, sl, { out: 0.7, fwd: 0.7, hand: (sd, hx, hy, hz) => { ball(hx, hy, hz, 0.13, og, { n: 4 }); hring(hx, hy, hz - 0.08, 0.1, 0.02, sl); ball(hx, hy + 0.06, hz + 0.1, 0.03, glow, G); } });
+          B(1, 'head', [0, 0.5, 0], { still: true }); blob(-0.16, 0.5, -0.12, 0.16, 0.8, 0.15, 1, fur, { n: 5 }); blob(-0.165, 0.66, -0.13, 0.165, 0.81, 0.06, 1, og, { n: 4 });
+          glare(0.07, 0.64, 0.13, 0.04, { mood: 'sly' }); maw(0.57, 0.155, 0.075, 'sly');
+          for (const sd of [-1, 1]) { const zz = [[sd * 0.1, 0.76, -0.02], [sd * 0.2, 0.86, -0.04], [sd * 0.14, 0.92, -0.05], [sd * 0.27, 1.04, -0.07]]; tube(zz, [0.035, 0.03, 0.026, 0.012], glow, { emis: true, segs: 4, cap0: 'round', cap1: 'round' }); }
+          bone = 0; B(6, 'tail', [0, 0.32, -0.08], { amp: 0.8 }); tube([[0, 0.32, -0.08], [0, 0.22, -0.22], [0, 0.3, -0.3], [0, 0.18, -0.42]], [0.025, 0.02, 0.018, 0.01], glow, { emis: true, segs: 4, cap1: 'round' });
+        } else { /* Packrime, the caravan beast: a neck as tall as the rest of it, icicles down the back of it, a long grumbling face, ice baskets slung each side */
+          kind = 'quadruped'; const fur = '#f0e8dc', fur2 = '#cfc8c8', ice = '#cfe6f6', iceD = '#9fc4e6', wick = '#b49a70';
+          leg4(0.34, 0.12, 0.13, -0.17, 0.038, fur2, wick, { toe: 1.5 });
+          blob(-0.19, 0.3, -0.27, 0.19, 0.56, 0.2, 1, fur, { under: fur2, n: 5 }); core(-0.19, 0.3, -0.27, 0.19, 0.56, 0.2);
+          const NK = [[0, 0.5, 0.15], [0, 0.82, 0.18], [0, 0.98, 0.34], [0, 0.9, 0.5]]; tube(NK, [0.08, 0.065, 0.06, 0.055], fur, { segs: 8 }); /* the neck rises and curls forward over itself, a question mark */
+          for (let i = 0; i < 9; i++) { const u = i / 8, a = u < 0.5 ? NK[1] : NK[2], b = u < 0.5 ? NK[0] : NK[1], k = (u % 0.5) * 2, p = [b[0] + (a[0] - b[0]) * k, b[1] + (a[1] - b[1]) * k, b[2] + (a[2] - b[2]) * k - 0.05]; cone(p, [0, 0.5, -1], 0.16 - u * 0.04, 0.03, i % 2 ? ice : iceD, { segs: 4 }); cone([p[0], p[1] - 0.02, p[2]], [0, -1, -0.3], 0.1, 0.035, fur2, { segs: 4 }); } /* a crest of icicles along the top, shag hanging under */
+          B(1, 'head', [0, 0.9, 0.5], { still: true }); blob(-0.075, 0.74, 0.44, 0.075, 0.92, 0.6, 1, fur, { n: 4 }); blob(-0.06, 0.66, 0.5, 0.06, 0.78, 0.66, 1, fur2, { n: 4 }); /* the head hangs: long, low, glum */
+          glare(0.06, 0.82, 0.58, 0.026, { mood: 'grim' }); maw(0.69, 0.665, 0.05, 'grim'); for (const sd of [-1, 1]) { tube([[sd * 0.06, 0.88, 0.48], [sd * 0.16, 0.8, 0.42], [sd * 0.19, 0.66, 0.44]], [0.03, 0.025, 0.012], fur2, { segs: 5, cap1: 'round' }); } /* ears that droop */ bone = 0;
+          for (const sd of [-1, 1]) { blob(sd * 0.2, 0.26, -0.2, sd * 0.38, 0.5, 0.1, 0.5, wick, { n: 2 }); blob(sd * 0.21, 0.44, -0.18, sd * 0.37, 0.58, 0.08, 0.4, ice, { n: 2 }); } /* baskets far too big for it, heaped with ice */
+          B(6, 'tail', [0, 0.5, -0.27], { amp: 0.6 }); tube([[0, 0.5, -0.27], [0, 0.4, -0.38]], [0.035, 0.02], fur2, { segs: 5, cap1: 'round' });
+        }
       } else if (P === 'k_packrime') { /* Packrime > Caravice > Glacierdrom. The pack animal of the snow; travels in caravans. Young: a shaggy striped cub with frost on its back and a basket of ice each side.
            Grown: a beast under a slab of ice, roped and blanketed, baskets all round. Full: taller still, antlers of ice, its breath smoking */
         kind = 'quadruped'; const fur = '#f0e8dc', fur2 = '#cfc8c8', iceP = '#d4e6f4', iceD = '#b4cfe6', wick = '#b49a70', wick2 = '#8a7450', k = [1, 1.45, 1.8][t], w = 0.24 * k, L = [0.3, 0.42, 0.46][t] * k, by = [0.2, 0.26, 0.34][t] * k, top = by + 0.42 * k; legLen = by;
