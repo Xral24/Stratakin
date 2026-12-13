@@ -1200,3 +1200,6 @@ Shards taper to points, broad overlapping secondaries with a scalloped trailing 
 
 ## v219 (13 Dec): the grown slate falcons get their eyes back
 Slatehawk's eyes were buried under the skin and Cragmantle's barely showed. The skin's blend scales with the whole Kin's size, and the spread wings made it swell over the face. A per-Kin tighter blend (`skinK0`) fixes it; the eyes are also bigger, with the yellow ring matched to the young one's.
+
+## v220 (13 Dec): the Kilnip line on a skeleton under one clay skin
+Kilnip: a round freckled otter-tortoise under a crust of fired brick tiles, embers glowing in the seams near the crown, moss and daisies at the rim, a ring of bricks holding a bowl of baking seeds with flames and sparks; buck-toothed and pleased with itself. Kilnback: the crust risen into a beehive kiln with a smoking chimney, an iron-framed oven door each side with loaves in the fire, blue and white plates, chewing a mouthful of leaves. Furnacorn: six legs under a potters' town (three kilns, three chimneys, shelves of pots, gold and blue plates along the eaves, little trees), a lion's mane. Triangles 37k, 46k, 67k.
