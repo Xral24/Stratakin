@@ -1261,14 +1261,16 @@ const KIN = (() => {
         if (T === 'fangs' || T === 'row') { for (let i = 0; i < 7; i++) { const x = (-0.78 + i * 0.26) * w, fang = T === 'fangs' && (i === 1 || i === 5); cone([x, y + w * 0.14, zz(x)], [0, -1, 0.08], w * (fang ? 0.42 : 0.17), w * (fang ? 0.085 : 0.06), tc, { segs: 5 }); }
           for (let i = 0; i < 5; i++) { const x = (-0.6 + i * 0.3) * w, tusk = T === 'fangs' && (i === 0 || i === 4); cone([x, y - w * 0.68 + J, zz(x) - w * 0.04 + (jf - 0.02) * w], [tusk ? x / w * 0.3 : 0, 1, 0.1], w * (tusk ? 0.34 : 0.14), w * (tusk ? 0.08 : 0.055), tc, { segs: 5 }); } }
         else if (T === 'fang1') { for (let i = 0; i < 4; i++) { const x = (-0.45 + i * 0.3) * w; cone([x, y + w * 0.14, zz(x)], [0, -1, 0.1], w * 0.12, w * 0.055, tc, { segs: 5 }); } cone([w * 0.46, y + w * 0.16, zz(w * 0.46)], [0.05, -1, 0.12], w * 0.58, w * 0.12, tc, { segs: 5 }); } /* a cheeky grin: small teeth and one fang down at the side */
+        else if (T === 'under') { const hs = [0.36, 0.24, 0, 0.44, 0.26, 0.3], ln = [-0.25, 0.1, 0, 0.3, -0.15, 0.2]; for (let i = 0; i < 6; i++) { if (!hs[i]) continue; const x = (-0.72 + i * 0.29) * w; cone([x, y - w * 0.66 + J, zz(x) - w * 0.06 + (jf - 0.02) * w], [ln[i], 1, 0.12], w * hs[i], w * 0.075, tc, { segs: 5 }); } } /* an underbite: crooked stone teeth up from the jutting jaw, one broken off on something harder */
         else if (T === 'nubs') { for (let i = 0; i < 4; i++) { const x = (-0.45 + i * 0.3) * w; cone([x, y + w * 0.14, zz(x)], [0, -1, 0.1], w * 0.12, w * 0.06, tc, { segs: 5 }); } }
         else if (T === 'buck') { for (const sd of [-1, 1]) blob(sd * w * 0.02, y - w * 0.3, zz(0) - w * 0.1, sd * w * 0.3, y + w * 0.14, zz(0) + w * 0.02, 0.4, tc, { n: 1 }); }
+        if (o.tusks) for (const sd of [-1, 1]) cone([sd * w * 0.88, y - w * 0.64 + J, z + w * (jf - 0.32)], [sd * 0.35, 1, 0.4], w * 1.05 * o.tusks, w * 0.2 * Math.sqrt(o.tusks), tc, { segs: 6 }); /* tusks up from the corners of the lower jaw */
         skinG = sg;
         const E = [[cx, cy, cz, hx, hy, hz], [0, (sn[1] + sn[4]) / 2, (sn[2] + sn[5]) / 2, sn[3], (sn[4] - sn[1]) / 2, (sn[5] - sn[2]) / 2]];
         const surf = (x, yy) => { let zb = -9; for (const [ex, ey, ez, ax, ay, az] of E) { const q = 1 - ((x - ex) / ax) ** 2 - ((yy - ey) / ay) ** 2; zb = Math.max(zb, ez + az * Math.sqrt(Math.max(q, 0))); } return zb; };
         if (o.eye) { const e = o.eye, ez = (e.z == null ? surf(e.x, e.y) - e.r * 0.4 : e.z) + (skinG ? e.r * 0.35 : 0); /* under a skin the face swells a little where its shapes melt together: set the eye out to meet it */ const hb = bone; if (e.look) look(e.x, e.y, ez, e.r, { col: e.col }); else glare(e.x, e.y, ez, e.r, { mood: e.mood || 'grim', col: e.col, lid: sk, noBrow: true }); bone = hb; }
         if (o.brow) { const br = o.browR || w * 0.17; for (const sd of [-1, 1]) { const pts = (dy, out) => o.brow.map(([bx, by]) => { const X = sd * bx, Y = cy + by + dy + (sd > 0 ? (o.browCock || 0) * (bx / o.brow[o.brow.length - 1][0]) : 0); return [X, Y, surf(X, Y) + out]; }), n = o.brow.length;
-          tube(pts(0, -br * 0.15), o.brow.map((_, i) => br * (i === 0 ? 0.45 : i === n - 1 ? 0.25 : 1 - (i / n) * 0.3)), sk, { segs: 6, cap0: 'round', cap1: 'round' });
+          tube(pts(0, -br * 0.15), o.brow.map((_, i) => br * (i === 0 ? 0.45 : i === n - 1 ? 0.25 : 1 - (i / n) * 0.3)), o.browC || sk, { segs: 6, cap0: 'round', cap1: 'round' });
           { const g2 = skinG; skinG = 0; tube(pts(-br * 0.75, br * 0.08), o.brow.map((_, i) => br * (i === 0 || i === n - 1 ? 0.06 : 0.17)), dkk, { segs: 4, cap0: 'round', cap1: 'round' }); skinG = g2; } } }
         return surf; };
       const crownlet = (cx, cy, cz, r, lean) => { hring(cx, cy, cz, r, r * 0.22, '#3a3440'); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.3; cone([cx + Math.cos(a) * r, cy + r * 0.1, cz + Math.sin(a) * r], [Math.cos(a) * 0.3 + lean, 1, Math.sin(a) * 0.3], r * (i % 2 ? 1.5 : 0.95), r * 0.24, '#4a4258', { segs: 4 }); } ball(cx, cy + r * 0.2, cz + r, r * 0.3, '#c58bff', { emis: true, n: 2 }); };
@@ -1290,7 +1292,7 @@ const KIN = (() => {
       const CLAW = '#f2ecdc';
       const foot = (fx, lz, th, fc, toe, o) => { if (o.paw) { blob(fx - th * 1.25, 0, lz - th * 1.1, fx + th * 1.25, th * 1.3, lz + th * toe, 0.75, fc, { n: 2 }); return; }
         const L = th * toe * 0.75; blob(fx - th * 1.3, 0, lz - th * 1.15, fx + th * 1.3, th * 1.35, lz + L, 0.8, fc, { n: 3 });
-        for (const u of [-1, 0, 1]) { const tx = fx + u * th * 0.85, tz = lz + L - Math.abs(u) * th * 0.25; ball(tx, th * 0.5, tz, th * 0.55, fc, { n: 2 }); if (o.claws !== false) { const g = skinG; skinG = 0; cone([tx, th * 0.42, tz + th * 0.3], [u * 0.25, -0.35, 1], th * 0.75, th * 0.3, o.claw || CLAW, { segs: 5 }); skinG = g; } } };
+        for (const u of [-1, 0, 1]) { const tx = fx + u * th * 0.85, tz = lz + L - Math.abs(u) * th * 0.25; ball(tx, th * 0.5, tz, th * 0.55, fc, { n: 2 }); if (o.claws !== false) { const g = skinG, cl = o.clawL || 1; skinG = 0; cone([tx, th * 0.42, tz + th * 0.3], [u * 0.25, -0.35 * cl, 1], th * 0.75 * cl, th * 0.3 * Math.sqrt(cl), o.claw || CLAW, { segs: 5 }); skinG = g; } } }; /* clawL: longer claws, a digger's */
       const hand = (sd, hx, hy, hz, dx, dy, dz, th, c, o) => { const l = Math.hypot(dx, dy, dz) || 1, d = [dx / l, dy / l, dz / l];
         blob(hx - th * 1.15, hy - th * 1.05, hz - th * 1.05, hx + th * 1.15, hy + th * 1.0, hz + th * 1.1, 1, c, { n: 3 });
         for (const u of [-1, 0, 1]) { const b = [hx + d[0] * th * 0.7 + u * th * 0.6, hy + d[1] * th * 0.7, hz + d[2] * th * 0.7 + u * th * 0.25 * sd]; ball(b[0], b[1], b[2], th * 0.5, c, { n: 2 }); { const g = skinG; skinG = 0; cone([b[0] + d[0] * th * 0.3, b[1] + d[1] * th * 0.3, b[2] + d[2] * th * 0.3], [d[0] + u * 0.3, d[1], d[2] + 0.2], th * 0.8, th * 0.28, o.claw || CLAW, { segs: 5 }); skinG = g; } } };
@@ -1318,6 +1320,11 @@ const KIN = (() => {
         if (o.horn) tube([at(-r * 3, 0), at(r * 0.6, 0), at(r * 2.4, 0)], [r * 2.3, r * 1.55, r * 1.05], o.root || C.body, { segs: 7, cap0: 'round', cap1: 'round' }); /* a horn's base: thick where it leaves the skull, narrowing as the light takes over */
         else tube([at(-r * 2.2, 0), at(r * 0.6, 0)], [r * 1.7, r * 1.15], o.root || C.body, { segs: 6, cap0: 'round', cap1: 'round' });
         tube([at(0, 0), at(L * 0.32, L * 0.14), at(L * 0.5, -L * 0.08), at(L * 0.78, L * 0.12), at(L, 0)], [r, r * 0.9, r * 0.8, r * 0.6, r * 0.2], col, { emis: true, segs: 5, cap0: 'round', cap1: 'round' }); };
+      /* v213: flat stones set into the top of a skull (centre c, half sizes h): each sits on the surface, half sunk, never floating */
+      const pebbles = (c, h, list, col) => { for (const [x, z, r] of list) { const q = 1 - (x / h[0]) ** 2 - ((z - c[2]) / h[2]) ** 2, y = c[1] + h[1] * Math.sqrt(Math.max(q, 0)); oblob([x, y - r * 0.15, z], [1, 0.12, 0.25 * Math.sign(x || 1)], [0.1 * x / h[0], 1, (z - c[2]) / h[2] * 0.6], [r * 1.35, r * 1.05, r * 0.6], col, { n: 3, blend: 0.4 }); } };
+      /* v213: a drill, pointing along +z from b: a cone with a spiral flute wound round it, hard stone (the Grubble line's nose) */
+      const drillCone = (b, len, r, col, fc, turns) => { tube([b, [b[0], b[1], b[2] + len * 0.5], [b[0], b[1], b[2] + len]], [r, r * 0.53, r * 0.06], col, { segs: 10, cap0: 'round', cap1: 'none' });
+        const pts = [], rr = []; for (let i = 0; i <= 28; i++) { const t = i / 28, a = t * turns * 6.283, rad = r * (1 - t * 0.94) * 1.0; pts.push([b[0] + Math.cos(a) * rad, b[1] + Math.sin(a) * rad, b[2] + len * t * 0.96]); rr.push(r * 0.17 * (1 - t * 0.75)); } tube(pts, rr, fc, { segs: 5, cap0: 'round', cap1: 'round' }); };
       /* v211: an ear grown out of the side of the head (Dude, 13 Dec: "add some cool shaped ears"): a leaf of skin from base to tip, its open face toward face, the inside
          painted. o.notch: a V bitten out of the tip; o.lumps: thickened and battered, a fighter's ear; o.tipC: the tip a colour of its own */
       const ear = (sd, base, tip, width, thick, face, col, inner, o = {}) => { const u = [tip[0] - base[0], tip[1] - base[1], tip[2] - base[2]], L = Math.hypot(u[0], u[1], u[2]), U = nrm3(u), at = (t) => [base[0] + u[0] * t, base[1] + u[1] * t, base[2] + u[2] * t];
@@ -2248,15 +2255,23 @@ const KIN = (() => {
           tube([[0, 0.22, -0.02], [0, 0.3, -0.1]], [0.06, 0.04], hull, { segs: 6 }); oblob([0, 0.34, -0.14], [0, 0.55, -1], [1, 0, 0], [0.12, 0.075, 0.026], sail, { n: 4 }); oblob([0, 0.385, -0.125], [0, 0.55, -1], [1, 0, 0], [0.065, 0.04, 0.03], blue, { paint: true, soft: 0.005 }); /* a little fin on its back, where the sail will come */
           B(6, 'tail', [0, 0.16, -0.32], { amp: 0.8 }); tube([[0, 0.16, -0.24], [0, 0.19, -0.42]], [0.07, 0.045], hull, { segs: 6 }); oblob([0, 0.24, -0.52], [0, 0.45, -1], [1, 0, 0], [0.15, 0.1, 0.026], wht, { n: 4 }); oblob([0, 0.24, -0.52], [0, 0.45, -1], [1, 0, 0], [0.12, 0.075, 0.03], blue, { paint: true, soft: 0.005 }); bone = 0; /* a rudder for a tail, blue with a white rim */
           skinG = 0;
-        } else if (P === 'k_grubble') { /* the digger: nearly all head, a stone brow over small hard eyes, a drill for a nose, an underbite with tusks; a little body trailing behind */
-          kind = 'quadruped'; const sh = '#d9944e', sh2 = '#b8743a', pl = '#9f8a70', plD = '#7a6a56', tusk = '#f0e2c4';
-          leg4(0.09, 0.15, 0.06, -0.3, 0.05, sh2, plD, { splay: 0.4, toe: 1.4 });
-          blob(-0.17, 0.06, -0.42, 0.17, 0.3, -0.02, 0.8, sh, { n: 4 }); for (let i = 0; i < 3; i++) blob(-0.175, 0.2, -0.36 + i * 0.12, 0.175, 0.31, -0.3 + i * 0.12, 0.4, pl, { n: 2 }); core(-0.17, 0.06, -0.42, 0.17, 0.3, -0.02);
-          B(1, 'head', [0, 0.2, 0.0], { still: true }); blob(-0.28, 0.04, -0.06, 0.28, 0.46, 0.38, 0.62, pl, { under: sh, n: 5 }); /* the skull: a boulder of a head */ for (const [x, y, z, r] of [[-0.2, 0.42, 0.0, 0.07], [0.22, 0.4, 0.05, 0.06], [-0.05, 0.47, -0.02, 0.05]]) ball(x, y, z, r, plD, { n: 2 }); /* stones it has picked up and kept */
-          blob(-0.26, 0.35, 0.16, 0.26, 0.45, 0.4, 0.55, plD, { n: 3 }); /* the brow, a ledge of stone */
-          glare(0.12, 0.3, 0.37, 0.045, { mood: 'grim', brow: plD }); tube([[-0.17, 0.12, 0.37], [-0.05, 0.16, 0.41], [0.08, 0.15, 0.41], [0.17, 0.11, 0.37]], [0.014, 0.02, 0.02, 0.014], '#3a2a20', { segs: 5, cap0: 'round', cap1: 'round' }); for (const [x, h, w2, lean] of [[-0.12, 0.07, 0.035, -0.2], [-0.06, 0.05, 0.03, 0.1], [0.06, 0.08, 0.04, 0.25], [0.12, 0.04, 0.028, -0.1]]) cone([x, 0.13, 0.405], [lean, 1, 0.15], h, w2, tusk, { segs: 4 }); lips(0.17, 0.41, 0.17, pl); /* an underbite of crooked stone teeth pointing up, one gap where a tooth broke off on something harder */
-          for (const sd of [-1, 1]) cone([sd * 0.19, 0.12, 0.35], [sd * 0.25, 0.9, 0.5], 0.2, 0.045, tusk, { segs: 6 });
-          cone([0, 0.25, 0.38], [0, 0.02, 1], 0.3, 0.1, hexMix(pl, '#c8c0b0', 0.4), { segs: 8 }); for (let i = 0; i < 3; i++) hring(0, 0.25, 0.43 + i * 0.07, 0.085 - i * 0.022, 0.012, plD); bone = 0;
+        } else if (P === 'k_grubble') { /* v213 Grubble, on a skeleton under one clay skin (Dude, 13 Dec). The digger that chews straight through rock it could walk round: nearly all head,
+             a boulder of a skull with a ledge of dark stone for a brow over small hard eyes, a stubby stone nose with a spiral groove (the drill to come), an underbite of crooked teeth
+             pointing up and two tusks, pebbles it picked up grown into its scalp, a little banded body trailing behind on mole's legs with long digging claws */
+          kind = 'quadruped'; const sh = '#d9944e', sh2 = '#b8743a', pl = '#9f8a70', plD = '#7a6a56', tusk = '#f0e2c4', eyeC = '#8a4a22', drC = hexMix(pl, '#c8c0b0', 0.4); skinG = 1;
+          leg4(0.1, 0.15, 0.08, -0.32, 0.05, sh2, plD, { splay: 0.45, toe: 1.6, clawL: 1.7, claw: tusk });
+          spine([[0, 0.17, -0.5], [0, 0.18, -0.32], [0, 0.2, -0.12], [0, 0.25, 0.04], [0, 0.3, 0.12]], [0.07, 0.12, 0.13, 0.15, 0.15], sh);
+          blob(-0.17, 0.07, -0.44, 0.17, 0.31, -0.02, 1, sh, { under: sh2, n: 5 }); core(-0.17, 0.07, -0.44, 0.17, 0.31, -0.02);
+          for (const z of [-0.36, -0.24, -0.12]) { blob(-0.11, 0.26, z - 0.04, 0.11, 0.33, z + 0.04, 1, pl, { blend: 0.3 }); blob(-0.3, 0.17, z - 0.05, 0.3, 0.5, z + 0.05, 1, pl, { paint: true, soft: 0.008 }); } /* bands of stone across its back, like an armadillo's */
+          B(6, 'tail', [0, 0.16, -0.42], { amp: 0.7 }); tube([[0, 0.17, -0.4], [0, 0.15, -0.52], [0, 0.12, -0.6]], [0.07, 0.045, 0.016], sh, { segs: 7, cap0: 'round', cap1: 'round' }); bone = 0;
+          B(1, 'head', [0, 0.24, 0.04], { still: true });
+          blob(-0.25, 0.1, -0.02, 0.25, 0.3, 0.3, 1, pl, { n: 4 }); /* the cheeks */
+          headKit({ skull: [0, 0.36, 0.13, 0.27, 0.14, 0.2], m: { y: 0.19, z: 0.34, w: 0.15 }, teeth: 'under', tusks: 1, open: 0.35, jawFront: 0.3, chin: 0.6, muzzle: true, skin: pl, dark: plD, tooth: tusk,
+            eye: { x: 0.11, y: 0.355, r: 0.042, col: eyeC, mood: 'grim' }, brow: [[0.03, 0.03], [0.08, 0.045], [0.13, 0.058], [0.18, 0.062], [0.22, 0.055]], browR: 0.032, browC: plD });
+          tube([[0, 0.285, 0.32], [0, 0.285, 0.44], [0, 0.285, 0.55]], [0.075, 0.045, 0.012], drC, { segs: 8, cap0: 'round', cap1: 'round' }); /* the nose: a stub of stone, not turning yet */
+          { const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16, a = t * 2.2 * 6.283, rad = 0.075 * (1 - t * 0.8); pts.push([Math.cos(a) * rad, 0.285 + Math.sin(a) * rad, 0.33 + t * 0.2]); } tube(pts, pts.map(() => 0.012), plD, { paint: true, soft: 0.004 }); } /* the spiral groove round it */
+          pebbles([0, 0.36, 0.13], [0.27, 0.14, 0.2], [[-0.07, 0.02, 0.03], [0.06, -0.01, 0.026], [-0.01, -0.05, 0.024], [0.12, 0.05, 0.02]], plD); /* little flat stones it picked up and kept, set into its scalp */
+          bone = 0; skinG = 0;
         } else if (P === 'k_trimble') { /* the gardener: a clipped hedge-ball on its back taller than all the rest of it, a little head out front with a beak that is a pair of open shears, a sleepy smug look */
           kind = 'quadruped'; const lf1 = '#8fa840', lf2 = '#6f9038', lf3 = '#b4c05a', bark = '#c8b070', blade = '#d8d4c4', rivet = '#5a5040';
           leg4(0.11, 0.12, 0.08, -0.12, 0.035, bark, rivet, { toe: 1.6 });
@@ -2386,16 +2401,43 @@ const KIN = (() => {
           B(6, 'tail', [0, X(0.16), X(-L)], { amp: 0.6 }); tube([[0, X(0.16), X(-L + 0.06)], [0, X(0.2), X(-L - 0.1)]], [X(0.07), X(0.045)], hull, { segs: 6 });
           oblob([0, X(F ? 0.32 : 0.26), X(-L - 0.2)], [0, F ? 0.75 : 0.45, -1], [1, 0, 0], [X(F ? 0.2 : 0.16), X(0.11), X(0.024)], wht, { n: 4 }); oblob([0, X(F ? 0.32 : 0.26), X(-L - 0.2)], [0, F ? 0.75 : 0.45, -1], [1, 0, 0], [X(F ? 0.165 : 0.13), X(0.08), X(0.028)], blue, { paint: true, soft: X(0.004) }); bone = 0; /* the rudder, blue with a white rim */
           skinG = 0;
-        } else if (P === 'k_grubble') { const sh = '#d9944e', sh2 = '#b8743a', pl = '#9f8a70', plD = '#7a6a56', tusk = '#f0e2c4', cry = '#e8b4d8'; kind = 'quadruped';
-          /* Tunnelor: the head still the most of it, the nose now a drill that turns; behind, a long body in bands. Quarrywyrm: the whole front one spiral bore ringed with crooked teeth, crystals grown out through its plates, a body that goes on and on */
-          const segs = F ? 6 : 4, segL = 0.17 * k; for (let i = 0; i < segs; i++) { const z = -0.1 * k - i * segL, r = (0.2 - i * 0.012) * k; blob(-r, 0.05, z - segL * 0.6, r, r * 1.6, z + segL * 0.5, 0.7, i % 2 ? sh : sh2, { n: 3 }); blob(-r * 1.02, r * 1.1, z - segL * 0.45, r * 1.02, r * 1.68, z + segL * 0.35, 0.5, pl, { n: 2 }); if (F && i % 2 === 0) for (const sd of [-1, 0, 1]) { ball(sd * r * 0.6, r * 1.55, z, 0.05 * k, pl, { n: 2 }); cone([sd * r * 0.6, r * 1.56, z], [sd * 0.4, 1, -0.2], 0.16 * k, 0.04 * k, cry, G); } } /* each crystal pushes up through a cracked plate, not set on top */
-          core(-0.2 * k, 0.05, -(0.1 + segs * 0.17) * k, 0.2 * k, 0.32 * k, 0);
-          leg4(0.1 * k, 0.17 * k, -0.08 * k, -(0.1 + (segs - 1) * 0.17) * k, 0.055 * k, sh2, plD, { splay: 0.45, toe: 1.3 }); for (const sd of [-1, 1]) ball(sd * 0.2 * k, 0.16 * k, -0.06 * k, 0.07 * k, sh, { n: 3 }); /* digging shoulders */
-          B(1, 'head', [0, 0.2 * k, 0.0], { still: true }); blob(-0.28 * k, 0.04, -0.06 * k, 0.28 * k, 0.48 * k, 0.4 * k, 0.6, pl, { under: sh, n: 5 }); blob(-0.27 * k, 0.37 * k, 0.16 * k, 0.27 * k, 0.48 * k, 0.42 * k, 0.55, plD, { n: 3 });
-          glare(0.12 * k, 0.32 * k, 0.39 * k, 0.04 * k, { mood: 'grim', brow: plD });
-          if (!F) { cone([0, 0.24 * k, 0.4 * k], [0, 0.02, 1], 0.4 * k, 0.11 * k, hexMix(pl, '#c8c0b0', 0.4), { segs: 8 }); for (let i = 0; i < 4; i++) hring(0, 0.24 * k, (0.45 + i * 0.08) * k, (0.095 - i * 0.022) * k, 0.012 * k, plD); for (const sd of [-1, 1]) cone([sd * 0.2 * k, 0.12 * k, 0.36 * k], [sd * 0.25, 0.9, 0.5], 0.26 * k, 0.05 * k, tusk, { segs: 6 }); }
-          else { for (let r = 0; r < 4; r++) hring(0, 0.24 * k, (0.42 + r * 0.06) * k, (0.2 - r * 0.045) * k, 0.03 * k, r % 2 ? pl : plD); cone([0, 0.24 * k, 0.6 * k], [0, 0, 1], 0.18 * k, 0.05 * k, '#c8c0b0', { segs: 6 }); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; cone([Math.cos(a) * 0.21 * k, 0.24 * k + Math.sin(a) * 0.21 * k, 0.41 * k], [Math.cos(a) * 0.3, Math.sin(a) * 0.3, 1], (0.07 + (i % 3) * 0.03) * k, 0.025 * k, tusk, { segs: 4 }); } } /* the bore, ringed with crooked teeth */
-          bone = 0;
+        } else if (P === 'k_grubble') { const sh = '#d9944e', sh2 = '#b8743a', pl = '#9f8a70', plD = '#7a6a56', tusk = '#f0e2c4', cry = '#e8b4d8', eyeC = '#8a4a22', drC = hexMix(pl, '#c8c0b0', 0.45); kind = 'quadruped'; skinG = 1;
+          /* v213 (Dude, 13 Dec), on a skeleton under one clay skin. Tunnelor: the head still the most of it, and now its nose spins, a stone drill turning in a socket of skin; behind,
+             a long body in bands of stone; shoulders built for digging. Quarrywyrm: the whole front is one round bore, a ring of lip set with crooked teeth round a drill that turns, rings
+             of stone behind it like a drill head, small eyes under a heavy brow above; crystals from deeper than anyone has dug pushing up through the cracked plates of a body that goes on and on */
+          const X = (v) => v * k, segs = F ? 6 : 4, segL = F ? 0.165 : 0.17, zEnd = -0.12 - (segs - 1) * segL;
+          spine([[0, X(0.16), X(zEnd - 0.26)], [0, X(0.17), X(zEnd)], [0, X(0.2), X(-0.3)], [0, X(0.24), X(-0.04)], [0, X(F ? 0.32 : 0.33), X(F ? 0.08 : 0.12)]], [X(0.05), X(0.12), X(0.14), X(0.16), X(0.17)], sh);
+          for (let i = 0; i < segs; i++) { const z = X(-0.12 - i * segL), r = X(0.19 - i * (F ? 0.008 : 0.012)); blob(-r, X(0.05), z - X(0.11), r, X(0.05) + r * 1.5, z + X(0.1), 1, i % 2 ? sh : sh2, { under: sh2, n: 4 });
+            blob(-r * 0.7, X(0.05) + r * 1.25, z - X(0.055), r * 0.7, X(0.05) + r * 1.6, z + X(0.045), 1, pl, { blend: 0.3 }); blob(-r * 1.6, X(0.05) + r * 0.85, z - X(0.065), r * 1.6, X(0.05) + r * 2.4, z + X(0.055), 1, pl, { paint: true, soft: X(0.008) }); } /* a body in bands, a saddle of stone over each */
+          core(X(-0.2), X(0.05), X(zEnd - 0.1), X(0.2), X(0.34), X(0));
+          leg4(X(0.11), X(0.17), X(-0.02), X(zEnd + 0.02), X(0.055), sh2, plD, { splay: 0.45, toe: 1.6, clawL: 1.8, claw: tusk });
+          for (const sd of [-1, 1]) blob(Math.min(sd * X(0.1), sd * X(0.27)), X(0.1), X(-0.1), Math.max(sd * X(0.1), sd * X(0.27)), X(0.28), X(0.08), 1, sh, { n: 4, blend: 0.6 }); /* digging shoulders */
+          B(6, 'tail', [0, X(0.15), X(zEnd - 0.1)], { amp: 0.6 }); tube([[0, X(0.16), X(zEnd - 0.06)], [0, X(0.14), X(zEnd - 0.2)], [0, X(0.1), X(zEnd - 0.3)]], [X(0.07), X(0.045), X(0.016)], sh, { segs: 7, cap0: 'round', cap1: 'round' }); bone = 0;
+          if (F) for (const i of [0, 2, 4]) { const z = X(-0.12 - i * segL), r = X(0.19 - i * 0.008), y = X(0.05) + r * 1.58;
+            for (let j = 0; j < 4; j++) { const a = j / 4 * 6.283 + 0.5; ball(Math.cos(a) * X(0.06), y - X(0.01), z + Math.sin(a) * X(0.05), X(0.045), plD, { n: 3, blend: 0.5 }); } /* the plate cracked and pushed up round them */
+            skinG = 0; for (let j = 0; j < 4; j++) { const a = j / 4 * 6.283 + 0.5 + i; cone([Math.cos(a) * X(0.03), y, z + Math.sin(a) * X(0.025)], [Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4 - 0.2], X(0.13 + (j % 2) * 0.06), X(0.03), cry, G); } cone([0, y + X(0.01), z], [0, 1, -0.15], X(0.26), X(0.042), cry, G); skinG = 1; } /* crystals from deeper than anyone has dug */
+          B(1, 'head', [0, X(0.27), X(0.06)], { still: true });
+          if (!F) { /* Tunnelor */
+            blob(X(-0.26), X(0.12), X(-0.02), X(0.26), X(0.34), X(0.34), 1, pl, { n: 4 });
+            headKit({ skull: [0, X(0.41), X(0.16), X(0.28), X(0.15), X(0.21)], m: { y: X(0.23), z: X(0.4), w: X(0.16) }, teeth: 'under', tusks: 1.25, open: 0.4, jawFront: 0.32, chin: 0.6, muzzle: true, skin: pl, dark: plD, tooth: tusk,
+              eye: { x: X(0.115), y: X(0.4), r: X(0.04), col: eyeC, mood: 'grim' }, brow: [[X(0.03), X(0.028)], [X(0.08), X(0.044)], [X(0.13), X(0.056)], [X(0.185), X(0.06)], [X(0.23), X(0.052)]], browR: X(0.032), browC: plD });
+            ring(0, X(0.335), X(0.4), X(0.075), X(0.075), X(0.028), pl); /* the socket the drill turns in */
+            pebbles([0, X(0.41), X(0.16)], [X(0.28), X(0.15), X(0.21)], [[X(-0.08), X(0.06), X(0.032)], [X(0.07), X(0.03), X(0.028)], [X(-0.01), X(-0.02), X(0.026)], [X(0.14), X(0.08), X(0.022)], [X(-0.15), X(0.0), X(0.02)]], plD); /* the stones it has collected, more of them now */
+            skinG = 0; LIFE(9, [0, X(0.335), X(0.42)], { mode: 'drill', f: 0.7, on: 1 }); drillCone([0, X(0.335), X(0.37)], X(0.36), X(0.075), drC, plD, 2.6); /* its nose spins */
+          } else { /* Quarrywyrm: the head is a drum, its whole face one round bore */
+            const cy = X(0.36), cz = X(0.1), R0 = X(0.135), th = X(0.055), fz = X(0.4), by = cy - X(0.08);
+            blob(X(-0.3), cy - X(0.28), cz - X(0.26), X(0.3), cy + X(0.27), cz + X(0.24), 1, pl, { n: 6 }); /* the drum of the skull */
+            ring(0, by, fz, R0, R0 * 0.95, th, sh); /* the lips of the bore, flesh not stone */
+            ring(0, by, fz - X(0.085), R0 + X(0.06), R0 * 0.95 + X(0.06), X(0.033), plD, { blend: 0.4 }); /* a ring of stone behind them, like a drill head */
+            blob(-R0, by - R0, fz - X(0.2), R0, by + R0, fz + X(0.03), 1, '#3a1810', { paint: true, soft: X(0.015) }); /* dark inside the bore */
+            const top = (x, y) => { const q = 1 - (x / X(0.3)) ** 2 - ((y - cy) / X(0.28)) ** 2; return cz + X(0.24) * Math.sqrt(Math.max(q, 0)); };
+            for (const sd of [-1, 1]) { const pts = [[0.03, 0.175], [0.075, 0.195], [0.125, 0.21], [0.175, 0.212], [0.22, 0.2]].map(([x, y]) => [sd * X(x), cy + X(y), top(sd * X(x), cy + X(y)) - X(0.006)]); tube(pts, [X(0.014), X(0.03), X(0.033), X(0.025), X(0.01)], plD, { segs: 6, cap0: 'round', cap1: 'round' }); } /* a heavy brow of dark stone */
+            pebbles([0, cy - X(0.005), cz - X(0.01)], [X(0.3), X(0.275), X(0.25)], [[X(-0.09), X(0.0), X(0.034)], [X(0.08), X(-0.04), X(0.03)], [X(0.0), X(-0.11), X(0.028)], [X(0.17), X(0.02), X(0.024)], [X(-0.17), X(-0.07), X(0.022)]], plD);
+            glare(X(0.11), cy + X(0.13), top(X(0.11), cy + X(0.15)) - X(0.008), X(0.034), { mood: 'grim', col: eyeC, lid: pl, noBrow: true }); /* small hard eyes above the bore */
+            skinG = 0; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + 0.13, rr = R0 - th * 0.5, px = Math.cos(a) * rr, py = by + Math.sin(a) * rr * 0.95, L = X(0.045 + ((i * 7) % 5) * 0.011); cone([px, py, fz + X(0.012)], [-Math.cos(a) * 0.6, -Math.sin(a) * 0.6, 0.8 + ((i * 3) % 4) * 0.1], L, X(0.02), tusk, { segs: 5 }); } /* crooked teeth all round the lips, pointing in */
+            LIFE(9, [0, by, fz], { mode: 'drill', f: 0.5, on: 1 }); drillCone([0, by, fz - X(0.12)], X(0.32), X(0.058), drC, plD, 2.2); /* and in the middle, the drill */
+          }
+          bone = 0; skinG = 0;
         } else if (P === 'k_trimble') { const lf1 = '#8fa840', lf2 = '#6f9038', lf3 = '#b4c05a', bark = '#c8b070', bark2 = '#a89058', blade = '#d8d4c4', rivet = '#5a5040', bloom = ['#f2c8d8', '#f6e08a', '#e8a0c0'];
           const shears = (y, z, sc) => { cone([0, y, z], [0, 0.28, 1], 0.26 * sc, 0.04 * sc, blade, { segs: 4 }); cone([0, y - 0.03 * sc, z], [0, -0.38, 1], 0.24 * sc, 0.035 * sc, blade, { segs: 4 }); ball(0, y - 0.015 * sc, z + 0.01, 0.025 * sc, rivet, { n: 1 }); };
           if (!F) { kind = 'biped'; /* Shearling: up on two legs in a hooded cloak of leaves, a long blade for each hand, still the shears for a beak and the same smug sleepy look */

@@ -202,3 +202,7 @@ Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick
 37. Flat parts (ears, flippers, oar blades, fins, sails) are turned ellipsoids under the skin (kin.js `oblob`), so they melt into the body like everything else. A sail is a fin of skin stretched behind a mast that is a spine grown out of the back, wide at the foot and narrowing up.
 38. Paint never counts toward a Kin's size, frame or hitbox (kept in `model.paints`, not `boxes`); it only colours the skin it passes through. A Kin with thin flat parts asks for a finer skin (`skinRes0`).
 39. Eyes on stalks have no brow (`noBrow`); the stalk ends in a cup of skin the eye sits in.
+40. A part that moves on its own (Tunnelor's and Quarrywyrm's drill) is a hard piece on a life bone (`LIFE(9, piv, { mode: 'drill', on: 1 })`) turning in a socket of skin. The skin never spins or stretches with it.
+41. Anything set into a surface (stones in a scalp, studs) is placed on that surface by its own maths (`pebbles`), half sunk. A small piece placed by eye floats off the skin.
+42. Don't give a stone head an orange underside by `under`: on one skin it leaks into every downward-facing crease of the face. Colour belongs to the shape or to paint.
+43. A mouth can be a ring (`ring` of skin for lips, paint for the dark inside, teeth pointing in): Quarrywyrm's bore. Keep the eyes clear of it.
