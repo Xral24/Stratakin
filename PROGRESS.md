@@ -1218,3 +1218,6 @@ Flicket: a little salamander caught mid-twirl off the ground, one leg pointed an
 
 ## v225 to v226 (13 Dec): Flicket's hands and feet; the Burrball line
 v225: Flicket's limbs ended in stumps (Dude: "no hands or claws on this one"): a pad, three spread digits and claws on each hand and foot. v226 Burrball line, which finishes batch 2. Burrball: a ball wrapped in domed olive leaves with pale rims and midribs, a cream freckled face in a window, star flowers, a spiral tail of twisted leaf. Seedkick: up on four thin clawed legs, a hood leaf over its face, ribbed seed pods, leaves and a tendril standing from its back, the spiral tail to one side. Pitchgrove: a drifting hedge ball thick with leaves, pods, split pods, tendrils and flowers, the face peeping out. Triangles 40k, 37k, 51k.
+
+## v227 (13 Dec): polish pass
+Burrball line's tail has a rope twist (two pale seams wound round it). Seedkick's standing leaves broader with midribs. Pyrouette's mane and shoulder leaves broader. Cindrel's eyes both show: round ember eyes wide open (the sly mood buried one under its socket). Still open: Cindrel's mushroom back legs, Smokelark's flat skull, Clapjab's boxy head, Pyrouette's upper ring.
