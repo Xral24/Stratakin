@@ -173,3 +173,9 @@ Count on 13 Dec: Earth 115 kinds (137 forms, 79 hand-drawn), Moon 65, Halo 64. A
 The trial: six young forms rebuilt in kin.js behind window.KIN_TRIAL (off in the game): Cindrel (front-heavy toad, all throat sac and singing mouth), Paddlet (a flat grinning hull with eyes on stalks), Grubble (nearly all head: stone brow, drill nose, tusked underbite), Trimble (a hedge-ball on its back, shears for a beak), Snapkin (stilt legs, fists bigger than its head, lightning ears, one-fang grin), Packrime (a question-mark neck, a hanging glum face, baskets too big for it). Alexander approved the direction ("Yeah, definitely"). Before/after: docs/trial/six-kin-trial.png. Weak spots he was told about: Packrime still reads a bit horse, Paddlet's paddles too thin. Next: carry the same push through their middle and final forms, then the rest of the set, and switch the trial on.
 
 Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick ink outline, ink inside where colours meet, soft element-coloured backdrop (docs/trial/cartridges-v191.png).
+
+### 13 Dec, after Rhydon (v200)
+17. Eyes sit in the face under a brow ridge, with a crease below. Never eye balls stuck on top of the head.
+18. Hands and feet have fingers and toes with claws in a different colour. No round blobs for hands or feet (leg4/leg2/arm2 now do this by default; `paw: true` for a soft foot, `claws: false` to drop them).
+19. Body and tail are one sweep (one tube from shoulders to tail tip), with bands round the tail. No tail stuck onto a rump.
+20. A belly plate is set into the front with a ledge of chest muscle over it, not a ball in front of the body.
