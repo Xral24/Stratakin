@@ -8,6 +8,7 @@ class MeshBuilder {
     this.nrm = withNormals || chunk ? new Float32Array(cap * 3) : null; this.bone = withNormals && !chunk ? new Float32Array(cap) : null;
     this.mat = new Uint8Array(cap); this.curMat = 0; // material class per vertex (chunk meshes): what the fragment shader paints
     this.curBone = 0; this.M = null; this.stack = []; // transform stack for entity parts (column-major 4x4, applied in vert())
+    this.ink = 1; // v217: how heavy the ink outline is on what comes next (stored as the normal's length; the entity shader reads it)
   }
   ensure(nv, ni) {
     if (this.nv + nv > this.pos.length / 3) {
@@ -29,7 +30,7 @@ class MeshBuilder {
       const NX = M[0] * nx + M[4] * ny + M[8] * nz, NY = M[1] * nx + M[5] * ny + M[9] * nz, NZ = M[2] * nx + M[6] * ny + M[10] * nz; const l = Math.hypot(NX, NY, NZ) || 1; nx = NX / l; ny = NY / l; nz = NZ / l; }
     this.pos[i * 3] = x; this.pos[i * 3 + 1] = y; this.pos[i * 3 + 2] = z;
     const ci = i * 4; this.col[ci] = Math.min(255, r * 255) | 0; this.col[ci + 1] = Math.min(255, g * 255) | 0; this.col[ci + 2] = Math.min(255, b * 255) | 0; this.col[ci + 3] = emissive ? 255 : Math.min(250, sky * 250) | 0;
-    if (this.nrm) { this.nrm[i * 3] = nx; this.nrm[i * 3 + 1] = ny; this.nrm[i * 3 + 2] = nz; } if (this.bone) this.bone[i] = this.curBone; if (this.bone2) { this.bone2[i * 2] = this.curBone2 ? this.curBone2[0] : 0; this.bone2[i * 2 + 1] = this.curBone2 ? this.curBone2[1] : 0; }
+    if (this.nrm) { const ik = this.chunk ? 1 : this.ink; this.nrm[i * 3] = nx * ik; this.nrm[i * 3 + 1] = ny * ik; this.nrm[i * 3 + 2] = nz * ik; } if (this.bone) this.bone[i] = this.curBone; if (this.bone2) { this.bone2[i * 2] = this.curBone2 ? this.curBone2[0] : 0; this.bone2[i * 2 + 1] = this.curBone2 ? this.curBone2[1] : 0; }
     this.mat[i] = this.curMat;
     this.nv++; return i;
   }
@@ -490,9 +491,9 @@ const R = (() => {
     mat4 M = uModel * B; vUV = aUV;
     vec3 p = aPos;
     if (uSway.x > 0.0) { float w = clamp((uSway.w - aPos.z) / max(uSway.w * 1.6 + 0.6, 0.6), 0.0, 1.0); p.x += sin(aPos.z * uSway.y + uSway.z) * uSway.x * w * w; }
-    vec3 n = normalize(mat3(M) * aNorm);
+    vec3 n = normalize(mat3(M) * aNorm); float ink = clamp(length(aNorm), 0.25, 1.0); /* v217: the normal's length carries how heavy this part's ink is: a small hard piece (a beak, a claw, a tooth, a spear) gets a finer line than a body, the way a drawn sprite does (Dude, 13 Dec) */
     vec4 w = M * vec4(p, 1.0);
-    if (uOutline > 0.0) { w.xyz += n * uOutline; w.xyz += normalize(w.xyz - uCamV) * uOutline * 2.6; } /* v200: the ink line is pushed back from the eye, so it shows where one part stands in front of another or against the sky, but not where a part grows out of the body (Dude, 13 Dec: the sprites have no line where a tail or arm joins) */
+    if (uOutline > 0.0) { w.xyz += n * uOutline * ink; w.xyz += normalize(w.xyz - uCamV) * uOutline * 2.6; } /* v200: the ink line is pushed back from the eye, so it shows where one part stands in front of another or against the sky, but not where a part grows out of the body (Dude, 13 Dec: the sprites have no line where a tail or arm joins) */
     vWorld = w.xyz; vNorm = n; vCol = aCol; vLocal = aPos; if (aCol.a > 0.99) { /* anything that glows (embers, lamps, flames) breathes and flickers, each little part to its own beat */ float fk = dot(floor(aPos * 5.0), vec3(3.1, 5.7, 2.3)); vCol.rgb *= 0.84 + 0.13 * sin(uTime * 5.1 + fk) + 0.08 * sin(uTime * 12.7 + fk * 1.7 + aPos.y * 8.0); }
     gl_Position = uPV * w;
   }`;
@@ -2872,7 +2873,7 @@ const R = (() => {
     state.fogColor = [0.5, 0.6, 0.7]; state.fogNear = 50; state.fogFar = 60; state.sun = [-0.45, 0.72, 0.53]; state.sunCol = [1.0, 0.95, 0.86]; state.sunAmt = 1; state.dayLight = 1; state.zenith = [0.5, 0.65, 0.95]; state.tint = [1, 1, 1]; state.ambient = 0.06; state.skyPass = true;
     const L = new Float32Array(24), LR = new Float32Array(8); for (let i = 0; i < 8; i++) { L[i * 3 + 1] = -999; LR[i] = 0.001; }
     setEntityUniforms(pv, { x: cx, y: cy, z: cz }, L, LR);
-    const ent = { x: 0, y: 0, z: 0, yaw: 0, scale: 1, mesh, model, hover: 0, skyMul: 1, anim: opts.anim || null, _portrait: true }; if (opts.glb) ent.glb = opts.glb; /* a model from a file, posed at rest */
+    const ent = { x: 0, y: 0, z: 0, yaw: 0, scale: 1, mesh, model, hover: 0, skyMul: 1, anim: opts.anim || null, _portrait: true, outlineMul: opts.outlineMul || 1 }; if (opts.glb) ent.glb = opts.glb; /* a model from a file, posed at rest */
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     const ol = state.outlines; state.outlines = opts.outline === false ? false : true; const vd = state.viewDist; state.viewDist = 100;
     drawEntities([ent], { x: cx, y: cy, z: cz }, performance.now()); state.outlines = ol; state.viewDist = vd;
