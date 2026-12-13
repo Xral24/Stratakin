@@ -1,7 +1,14 @@
-const { open } = require('/home/claude/strata-test/harness');
-(async () => { const h = await open(); await h.newGame('gill-1'); await h.calm();
-  const r = await h.ev(async () => { const p = G.player, c = Campaign.C(), w = (ms) => new Promise(r => setTimeout(r, ms)); const out = {}; const said = []; const ds = Dialogue.show; Dialogue.show = (a, l, cb) => { said.push(l[0].slice(0, 40)); cb && cb(); }; const t = []; UI.toast = (m) => t.push(m);
-    const n = { name: 'Old Brannock', x: p.x, z: p.z }; out.h0 = Campaign.fisherHook(n); c.rod = 1; G.stats.fished = 1; out.h1 = Campaign.fisherHook(n); out.ride = c.fishRide; out.h2 = Campaign.fisherHook(n);
-    let started = null; const ts = Taming.start; Taming.start = (k, o) => { started = { nick: k.nick, lvl: k.level, tame: k.sp.tame, mode: G.rideMode(k), o: Object.keys(o) }; setTimeout(() => o.onDone(k), 200); };
-    Object.defineProperty(p, 'inWater', { get: () => true, configurable: true }); const cw = console.warn; const warns = []; console.warn = (...a) => warns.push(a.join(' ')); Campaign.update(0.1, p, false); console.warn = cw; out.warns = warns; out.dbg = { inW: p.inWater, mount: !!p.mount, tam: Taming.active, dlg: Dialogue.active(), bat: Battle.active, at: c.fishAt, px: [p.x, p.z] }; await w(1500); out.started = started; await w(2200); out.ride2 = c.fishRide; const g = G.kin.find(k => k.nick === 'Gill'); out.inParty = !!g; out.req = g ? G.rideRequirement(g) : null; G.activeIdx = G.kin.indexOf(g); out.rideable = !!G.rideable(); out.h3 = Campaign.fisherHook(n); out.rod = c.rod; out.egg = c.waterEgg; out.h4 = Campaign.fisherHook(n); delete p.inWater; Taming.start = ts; Dialogue.show = ds; out.said = said; out.t = t.slice(-2); return out; });
-  console.log(JSON.stringify(r)); console.log(JSON.stringify(h.errors.slice(0, 3))); await h.close(); })();
+const { open } = require('./harness');
+(async () => { const h = await open(); const { page, ev } = h; await h.newGame(process.env.SEED || 'look-3'); try { await page.click('text=Skip', { timeout: 2500 }); } catch (e) {} await h.calm();
+  await ev(() => { Dialogue.show = () => {}; G.explain = () => {}; window.__t = []; UI.toast = (m) => window.__t.push(m); G.world.time = 0.45; G.timeFrozen = true; G.stats.camp = Object.assign(G.stats.camp || {}, { rogueTamed: true }); G.trainerLevel = 20;
+    const g = KIN.create(KIN.dex('earth').find(q => q.gill), 15); g.nick = 'Gill'; G.kin.unshift(g); const o = KIN.create(KIN.dex('earth').filter(q => !q.noWild && q.shape === 'quadruped')[0], 15); G.kin.push(o); });
+  const sp = await ev(() => Veil.spot());
+  await ev((s) => { const p = G.player; p.x = s.x + 0.5 + s.tz * 12; p.z = s.z + 0.5 - s.tx * 12; G.world.ensureAround(Math.floor(p.x / CH), Math.floor(p.z / CH), 2, 99); p.y = SEA + 0.4; }, sp);
+  await page.waitForTimeout(2500);
+  console.log('inWater', await ev(() => G.player.inWater), 'rideable gill', await ev(() => JSON.stringify(G.rideable() && G.rideable().label)));
+  await ev(() => { G.toggleRide(); }); await page.waitForTimeout(1500);
+  console.log('mounted', await ev(() => !!G.player.mount && G.player.mountMode), await ev(() => window.__t.slice(-1)[0]));
+  console.log('quadruped rideable?', await ev(() => { const k = G.kin[G.kin.length - 1]; return G.canRide(k); }), 'veil', await ev(() => G.canRide(KIN.create(KIN.dex('earth').find(q => q.veil), 10))));
+  for (const [yaw, f] of [[Math.PI / 2, 'gill1'], [Math.PI * 0.85, 'gill2']]) { await ev((y) => { G.orbit.yaw = G.player.yaw + y; G.orbit.pitch = -0.15; }, yaw); await page.waitForTimeout(2000); await page.screenshot({ path: '/home/claude/scratch/' + f + '.png' }); }
+  console.log('heights', await ev(() => { const p = G.player; return JSON.stringify({ py: p.y.toFixed(2), base: G.mountBase(p).toFixed(2), sea: SEA }); }));
+  console.log('ERRORS:', h.errors.slice(0, 3).join(' | ') || 'none'); await h.close(); })();

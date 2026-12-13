@@ -438,7 +438,7 @@ const Campaign = (() => {
       }
     }
   }
-  function skyEggSpecies() { const list = KIN.dex('earth').filter(sp => KIN.lives(sp, 'Sky') && (sp.shape === 'bird' || sp.shape === 'floater') && sp.rarity <= 1); const sp = list[0] || KIN.dex('earth').find(sp => sp.shape === 'bird'); sp.tame = true; return sp; }
+  function skyEggSpecies() { const list = KIN.dex('earth').filter(sp => KIN.lives(sp, 'Sky') && (sp.shape === 'bird' || sp.shape === 'floater') && sp.rarity <= 1); const sp = list[0] || KIN.dex('earth').find(sp => sp.shape === 'bird'); sp.tame = true; sp.skyMount = true; return sp; }
   function waterEggSpecies() { const list = KIN.dex('earth').filter(sp => sp.home && sp.home.layer === 'Water' && sp.shape === 'fish' && sp.rarity <= 1); const sp = list[1] || list[0]; sp.tame = true; return sp; }
 
   // ---------- talking ----------
@@ -466,7 +466,7 @@ const Campaign = (() => {
       if (!c.ranch) return say(['Ride? You? Nobody rides a Kin they have not been thrown off first.', 'I will teach you. But I need a paddock first, for the wild one they are bringing in. Wall in the square between my four posts, two blocks high, with a gap for a gate.', 'Any solid block does it. Planks are easiest: one log makes four at the table, and you will want about fifteen logs. Dirt or stone works too if you are short.'], () => { c.ranch = 1; });
       if (c.ranch === 1) return say(['The paddock. Two high, all the way round, between my four posts. Planks, logs, stone, dirt: anything solid. Leave one gap for the gate.']);
       if (c.ranch === 2 && !c.rogueTamed) return say(['They brought him in last night. Thunderhoof. Nobody has stayed on him longer than a breath.', 'He is in your paddock. Walk up and tap him to get on. He will throw his weight one way and then the other: lean against it with the stick and keep the needle in the middle. If he throws you, get up and try again.']);
-      return say(['To ride: make the one you want your lead Kin (menu, your Kin, tap it, Make lead) and the Ride button comes up on your screen. Press it again to climb off.', 'You ride now. But only a few kinds will ever take a rider: steeds, dinosaurs, the great ones. Your Kindex marks steeds with ♞.', 'Each one has to be broken in once. Then ride it: trust builds over a couple of hours and it gets faster. Leave it unridden for a long time (hours of play) and the trust slowly fades.']);
+      return say(['To ride: make the one you want your lead Kin (menu, your Kin, tap it, Make lead) and the Ride button comes up on your screen. Press it again to climb off.', 'You ride now. But almost nothing will take a rider. Thunderhoof will. Out there, maybe one or two others. You will know them when you meet them.', 'Each one has to be broken in once. Then ride it: trust builds over a couple of hours and it gets faster. Leave it unridden for a long time (hours of play) and the trust slowly fades.']);
     }
     if (n.job === 'hand') return say([['Hale was thrown seven times before he stayed on anything.', 'Feed them berries. They remember.', 'Mind the back legs.'][Math.floor(Math.random() * 3)]]);
     if (n.job === 'snow') {
@@ -536,7 +536,7 @@ const Campaign = (() => {
   // the fisherman, from Village: the rod first, then the water egg after your first fish
   function giveEgg(n) { const c = C(); Dialogue.show(n.name, ['Oh, and I forgot. I found this in my net last week. An egg, slippery. You have earned it.', 'Walk it, they say, and it hatches. Into something that swims, I would bet.'], () => { const sp = waterEggSpecies(); sp.eggLabel = 'water egg'; if (G.addEgg(sp, n.name, 400)) { c.rod = 2; c.waterEgg = true; UI.toast('A water egg. It hatches as you walk.', 'good'); } }); }
   let gillT = 0;
-  function gillSpecies() { const list = KIN.dex('earth').filter(sp => sp.home && sp.home.layer === 'Water' && sp.shape === 'fish' && sp.rarity <= 1); const sp = JSON.parse(JSON.stringify(list[0] || list[1])); sp.tame = true; return sp; }
+  function gillSpecies() { const g = KIN.dex('earth').find(sp => sp.gill); if (g) return g; const list = KIN.dex('earth').filter(sp => sp.home && sp.home.layer === 'Water' && sp.shape === 'fish' && sp.rarity <= 1); const sp = JSON.parse(JSON.stringify(list[0] || list[1])); sp.tame = true; return sp; } /* v190: her own body now, big enough to sit on */
   function gillTick(dt) { const c = C(); if (c.fishRide !== 1 || !c.fishAt) return; const p = G.player; gillT -= dt; if (gillT > 0 || !p.inWater || p.mount || Taming.active || Dialogue.active() || Battle.active || Math.hypot(p.x - c.fishAt.x, p.z - c.fishAt.z) > 60) return;
     const k = KIN.create(gillSpecies(), Math.max(8, G.trainerLevel || 1)); k.nick = 'Gill';
     Taming.start(k, { mode: 'water', need: 8, level: 0.2, noHurt: true, onFall: () => { gillT = 5; UI.toast('Gill rolls you off and circles back. Stay in the water: she will come up again.', 'bad'); },
@@ -557,7 +557,7 @@ const Campaign = (() => {
      Stay on and the sailfin joins you, and it swims at twice her pace. It is hinted at, never announced: Brannock mentions it, and the fin shows before it takes you. */
   let sailT = 0, sailCool = 20, finSeen = false;
   function sailSpecies() { const list = KIN.dex('earth').filter(sp => sp.home && sp.home.layer === 'Water' && sp.shape === 'fish').sort((a, b) => (b.rarity || 0) - (a.rarity || 0) || (b.size || 1) - (a.size || 1)); const sp = JSON.parse(JSON.stringify(list[0])); sp.tame = true; sp.sail = true; sp.size = (sp.size || 1) * 1.35; return sp; }
-  function sailTick(dt) { const c = C(); if (c.fishRide !== 2 || c.sail) return; const p = G.player; sailCool -= dt; if (!p.mount || p.mountMode !== 'water' || !p.inWater || p.mount.sp.sail || Taming.active || Dialogue.active() || Battle.active) { sailT = 0; return; }
+  function sailTick(dt) { return; /* v190: no more sailfin. Gill is the one sea ride, and as fast as it was (Dude, 13 Dec 2026: 'only like 1 or 2') */ const c = C(); if (c.fishRide !== 2 || c.sail) return; const p = G.player; sailCool -= dt; if (!p.mount || p.mountMode !== 'water' || !p.inWater || p.mount.sp.sail || Taming.active || Dialogue.active() || Battle.active) { sailT = 0; return; }
     const deep = (x, z) => world.colInfo(Math.floor(x), Math.floor(z)).h < SEA - 7; let open = deep(p.x, p.z); for (let k = 0; k < 8 && open; k++) { const a = k / 8 * Math.PI * 2; if (!deep(p.x + Math.cos(a) * 34, p.z + Math.sin(a) * 34)) open = false; } if (!open || sailCool > 0) { sailT = 0; return; }
     sailT += dt; if (sailT > 6 && !finSeen) { finSeen = true; UI.toast('A long fin cuts the water, keeping pace with Gill.'); } if (sailT < 12) return; sailT = 0; finSeen = false;
     const gill = p.mount, k = KIN.create(sailSpecies(), Math.max(12, (G.trainerLevel || 1) + 2)); k.nick = 'Sailfin'; p.mount = null;

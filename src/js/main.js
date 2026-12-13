@@ -192,6 +192,7 @@ G.toggleRide = function () {
   if (p.mount) { const was = p.mount; p.mount = null; if (was.borrowed) Camps.horseHome(); else UI.toast('You climb off.'); return; }
   const k = this.activeKin(); if (!k) return;
   if (k.sp.wish || k.sp.wishOf) { UI.toast(`${KIN.name(k)} walks beside you. It will not carry anyone, not even you.`); return; } /* v180: the egg's Kin is not a mount (Dude, 12 Dec 2026) */
+  if (!this.canRide(k)) { UI.toast(`${KIN.name(k)} will not carry a rider. Very few Kin ever do.`); return; }
   if (!(this.stats.camp || {}).rogueTamed && !k.sp.tame && !k.sp.fast && !k.sp.tidal) { UI.toast('You do not know how to ride yet. Dusty Hale teaches it, out at his ranch (♞ on the map).'); return; }
   if (this.rideMode(k) === 'land' && !((k.sp.steed || k.sp.fast || k.sp.tame || k.sp.legend || k.sp.apex) && !k.sp.noRide)) { UI.toast(`${KIN.name(k)} will not carry a rider. Only a few kinds of land Kin ever do: steeds (marked in your Kindex), the dinosaurs, and the legendaries.`); return; }
   const req = this.rideRequirement(k);
@@ -206,8 +207,12 @@ G.toggleRide = function () {
   UI.toast(mode === 'air' ? (k.level >= 20 ? `You climb onto ${KIN.name(k)}. Jump, then hold ▲ to climb, hold ▼ to come down, let go to hover. It lands you softly.` : `You climb onto ${KIN.name(k)}. It glides; at Lv 14 it will fly.`) : mode === 'water' ? `You climb onto ${KIN.name(k)}. It floats you; hold ▼ to dive.` : `You climb onto ${KIN.name(k)}.`, 'good');
 };
 // can your buddy carry you right now? The button only shows when the answer is yes (or when breaking it in is the next step), and says how: Ride, Fly or Swim
+/* v190 (Dude, 13 Dec 2026: 'only like 1 or 2 ... and then 3 with the other one'): riding is rare. Thunderhoof and the camp horses on land, Gill at sea,
+   the seahorse in the Atlantis ring, the bird from the nest egg, the long-neck; the steeds of the Moon and Halo on their own worlds. Nothing else takes a rider */
+G.canRide = function (k) { const sp = k && k.sp; if (!sp || sp.wish || sp.wishOf || sp.veil) return false; if (k.nick === 'Gill' && !sp.gill) { const g = KIN.dex('earth').find(q => q.gill); if (g) k.sp = g; }
+  if (k.sp.fast || k.sp.tidal || k.sp.gill || k.sp.sail || k.sp.skyMount) return true; { const nest = KIN.dex('earth').filter(q => KIN.lives(q, 'Sky') && (q.shape === 'bird' || q.shape === 'floater') && q.rarity <= 1)[0]; if (nest && k.sp.names && nest.names && k.sp.names[0] === nest.names[0]) return true; } /* the bird from the nest egg on the peak */ if (k.sp.dino && k.sp.shape === 'longneck') return true; if (k.sp.steed && this.worldId !== 'earth') return true; return false; };
 G.rideable = function () {
-  const p = this.player; const k = this.activeKin(); if (!k || k.hp <= 0 || p.flying) return null;
+  const p = this.player; const k = this.activeKin(); if (!k || k.hp <= 0 || p.flying) return null; if (!this.canRide(k)) return null;
   if (!(this.stats.camp || {}).rogueTamed && !k.sp.tame && !k.sp.fast && !k.sp.tidal) return null;
   const mode = this.rideMode(k); if (!mode) return null;
   if (mode === 'land' && !((k.sp.steed || k.sp.fast || k.sp.tame || k.sp.legend || k.sp.apex) && !k.sp.noRide)) return null;
@@ -225,7 +230,8 @@ function backTop(m) { return seatOf(m).top; }
 function seatOf(m) { if (m._seat) return m._seat; const bp = m.boxes.filter(b => (b.bone || 0) === 0 && b.k === 'blob' && b.w && b.h && b.d); /* body pieces only: a neck or a mane is a tube or a plate, never the saddle */ if (!bp.length) return (m._seat = { top: m.height * 0.62, zc: 0 }); let big = bp[0]; for (const b of bp) if (b.w * b.h * b.d > big.w * big.h * big.d) big = b; return (m._seat = { top: big.y + big.h, zc: big.z + big.d / 2, w: big.w }); }
 function hipOf(m) { if (m._hip != null) return m._hip; const leg = (m.bones || []).find(b => b && b.kind === 'leg'); return (m._hip = leg ? leg.piv[1] : 0.7); }
 // where the mount's feet are drawn: on the ground it stands on the visible surface, in the water it sits low like a swimmer
-G.mountBase = function (p) { return p.inWater ? p.y - 0.95 : p.y + p.drawLift(); };
+G.mountBase = function (p) { if (p.inWater && p.mount && p.mountMode === 'water') { /* v190: sat on her back just above the water, not dunked: her saddle 0.35 over the surface */ const w = this.world, fx = Math.floor(p.x), fz = Math.floor(p.z); let y = Math.floor(p.y); for (let i = 0; i < 4 && w.getBlock(fx, y + 1, fz) === B.WATER; i++) y++; for (let i = 0; i < 3 && w.getBlock(fx, y, fz) !== B.WATER; i++) y--; const st = seatOf(KIN.model(p.mount.sp, p.mount.stage)); return y + 0.9 + 0.35 - st.top; }
+  return p.inWater ? p.y - 0.95 : p.y + p.drawLift(); };
 /* the new Kin, to look at (Designer shortcuts): every stage of each line of the base set that has been built so far, stood in a row in front of you,
    alive (they breathe, blink, smoke) and turning slowly. The same button puts them away, and so does walking off */
 G.NEW_KIN = ['Kilnip', 'Burrball', 'Flicket', 'Ribbonfry', 'Grubble', 'Fluffseed', 'Drizzlet', 'Wishlop', 'Emberlop', 'Tidelop', 'Bloomlop', 'Pebblub', 'Dewlet', 'Halcyre', 'Embrelle', 'Oasling', 'Dunehop', 'Scrapkit', 'Amberlet', 'Strayling', 'Saltlet', 'Ecliptid', 'Ringlet', 'Siftlet', 'Fulgit', 'Mirlet', 'Solkin', 'Shardlet', 'Hushkin', 'Rivetling', 'Lunarch', 'Chillmite', 'Ionit', 'Lichlet', 'Tidalet', 'Hopplet', 'Craterkin', 'Glintlet', 'Pitlet', 'Mantlewyrm', 'Umbrarch', 'Loomwarden', 'Stormling', 'Choralette', 'Sparkdash', 'Glimmet', 'Penumbrix', 'Ventling', 'Belfrey', 'Mirrorfin', 'Petalette', 'Duskmote', 'Opalurch', 'Flakelet', 'Gearlet', 'Geodawn', 'Whirlet', 'Inkle', 'Packrime', 'Shalewing', 'Zaplet', 'Rimelet', 'Trimble', 'Cindrel', 'Knotlet', 'Husklet', 'Paddlet', 'Snapkin'];
