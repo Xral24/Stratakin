@@ -2226,24 +2226,24 @@ const KIN = (() => {
             tube(TP, TR, hide, { segs: 12, cap0: 'round', cap1: 'round' });
             blob(R(-0.3), hip - R(0.06), R(-0.3), R(0.3), sh - R(0.02), R(0.16), 1, hide, { under: hide2, n: 6 }); core(R(-0.3), hip, R(-0.3), R(0.3), sh, R(0.2));
             B(6, 'tail', [0, hip, R(-0.34)], { amp: 0.3 }); for (let i = 3; i < 6; i++) { const a = TP[i], b = TP[i + 1]; for (const f of [0.3, 0.75]) { const r = TR[i] + (TR[i + 1] - TR[i]) * f; ring(0, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, r * 1.02, r * 1.02, r * 0.07, hide2); } } bone = 0; /* bands round the tail like Rhydon's */
-            /* the bellows: a banded plate set into the chest, with the chest's ledge hanging over it */ blob(R(-0.21), hip + R(0.02), R(0.04), R(0.21), sh - R(0.12), R(0.27), 1, sac, { n: 5 });
-            for (let i = 0; i < 4; i++) { const y = hip + R(0.1) + i * R(0.085), w = R(0.2) - Math.abs(i - 1.5) * R(0.03); tube([[-w, y + R(0.015), R(0.17)], [0, y, R(0.272)], [w, y + R(0.015), R(0.17)]], [R(0.006), R(0.009), R(0.006)], hexMix(sac, hide2, 0.45), { segs: 5, cap0: 'round', cap1: 'round' }); }
-            for (const sd of [-1, 1]) blob(sd > 0 ? R(0.0) : R(-0.25), sh - R(0.24), R(-0.02), sd > 0 ? R(0.25) : R(0.0), sh - R(0.1), R(0.26), 1, hide, { n: 4 }); /* two slabs of chest muscle over the plate */
+            /* the bellows: a banded plate set into the chest, with the chest's ledge hanging over it */ blob(R(-0.21), hip + R(0.0), R(0.04), R(0.21), sh - R(0.22), R(0.27), 1, sac, { n: 5 });
+            for (let i = 0; i < 3; i++) { const y = hip + R(0.09) + i * R(0.085), w = R(0.2) - Math.abs(i - 1.5) * R(0.03); tube([[-w, y + R(0.015), R(0.17)], [0, y, R(0.272)], [w, y + R(0.015), R(0.17)]], [R(0.006), R(0.009), R(0.006)], hexMix(sac, hide2, 0.45), { segs: 5, cap0: 'round', cap1: 'round' }); }
+            for (const sd of [-1, 1]) blob(sd > 0 ? R(0.0) : R(-0.26), sh - R(0.34), R(-0.02), sd > 0 ? R(0.26) : R(0.0), sh - R(0.18), R(0.25), 1, hide, { n: 4 }); /* two slabs of chest muscle over the plate */
             arm2(sh - R(0.06), R(0.28), R(0.32), R(0.075), hide, hide2, { out: 0.55, fwd: 0.4 });
             B(1, 'head', [0, sh, R(0.06)], { still: true });
             /* v203: the head built on its bones first (Dude, 13 Dec: an open mouth is a hole). A skull that stops at the top of the mouth, a lower jaw hinged under it with a real gap between, the mouth's roof, floor and back wall set inside, so from the side you see into it and through it */
             blob(R(-0.23), sh, R(-0.1), R(0.23), sh + R(0.22), R(0.235), 1, hide, { n: 5 }); for (const sd of [-1, 1]) blob(sd * R(0.05), sh - R(0.12), R(-0.12), sd * R(0.3), sh + R(0.06), R(0.1), 1, hide, { n: 3 }); /* skull, and traps from it into the shoulders */
-            { const y = sh - R(0.015), z = R(0.27), w = R(0.15), toothC = '#f6f1e2', red = '#a8303e';
+            { const y = sh - R(0.015), z = R(0.27), w = R(0.15), toothC = '#f6f1e2', red = '#a8303e', jo = (typeof window !== 'undefined' && window.KIN_JAW != null) ? window.KIN_JAW : 1, J = (1 - jo) * w * 0.68; /* J lifts the lower jaw: 0 open, shut when KIN_JAW is 0 */
               blob(-w * 1.15, y + w * 0.06, z - w * 1.3, w * 1.15, y + w * 0.85, z + w * 0.12, 1, hide, { n: 5 }); /* upper jaw, part of the skull */
-              blob(-w * 1.0, y - w * 1.2, z - w * 1.25, w * 1.0, y - w * 0.62, z + w * 0.0, 1, hide, { n: 5 }); /* lower jaw */
+              blob(-w * 1.05, y - w * 1.4 + J, z - w * 1.3, w * 1.05, y - w * 0.62 + J, z + w * 0.02, 1, hide, { n: 5 }); /* lower jaw, a heavy chin */ blob(-w * 0.95, sh - R(0.2), z - w * 1.6, w * 0.95, y - w * 0.9, z - w * 0.35, 1, hide, { n: 4 }); /* the throat, running from under the chin down into the chest so the jaw is part of the head, not a shelf */
               for (const sd of [-1, 1]) blob(sd * w * 0.75, y - w * 0.9, z - w * 1.35, sd * w * 1.05, y + w * 0.3, z - w * 0.75, 1, hide, { n: 3 }); /* the hinge at each back corner, nothing further forward: the sides stay open */
               blob(-w * 0.95, y + w * 0.02, z - w * 1.15, w * 0.95, y + w * 0.12, z - w * 0.05, 1, red, { n: 3 }); /* roof of the mouth */
-              blob(-w * 0.9, y - w * 0.72, z - w * 1.1, w * 0.9, y - w * 0.6, z - w * 0.06, 1, red, { n: 3 }); /* floor */
+              blob(-w * 0.9, y - w * 0.72 + J, z - w * 1.1, w * 0.9, y - w * 0.6 + J, z - w * 0.06, 1, red, { n: 3 }); /* floor */
               blob(-w * 0.8, y - w * 0.7, z - w * 1.35, w * 0.8, y + w * 0.1, z - w * 0.95, 1, '#320810', { n: 3 }); /* the back of the throat */
-              blob(-w * 0.5, y - w * 0.68, z - w * 0.95, w * 0.5, y - w * 0.5, z - w * 0.2, 1, tongue, { n: 3 }); /* tongue lying on the floor */
+              blob(-w * 0.5, y - w * 0.68 + J, z - w * 0.95, w * 0.5, y - w * 0.5 + J, z - w * 0.2, 1, tongue, { n: 3 }); /* tongue lying on the floor */
               const zz = (x) => z - w * 0.02 - (x / w) * (x / w) * w * 0.42;
               for (let i = 0; i < 7; i++) { const x = (-0.78 + i * 0.26) * w, fang = i === 1 || i === 5; cone([x, y + w * 0.14, zz(x)], [0, -1, 0.08], w * (fang ? 0.42 : 0.17), w * (fang ? 0.085 : 0.06), toothC, { segs: 5 }); }
-              for (let i = 0; i < 5; i++) { const x = (-0.6 + i * 0.3) * w, tusk = i === 0 || i === 4; cone([x, y - w * 0.68, zz(x) - w * 0.02], [tusk ? x / w * 0.3 : 0, 1, 0.1], w * (tusk ? 0.34 : 0.14), w * (tusk ? 0.08 : 0.055), toothC, { segs: 5 }); }
+              for (let i = 0; i < 5; i++) { const x = (-0.6 + i * 0.3) * w, tusk = i === 0 || i === 4; cone([x, y - w * 0.68 + J, zz(x) - w * 0.04], [tusk ? x / w * 0.3 : 0, 1, 0.1], w * (tusk ? 0.34 : 0.14), w * (tusk ? 0.08 : 0.055), toothC, { segs: 5 }); }
               }
             /* eyes set into the face under a brow ridge, a crease below each, nothing stuck on top */
             for (const sd of [-1, 1]) { tube([[sd * R(0.04), sh + R(0.115), R(0.262)], [sd * R(0.12), sh + R(0.14), R(0.258)], [sd * R(0.21), sh + R(0.16), R(0.2)]], [R(0.022), R(0.026), R(0.012)], hide, { segs: 7, cap0: 'round', cap1: 'none' }); /* the brow is the ridge itself, angled down to the nose, not a separate eyebrow */ tube([[sd * R(0.07), sh + R(0.058), R(0.252)], [sd * R(0.12), sh + R(0.05), R(0.256)], [sd * R(0.17), sh + R(0.064), R(0.232)]], [R(0.004), R(0.006), R(0.003)], hexMix(hide2, '#1a0e0a', 0.5), { segs: 4, cap0: 'round', cap1: 'round' }); /* a crease under it */ }
