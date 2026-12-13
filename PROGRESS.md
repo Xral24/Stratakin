@@ -1179,3 +1179,6 @@ Leaf armour wraps right round (14 leaves a row, four rows, longer at the back li
 
 ## v197 (13 Dec): Plumeherald's tail
 Grows out of a rump, thick at the root, instead of starting at the edge of the body.
+
+## v198 (13 Dec): Plumeherald's back, Cindrel's smoke-signal story
+Plumeherald's back is one rounded hump with five chimneys rising out of it at different heights and leans (no row, no seam), side bumps removed (extra thigh and shoulder balls). Cindrel line Kindex lines rewritten around smoke signals (camps and villages send messages hill to hill with them).
