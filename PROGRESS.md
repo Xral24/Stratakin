@@ -1158,3 +1158,6 @@ Yard rebuilt 40x40: front court (gate, three cages on the left wall, the lock, a
 
 ## v190 (13 Dec): riding is rare; Gill is the big sea ride
 G.canRide: only Thunderhoof and the camp horses (fast), Gill (k_gill, new hand-drawn giant sailfish, size 1.5, Edda's rope round her shoulders, sailfin speed 13), the Atlantis seahorse (tidal), the nest-egg bird, the long-neck dinosaur, and Moon/Halo steeds on their own worlds. Everything else: "will not carry a rider. Very few Kin ever do." Old saves' Gill is swapped to the new species. Water mounts sit with the saddle 0.35 above the surface (mountBase), so you ride on her back instead of bobbing under. The separate sailfin encounter is retired. Dusty Hale's line changed to hint at "one or two others". Test t-gill.js.
+
+## v191 (13 Dec): cartridge art with the old Charizard sprite's punch
+cards.js art(): the rendered Kin is measured (alphaBox) and scaled to fill the frame (95% wide or 90% tall, feet at the bottom edge), camera a little lower so it looms, a thick dark ink outline (16 offset silhouettes), the element's glow behind it, colours pushed (contrast/saturate), and ink inside the shape where colours meet (innerInk). The painted scene behind goes soft (blur), takes the element's colour and gets rays, so the Kin is the only sharp thing. Live (small) cards keep a thin outline only. Test t-cards2.js.

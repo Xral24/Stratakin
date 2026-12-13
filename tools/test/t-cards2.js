@@ -1,0 +1,7 @@
+const { open } = require('./harness'); const fs = require('fs');
+(async () => { const h = await open(); const { ev, page } = h; await h.newGame('look-3'); try { await page.click('text=Skip', { timeout: 2500 }); } catch (e) {} await h.calm();
+  await ev(() => Cards.preload && Cards.preload(Object.values(Cards.BG || {}))); await page.waitForTimeout(2500);
+  const tag = process.env.TAG || 'a';
+  const urls = await ev(async () => { const d = KIN.dex('earth'); const pick = (f) => d.find(f); const sps = [pick(q => KIN.nativeId(q) === 'k_wishlop'), pick(q => q.veil), pick(q => q.gill), pick(q => KIN.nativeId(q) === 'k_kilnip'), pick(q => KIN.nativeId(q) === 'k_snapkin') || d[5], pick(q => KIN.nativeId(q) === 'k_mirrorfin') || d[9]];
+    const out = []; let id = 500; for (const sp of sps) { if (!sp) continue; const k = KIN.create(sp, 20); k.id = id++; k.pose = ['roar', 'pounce', 'stride', 'crouch', 'roar', 'glance'][out.length]; for (let r = 0; r < 2; r++) { const cv = document.createElement('canvas'); Cards.draw(cv, k, { where: 'Caught by the brook, day 3' }); if (r) out.push(cv.toDataURL('image/png')); await new Promise(res => setTimeout(res, 300)); } } return out; });
+  urls.forEach((u, i) => fs.writeFileSync(`/home/claude/scratch/c${tag}${i}.png`, Buffer.from(u.split(',')[1], 'base64'))); console.log(urls.length, 'ERRORS:', h.errors.slice(0, 2).join(' | ') || 'none'); await h.close(); })().catch(e => { console.log('ERR', e.message); process.exit(1); });
