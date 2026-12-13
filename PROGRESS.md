@@ -1247,3 +1247,9 @@ Trotlet > Canterling > Destrider (and every horse on the 'steed' plan, whatever 
 Weak spots, said plainly: Ampstag's jaws read as a beak from the front and hide its eyes. Kitefin's kites are planks, not true diamonds. Spoutsprite's silhouette is a bit of a skittle. Flarestrel and Pyrenix were only checked standing with wings folded, not in flight.
 
 Not yet rebuilt by hand (automatic skin only): every other line. On Earth that is the base-set natives not in the trial list (about 30 lines), the rare archetype lines (glow fawn, mushroom, raven, ember monkey, sail fish, ice wolf, puppeteer, seraph, robot, submarine fish, sea angel) and the three legend starters; all 30 Moon lines; all 29 Halo lines.
+
+## v233 (14 Dec, overnight): the glow fawn and the fox kit lines, and a beast builder
+A shared four-legged skeleton (`beast` in the COMMON block: shoulders, haunches, jointed legs with paws or hooves, spine, chest, neck, skull, muzzle, nose) so the next four-legged lines go faster.
+- Glow fawn > white hart: it carries light on its head. Two antler buds with a lit bulb each, then a full rack with a lantern hung from every tine, a ruff on its chest, spots fading with age.
+- Fox kit > ice wolf (the kit is also where the leaf, wind and shade fox lines start): ears and a brush far too big for it, the brush ending in a cut stone of its element. The wolf has a ridge of ice down its spine, ice claws, fangs, breath that shows and the end of its tail frozen into a blade.
+Sheet: docs/trial/fawn_and_fox_lines_v233.jpg.
