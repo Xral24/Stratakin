@@ -5811,6 +5811,9 @@ const SKIN = (() => {
   // a distance for each kind of shape. Ellipsoid: a close approximation that is exact on the surface, which is all that matters here
   function sdEll(p, px, py, pz) { const rx = p.r[0], ry = p.r[1], rz = p.r[2], x = px - p.c[0], y = py - p.c[1], z = pz - p.c[2];
     const k0 = len(x / rx, y / ry, z / rz), k1 = len(x / (rx * rx), y / (ry * ry), z / (rz * rz)); return k1 < 1e-9 ? -Math.min(rx, ry, rz) : k0 * (k0 - 1) / k1; }
+  /* a turned ellipsoid: into its own axes first */
+  function sdOri(p, px, py, pz) { const dx = px - p.c[0], dy = py - p.c[1], dz = pz - p.c[2], A = p.ax, x = dx * A[0][0] + dy * A[0][1] + dz * A[0][2], y = dx * A[1][0] + dy * A[1][1] + dz * A[1][2], z = dx * A[2][0] + dy * A[2][1] + dz * A[2][2], rx = p.r[0], ry = p.r[1], rz = p.r[2];
+    const k0 = len(x / rx, y / ry, z / rz), k1 = len(x / (rx * rx), y / (ry * ry), z / (rz * rz)); return k1 < 1e-9 ? -Math.min(rx, ry, rz) : k0 * (k0 - 1) / k1; }
   function sdRBox(p, px, py, pz) { const rr = p.rr, qx = Math.abs(px - p.c[0]) - (p.r[0] - rr), qy = Math.abs(py - p.c[1]) - (p.r[1] - rr), qz = Math.abs(pz - p.c[2]) - (p.r[2] - rr);
     return len(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rr; }
   // a cone with rounded ends between two spheres (Inigo Quilez's round cone); a tube is a chain of them
@@ -5823,6 +5826,7 @@ const SKIN = (() => {
   function sdTube(p, px, py, pz) { let d = 1e9; for (const s of p.segs) { const v = sdRCone(s, px, py, pz); if (v < d) d = v; } return d; }
   // turn a part from kin.js into a shape with its bounds
   function prim(b, i) {
+    if (b.k === 'blob' && b.ori) return { i, c: b.ori.c, ax: b.ori.ax, r: b.ori.r, lo: [b.x, b.y, b.z], hi: [b.x + b.w, b.y + b.h, b.z + b.d], sd: sdOri };
     if (b.k === 'blob') { const c = [b.x + b.w / 2, b.y + b.h / 2, b.z + b.d / 2], r = [Math.max(1e-3, b.w / 2), Math.max(1e-3, b.h / 2), Math.max(1e-3, b.d / 2)];
       const p = { i, c, r, lo: [c[0] - r[0], c[1] - r[1], c[2] - r[2]], hi: [c[0] + r[0], c[1] + r[1], c[2] + r[2]] };
       if (b.round >= 0.95) p.sd = sdEll; else { p.rr = Math.max(1e-3, b.round * Math.min(r[0], r[1], r[2])); p.sd = sdRBox; } return p; }
@@ -8086,6 +8090,14 @@ const KIN = (() => {
     const box = (x, y, z, w, h, d, c, emis) => parts.push({ x: x * SX, y: y * SY, z: z * SZ, w: w * SX, h: h * SY, d: d * SZ, c, emis, bone });
     const blob = (x0, y0, z0, x1, y1, z1, round, c, o) => { const a = Math.min(x0, x1) * SX, b = Math.min(y0, y1) * SY, d = Math.min(z0, z1) * SZ; parts.push({ k: 'blob', x: a, y: b, z: d, w: Math.abs(x1 - x0) * SX, h: Math.abs(y1 - y0) * SY, d: Math.abs(z1 - z0) * SZ, round, c, emis: !!(o && o.emis), o: o || null, bone, sk: skinG }); };
     const ball = (x, y, z, r, c, o) => blob(x - r, y - r, z - r, x + r, y + r, z + r, 1, c, o);
+    /* v211: an ellipsoid turned to face any way (ears, leaves, flat plates of hide): centre c, long axis along u, its flat face toward wdir, r = [along, across, thickness] */
+    const oblob = (c, u, wdir, r, col, o) => { const S = [SX, SY, SZ], nz = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const U0 = nz(u); let W0 = nz(wdir); { const d = dot(W0, U0); W0 = nz([W0[0] - U0[0] * d, W0[1] - U0[1] * d, W0[2] - U0[2] * d]); }
+      const V0 = [W0[1] * U0[2] - W0[2] * U0[1], W0[2] * U0[0] - W0[0] * U0[2], W0[0] * U0[1] - W0[1] * U0[0]];
+      const sc = (a) => [a[0] * S[0], a[1] * S[1], a[2] * S[2]], Uw = sc(U0), Vw = sc(V0), Ww = sc(W0), lu = Math.hypot(...Uw), lv = Math.hypot(...Vw), lw = Math.hypot(...Ww);
+      const a0 = nz(Uw); let a2 = nz(Ww); { const d = dot(a2, a0); a2 = nz([a2[0] - a0[0] * d, a2[1] - a0[1] * d, a2[2] - a0[2] * d]); } const a1 = [a2[1] * a0[2] - a2[2] * a0[1], a2[2] * a0[0] - a2[0] * a0[2], a2[0] * a0[1] - a2[1] * a0[0]];
+      const rr = [r[0] * lu, r[1] * lv, r[2] * lw], C = P3(c), ext = [0, 1, 2].map(i => Math.sqrt((a0[i] * rr[0]) ** 2 + (a1[i] * rr[1]) ** 2 + (a2[i] * rr[2]) ** 2));
+      parts.push({ k: 'blob', x: C[0] - ext[0], y: C[1] - ext[1], z: C[2] - ext[2], w: 2 * ext[0], h: 2 * ext[1], d: 2 * ext[2], round: 1, c: col, emis: !!(o && o.emis), o: o || null, bone, sk: skinG, ori: { c: C, ax: [a0, a1, a2], r: rr } }); };
     const tube = (path, radii, c, o) => { const pp = path.map(P3); const rr = radii.map(r => Array.isArray(r) ? [r[0] * SR, r[1] * SR] : [r * SR, r * SR]); const mr = Math.max(...rr.map(r => Math.max(r[0], r[1]))); const xs = pp.map(p => p[0]), ys = pp.map(p => p[1]), zs = pp.map(p => p[2]); const x = Math.min(...xs) - mr, y = Math.min(...ys) - mr, z = Math.min(...zs) - mr; parts.push({ k: 'tube', path: pp, radii: rr, c, emis: !!(o && o.emis), o: o || null, bone, sk: skinG, x, y, z, w: Math.max(...xs) + mr - x, h: Math.max(...ys) + mr - y, d: Math.max(...zs) + mr - z }); };
     const plate = (pts, t, c, o) => { const pp = pts.map(P3); const xs = pp.map(p => p[0]), ys = pp.map(p => p[1]), zs = pp.map(p => p[2]); const x = Math.min(...xs) - t, y = Math.min(...ys) - t, z = Math.min(...zs) - t; parts.push({ k: 'plate', pts: pp, t: t * s, c, emis: !!(o && o.emis), o: o || null, bone, x, y, z, w: Math.max(...xs) + t - x, h: Math.max(...ys) + t - y, d: Math.max(...zs) + t - z }); };
     const cone = (b, dir, len, r, c, o) => { const l = Math.hypot(dir[0], dir[1], dir[2]) || 1; const u = [dir[0] / l, dir[1] / l, dir[2] / l]; tube([b, [b[0] + u[0] * len * 0.5, b[1] + u[1] * len * 0.5, b[2] + u[2] * len * 0.5], [b[0] + u[0] * len, b[1] + u[1] * len, b[2] + u[2] * len]], [r, r * 0.55, 0.0005], c, Object.assign({ cap0: 'flat', cap1: 'none', segs: 6 }, o || {})); };
@@ -8249,8 +8261,20 @@ const KIN = (() => {
         fist(sd, wrp, [wrp[0] - elp[0], wrp[1] - elp[1], wrp[2] - elp[2]], R, fcol, o); bone = 0; };
       /* a spark bolt (an ear, a tail): a root of skin it grows out of, then the zigzag of light itself */
       const bolt = (base, dir, L, r, col, o = {}) => { const d = nrm3(dir), side = nrm3(cross3(d, Math.abs(d[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), at = (a, b) => [base[0] + d[0] * a + side[0] * b, base[1] + d[1] * a + side[1] * b, base[2] + d[2] * a + side[2] * b];
-        tube([at(-r * 2.2, 0), at(r * 0.6, 0)], [r * 1.7, r * 1.15], o.root || C.body, { segs: 6, cap0: 'round', cap1: 'round' });
+        if (o.horn) tube([at(-r * 3, 0), at(r * 0.6, 0), at(r * 2.4, 0)], [r * 2.3, r * 1.55, r * 1.05], o.root || C.body, { segs: 7, cap0: 'round', cap1: 'round' }); /* a horn's base: thick where it leaves the skull, narrowing as the light takes over */
+        else tube([at(-r * 2.2, 0), at(r * 0.6, 0)], [r * 1.7, r * 1.15], o.root || C.body, { segs: 6, cap0: 'round', cap1: 'round' });
         tube([at(0, 0), at(L * 0.32, L * 0.14), at(L * 0.5, -L * 0.08), at(L * 0.78, L * 0.12), at(L, 0)], [r, r * 0.9, r * 0.8, r * 0.6, r * 0.2], col, { emis: true, segs: 5, cap0: 'round', cap1: 'round' }); };
+      /* v211: an ear grown out of the side of the head (Dude, 13 Dec: "add some cool shaped ears"): a leaf of skin from base to tip, its open face toward face, the inside
+         painted. o.notch: a V bitten out of the tip; o.lumps: thickened and battered, a fighter's ear; o.tipC: the tip a colour of its own */
+      const ear = (sd, base, tip, width, thick, face, col, inner, o = {}) => { const u = [tip[0] - base[0], tip[1] - base[1], tip[2] - base[2]], L = Math.hypot(u[0], u[1], u[2]), U = nrm3(u), at = (t) => [base[0] + u[0] * t, base[1] + u[1] * t, base[2] + u[2] * t];
+        let W = nrm3(face); { const d = W[0] * U[0] + W[1] * U[1] + W[2] * U[2]; W = nrm3([W[0] - U[0] * d, W[1] - U[1] * d, W[2] - U[2] * d]); } const V = cross3(W, U), off = (p, a, b) => [p[0] + V[0] * a + W[0] * b, p[1] + V[1] * a + W[1] * b, p[2] + V[2] * a + W[2] * b];
+        tube([at(-0.25), at(0.15)], [thick * 1.7, thick * 1.25], col, { segs: 6, cap0: 'round', cap1: 'round' }); /* the root, sunk in the head */
+        oblob(at(0.42), U, W, [L * 0.46, width, thick], col, { n: 4 }); /* the ear */
+        if (o.notch) for (const sg of [-1, 1]) oblob(off(at(0.8), sg * width * 0.45, 0), [U[0] + V[0] * sg * 0.4, U[1] + V[1] * sg * 0.4, U[2] + V[2] * sg * 0.4], W, [L * 0.24, width * 0.3, thick * 0.85], col, { n: 3 }); /* two points with a bite between */
+        else oblob(at(0.78), U, W, [L * 0.27, width * 0.5, thick * 0.85], col, { n: 3 }); /* the point */
+        if (o.lumps) for (const [t, a] of [[0.55, 0.85], [0.3, -0.8], [0.68, -0.6]]) { const q = off(at(t), a * width, thick * 0.2); ball(q[0], q[1], q[2], thick * 0.9, col, { n: 3 }); } /* cauliflower lumps along the rim */
+        if (inner) oblob(off(at(0.5), 0, thick * 0.85), U, W, [L * 0.36, width * 0.62, thick * 0.6], inner, { paint: true, soft: thick * 0.15 }); /* the inside of the ear */
+        if (o.tipC) { const q = at(0.9); ball(q[0], q[1], q[2], L * 0.17, o.tipC, { paint: true, soft: thick * 0.25 }); } };
       const leg4 = (y, xw, zf, zb, th, c, fc, o = {}) => { const sp2 = o.splay || 0; for (const [sd, lz, bi, ph] of [[-1, zf, 2, 0], [1, zf, 3, Math.PI], [-1, zb, 4, Math.PI], [1, zb, 5, 0]]) { B(bi, 'leg', [sd * xw, y, lz], { phase: ph, len: y }); blob(sd * xw - th * 1.45, y - th * 2.4, lz - th * 1.55, sd * xw + th * 1.45, y + th * 1.5, lz + th * 1.55, 1, o.haunch || c, { n: 3 }); /* v200: taller than wide, tapering down into the leg like a thigh, not a ball */ /* v192: a haunch where the leg comes out of the body, so it grows out instead of being stuck on (Dude, 13 Dec) */
         const fx = sd * xw * (1 + sp2 * 1.6); tube([[sd * xw, y, lz], [sd * xw * (1 + sp2), y * 0.5, lz + (o.knee == null ? 0.03 : o.knee)], [fx, 0.07, lz]], [th, th * 0.85, th * 0.75], c, { cap0: 'round', cap1: 'none' });
         foot(fx, lz, th, fc, o.toe || 1.9, o); } bone = 0; legLen = y; };
@@ -9191,7 +9215,8 @@ const KIN = (() => {
             eye: { x: 0.078, y: 0.59, r: 0.046, col: eyeC, mood: 'sly' }, brow: [[0.025, 0.045], [0.065, 0.06], [0.11, 0.07], [0.15, 0.062]], browR: 0.017, browCock: 0.02 });
           blob(-0.22, 0.67, -0.22, 0.22, 0.82, 0.14, 1, og, { paint: true, soft: 0.012 }); /* the gold cap of its head */
           for (let i = 0; i < 3; i++) tube([[(i - 1) * 0.06, 0.7, 0.03 - i * 0.03], [(i - 1) * 0.08, 0.79, -0.01 - i * 0.03], [(i - 1) * 0.1, 0.84, -0.04 - i * 0.03]], [0.045, 0.03, 0.012], og, { segs: 6, cap0: 'round', cap1: 'round' }); /* the tuft, in the same clay */
-          for (const sd of [-1, 1]) bolt([sd * 0.15, 0.68, -0.03], [sd * 0.6, 1, -0.25], 0.22, 0.026, glow, { root: og }); /* spark bolts for ears */
+          for (const sd of [-1, 1]) { bolt([sd * 0.15, 0.68, -0.03], [sd * 0.6, 1, -0.25], 0.22, 0.026, glow, { root: og }); /* its horns: spark bolts */
+            ear(sd, [sd * 0.16, 0.58, -0.05], [sd * 0.35, 0.64, -0.1], 0.075, 0.021, [sd * 0.25, 0.15, 1], sl, og); } /* v211: big round ears out to the sides under the horns, gold inside */
           bone = 0; B(6, 'tail', [0, 0.16, -0.12], { amp: 0.8 }); bolt([0, 0.17, -0.12], [0, -0.25, -1], 0.2, 0.022, glow, { root: sl }); bone = 0; skinG = 0;
         } else if (P === 'k_shalewing') { /* the slate fledgling, feathers the Pokémon way: a smooth stone-grey egg of a body, head sunk into the shoulders, and the feathers only where they break the outline:
              four big slate 'fingers' fanning off each folded wing, a three-plume crest swept back, a stiff tail fan; a hooked beak half open; heavy brows like ledges of rock */
@@ -9320,7 +9345,8 @@ const KIN = (() => {
             headKit({ skull: [0, hip + X(0.56), X(0.02), X(0.13), X(0.12), X(0.13)], m: { y: hip + X(0.475), z: X(0.15), w: X(0.088) }, teeth: 'fang1', open: 0.7, smile: 0.8, muzzle: true, jawFront: -0.06, chin: true, throat: hip + X(0.36), skin: fur, dark: hexMix(fur, '#3a2a18', 0.6),
               eye: { x: X(0.058), y: hip + X(0.565), r: X(0.032), col: eyeC, mood: 'sly' }, brow: [[X(0.015), X(0.04)], [X(0.05), X(0.055)], [X(0.09), X(0.065)], [X(0.12), X(0.06)]], browR: X(0.014), browCock: X(0.018) });
             blob(X(-0.16), hip + X(0.62), X(-0.16), X(0.16), hip + X(0.74), X(0.1), 1, og, { paint: true, soft: X(0.01) }); /* the gold cap */
-            for (const sd of [-1, 1]) bolt([sd * X(0.09), hip + X(0.63), X(-0.05)], [sd * 0.35, 0.45, -1], X(0.3), X(0.026), glow, { root: og }); /* ears swept back like a quiff */
+            for (const sd of [-1, 1]) { bolt([sd * X(0.09), hip + X(0.63), X(-0.05)], [sd * 0.35, 0.45, -1], X(0.3), X(0.026), glow, { root: og }); /* its horns, swept back like a quiff */
+              ear(sd, [sd * X(0.115), hip + X(0.54), X(-0.02)], [sd * X(0.29), hip + X(0.59), X(-0.12)], X(0.05), X(0.018), [sd * 0.7, 0.2, 0.7], sl, og, { tipC: dk2 }); } /* v211: long pointed ears out to the sides under the horns, dark at the tips */
             bone = 0; B(6, 'tail', [0, hip - X(0.02), X(-0.07)], { amp: 0.8 }); bolt([0, hip - X(0.02), X(-0.07)], [0, -0.4, -1], X(0.26), X(0.022), glow, { root: sl }); bone = 0;
           } else { const hip = X(0.34);
             leg2(hip, X(0.11), X(0.06), sl, og, { toe: 2 }); for (const sd of [-1, 1]) blob(sd * X(0.11) - X(0.085), hip * 0.4, X(-0.08), sd * X(0.11) + X(0.085), hip + X(0.04), X(0.09), 1, sl, { n: 4, blend: 0.6 }); /* thighs like trunks */
@@ -9335,7 +9361,8 @@ const KIN = (() => {
             headKit({ skull: [0, hip + X(0.67), X(0.07), X(0.135), X(0.115), X(0.13)], m: { y: hip + X(0.58), z: X(0.21), w: X(0.09) }, teeth: 'fangs', open: 0.5, muzzle: true, jawFront: 0.3, chin: true, throat: hip + X(0.44), skin: fur, dark: hexMix(fur, '#3a2a18', 0.6),
               eye: { x: X(0.06), y: hip + X(0.675), r: X(0.03), col: eyeC, mood: 'grim' }, brow: [[X(0.012), X(0.036)], [X(0.05), X(0.05)], [X(0.095), X(0.062)], [X(0.135), X(0.066)]], browR: X(0.02) }); /* the brow sits above the eye, low at the nose: a scowl */
             blob(X(-0.15), hip + X(0.71), X(-0.14), X(0.15), hip + X(0.82), X(0.12), 1, og, { paint: true, soft: X(0.01) });
-            for (const sd of [-1, 1]) bolt([sd * X(0.08), hip + X(0.72), X(0.0)], [sd * 0.5, 0.45, -1], X(0.36), X(0.033), glow, { root: og });
+            for (const sd of [-1, 1]) { bolt([sd * X(0.08), hip + X(0.72), X(0.0)], [sd * 0.5, 0.45, -1], X(0.36), X(0.033), glow, { root: og }); /* its horns */
+              ear(sd, [sd * X(0.12), hip + X(0.645), X(0.03)], [sd * X(0.27), hip + X(0.665), X(-0.04)], X(0.062), X(0.03), [sd * 0.6, 0.1, 0.8], sl, og, { lumps: true, notch: sd > 0 }); } /* v211: thick fighter's ears, battered, one with a bite out of it */
             for (let i = 0; i < 7; i++) { const y = hip + X(0.6) - i * X(0.075), z = X(-0.15) - Math.sin(Math.min(1, i / 3) * 1.4) * X(0.03), x = (i % 2 ? 1 : -1) * X(0.035); tube([[x, y - X(0.02), z + X(0.08)], [x, y, z - X(0.005)]], [X(0.05), X(0.032)], sl, { segs: 6 }); skinG = 0; cone([x, y, z], [x * 5, 0.55 - i * 0.05, -1], X(0.22) - i * X(0.012), X(0.03), i % 2 ? dk2 : hexMix(dk2, sl, 0.4), { segs: 5 }); skinG = 1; } /* a mane of quills down the back, each from a root in the skin */
             bone = 0; B(6, 'tail', [0, hip, X(-0.13)], { amp: 0.6 }); bolt([0, hip, X(-0.13)], [0, -0.35, -1], X(0.3), X(0.03), glow, { root: sl }); bone = 0;
           }
@@ -13877,7 +13904,8 @@ const KIN = (() => {
       if (b.rot) { mb.push(); mb.rotate(b.rot.rx || 0, b.rot.ry || 0, b.rot.rz || 0, b.rot.piv); }
       if (b.k === 'blob' && b.round > 0.01) { const sz = Math.max(b.w, b.h, b.d) / 2, lg = (typeof window !== 'undefined' && window.__lowGeo) || (b.o && b.o.n && b.o.n <= 2 && sz < 0.26 && !(typeof window !== 'undefined' && window.__fine)); /* a piece its design marked as plain (a scale, a puff, one of dozens) is rounded, but not as finely as a body */ o.n = Math.max(o.n || 0, lg ? (sz >= 0.26 ? 6 : sz >= 0.1 ? 4 : 3) : sz >= 0.26 ? 9 : sz >= 0.1 ? (busy ? 5 : 6) : sz >= 0.04 && !busy ? 4 : 3); if (busy && sz < 0.1 && o.n > 3) o.n = 3; } /* rounder forms: no visible facets on a body */
       if (b.k === 'tube') { let mr = 0; for (const r of b.radii) mr = Math.max(mr, Array.isArray(r) ? Math.max(r[0], r[1]) : r); o.segs = Math.max(o.segs || 8, mr >= 0.12 ? 14 : mr >= 0.05 ? 10 : 6); }
-      if (b.k === 'blob') mb.blob(b.x, b.y, b.z, b.x + b.w, b.y + b.h, b.z + b.d, b.round, col, o);
+      if (b.k === 'blob' && b.ori) { const q = b.ori, A = q.ax; mb.push(); mb.mul([A[0][0], A[0][1], A[0][2], 0, A[1][0], A[1][1], A[1][2], 0, A[2][0], A[2][1], A[2][2], 0, q.c[0], q.c[1], q.c[2], 1]); mb.blob(-q.r[0], -q.r[1], -q.r[2], q.r[0], q.r[1], q.r[2], 1, col, o); mb.pop(); }
+      else if (b.k === 'blob') mb.blob(b.x, b.y, b.z, b.x + b.w, b.y + b.h, b.z + b.d, b.round, col, o);
       else if (b.k === 'tube') mb.tube(b.path, b.radii, col, o);
       else if (b.k === 'plate') mb.plate(b.pts, b.t, col, o);
       else if (b.k === 'ribbon') mb.ribbon(b.spine, b.widths, col, o);

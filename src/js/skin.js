@@ -12,6 +12,9 @@ const SKIN = (() => {
   // a distance for each kind of shape. Ellipsoid: a close approximation that is exact on the surface, which is all that matters here
   function sdEll(p, px, py, pz) { const rx = p.r[0], ry = p.r[1], rz = p.r[2], x = px - p.c[0], y = py - p.c[1], z = pz - p.c[2];
     const k0 = len(x / rx, y / ry, z / rz), k1 = len(x / (rx * rx), y / (ry * ry), z / (rz * rz)); return k1 < 1e-9 ? -Math.min(rx, ry, rz) : k0 * (k0 - 1) / k1; }
+  /* a turned ellipsoid: into its own axes first */
+  function sdOri(p, px, py, pz) { const dx = px - p.c[0], dy = py - p.c[1], dz = pz - p.c[2], A = p.ax, x = dx * A[0][0] + dy * A[0][1] + dz * A[0][2], y = dx * A[1][0] + dy * A[1][1] + dz * A[1][2], z = dx * A[2][0] + dy * A[2][1] + dz * A[2][2], rx = p.r[0], ry = p.r[1], rz = p.r[2];
+    const k0 = len(x / rx, y / ry, z / rz), k1 = len(x / (rx * rx), y / (ry * ry), z / (rz * rz)); return k1 < 1e-9 ? -Math.min(rx, ry, rz) : k0 * (k0 - 1) / k1; }
   function sdRBox(p, px, py, pz) { const rr = p.rr, qx = Math.abs(px - p.c[0]) - (p.r[0] - rr), qy = Math.abs(py - p.c[1]) - (p.r[1] - rr), qz = Math.abs(pz - p.c[2]) - (p.r[2] - rr);
     return len(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rr; }
   // a cone with rounded ends between two spheres (Inigo Quilez's round cone); a tube is a chain of them
@@ -24,6 +27,7 @@ const SKIN = (() => {
   function sdTube(p, px, py, pz) { let d = 1e9; for (const s of p.segs) { const v = sdRCone(s, px, py, pz); if (v < d) d = v; } return d; }
   // turn a part from kin.js into a shape with its bounds
   function prim(b, i) {
+    if (b.k === 'blob' && b.ori) return { i, c: b.ori.c, ax: b.ori.ax, r: b.ori.r, lo: [b.x, b.y, b.z], hi: [b.x + b.w, b.y + b.h, b.z + b.d], sd: sdOri };
     if (b.k === 'blob') { const c = [b.x + b.w / 2, b.y + b.h / 2, b.z + b.d / 2], r = [Math.max(1e-3, b.w / 2), Math.max(1e-3, b.h / 2), Math.max(1e-3, b.d / 2)];
       const p = { i, c, r, lo: [c[0] - r[0], c[1] - r[1], c[2] - r[2]], hi: [c[0] + r[0], c[1] + r[1], c[2] + r[2]] };
       if (b.round >= 0.95) p.sd = sdEll; else { p.rr = Math.max(1e-3, b.round * Math.min(r[0], r[1], r[2])); p.sd = sdRBox; } return p; }
