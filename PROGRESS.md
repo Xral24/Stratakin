@@ -1197,3 +1197,6 @@ Snapkin (fists, ears; the bolts stay as horns), Paddlet (boat hull, stalk eyes, 
 
 ## v218 (13 Dec): slate falcon polish
 Shards taper to points, broad overlapping secondaries with a scalloped trailing edge, Slatehawk glides in a higher V, Cragmantle mantles in a deeper arch, bird feet with toes and talons, moss as flat cushions, lighter slate. Young Shalewing skin coarser: 57k to 40k triangles, same look.
+
+## v219 (13 Dec): the grown slate falcons get their eyes back
+Slatehawk's eyes were buried under the skin and Cragmantle's barely showed. The skin's blend scales with the whole Kin's size, and the spread wings made it swell over the face. A per-Kin tighter blend (`skinK0`) fixes it; the eyes are also bigger, with the yellow ring matched to the young one's.
