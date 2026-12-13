@@ -1182,3 +1182,6 @@ Grows out of a rump, thick at the root, instead of starting at the edge of the b
 
 ## v198 (13 Dec): Plumeherald's back, Cindrel's smoke-signal story
 Plumeherald's back is one rounded hump with five chimneys rising out of it at different heights and leans (no row, no seam), side bumps removed (extra thigh and shoulder balls). Cindrel line Kindex lines rewritten around smoke signals (camps and villages send messages hill to hill with them).
+
+## v199 (13 Dec): Plumeherald cleaned up
+No rump ledge and no vent mounds: the chimneys flare straight out of the hump, the tail straight out of the body.
