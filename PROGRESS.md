@@ -1176,3 +1176,6 @@ A cape of big overlapping leaves down Topiarch's back, hem cut into points; its 
 
 ## v196 (13 Dec): Topiarch's leaves one suit
 Leaf armour wraps right round (14 leaves a row, four rows, longer at the back like a cape), hem all round. No gap between front and back.
+
+## v197 (13 Dec): Plumeherald's tail
+Grows out of a rump, thick at the root, instead of starting at the edge of the body.
