@@ -1164,3 +1164,6 @@ cards.js art(): the rendered Kin is measured (alphaBox) and scaled to fill the f
 
 ## v192 (13 Dec): first batch of redesigned Kin, and Kindex stories
 Seven lines rebuilt in all three forms to the 13 Dec direction (FABLE-BRIEF.md, rules 1-14): Cindrel/Smokelark/Plumeherald, Paddlet/Oarfin/Regattan, Grubble/Tunnelor/Quarrywyrm, Trimble/Shearling/Topiarch, Snapkin/Clapjab/Thunderfist, Packrime/Caravice/Glacierdrom, Shalewing/Slatehawk/Cragmantle. Each its own build per stage, own eyes and mouth and teeth, heads joined to bodies, coats the Pokémon way, muscle on the fighters. On in the game (window.KIN_TRIAL = false shows the old ones). Each has a story line per form (sp.lore); the Kindex now opens a page per caught Kin with its furthest raised form big and the lines for forms you have reached. Picture: docs/trial/batch1-lines.png. Tests t-lines.js, t-dexentry.js.
+
+## v193 (13 Dec): batch 1 fixes
+Limbs grow out of bodies (haunch/thigh/shoulder in leg4, leg2, arm2: affects every Kin that uses them). Mouths set into faces (maw lip option, lips() helper, mouth line scaled to the mouth). Young Snapkin rebuilt as a round little bruiser so the three stages differ. Brief rule 15.
