@@ -1167,3 +1167,6 @@ Seven lines rebuilt in all three forms to the 13 Dec direction (FABLE-BRIEF.md, 
 
 ## v193 (13 Dec): batch 1 fixes
 Limbs grow out of bodies (haunch/thigh/shoulder in leg4, leg2, arm2: affects every Kin that uses them). Mouths set into faces (maw lip option, lips() helper, mouth line scaled to the mouth). Young Snapkin rebuilt as a round little bruiser so the three stages differ. Brief rule 15.
+
+## v194 (13 Dec): attachments grow out of the body
+Plumeherald/Smokelark chimneys rise from mounds of hide; Regattan/Oarfin masts flare from the hull; Quarrywyrm crystals push through cracked plates. Topiarch rebuilt as a two-legged leaf soldier (leaf armour, leaf helmet crest, great leaf shield, bamboo spear). Glacierdrom's ice is a range of peaks growing up its spine. Brief rule 16.
