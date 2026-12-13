@@ -185,3 +185,4 @@ Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick
 22. Fire is layered tongues, red outside, orange, then yellow at the heart, jagged and leaning one way (Typhlosion's collar). Not single orange cones.
 23. Fur is clumps with a zigzag edge in two tones (Zigzagoon), not round fluff balls. Wool is lumps; scales and hide get plates and bands.
 24. Every Kin reads from its outline alone at sprite size: one big shape, one thing sticking out that nobody else has.
+25. Build the head on its bones first: a skull that stops at the top of the mouth, a lower jaw hinged under it with a real gap, and the roof, floor, tongue and back of the throat set inside. An open mouth is a hole you can see into from the side, never a red blob on the face. Nothing else (torso, chest) may poke up into the mouth space.
