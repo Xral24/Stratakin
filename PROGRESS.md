@@ -1224,3 +1224,26 @@ Burrball line's tail has a rope twist (two pale seams wound round it). Seedkick'
 
 ## v228 (13 Dec): second polish pass
 Cindrel has frog haunches folded along its flanks. Smokelark's skull is domed. Clapjab's head is rounder with a smaller muzzle, bigger eyes that both show. Pyrouette's upper ring is a wheel of fire standing behind its head like a halo.
+
+## v229 (13 Dec night): every Kin wears the clay skin
+A design that sets no skin of its own is skinned automatically: its round, flesh-thick parts melt into one skin, its thin, lit and tapered parts stay hard. This is the floor for all 139 lines, not the finish. `window.AUTO_SKIN = false` shows the old look.
+
+## v230 (13 Dec night): the starter family rebuilt
+Wishlop, Emberlop, Tidelop, Bloomlop, Burlop and Glimlop (and their element forms): jointed legs with haunches and feet, a spine with a deep chest and a tucked waist, a neck under the skin, the face built on the skin, ears and tail root inside it. 33k to 43k triangles.
+
+## v231 (14 Dec, overnight): the seven common lines rebuilt by hand
+The commonest wild lines on Earth were the plainest things in the game. All 21 forms redrawn on skeletons under one skin, each line with one thing nobody else has. Sheets in docs/trial/*_line_v231.jpg.
+- Pebblet > Bouldur > Montitan: a stone that is alive and growing into a mountain. Moss and a sprout, then a sapling on its shoulder, then snow, pines and a ledge of a brow.
+- Podlet > Sprigling > Oakenstride: a seed that never quite left its husk. The husk is a cap, then worn on the hips; the oak is in blossom with acorns under it.
+- Ampbug > Ampstag > Ampercules: a beetle that is a battery. Yellow cell with a violet cap, two terminals, plus and minus; lit feelers, then a spark across its jaws, then a standing arc between two horns.
+- Dripple > Spoutsprite > Tidalune: water with a ring of drops that goes round it. A raindrop, then a sprite on its own jet, then one lying back in a pearl crescent.
+- Emberpip > Flarestrel > Pyrenix: fire that burns blue at the root. A chick that cannot fly, a kestrel with a tear under each eye, a phoenix with a blue eye of flame at the end of each tail plume.
+- Finflit > Kitefin > Spoutrider: a fish whose fins are kites, with spars and ribbon tails with bows. The last one rides a waterspout it turns itself.
+- Snobble > Snowgrum > Yetundra: snow packed round a frost heart, with mittens that hang in the air beside it until the yeti finally grows arms to wear them.
+
+## v232 (14 Dec, overnight): the horse you ride
+Trotlet > Canterling > Destrider (and every horse on the 'steed' plan, whatever its element): a real horse on a real skeleton, shoulders and haunches, knees and hocks, hooves, a long face with nostrils, ears, a mane and tail that stream. Its one thing: wings at its heels, one feather a heel on the foal, three on the warhorse. Star, blaze or painted brow by age; socks; a painted cloth where you sit. Sheet: docs/trial/trotlet_line_v232.jpg.
+
+Weak spots, said plainly: Ampstag's jaws read as a beak from the front and hide its eyes. Kitefin's kites are planks, not true diamonds. Spoutsprite's silhouette is a bit of a skittle. Flarestrel and Pyrenix were only checked standing with wings folded, not in flight.
+
+Not yet rebuilt by hand (automatic skin only): every other line. On Earth that is the base-set natives not in the trial list (about 30 lines), the rare archetype lines (glow fawn, mushroom, raven, ember monkey, sail fish, ice wolf, puppeteer, seraph, robot, submarine fish, sea angel) and the three legend starters; all 30 Moon lines; all 29 Halo lines.

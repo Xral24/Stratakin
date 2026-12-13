@@ -260,3 +260,15 @@ Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick
 
 ### 13 Dec night, every Kin (v229 on)
 79. Every Kin wears the clay skin. A design that sets no `skinG` is skinned automatically (kin.js, before the paints are split off): round blobs and round tubes thick enough to be flesh, on body, head, limb and tail bones, melt into one skin; thin, lit, tapered, shaded and life-bone parts stay hard. `NO_AUTOSKIN` lists designs it spoils; `window.AUTO_SKIN = false` shows the old look. This is the floor, not the finish: a line is only up to standard once it has been rebuilt by hand on rules 17 to 78.
+
+80. The common Earth lines and the steed are drawn in one block in kin.js (`COMMON_P`, just before the trial list). To rebuild another archetype line by hand, add its plan names to `COMMON_P` and give it a branch there: that is all it takes to pull a plan out of the old archetype drawing code and onto the skin. Draw at one size; the model's own scale grows the stages.
+
+81. The block has helpers that find the skin for you: `cEY` sets eyes on whatever the front of the skin turns out to be, `cML` paints a mouth line (curve up to smile, down to frown), `cTop` finds the top of the skin at a spot, `cLine` paints a line across it from the front, back or top, `hard(fn)` draws hard pieces without touching the skin group. Use them rather than guessing where the surface is.
+
+82. For `leafS`, `shard` and `flame`, the `face` argument is the direction the flat side FACES (its normal), not the direction it is wide in. A mane seen from the side faces x. A wing feather faces up. Getting this wrong gives slivers from the view that matters.
+
+83. Check a pale Kin against a pale background before judging a part missing. A Gale horse's mane in its own pale colours vanished on the test sheet; pick whichever of accent and belly is darker and mix in the dark colour.
+
+84. `Math.sin(u * 3.1416) ** 0.8` is NaN at u = 1 (the sine goes a hair negative) and one NaN radius kills the whole skin build. Clamp before a fractional power.
+
+85. A line's signature should survive all three stages and change with age: the husk moves from head to hips, the mittens float until there are arms for them, the heel wings go from one feather to three. That is what makes three bodies read as one animal.
