@@ -1170,3 +1170,6 @@ Limbs grow out of bodies (haunch/thigh/shoulder in leg4, leg2, arm2: affects eve
 
 ## v194 (13 Dec): attachments grow out of the body
 Plumeherald/Smokelark chimneys rise from mounds of hide; Regattan/Oarfin masts flare from the hull; Quarrywyrm crystals push through cracked plates. Topiarch rebuilt as a two-legged leaf soldier (leaf armour, leaf helmet crest, great leaf shield, bamboo spear). Glacierdrom's ice is a range of peaks growing up its spine. Brief rule 16.
+
+## v195 (13 Dec): Topiarch's leaf cape
+A cape of big overlapping leaves down Topiarch's back, hem cut into points; its Kindex line rewritten for the leaf soldier.
