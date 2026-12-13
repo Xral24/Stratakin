@@ -2507,7 +2507,7 @@ const R = (() => {
   // ---- entities: smooth normals, ten bones, a soft cel ramp with rim light; a second pass draws a thin dark outline (inverted hull) ----
   const EVS = `
   attribute vec3 aPos; attribute vec4 aCol; attribute vec3 aNorm; attribute float aBone; attribute vec2 aUV; attribute vec2 aBone2;
-  uniform mat4 uPV; uniform mat4 uModel; uniform mat4 uBones[14]; uniform float uOutline; uniform vec4 uSway; uniform float uTime;
+  uniform mat4 uPV; uniform mat4 uModel; uniform mat4 uBones[14]; uniform float uOutline; uniform vec4 uSway; uniform float uTime; uniform vec3 uCamV;
   varying vec4 vCol; varying vec3 vWorld; varying vec3 vNorm; varying vec3 vLocal; varying vec2 vUV;
   void main(){
     int b = int(aBone + 0.5);
@@ -2517,7 +2517,7 @@ const R = (() => {
     if (uSway.x > 0.0) { float w = clamp((uSway.w - aPos.z) / max(uSway.w * 1.6 + 0.6, 0.6), 0.0, 1.0); p.x += sin(aPos.z * uSway.y + uSway.z) * uSway.x * w * w; }
     vec3 n = normalize(mat3(M) * aNorm);
     vec4 w = M * vec4(p, 1.0);
-    if (uOutline > 0.0) w.xyz += n * uOutline;
+    if (uOutline > 0.0) { w.xyz += n * uOutline; w.xyz += normalize(w.xyz - uCamV) * uOutline * 2.6; } /* v200: the ink line is pushed back from the eye, so it shows where one part stands in front of another or against the sky, but not where a part grows out of the body (Dude, 13 Dec: the sprites have no line where a tail or arm joins) */
     vWorld = w.xyz; vNorm = n; vCol = aCol; vLocal = aPos; if (aCol.a > 0.99) { /* anything that glows (embers, lamps, flames) breathes and flickers, each little part to its own beat */ float fk = dot(floor(aPos * 5.0), vec3(3.1, 5.7, 2.3)); vCol.rgb *= 0.84 + 0.13 * sin(uTime * 5.1 + fk) + 0.08 * sin(uTime * 12.7 + fk * 1.7 + aPos.y * 8.0); }
     gl_Position = uPV * w;
   }`;
@@ -2672,7 +2672,7 @@ const R = (() => {
   function initEntityProg() {
     eprog = compile(EVS, EFS);
     for (const n of ['aPos', 'aCol', 'aNorm', 'aBone', 'aUV', 'aBone2']) eloc[n] = gl.getAttribLocation(eprog, n);
-    for (const n of ['uPV', 'uModel', 'uBones', 'uOutline', 'uBond', 'uFairy', 'uSway', 'uTime', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uSunAmt', 'uFlash', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uTex', 'uUseTex', 'uKinGlow', 'uNight']) eloc[n] = gl.getUniformLocation(eprog, n);
+    for (const n of ['uPV', 'uModel', 'uBones', 'uOutline', 'uBond', 'uFairy', 'uSway', 'uTime', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uSunAmt', 'uFlash', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uTex', 'uUseTex', 'uKinGlow', 'uNight', 'uCamV']) eloc[n] = gl.getUniformLocation(eprog, n);
   }
   // ---- the meadow: one blade shape drawn tens of thousands of times around you (WebGL2 instancing) ----
   const GVS = `#version 300 es
@@ -4828,7 +4828,7 @@ const R = (() => {
   function setEntityUniforms(pv, cam, lightsL, lightsR) {
     entPV = pv; gl.useProgram(eprog); if (eloc.uTex) gl.uniform1i(eloc.uTex, 3); /* the model texture's sampler always reads unit 3, which only ever holds model textures: left on unit 0 it would point at whatever target is being drawn into (a feedback loop WebGL refuses) */
     gl.uniformMatrix4fv(eloc.uPV, false, pv); gl.uniform1f(eloc.uTime, performance.now() / 1000);
-    gl.uniform4fv(eloc.uMist, state.mist || MIST0); bindHM(eloc, state.mist && state.mist[1] > 0); gl.uniform3f(eloc.uCam, cam.x, cam.y, cam.z); gl.uniform1f(eloc.uDay, state.dayLight); gl.uniform1f(eloc.uNight, nightOf()); gl.uniform3fv(eloc.uFog, state.fogColor); gl.uniform1f(eloc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(eloc.uCoreGlow, state.coreGlow ? 1 : 0);
+    gl.uniform4fv(eloc.uMist, state.mist || MIST0); bindHM(eloc, state.mist && state.mist[1] > 0); gl.uniform3f(eloc.uCam, cam.x, cam.y, cam.z); gl.uniform3f(eloc.uCamV, cam.x, cam.y, cam.z); gl.uniform1f(eloc.uDay, state.dayLight); gl.uniform1f(eloc.uNight, nightOf()); gl.uniform3fv(eloc.uFog, state.fogColor); gl.uniform1f(eloc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(eloc.uCoreGlow, state.coreGlow ? 1 : 0);
     gl.uniform1f(eloc.uFogNear, state.fogNear); gl.uniform1f(eloc.uFogFar, state.fogFar); gl.uniform1f(eloc.uAmbient, state.ambient); gl.uniform3fv(eloc.uTint, state.tint);
     gl.uniform3fv(eloc.uSun, state.sun || [0, 1, 0]); gl.uniform3fv(eloc.uSunCol, state.sunCol || [1, 1, 1]); gl.uniform3fv(eloc.uZenith, state.zenith || state.fogColor); gl.uniform1f(eloc.uSunAmt, state.skyPass ? state.sunAmt : 0);
     gl.uniform3fv(eloc.uLights, lightsL); gl.uniform1fv(eloc.uLightR, lightsR); gl.uniform1f(eloc.uAlpha, 1); gl.uniform1f(eloc.uSkyMul, 1); gl.uniform1f(eloc.uOutline, 0); gl.uniform4f(eloc.uSway, 0, 0, 0, 0); gl.uniform1f(eloc.uFlash, 0); gl.uniform1f(eloc.uFairy, 0); gl.uniform2f(eloc.uBond, 0, 0);

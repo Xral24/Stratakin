@@ -179,3 +179,9 @@ Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick
 18. Hands and feet have fingers and toes with claws in a different colour. No round blobs for hands or feet (leg4/leg2/arm2 now do this by default; `paw: true` for a soft foot, `claws: false` to drop them).
 19. Body and tail are one sweep (one tube from shoulders to tail tip), with bands round the tail. No tail stuck onto a rump.
 20. A belly plate is set into the front with a ledge of chest muscle over it, not a ball in front of the body.
+
+### 13 Dec, Gen 3 to 5 sprites (v201)
+21. Ink lines go where one part stands in front of another (arm over chest, leg over belly) and round the outside. No line where a part grows out of the body. The renderer now pushes the outline back from the eye so joins lose their seam line.
+22. Fire is layered tongues, red outside, orange, then yellow at the heart, jagged and leaning one way (Typhlosion's collar). Not single orange cones.
+23. Fur is clumps with a zigzag edge in two tones (Zigzagoon), not round fluff balls. Wool is lumps; scales and hide get plates and bands.
+24. Every Kin reads from its outline alone at sprite size: one big shape, one thing sticking out that nobody else has.
