@@ -169,7 +169,7 @@ const Buddy = (() => {
     if (disc < 0) return null; const t = -b - Math.sqrt(disc); return t > 0 && t < 6 ? e : null;
   }
   function tap() {
-    if (!e) return; const k = e.kin; hopT = 0.7; UI.sfx('click');
+    if (!e) return; const k = e.kin; hopT = 0.7; UI.sfx('click'); if (k.sp.veil && typeof Veil !== 'undefined') { Veil.vanish(k); return; }
     const trust = k.trust || 0; const hp = Math.round(k.hp / KIN.stats(k).hp * 100);
     const tp = temper(k), bd = k.bond || 0, lv = bd < 0.15 ? 0 : bd < 0.5 ? 1 : 2; if (petT <= 0) { petT = 25; bond(k, 0.008); } // making a fuss of it counts, though not if you do nothing else
     if (hp < 35) { feel('worry', 4, null); UI.toast(`${KIN.name(k)}, Lv ${KIN.lv(k)} · ${hp}% health. It is hurt and leans on you.`); return; }

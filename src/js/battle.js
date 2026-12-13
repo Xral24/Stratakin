@@ -16,7 +16,7 @@ const Battle = (() => {
     cancel.addEventListener('click', stop); cancel.addEventListener('touchstart', stop, { passive: false });
   }
   function buffs() { return { guard: false, focus: false, coil: false, dash: false, ail: null }; }
-  function start(e, isAmbush, opts = {}) {
+  function start(e, isAmbush, opts = {}) { if (typeof Veil !== 'undefined') Veil.breakOff();
     if (e && e.isBoss && typeof First !== 'undefined' && First.gate && First.gate(e)) return; /* Keychain does not get up for one Kin */
     if (active) return;
     if (e && (e.thief || e.raider) && G.stats && !G.stats.truceTold && typeof G.explain === 'function') { G.stats.truceTold = true; G._afterBattle = () => G.explain('The Hearth Truce', "After the tyrants used Kin to flatten whole towns, every village swore no Kin would ever fight for real inside its walls again. Grudges, bets and who's the best Link in town all get settled on the Strata table instead, where only the echo on the cartridge can break. There's one exception, and everyone agrees on it: a Kin may fight in town to protect it. A thief in the flour store, raiders at the wall, a guard on the gate. That's a noble cause, and nobody will say a word."); }
@@ -184,7 +184,7 @@ const Battle = (() => {
     else if (b.dataset.a === 'run') doTurn({ type: 'run' });
   }
   function airStats(k) { const s = KIN.stats(k), aw = KIN.awayOf(k); if (aw.spd >= 1) return s; return Object.assign({}, s, { spd: Math.max(1, Math.round(s.spd * aw.spd)), agi: Math.max(1, Math.round(s.agi * (0.5 + aw.spd / 2))) }); }
-  function dodgeChance(att, def) { const sa = airStats(att), sd = airStats(def); let agi = sd.agi * (def.buffs.coil ? 1.4 : 1); return U.clamp(0.04 + (agi - sa.agi) / (agi + sa.agi) * 0.3, 0.02, 0.4); }
+  function dodgeChance(att, def) { const sa = airStats(att), sd = airStats(def); let agi = sd.agi * (def.buffs.coil ? 1.4 : 1); const base = U.clamp(0.04 + (agi - sa.agi) / (agi + sa.agi) * 0.3, 0.02, 0.4); if (def.sp && def.sp.veil) return Math.max(base, (typeof R !== 'undefined' && R.nightOf && R.nightOf() > 0.5) ? 0.5 : 0.33); /* v187: Veilwisp is hit about two times in three, one in two at night */ return base; }
   function damage(att, def, move) {
     const sa = airStats(att), sd = airStats(def);
     const A = (move.kind === 'phys' ? sa.atk : sa.pow) * (att.buffs.focus ? 1.25 : 1);
@@ -223,7 +223,7 @@ const Battle = (() => {
       G.sfx('util'); refresh(); await sleep(800); return;
     }
     const src = attIsMine ? mineE : wildE, target = attIsMine ? wildE : mineE; if (attIsMine) lastMine = move;
-    if (Math.random() > move.acc || Math.random() < dodgeChance(att, def)) { log(`${an} uses ${move.name}… ${dn} slips aside!`); if (src && target) { const T = playMove(src, target, move, false); await sleep(T * 1000); } G.sfx('miss'); await sleep(450); return; }
+    if (Math.random() > move.acc || Math.random() < dodgeChance(att, def)) { log(def.sp && def.sp.veil ? `${an} uses ${move.name}… ${dn} flickers out of sight, and it hits nothing!` : `${an} uses ${move.name}… ${dn} slips aside!`); if (src && target) { const T = playMove(src, target, move, false); await sleep(T * 1000); } G.sfx('miss'); await sleep(450); return; }
     if (src && target) { const T = playMove(src, target, move, true); await sleep(T * 1000); } /* the blow lands when the picture says it does */
     const r = damage(att, def, move);
     def.hp = Math.max(0, def.hp - r.dmg);

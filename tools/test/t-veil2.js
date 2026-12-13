@@ -1,0 +1,6 @@
+const { open } = require('./harness');
+(async () => { const h = await open(); const { page, ev } = h; await h.newGame('look-3'); try { await page.click('text=Skip', { timeout: 2500 }); } catch (e) {} await h.calm();
+  await ev(() => { Dialogue.show = () => {}; G.explain = () => {}; UI.toast = () => {}; G.repelUntil = performance.now() + 900000; G.world.time = 0.0; G.timeFrozen = true; });
+  for (const [t, f] of [[0.0, 'vn'], [0.5, 'vd']]) { await ev((t) => { G.world.time = t; const p = G.player; if (!window.__e) { const sp = KIN.dex('earth').find(q => q.veil); const e = Wild.makeEntity(sp, 10, p.x + 1.5, p.y, p.z + 3.2, { plain: true }); e.veil = true; Wild.list.push(e); window.__e = e; } p.yaw = Math.PI; G.orbit.yaw = p.yaw; G.orbit.pitch = -0.15; }, t);
+    await page.waitForTimeout(2500); await ev((t) => { const n = R.nightOf(); window.__e.alpha = Math.min(1, 0.06 + 0.95 * n * n); if (window.__e.alpha > 0.97) window.__e.alpha = undefined; }, t); await page.waitForTimeout(500); console.log(f, await ev(() => [R.nightOf(), window.__e.alpha].join(' '))); await page.screenshot({ path: '/home/claude/scratch/' + f + '.png' }); }
+  console.log('ERRORS:', h.errors.slice(0, 3).join(' | ') || 'none'); await h.close(); })();

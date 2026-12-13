@@ -2226,7 +2226,7 @@ const R = (() => {
   vec3 gpaint(vec3 c, vec3 t, vec3 m, float own){ float lc = dot(c, vec3(0.3, 0.59, 0.11)), lm = max(dot(m, vec3(0.3, 0.59, 0.11)), 0.05); return mix(c * t / max(m, vec3(0.05)), t * (lc / lm), own); } /* the land keeps its own colour (a biome's tint, a season) and takes the brushwork of the picture; own is how much of the picture's own colour comes with it */
   uniform vec3 uCam; uniform float uDay; uniform vec3 uFog; uniform float uFogNear; uniform float uFogFar; uniform float uAmbient; uniform float uFogSky; uniform float uCoreGlow; uniform vec4 uMist;
   uniform vec3 uLights[8]; uniform float uLightR[8]; uniform float uAlpha; uniform vec3 uTint; uniform float uSkyMul; uniform float uSeason;
-  uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uZenith; uniform float uGrid; uniform float uWave; uniform float uTime; uniform float uSunAmt; uniform float uQuality; uniform vec3 uPlayer; uniform vec4 uGlowPts[16]; uniform float uNight; uniform float uBladeShade;
+  uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uZenith; uniform float uGrid; uniform float uWave; uniform float uTime; uniform float uSunAmt; uniform float uQuality; uniform vec3 uPlayer; uniform vec4 uGlowPts[16]; uniform float uNight; uniform float uClue; uniform float uBladeShade;
   ${MIST_GLSL}
   float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -2491,14 +2491,16 @@ const R = (() => {
     { int ms = int(vMat + 0.5); bool tf = ms == 1 || (ms >= 22 && ms <= 24); if (uSeason != 1.0 && (ms == 7 || tf)) { float lk = ms == 7 ? 1.0 - smoothstep(0.5, 0.62, vCol.b / max(vCol.g, 0.01)) : 0.0; /* needles keep their green the year round: they are told from leaves by the blue in them */
         if (ms == 7) { if (lk > 0.5) { if (uSeason > 2.5 && vn(vec2(vWorld.x * 7.0 + vWorld.y * 5.0, vWorld.z * 7.0 - vWorld.y * 4.0)) > 0.4) discard; col = seasonCol(col, uSeason, 1.0, vWorld.xz); } }
         else if (col.g > col.r && col.g > col.b) col = seasonCol(col, uSeason, 0.0, vWorld.xz); } } /* only where the turf is showing green, not its earth sides */
-    if (uNight > 0.01) { /* v186, THE NIGHT GLOW (Dude, 13 Dec 2026, after the hidden world in the dragon film: the sea lights up where you move, and the sand where you walk). The Thread in the water
+    if (uNight > 0.01 || uClue > 0.5) { /* v186, THE NIGHT GLOW (Dude, 13 Dec 2026, after the hidden world in the dragon film: the sea lights up where you move, and the sand where you walk). The Thread in the water
         and the sand: a ring of light runs out from anything that moves in the water, and every footprint in the sand lights and fades. Only by night. */
-      bool wtr = uWave > 0.5 && uWave < 1.5; int mg = int(vMat + 0.5); float g = 0.0;
+      bool wtr = uWave > 0.5 && uWave < 1.5; int mg = int(vMat + 0.5); float g = 0.0, gd = 0.0;
       if (wtr || mg == 2) { for (int i = 0; i < 16; i++) { vec4 P = uGlowPts[i]; if (P.w < -0.5) continue; float d = distance(vWorld.xz, P.xy);
-        if (wtr && P.w < 0.5) { float r = P.z * 1.9; g += exp(-pow((d - r) * 2.4, 2.0)) * max(0.0, 1.0 - P.z / 2.6) + exp(-d * d * 2.5) * max(0.0, 1.0 - P.z / 0.9) * 0.7; }
-        if (!wtr && P.w > 0.5) g += exp(-d * d * 6.0) * max(0.0, 1.0 - P.z / 4.5) * (0.6 + 0.4 * step(0.4, hash3(floor(vec3(vWorld.xz * 9.0, 1.0))))); } }
+        float clue = P.w > 1.5 ? 1.0 : 0.0; float kd = P.w - clue * 2.0; float gi = 0.0; /* kinds 2 and 3 are Veilwisp's: a ring or a print that shows a little even by day */
+        if (wtr && kd < 0.5) { float r = P.z * 1.9; gi = exp(-pow((d - r) * 2.4, 2.0)) * max(0.0, 1.0 - P.z / 2.6) + exp(-d * d * 2.5) * max(0.0, 1.0 - P.z / 0.9) * 0.7; }
+        if (!wtr && kd > 0.5) gi = exp(-d * d * 6.0) * max(0.0, 1.0 - P.z / 4.5) * (0.6 + 0.4 * step(0.4, hash3(floor(vec3(vWorld.xz * 9.0, 1.0)))));
+        g += gi * (1.0 - clue); gd += gi * clue; } }
       if (wtr) g += step(0.994, hash3(floor(vec3(vWorld.xz * 4.0, floor(uTime * 1.5 + vWorld.x * 0.1))))) * 0.6; /* a few specks of plankton wink on their own */
-      vec3 gcol = wtr ? vec3(0.12, 0.8, 1.0) : vec3(0.3, 1.0, 0.85); float gg = min(g, 1.6) * uNight; col = mix(col, gcol, min(gg * 0.6, 0.85)) + gcol * gg * 1.1; }
+      vec3 gcol = wtr ? vec3(0.12, 0.8, 1.0) : vec3(0.3, 1.0, 0.85); float gg = min(g, 1.6) * uNight + min(gd, 1.6) * max(uNight, 0.4); col = mix(col, gcol, min(gg * 0.6, 0.85)) + gcol * gg * 1.1; }
     col = mix(col * uTint, haze, f);
     gl_FragColor = vec4(tonemap(col), alpha);
   }`;
@@ -2569,8 +2571,9 @@ const R = (() => {
       if (k < 1.5) m = smoothstep(0.1, 0.02, abs(fract(q.z * 4.2 + sin(q.y * 9.0 + q.x * 4.0) * 0.28) - 0.5) - 0.34);
       else if (k < 2.5) { vec3 fp = fract(q * 7.0) - 0.5; m = step(0.6, hash3(floor(q * 7.0))) * smoothstep(0.34, 0.16, length(fp)); }
       else if (k < 3.5) m = smoothstep(0.1, 0.02, abs(fract(length(q.xz) * 6.5 - q.y * 2.5) - 0.5) - 0.36);
-      else m = smoothstep(0.16, 0.02, abs(sin(q.x * 11.0 + sin(q.z * 7.0 + q.y * 5.0) * 2.4)));
-      vec3 gc = uKinGlow.rgb; if (k > 4.5) gc = 0.55 + 0.45 * cos(6.283 * (uBond.y * 0.12 + q.y * 0.7 + vec3(0.0, 0.33, 0.67)));
+      else if (k < 5.5) m = smoothstep(0.16, 0.02, abs(sin(q.x * 11.0 + sin(q.z * 7.0 + q.y * 5.0) * 2.4)));
+      else m = 0.55 + 0.45 * smoothstep(0.2, 0.02, abs(sin(q.x * 9.0 + sin(q.z * 6.0 + q.y * 4.0) * 2.0))); /* v187 Veilwisp: lit all over, brighter along its veins */
+      vec3 gc = uKinGlow.rgb; if (k > 4.5 && k < 5.5) gc = 0.55 + 0.45 * cos(6.283 * (uBond.y * 0.12 + q.y * 0.7 + vec3(0.0, 0.33, 0.67)));
       float pulse = 0.72 + 0.28 * sin(uBond.y * 2.1 + dot(q, vec3(3.0, 2.0, 1.0)));
       float gm = m * uNight * pulse * (1.0 - emis); col = mix(col, gc * 1.2, gm * 0.75) + gc * gm * 0.9; }
     col = mix(col, vec3(1.0, 0.95, 0.9), uFlash);
@@ -2979,7 +2982,7 @@ const R = (() => {
     for (const n of ['aPos', 'aCol', 'aMat', 'aNorm']) loc[n] = gl.getAttribLocation(prog, n);
     for (const n of ['uTG', 'uTS', 'uTR', 'uTE', 'uTW', 'uGT', 'uGM0', 'uGM1', 'uGM2', 'uGM3', 'uGM4']) loc[n] = gl.getUniformLocation(prog, n);
     gl.useProgram(prog); ['uTG', 'uTS', 'uTR', 'uTE', 'uTW'].forEach((n, k) => { if (loc[n]) gl.uniform1i(loc[n], GROUND.unit0 + k); }); loadGround();
-    for (const n of ['uFeet', 'uPV', 'uModel', 'uTime', 'uWave', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uGrid', 'uSunAmt', 'uQuality', 'uPlayer', 'uBladeShade', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uSeason', 'uGlowPts', 'uNight']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uFeet', 'uPV', 'uModel', 'uTime', 'uWave', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uGrid', 'uSunAmt', 'uQuality', 'uPlayer', 'uBladeShade', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uSeason', 'uGlowPts', 'uNight', 'uClue']) loc[n] = gl.getUniformLocation(prog, n);
     skyProg = compile(SVS, SFS); sloc.aPos = gl.getAttribLocation(skyProg, 'aPos'); for (const n of ['uKind', 'uFwd', 'uRight', 'uUp', 'uTan', 'uAspect', 'uHorizon', 'uZenith', 'uSun', 'uSunCol', 'uSunAmt', 'uTime', 'uClouds', 'uNight']) sloc[n] = gl.getUniformLocation(skyProg, n);
     initGrass(); initEntityProg(); initShadows();
     skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -4833,11 +4836,11 @@ const R = (() => {
   }
   /* v186 night glow helpers. nightOf: 0 by day, 1 in full dark. glowPoint: a ripple in water (kind 0) or a footprint in sand (kind 1), up to 16 at once, aged here. kinGlowOf: colour and pattern */
   const GLOW = []; function glowPoint(x, z, kind) { GLOW.push({ x, z, t0: performance.now() / 1000, kind }); if (GLOW.length > 16) GLOW.shift(); }
-  const GLOWA = new Float32Array(64); function glowArr() { const now = performance.now() / 1000; for (let i = 0; i < 16; i++) { const g = GLOW[i]; if (!g || now - g.t0 > 5) { GLOWA[i * 4 + 3] = -1; continue; } GLOWA[i * 4] = g.x; GLOWA[i * 4 + 1] = g.z; GLOWA[i * 4 + 2] = now - g.t0; GLOWA[i * 4 + 3] = g.kind; } return GLOWA; }
+  const GLOWA = new Float32Array(64); function glowArr() { const now = performance.now() / 1000; glowClue = 0; for (let i = 0; i < 16; i++) { const g = GLOW[i]; if (!g || now - g.t0 > 5) { GLOWA[i * 4 + 3] = -1; continue; } GLOWA[i * 4] = g.x; GLOWA[i * 4 + 1] = g.z; GLOWA[i * 4 + 2] = now - g.t0; GLOWA[i * 4 + 3] = g.kind; if (g.kind > 1.5) glowClue = 1; } return GLOWA; } let glowClue = 0;
   function nightOf() { if (state.inCore) return 0; const d = state.dayLight == null ? 1 : state.dayLight; const t = Math.max(0, Math.min(1, (0.82 - d) / 0.48)); return t * t * (3 - 2 * t); } /* eases in from early dusk (faint) to full dark (full), no switch */
   const KG = new Map(); function kinGlowOf(e) { const sp = e.kin.sp; if (!sp) return null; let v = KG.get(sp); if (v) return v; const id = String(((typeof KIN !== 'undefined' && KIN.nativeId) ? KIN.nativeId(sp) : null) || (sp.names && sp.names[0]) || sp.name || ''); let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
     const el = (typeof KIN !== 'undefined' && KIN.dominant) ? KIN.dominant(sp.elem, 1)[0] : null, hex = (typeof ELEM_COLOR !== 'undefined' && el && ELEM_COLOR[el]) || '#7fe8ff'; let r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255; const mx = Math.max(r, g, b, 0.01); r = 0.15 + 0.85 * r / mx; g = 0.15 + 0.85 * g / mx; b = 0.15 + 0.85 * b / mx; /* brightest it can be, and never black */
-    v = new Float32Array([r, g, b, (sp.wish || sp.wishOf) ? 5 : 1 + (h % 4)]); KG.set(sp, v); return v; }
+    v = sp.veil ? new Float32Array([0.62, 0.96, 1.0, 6]) : new Float32Array([r, g, b, (sp.wish || sp.wishOf) ? 5 : 1 + (h % 4)]); KG.set(sp, v); return v; }
   function drawEntities(entities, cam, now) {
     const outlineW = state.outlines === false ? 0 : (isMobile ? 0.013 : 0.015);
     let bonesId = true; gl.uniformMatrix4fv(eloc.uBones, false, IDENT_BONES);
@@ -4860,7 +4863,7 @@ const R = (() => {
     const seeThru = [], glow = []; for (const e of list) { if (e.additive) glow.push(e); else if (e.alpha != null && e.alpha < 1) seeThru.push(e); else drawOne(e, false); }
     if (seeThru.length) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (const e of seeThru) drawOne(e, false); gl.depthMask(true); gl.disable(gl.BLEND); }
     if (glow.length) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (const e of glow) drawOne(e, false); gl.depthMask(true); gl.disable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } /* light that adds: a blade's trail, a spell */
-    if (outlineW > 0) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); for (const e of list) { if (e.isFx || e.noOutline || e._d2 > 1600) continue; drawOne(e, true); } gl.disable(gl.CULL_FACE); }
+    if (outlineW > 0) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); for (const e of list) { if (e.isFx || e.noOutline || e._d2 > 1600 || (e.alpha != null && e.alpha < 0.9)) continue; drawOne(e, true); } gl.disable(gl.CULL_FACE); }
     gl.uniform1f(eloc.uOutline, 0); gl.uniform1f(eloc.uSkyMul, 1); gl.uniform1f(eloc.uAlpha, 1);
   }
   // ---------- portraits: the same mesh, drawn into a small offscreen target and copied onto a 2D canvas ----------
@@ -5002,7 +5005,7 @@ const R = (() => {
     gl.uniform1f(loc.uTime, performance.now() / 1000);
     { const pl = typeof G !== 'undefined' && G.player; if (pl && !pl.flying) gl.uniform3f(loc.uFeet, pl.x, pl.y, pl.z); else gl.uniform3f(loc.uFeet, 0, -999, 0); }
     gl.uniform3f(loc.uCam, cam.x, cam.y, cam.z);
-    gl.uniform1f(loc.uDay, state.dayLight); { const nt = nightOf(); gl.uniform1f(loc.uNight, nt); if (loc.uGlowPts) gl.uniform4fv(loc.uGlowPts, glowArr()); }
+    gl.uniform1f(loc.uDay, state.dayLight); { const nt = nightOf(); gl.uniform1f(loc.uNight, nt); if (loc.uGlowPts) gl.uniform4fv(loc.uGlowPts, glowArr()); if (loc.uClue) gl.uniform1f(loc.uClue, glowClue); }
     gl.uniform4fv(loc.uMist, state.mist || MIST0); bindHM(loc, state.mist && state.mist[1] > 0); gl.uniform3fv(loc.uFog, state.fogColor); gl.uniform1f(loc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(loc.uCoreGlow, world.preset.id === 'earth' ? 1 : 0);
     gl.uniform1f(loc.uFogNear, state.fogNear); gl.uniform1f(loc.uFogFar, state.fogFar);
     gl.uniform1f(loc.uAmbient, state.ambient);
@@ -7027,6 +7030,7 @@ const KIN = (() => {
       ['k_glimlop_f', 'Flame', 'quadruped', 3, [[SP, 'Plains']], { names: ['Sparkglim', 'Flarewisp', 'Flarewisp'], stages: 2, noWild: true, noFuse: true, wishOf: 'Flame', wishFrom: 'k_glimlop', grow: [26], colors: { body: '#e0a07a', belly: '#f8e6d4', accent: '#ffd27a', dark: '#5a2a1a', eye: '#c9781e' } }],
       ['k_glimlop_t', 'Tide', 'quadruped', 3, [[SP, 'Plains']], { names: ['Tideglim', 'Moonripple', 'Moonripple'], stages: 2, noWild: true, noFuse: true, wishOf: 'Tide', wishFrom: 'k_glimlop', grow: [26], colors: { body: '#bcd4ee', belly: '#f2f8fc', accent: '#9fe8ff', dark: '#2f4f78', eye: '#3f8f86' } }],
       ['k_glimlop_b', 'Bloom', 'quadruped', 3, [[SP, 'Plains']], { names: ['Bloomglim', 'Glowfern', 'Glowfern'], stages: 2, noWild: true, noFuse: true, wishOf: 'Bloom', wishFrom: 'k_glimlop', grow: [26], colors: { body: '#c4d6a0', belly: '#f4f2e0', accent: '#c8ff8a', dark: '#4a5a2a', eye: '#7a6a2e' } }],
+      ['k_veilwisp', 'Void', 'quadruped', 3, [[SP, 'Plains']], { names: ['Veilwisp', 'Veilwisp', 'Veilwisp'], stages: 1, size: 0.72, noWild: true, noFuse: true, veil: true, evolveAt: [9999, 9999], colors: { body: '#dfeaf4', belly: '#f6fbff', accent: '#9ff0ff', dark: '#2a3a5a', eye: '#1a2a4a' } }], /* v187: the shore's legend. One in the world: all but invisible by day, lit at night (Dude, 13 Dec 2026) */
     ],
     moon: [
       ['k_solkin', 'Flame', 'quadruped', 2, [[SP, 'Highlands'], [SP, 'Mare']], { names: ['Solkin', 'Sunsear'], stages: 2, episode: 'm_storm', grow: [28], colors: { body: '#d8cec2', belly: '#e4ecf6', accent: '#ffc050', dark: '#c4b8ac', eye: '#c8801c' } }],
@@ -7446,7 +7450,7 @@ const KIN = (() => {
   NATIVE.lost = { horned: ['d_trike', 'd_anky', 'd_stego'], longneck: ['d_bronto', 'd_brachio', 'd_para'], raptor: ['d_raptor', 'd_pachy'], serpent: ['d_titano'] }; /* the Lost World's dinosaurs: lines of their own, like the other worlds' natives */
   NAT_COL.lost = { Bloom: ['#5f9a4a', '#d4ff7a'], Stone: ['#a08a66', '#ffd88a'], Flame: ['#b8553a', '#ffb04a'], Gale: ['#5fa8a0', '#d8fff0'], Tide: ['#3f7fb0', '#8fe0ff'], Frost: ['#7ab0c8', '#d8fbff'], Spark: ['#b89a3a', '#fff06a'], Void: ['#5a4070', '#d08aff'], Light: ['#d8c070', '#fff6c0'] };
   const LEGEND = { 'earth|Core': 'l_core', 'earth|Sky': 'l_sky', 'earth|Lost World': 'l_amber', 'moon|Crater': 'lm_crater', 'moon|Core': 'lm_core', 'moon|Sky': 'lm_sky', 'halo|Core': 'lh_core', 'halo|Sky': 'lh_sky' }; /* habitat legendaries by where they live: 'body|layer or biome' -> a body of their own */
-  const NATP = new Set(Object.keys(NAT_STEM).concat(['d_trike', 'd_anky', 'd_stego', 'd_bronto', 'd_brachio', 'd_para', 'd_raptor', 'd_pachy', 'd_titano', 'x_rex', 'x_mosa', 'x_tyrant', 'x_tyr_liz', 'x_tyr_toad', 'w_toad', 'w_hare', 'w_stork', 'w_moth', 'w_cock', 'w_spider', 'w_fox', 'w_tort', 'x_tyr_moon', 'x_tyr_halo', 'x_tyr_sea', 'x_mantle', 'x_warden', 'l_core', 'l_sky', 'l_amber', 'lm_crater', 'lm_core', 'lm_sky', 'lh_core', 'lh_sky', 'lw_selenaut', 'lw_ring', 'k_kilnip', 'k_burrball', 'k_flicket', 'k_ribbonfry', 'k_grubble', 'k_fluffseed', 'k_drizzlet', 'k_wishlop', 'k_emberlop', 'k_tidelop', 'k_bloomlop', 'k_burlop', 'k_glimlop', 'k_burlop_f', 'k_burlop_t', 'k_burlop_b', 'k_glimlop_f', 'k_glimlop_t', 'k_glimlop_b', 'k_pebblub', 'k_dewlet', 'k_halcyre', 'k_frayling', 'k_embrelle', 'k_oasling', 'k_dunehop', 'k_scrapkit', 'k_amberlet', 'k_strayling', 'k_saltlet', 'k_ecliptid', 'k_ringlet', 'k_siftlet', 'k_fulgit', 'k_mirlet', 'k_solkin', 'k_shardlet', 'k_hushkin', 'k_rivetling', 'k_lunarch', 'k_chillmite', 'k_ionit', 'k_lichlet', 'k_tidalet', 'k_hopplet', 'k_craterkin', 'k_glintlet', 'k_pitlet', 'k_mantlewyrm', 'k_umbrarch', 'k_loomwarden', 'k_stormling', 'k_choralette', 'k_sparkdash', 'k_glimmet', 'k_penumbrix', 'k_ventling', 'k_belfrey', 'k_mirrorfin', 'k_petalette', 'k_duskmote', 'k_opalurch', 'k_flakelet', 'k_gearlet', 'k_geodawn', 'k_whirlet', 'k_inkle', 'k_packrime', 'k_shalewing', 'k_zaplet', 'k_rimelet', 'k_trimble', 'k_cindrel', 'k_knotlet', 'k_husklet', 'k_paddlet', 'k_snapkin'])); const NATL = {};
+  const NATP = new Set(Object.keys(NAT_STEM).concat(['d_trike', 'd_anky', 'd_stego', 'd_bronto', 'd_brachio', 'd_para', 'd_raptor', 'd_pachy', 'd_titano', 'x_rex', 'x_mosa', 'x_tyrant', 'x_tyr_liz', 'x_tyr_toad', 'w_toad', 'w_hare', 'w_stork', 'w_moth', 'w_cock', 'w_spider', 'w_fox', 'w_tort', 'x_tyr_moon', 'x_tyr_halo', 'x_tyr_sea', 'x_mantle', 'x_warden', 'l_core', 'l_sky', 'l_amber', 'lm_crater', 'lm_core', 'lm_sky', 'lh_core', 'lh_sky', 'lw_selenaut', 'lw_ring', 'k_kilnip', 'k_burrball', 'k_flicket', 'k_ribbonfry', 'k_grubble', 'k_fluffseed', 'k_drizzlet', 'k_wishlop', 'k_emberlop', 'k_tidelop', 'k_bloomlop', 'k_burlop', 'k_glimlop', 'k_burlop_f', 'k_burlop_t', 'k_burlop_b', 'k_glimlop_f', 'k_glimlop_t', 'k_glimlop_b', 'k_veilwisp', 'k_pebblub', 'k_dewlet', 'k_halcyre', 'k_frayling', 'k_embrelle', 'k_oasling', 'k_dunehop', 'k_scrapkit', 'k_amberlet', 'k_strayling', 'k_saltlet', 'k_ecliptid', 'k_ringlet', 'k_siftlet', 'k_fulgit', 'k_mirlet', 'k_solkin', 'k_shardlet', 'k_hushkin', 'k_rivetling', 'k_lunarch', 'k_chillmite', 'k_ionit', 'k_lichlet', 'k_tidalet', 'k_hopplet', 'k_craterkin', 'k_glintlet', 'k_pitlet', 'k_mantlewyrm', 'k_umbrarch', 'k_loomwarden', 'k_stormling', 'k_choralette', 'k_sparkdash', 'k_glimmet', 'k_penumbrix', 'k_ventling', 'k_belfrey', 'k_mirrorfin', 'k_petalette', 'k_duskmote', 'k_opalurch', 'k_flakelet', 'k_gearlet', 'k_geodawn', 'k_whirlet', 'k_inkle', 'k_packrime', 'k_shalewing', 'k_zaplet', 'k_rimelet', 'k_trimble', 'k_cindrel', 'k_knotlet', 'k_husklet', 'k_paddlet', 'k_snapkin'])); const NATL = {};
   function nativeLine(id, shape) { const k = id + '|' + shape; return NATL[k] || (NATL[k] = [[shape, id, ''], [shape, id, ''], [shape, id, '']]); }
   function nativeBody(sp) { return (sp.home && sp.home.body) || (sp.recipe && sp.recipe.body) || null; }
   function nativeId(sp) { if (!sp) return null; if (sp.natId !== undefined) return sp.natId;
@@ -7535,6 +7539,7 @@ const KIN = (() => {
     for (const key of STAT_KEYS) s[key] = Math.max(1, Math.round(k.sp.base[key] * g * k.iv[key] * R[key]));
     s.def = Math.max(1, Math.round((k.sp.base.atk * k.iv.atk + k.sp.base.pow * k.iv.pow) / 2 * g * R.def));
     s.hp = Math.round(s.hp * 2.2);
+    if (k.sp.veil) { s.hp = Math.round(s.hp * 0.6); if (s.agi != null) s.agi = Math.round(s.agi * 1.25); if (s.spd != null) s.spd = Math.round(s.spd * 1.2); } /* v187: Veilwisp is hard to hit and easy to hurt */
     if (k.sp.wish || k.sp.wishOf) { const m = 0.95 + Math.max(0, Math.min(1, (k.level - 15) / 45)) * 0.65; for (const key in s) s[key] = Math.round(s[key] * m); } /* v180: the egg's Kin starts a touch behind and ends far ahead of anything else, by level 60 (Dude: 'it can get to crazy good level ... like Charizard ... it'll take a lot of time') */
     if (k.shiny) for (const key of STAT_KEYS) s[key] = Math.round(s[key] * 1.18); /* a shining one: the same creature, a sixth better at everything */
     if (k.equip) for (const slot in k.equip) { const id = k.equip[slot], it = ITEMS[id]; if (it && it.boost) { const m = it.relic && typeof Relics !== 'undefined' ? Relics.mul(id) : 1; for (const key in it.boost) s[key] = Math.round(s[key] * (1 + it.boost[key] * m)); } }
@@ -10346,6 +10351,18 @@ const KIN = (() => {
         B(1, 'head', [0, hip + 0.14, 0.2], { still: true }); const hy = hip + 0.16, hz = 0.24; ball(0, hy, hz, 0.1, hexMix(bd, dk, 0.2), { n: 3 });
         for (const [x, yy, r] of [[-0.05, 0.03, 0.03], [0.05, 0.03, 0.03], [-0.085, 0.0, 0.018], [0.085, 0.0, 0.018]]) { ball(x, hy + yy, hz + 0.085, r, '#f6f0d8', { n: 1 }); ball(x, hy + yy, hz + 0.085 + r * 0.6, r * 0.55, '#1a1410', { n: 1 }); }
         B(6, 'lid', [0, hy + 0.06, hz + 0.08], { amp: 0.035 * s }); blob(-0.085, hy + 0.045, hz + 0.05, 0.085, hy + 0.085, hz + 0.12, 1, hexMix(bd, dk, 0.3), { n: 1 });
+      } else if (P === 'k_veilwisp') { /* Veilwisp: a slender fawn-fox of pale glass on long legs, ears as tall as its head, a tail that trails like a veil, a seam of light down its spine and lamps at its feet. By day the light goes through it. By night it is the brightest thing on the shore */
+        const hip = 0.44, glass = bd, pale = bl, deep = dk, lamp = ac;
+        for (const sd of [-1, 1]) for (const fz of [0, 1]) { const z = fz ? -0.22 : 0.22; B((sd < 0 ? 2 : 3) + fz * 2, 'leg', [sd * 0.1, hip, z], { phase: (sd < 0 ? 0 : Math.PI) + fz * Math.PI, len: hip, amp: 0.6 }); tube([[sd * 0.1, hip, z], [sd * 0.105, hip * 0.5, z + (fz ? -0.03 : 0.02)], [sd * 0.1, 0.04, z]], [0.045, 0.03, 0.022], glass, { cap0: 'round', cap1: 'round', segs: 6 }); ball(sd * 0.1, 0.035, z + 0.01, 0.032, lamp, { n: 1, emis: true }); }
+        bone = 0; legLen = hip; core(-0.13, hip, -0.3, 0.13, hip + 0.24, 0.3);
+        blob(-0.13, hip - 0.04, -0.3, 0.13, hip + 0.22, 0.3, 1, glass, { under: pale, n: 4 });
+        for (let i = 0; i < 6; i++) ball(0, hip + 0.215, -0.24 + i * 0.09, 0.022, lamp, { n: 1, emis: true }); /* the seam of light */
+        B(6, 'tail', [0, hip + 0.16, -0.3]); tube([[0, hip + 0.16, -0.3], [0, hip + 0.3, -0.55], [0, hip + 0.18, -0.85], [0, hip + 0.02, -1.05]], [0.06, 0.1, 0.07, 0.02], glass, { cap0: 'round', cap1: 'round', segs: 9 }); ball(0, hip + 0.02, -1.05, 0.04, lamp, { n: 2, emis: true });
+        bone = 0; tube([[0, hip + 0.16, 0.24], [0, hip + 0.4, 0.34]], [0.07, 0.055], glass, { cap0: 'round', cap1: 'round', segs: 6 });
+        B(1, 'head', [0, hip + 0.4, 0.34], { still: true }); const hy = hip + 0.47, hz = 0.38;
+        blob(-0.1, hy - 0.08, hz - 0.1, 0.1, hy + 0.1, hz + 0.1, 1, glass, { n: 4 }); cone([0, hy - 0.02, hz + 0.06], [0, -0.15, 1], 0.17, 0.06, pale); ball(0, hy - 0.04, hz + 0.225, 0.02, deep, { n: 1 });
+        for (const sd of [-1, 1]) { plate([[sd * 0.04, hy + 0.07, hz - 0.03], [sd * 0.12, hy + 0.08, hz - 0.06], [sd * 0.17, hy + 0.44, hz - 0.15]], 0.02, glass, { edge: lamp }); ball(sd * 0.065, hy + 0.02, hz + 0.08, 0.036, deep, { n: 1 }); ball(sd * 0.07, hy + 0.028, hz + 0.108, 0.014, lamp, { n: 1, emis: true }); }
+        B(10, 'lid', [0, hy + 0.06, hz + 0.09], { amp: 0.05 * s }); for (const sd of [-1, 1]) blob(sd * 0.065 - 0.04, hy + 0.05, hz + 0.06, sd * 0.065 + 0.04, hy + 0.09, hz + 0.12, 1, hexMix(glass, deep, 0.2), { n: 1 });
       } else if (P === 'w_fox') { // the slipper fox: a small fox in four enormous quilted slippers, a bobble on each. Nothing in the wood hears it coming, itself included
         const hip = 0.3, slip = ac, bob = '#f4efe2';
         for (const sd of [-1, 1]) for (const fz of [0, 1]) { const z = fz ? -0.2 : 0.2; B((sd < 0 ? 2 : 3) + fz * 2, 'leg', [sd * 0.12, hip, z], { phase: (sd < 0 ? 0 : Math.PI) + fz * Math.PI, len: hip, amp: 0.55 }); tube([[sd * 0.12, hip, z], [sd * 0.12, 0.1, z]], [0.05, 0.04], bd, { cap0: 'round', cap1: 'round' }); blob(sd * 0.12 - 0.1, 0, z - 0.1, sd * 0.12 + 0.1, 0.13, z + 0.2, 1, slip, { n: 3 }); ball(sd * 0.12, 0.15, z + 0.14, 0.045, bob, { n: 2 }); tube([[sd * 0.12 - 0.08, 0.1, z - 0.02], [sd * 0.12, 0.135, z - 0.02], [sd * 0.12 + 0.08, 0.1, z - 0.02]], [0.012, 0.012, 0.012], hexMix(slip, '#ffffff', 0.5), { segs: 4, cap0: 'round', cap1: 'round' }); }
@@ -13906,7 +13923,7 @@ const Wild = (() => {
       const e = list[i];
       let dx = px - e.x, dz = pz - e.z, dy = (py + 0.9) - (e.y + 0.6);
       const dist = Math.hypot(dx, dz, dy * 0.8);
-      if (dist > 58 && !e.high && !e.finalBoss && !e.isMythic && !e.isWarden && !e.raider && !e.lieutenant && !e.isLegend && !e.isApex) { list.splice(i, 1); continue; }
+      if (dist > 58 && !e.veil && !e.high && !e.finalBoss && !e.isMythic && !e.isWarden && !e.raider && !e.lieutenant && !e.isLegend && !e.isApex) { list.splice(i, 1); continue; }
       if ((e.isMythic || e.isWarden || e.isLegend || e.isApex) && dist > 100) { list.splice(i, 1); if (e.isMythic) mythicRef = null; if (e.isLegend) legendRef = null; if (e.isApex) apexRefs[e.isApex] = null; continue; }
       e.bob += dt;
       if (e.breach != null) { e.breach += dt; const c = e.breach % 11; e.hover = c < 2.2 ? Math.sin(c / 2.2 * Math.PI) * 3.0 : 0; }
@@ -13995,6 +14012,7 @@ const Wild = (() => {
         }
       }
       // ---- detection ----
+      if (e.veil) { e.alert = 0; e.ringT = 0; continue; } /* v187: Veilwisp never comes at you and never asks: you tap it or you walk past */
       if (e.cool > 0) continue;
       if (player.flying) { e.alert = Math.max(0, e.alert - dt); e.hunt = 0; continue; } // nothing reaches you in the Starship
       if (G.repelUntil > performance.now() && !e.isBoss && !e.lieutenant && !e.raider) { e.alert = 0; e.hunt = 0; continue; } // hushed: they do not notice you
@@ -18014,7 +18032,7 @@ const Village = (() => {
     'They say the Moon has Kin with lights on. I want one of those too.',
     'You can have my lucky stone if you want. No, wait. I need it.',
   ];
-  function talk(n) {
+  function talk(n) { if (typeof Veil !== 'undefined') Veil.breakOff();
     G.talkNpc = n; // the camera turns to whoever is speaking
     if (n.onTalk) { const t0 = UI.toast.n || 0; n.onTalk(n); /* v164, across the board: anyone who says 'tap to talk' answers. If their own talk did nothing at all (no speech, no pop-up, no fight, no screen), they at least say so, instead of the tap seeming dead */ if (!Dialogue.active() && !Battle.active && (UI.toast.n || 0) === t0 && !(UI.panelOpen && UI.panelOpen()) && !(typeof Cine !== 'undefined' && Cine.active && Cine.active())) Dialogue.show(n.name, ['Nothing more from me just now.']); return; }
     if (n.role === 'keeper' && n.shop && typeof Fields !== 'undefined' && world.preset.id === 'earth' && active) { /* a hold-up: only in a mask, only what is out on the counter (the rest is locked away the moment they see you), and the shop keeps its shutters down the day after. Whoever's mask it was answers for it, and every job done in it adds two more days to that */
@@ -18407,7 +18425,7 @@ const Battle = (() => {
     cancel.addEventListener('click', stop); cancel.addEventListener('touchstart', stop, { passive: false });
   }
   function buffs() { return { guard: false, focus: false, coil: false, dash: false, ail: null }; }
-  function start(e, isAmbush, opts = {}) {
+  function start(e, isAmbush, opts = {}) { if (typeof Veil !== 'undefined') Veil.breakOff();
     if (e && e.isBoss && typeof First !== 'undefined' && First.gate && First.gate(e)) return; /* Keychain does not get up for one Kin */
     if (active) return;
     if (e && (e.thief || e.raider) && G.stats && !G.stats.truceTold && typeof G.explain === 'function') { G.stats.truceTold = true; G._afterBattle = () => G.explain('The Hearth Truce', "After the tyrants used Kin to flatten whole towns, every village swore no Kin would ever fight for real inside its walls again. Grudges, bets and who's the best Link in town all get settled on the Strata table instead, where only the echo on the cartridge can break. There's one exception, and everyone agrees on it: a Kin may fight in town to protect it. A thief in the flour store, raiders at the wall, a guard on the gate. That's a noble cause, and nobody will say a word."); }
@@ -18575,7 +18593,7 @@ const Battle = (() => {
     else if (b.dataset.a === 'run') doTurn({ type: 'run' });
   }
   function airStats(k) { const s = KIN.stats(k), aw = KIN.awayOf(k); if (aw.spd >= 1) return s; return Object.assign({}, s, { spd: Math.max(1, Math.round(s.spd * aw.spd)), agi: Math.max(1, Math.round(s.agi * (0.5 + aw.spd / 2))) }); }
-  function dodgeChance(att, def) { const sa = airStats(att), sd = airStats(def); let agi = sd.agi * (def.buffs.coil ? 1.4 : 1); return U.clamp(0.04 + (agi - sa.agi) / (agi + sa.agi) * 0.3, 0.02, 0.4); }
+  function dodgeChance(att, def) { const sa = airStats(att), sd = airStats(def); let agi = sd.agi * (def.buffs.coil ? 1.4 : 1); const base = U.clamp(0.04 + (agi - sa.agi) / (agi + sa.agi) * 0.3, 0.02, 0.4); if (def.sp && def.sp.veil) return Math.max(base, (typeof R !== 'undefined' && R.nightOf && R.nightOf() > 0.5) ? 0.5 : 0.33); /* v187: Veilwisp is hit about two times in three, one in two at night */ return base; }
   function damage(att, def, move) {
     const sa = airStats(att), sd = airStats(def);
     const A = (move.kind === 'phys' ? sa.atk : sa.pow) * (att.buffs.focus ? 1.25 : 1);
@@ -18614,7 +18632,7 @@ const Battle = (() => {
       G.sfx('util'); refresh(); await sleep(800); return;
     }
     const src = attIsMine ? mineE : wildE, target = attIsMine ? wildE : mineE; if (attIsMine) lastMine = move;
-    if (Math.random() > move.acc || Math.random() < dodgeChance(att, def)) { log(`${an} uses ${move.name}… ${dn} slips aside!`); if (src && target) { const T = playMove(src, target, move, false); await sleep(T * 1000); } G.sfx('miss'); await sleep(450); return; }
+    if (Math.random() > move.acc || Math.random() < dodgeChance(att, def)) { log(def.sp && def.sp.veil ? `${an} uses ${move.name}… ${dn} flickers out of sight, and it hits nothing!` : `${an} uses ${move.name}… ${dn} slips aside!`); if (src && target) { const T = playMove(src, target, move, false); await sleep(T * 1000); } G.sfx('miss'); await sleep(450); return; }
     if (src && target) { const T = playMove(src, target, move, true); await sleep(T * 1000); } /* the blow lands when the picture says it does */
     const r = damage(att, def, move);
     def.hp = Math.max(0, def.hp - r.dmg);
@@ -24124,7 +24142,7 @@ const Combat = (() => {
   }
   // tap with a weapon in hand: swing it
   let swingCd = 0, blockT = 0, armT = 0, swoosh = null;
-  function swing() {
+  function swing() { if (typeof Veil !== 'undefined') Veil.breakOff();
     const sk = G.player.selected(); if (sk && GEAR[sk] && broken(sk)) { if (swingCd <= 0) { swingCd = 1; UI.toast(`Your ${GEAR[sk].name} is broken. An armoury will mend it.`, 'bad'); } return true; }
     const w0 = weapon(); if (!w0 || swingCd > 0) return false;
     const p = G.player; const air = !p.onGround && !p.mount && !p.flying && !p.inWater; /* struck from a jump: a somersault and half as much again */
@@ -25511,7 +25529,7 @@ const Buddy = (() => {
     if (disc < 0) return null; const t = -b - Math.sqrt(disc); return t > 0 && t < 6 ? e : null;
   }
   function tap() {
-    if (!e) return; const k = e.kin; hopT = 0.7; UI.sfx('click');
+    if (!e) return; const k = e.kin; hopT = 0.7; UI.sfx('click'); if (k.sp.veil && typeof Veil !== 'undefined') { Veil.vanish(k); return; }
     const trust = k.trust || 0; const hp = Math.round(k.hp / KIN.stats(k).hp * 100);
     const tp = temper(k), bd = k.bond || 0, lv = bd < 0.15 ? 0 : bd < 0.5 ? 1 : 2; if (petT <= 0) { petT = 25; bond(k, 0.008); } // making a fuss of it counts, though not if you do nothing else
     if (hp < 35) { feel('worry', 4, null); UI.toast(`${KIN.name(k)}, Lv ${KIN.lv(k)} · ${hp}% health. It is hurt and leans on you.`); return; }
@@ -28029,9 +28047,10 @@ const Rust = (() => {
     else if (camp && d > 110 && !Battle.active) { clear(camp); camp = null; cageE = null; } }
   function update(dt) { if (!G || !G.player) return; tick -= dt; if (tick > 0) return; tick = 1.5; const p = G.player;
     try { tendCamp(); } catch (err) { console.warn('rust: ' + err.message); }
-    if (sq) { const d = dist(sq.x, sq.z); if (!sq.said && d < 6.5 && !Battle.active) meet(); else if (d > 70 && !Battle.active) { clear(sq); sq = null; UI.toast('The two in the rust-red coats do not follow. They will try somebody easier.'); } }
-    else if (camp) { if (!camp.said && dist(camp.x, camp.z) < 6.5 && !Battle.active) meet(); }
-    else if (Math.random() < 0.03) ambush(false); }
+    const unseen = typeof Veil !== 'undefined' && Veil.hidden(); /* v187: hidden by Veilwisp, they walk straight past */
+    if (sq) { const d = dist(sq.x, sq.z); if (!sq.said && d < 6.5 && !Battle.active && !unseen) meet(); else if (d > 70 && !Battle.active) { clear(sq); sq = null; UI.toast('The two in the rust-red coats do not follow. They will try somebody easier.'); } }
+    else if (camp) { if (!camp.said && dist(camp.x, camp.z) < 6.5 && !Battle.active && !unseen) meet(); }
+    else if (!unseen && Math.random() < 0.03) ambush(false); }
   /* the stolen Kin, in its crate at the camp, looking at the path */
   function entities() { const s = G && G.stats.rust, t = s && s.taken; if (!camp || !t) return [];
     if (!cageE) { try { const k = t.kin, m = KIN.model(k.sp, k.stage || 1); cageE = { model: m, mesh: R.entityMesh('kin:' + KIN.meshKey(k.sp, k.stage || 1), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: m.hover || 0, skyMul: 1, _an: { ph: 0, mv: 0, lx: 0, lz: 0, ly: 0, lt: performance.now(), vy: 0, seed: 5, air: 0 } }; } catch (err) { return []; } }
@@ -28376,7 +28395,32 @@ const HatchFilm = (() => {
       glowAt(mx, my - rise, size * (0.7 + blaze * 0.5), col, 0.25 + blaze * 0.55 * (0.8 + 0.2 * Math.sin(t * 9)));
       cx.save(); cx.drawImage(mi, mx - size / 2, my - rise - size / 2, size, size); if (blaze > 0) { cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = blaze * (0.35 + 0.15 * Math.sin(t * 11)); cx.drawImage(mi, mx - size / 2, my - rise - size / 2, size, size); } cx.restore();
       /* and then quiet */ cx.fillStyle = `rgba(0,0,0,${cl((t - 4.2) / 1)})`; cx.fillRect(0, 0, W, H); } }); }
-  return { hatch, glow };
+  // ---------- Veilwisp (v187): the first time you tap it, it lets you see it; and when it is linked, the whole shore lights ----------
+  const CYAN = '#9ff0ff';
+  function shore(W, H, t, k) { /* the beach at the foot of the screen: dark sand, a line of sea, and rings of light running out along it */ cx.fillStyle = '#0b1420'; cx.fillRect(0, H * 0.74, W, H * 0.26); cx.fillStyle = '#081a2a'; cx.fillRect(0, H * 0.74, W, H * 0.05);
+    for (let i = 0; i < 9; i++) { const u = ((t * 0.45 + rnd(i, 7)) % 1), x = W * rnd(i, 8), y = H * (0.79 + 0.16 * rnd(i, 9)); cx.save(); cx.globalAlpha = k * (1 - u) * 0.8; cx.strokeStyle = CYAN; cx.lineWidth = 2; cx.beginPath(); cx.ellipse(x, y, u * 70, u * 16, 0, 0, TAU); cx.stroke(); cx.restore(); } }
+  function veilMeet(o) { const size = Math.min(innerWidth, innerHeight) * 0.62, img = pic(o.sp, 1, 256), day = !o.night;
+    start({ done: o.done, end: 4.6, frame: (t) => { const W = st.W, H = st.H, mx = W / 2, my = H * 0.5;
+      cx.fillStyle = day ? '#18242e' : '#05080f'; cx.fillRect(0, 0, W, H); shore(W, H, t, cl((t - 1.6) / 0.8));
+      /* first only the air bends: strips of the picture, a breath out of place */ const haze = cl(1 - (t - 1.4) / 0.5);
+      if (haze > 0) for (let r = 0; r < 24; r++) { const y0 = r / 24 * size, off = Math.sin(t * 6 + r * 0.9) * 6; cx.save(); cx.globalAlpha = 0.07 * haze; cx.drawImage(img, 0, r / 24 * 256, 256, 256 / 24, mx - size / 2 + off, my - size / 2 + y0, size, size / 24 + 1); cx.restore(); }
+      /* then two eyes open, where there was nothing */ const eyes = cl((t - 0.8) / 0.3) * (1 - cl((t - 2.2) / 0.6) * 0.6); glowAt(mx + size * 0.13, my - size * 0.13, 22, CYAN, eyes); glowAt(mx + size * 0.2, my - size * 0.13, 22, CYAN, eyes);
+      /* and the light runs down from them until all of it is there */ const rv = ease((t - 1.4) / 1.3); if (rv > 0) { glowAt(mx, my, size * 0.75, CYAN, 0.35 * rv); cx.save(); cx.beginPath(); cx.rect(mx - size / 2, my - size / 2, size, size * rv); cx.clip(); cx.drawImage(img, mx - size / 2, my - size / 2, size, size); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.25 + 0.1 * Math.sin(t * 5); cx.drawImage(img, mx - size / 2, my - size / 2, size, size); cx.restore();
+        if (rv < 1) { cx.save(); cx.globalAlpha = 0.9; cx.fillStyle = CYAN; cx.fillRect(mx - size * 0.45, my - size / 2 + size * rv - 1, size * 0.9, 2); cx.restore(); } }
+      /* motes lifting off it */ if (t > 1.6) for (let i = 0; i < 26; i++) { const u = ((t - 1.6) * 0.35 + rnd(i, 3)) % 1; glowAt(mx + (rnd(i, 4) - 0.5) * size * 0.8 + Math.sin(t * 2 + i) * 8, my + size * 0.3 - u * size * 0.9, 5, CYAN, (1 - u) * 0.8 * cl((t - 1.6) / 0.5)); }
+      caption(day ? 'It was here all along.' : 'It looks straight at you.', cl((t - 2.6) / 0.5)); cx.fillStyle = `rgba(0,0,0,${cl((t - 4.0) / 0.6)})`; cx.fillRect(0, 0, W, H); } }); }
+  function veilCaught(o) { const size = Math.min(innerWidth, innerHeight) * 0.5, img = pic(o.sp, 1, 256);
+    start({ done: o.done, end: 7.2, frame: (t) => { const W = st.W, H = st.H, mx = W / 2, my = H * 0.42, cy = H * 0.66;
+      cx.fillStyle = '#05080f'; cx.fillRect(0, 0, W, H);
+      /* it comes apart into light, mote by mote, and the light pours down into the cartridge */ const go = ease((t - 0.8) / 2.0);
+      cx.save(); cx.globalAlpha = 1 - go; glowAt(mx, my, size * 0.7, CYAN, 0.4); cx.drawImage(img, mx - size / 2, my - size / 2, size, size); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = (1 - go) * 0.3; cx.drawImage(img, mx - size / 2, my - size / 2, size, size); cx.restore();
+      if (t > 0.6 && t < 3.4) for (let i = 0; i < 70; i++) { const u = cl((t - 0.6 - rnd(i, 1) * 1.6) / 1.1); if (u <= 0 || u >= 1) continue; const sx = mx + (rnd(i, 2) - 0.5) * size * 0.8, sy = my + (rnd(i, 3) - 0.5) * size * 0.8, a = u * TAU * 1.2 * (i % 2 ? 1 : -1), r = (1 - u) * 30;
+        const x = sx + (mx - sx) * ease(u) + Math.cos(a) * r, y = sy + (cy - sy) * ease(u) + Math.sin(a) * r; glowAt(x, y, 6, i % 3 ? CYAN : '#ffffff', 0.9 * (1 - u * 0.3)); }
+      /* the cartridge */ const cart = cl((t - 0.4) / 0.4), flare = cl((t - 3.1) / 0.25) * cl(1 - (t - 3.6) / 0.8); cx.save(); cx.globalAlpha = cart; cx.fillStyle = '#26303c'; cx.fillRect(mx - 18, cy - 12, 36, 24); cx.fillStyle = CYAN; cx.globalAlpha = cart * (0.3 + 0.7 * cl((t - 1.0) / 2.2)); cx.fillRect(mx - 12, cy - 5, 24, 10); cx.restore();
+      if (flare > 0) { glowAt(mx, cy, W * 0.6, CYAN, flare * 0.9); ring(mx, cy, (t - 3.1) * W * 0.9, 8, CYAN, flare); }
+      /* and the whole shore answers: every ring on the beach at once */ const sh = cl((t - 3.4) / 0.7); if (sh > 0) { shore(W, H, t, sh * 1.6); for (let i = 0; i < 14; i++) { const x = W * (i + 0.5) / 14, u = ((t - 3.4) * 0.6 + rnd(i, 5) * 0.3) % 1; glowAt(x, H * 0.77, 40, CYAN, sh * (1 - u) * 0.9); } }
+      caption('Veilwisp. Nobody is going to believe you.', cl((t - 4.4) / 0.6)); cx.fillStyle = `rgba(0,0,0,${cl((t - 6.6) / 0.6)})`; cx.fillRect(0, 0, W, H); } }); }
+  return { hatch, glow, veilMeet, veilCaught };
 })();
 
 </script>
@@ -28497,6 +28541,85 @@ const RookArc = (() => {
 
 </script>
 <script>
+/* VEILWISP, the shore's legend (v187, Dude 13 Dec 2026: "one of the kin ... is like invisible in day ... you can only really see it at night, because it's glowing ... when you catch it ... 1 in 3 attacks hit it ... when it's your buddy ... it makes you invisible at some points as well ... but it can't be like all the time").
+   There is one in the world. It walks one stretch of shore. By day it is a shimmer you would miss, and all that gives it away is a print lighting in the sand or a ring on still water where nothing is.
+   By night it is the brightest thing on the beach. It never notices you, never comes at you and never puts a prompt on the screen: you have to tap it yourself, and then you choose to fight it or to link it.
+   Lose to it or let it go and it is gone until the next night. Link it and it is yours for good, and it never comes back.
+   As your buddy, tap it and you vanish for twenty seconds: wild Kin, camps and the Garrows' men do not see you. Then it needs three minutes. Attack anything or talk to anyone and it ends at once. */
+const Veil = (() => {
+  const HIDE_MS = 20000, REST_MS = 180000;
+  let ent = null, clueT = 0, restUntil = 0;
+  const S = () => { const st = G.stats; if (!st.veil) st.veil = {}; return st.veil; };
+  const night = () => (typeof R !== 'undefined' && R.nightOf) ? R.nightOf() : 0;
+
+  /* its stretch of shore: the first beach, out from the start, that runs down into real water. Worked out once from the land's own shape, so it needs no chunks loaded */
+  function spot() {
+    const s = S(); if (s.x != null) return s; const w = G.world; if (!w || !w.colInfo) return null;
+    const o = (typeof Home !== 'undefined' && Home.site && Home.site()) || G.stats.spawnAt || { x: G.player.x, z: G.player.z };
+    const a0 = U.hash3(7, 3, 1, (w.seed | 0) + 515) * Math.PI * 2;
+    const h = (x, z) => w.colInfo(Math.floor(x), Math.floor(z)).h;
+    for (let r = 70; r < 520; r += 6) for (let i = 0; i < 40; i++) { const a = a0 + i / 40 * Math.PI * 2, x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a) * r; const hh = h(x, z); if (hh < SEA || hh > SEA + 2) continue;
+      for (let j = 0; j < 8; j++) { const b = j / 8 * Math.PI * 2, wx = x + Math.cos(b) * 4, wz = z + Math.sin(b) * 4; if (h(wx, wz) < SEA - 1 && h(x + Math.cos(b) * 8, z + Math.sin(b) * 8) < SEA - 1) { s.x = Math.floor(x); s.z = Math.floor(z); s.tx = -Math.sin(b); s.tz = Math.cos(b); return s; } } }
+    s.x = Math.floor(o.x + 200); s.z = Math.floor(o.z); s.tx = 1; s.tz = 0; return s; }
+
+  function level() { const ks = (G.kin || []).concat(G.box || []); let m = 8; for (const k of ks) if (k && k.level > m) m = k.level; return Math.round(m + 2); }
+
+  function update(dt) {
+    if (G.worldId !== 'earth' || !G.player || !G.world) return; const s = S(); if (s.done) { ent = null; return; }
+    if (ent && !Wild.list.includes(ent)) ent = null;
+    const sp0 = spot(); if (!sp0) return; const p = G.player; const d = Math.hypot(p.x - sp0.x, p.z - sp0.z);
+    if (ent && d > 90) { Wild.remove(ent); ent = null; return; }
+    if (!ent) { if (d > 70 || (s.back != null && (G.dayCount || 0) < s.back) || (typeof Battle !== 'undefined' && Battle.active)) return;
+      G.world.ensureAround(Math.floor(sp0.x / CH), Math.floor(sp0.z / CH), 1, 99); const gy = G.world.groundY(sp0.x, sp0.z);
+      const sp = KIN.dex('earth').find(q => q.veil); if (!sp) return;
+      ent = Wild.makeEntity(sp, level(), sp0.x + 0.5, Math.max(gy, SEA) + 1, sp0.z + 0.5, { plain: true, senseR: 0.01 });
+      ent.veil = true; ent.calm = true; ent.speed = 0.7; ent.senseR = 0.01;
+      ent.patrol = { ax: sp0.x + 0.5 - sp0.tx * 5, az: sp0.z + 0.5 - sp0.tz * 5, bx: sp0.x + 0.5 + sp0.tx * 5, bz: sp0.z + 0.5 + sp0.tz * 5, period: 30, phase: 0 };
+      Wild.list.push(ent); ent._lx = ent.x; ent._lz = ent.z; }
+    /* by day a shimmer you would miss; it comes up with the dark, like the rest of the glow */
+    const n = night(), t = performance.now() / 1000; ent.flareT = Math.max(0, (ent.flareT || 0) - dt); ent.alpha = Math.min(1, 0.05 + 0.04 * Math.sin(t * 2.3) + 0.95 * n * n + ent.flareT); if (ent.alpha > 0.97) ent.alpha = undefined; ent.noShadow = n < 0.5; /* no outline and no shadow while it is see-through: either would give it away */
+    /* the one thing that gives it away: where it steps, the sand lights or the water rings */
+    clueT -= dt; const moved = Math.hypot(ent.x - (ent._lx || ent.x), ent.z - (ent._lz || ent.z)); ent._lx = ent.x; ent._lz = ent.z;
+    if (clueT <= 0 && moved > 0.002 && d < 60) { clueT = 0.55; const b = G.world.getBlock(Math.floor(ent.x), Math.floor(ent.y - 0.4), Math.floor(ent.z)), wet = b === B.WATER || G.world.getBlock(Math.floor(ent.x), Math.floor(ent.y + 0.2), Math.floor(ent.z)) === B.WATER; R.glowPoint(ent.x, ent.z, wet ? 2 : 3); }
+  }
+
+  /* you tapped it: nothing came up on its own, so now the choice is yours */
+  function ask(e) {
+    if (document.getElementById('veilask') || (typeof Battle !== 'undefined' && Battle.active)) return; const s = S();
+    /* the first time: it lets you see it, properly, in a film of its own. After that it flares for a moment, right there on the sand, and waits */
+    if (!s.met && typeof HatchFilm !== 'undefined' && HatchFilm.veilMeet) { s.met = true; HatchFilm.veilMeet({ sp: e.kin.sp, night: night() > 0.5, done: () => choose(e) }); return; }
+    e.flareT = 1.6; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; R.glowPoint(e.x + Math.cos(a) * 1.4, e.z + Math.sin(a) * 1.4, 3); } R.glowPoint(e.x, e.z, 2); UI.sfx && UI.sfx('gift'); setTimeout(() => choose(e), 700); }
+  function choose(e) {
+    if (document.getElementById('veilask') || (typeof Battle !== 'undefined' && Battle.active) || !Wild.list.includes(e)) return;
+    const el = document.createElement('div'); el.id = 'veilask'; el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:80;display:flex;flex-direction:column;align-items:center;gap:12px;background:linear-gradient(transparent,rgba(4,8,16,.86) 22%);color:#e8f8ff;font:600 17px/1.35 Georgia,serif;text-align:center;padding:60px 20px 34px';
+    el.innerHTML = `<div style="max-width:24em;margin-bottom:4px">${night() > 0.5 ? 'It is lit from the inside, and it has not run.' : 'Your hand goes through the air where it should be. It is there.'}</div>`;
+    const close = () => { el.remove(); G.player.frozen = false; };
+    for (const [label, f] of [['Fight it', 'fight'], ['Link it', 'link'], ['Leave it', 'leave']]) { const bt = document.createElement('button'); bt.textContent = label; bt.style.cssText = 'font:700 17px Georgia,serif;padding:14px 22px;min-width:15em;border-radius:12px;border:1px solid #8fe6ff;background:#0e1c2c;color:#e8f8ff';
+      bt.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); close(); if (!Wild.list.includes(e)) return;
+        if (f === 'fight') { if (!G.kin.some(k => k.hp > 0)) { UI.toast('Your Kin are all down.', 'bad'); return; } Battle.start(e, true); }
+        else if (f === 'link') { const no = Battle.cantLink(e); if (no) { UI.toast(no + '.'); return; } if (!G.player.has('snare') && !G.player.has('snare2')) { UI.toast('No cartridges.'); return; } Battle.start(e, true, { stealth: true }); } });
+      el.appendChild(bt); }
+    document.body.appendChild(el); G.player.frozen = true; }
+
+  function fightEnd(result, e) { const s = S(); if (e !== ent && !e.veil) return;
+    if (result === 'caught') { s.done = true; ent = null; const sp = e.kin.sp, x = e.x, z = e.z;
+      setTimeout(() => { const lightShore = () => { for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = 2 + (i % 4) * 2.5; R.glowPoint(x + Math.cos(a) * r, z + Math.sin(a) * r, i % 2 ? 2 : 3); } };
+        if (typeof HatchFilm !== 'undefined' && HatchFilm.veilCaught) HatchFilm.veilCaught({ sp, done: lightShore }); else lightShore(); }, 600); return; }
+    s.back = (G.dayCount || 0) + 1; Wild.remove(e); ent = null; setTimeout(() => UI.toast('It is gone. Not run off: just gone.'), 1800); }
+
+  /* as your buddy: tap it and you are not there */
+  function hidden() { return !!(G.veilHide && G.veilHide > performance.now()); }
+  function vanish(k) { const now = performance.now();
+    if (hidden()) { UI.toast(`${KIN.name(k)} is already keeping you hidden.`); return; }
+    if (now < restUntil) { UI.toast(`${KIN.name(k)} is dim. It needs ${Math.ceil((restUntil - now) / 60000)} more minute${restUntil - now > 60000 ? 's' : ''}.`); return; }
+    G.veilHide = now + HIDE_MS; restUntil = now + REST_MS; G.repelUntil = Math.max(G.repelUntil || 0, G.veilHide); G.shadowUntil = G.veilHide; G.shadowFor = HIDE_MS; UI.sfx && UI.sfx('gift'); UI.toast(`${KIN.name(k)} folds the light round you. Nothing can see you. Attack or talk and it ends.`, 'good'); }
+  function breakOff() { if (!hidden()) return; restUntil = performance.now() + REST_MS - HIDE_MS; G.veilHide = 0; G.repelUntil = Math.min(G.repelUntil || 0, performance.now()); G.shadowUntil = 0; UI.toast('You are seen again.'); }
+
+  return { update, ask, fightEnd, vanish, hidden, breakOff, spot, get entity() { return ent; } };
+})();
+
+</script>
+<script>
 /* HOME: Maren's village (v182). Dude, 12 Dec 2026: the first village should not be one you free straight away. It is home: free and safe, and a Garrow town.
    'you could go there and kind of explore a bit' ... 'organic freedom' ... the Rustcoats come 'when you're about to do the second deed' ... then Maren's warning and Rook gone
    alone push you out to the next town, where Keychain is.
@@ -28573,7 +28696,7 @@ const Home = (() => {
       if (D('doctor') === 1) { if (s.ivy) return finish('doctor', ['She took it? From me?', '...', 'Twice. She said it twice. Well.', 'Here. Two of mine. Better than anything at the pens, and nobody is counting the spoons.'], () => P.add('tonic_heal', 2)); return Dialogue.show('Doctor Pell', ['Go on. The end house, past the bakehouse. Knock twice.']); }
       take('doctor'); P.add('ivy_tonic', 1); UI.renderHotbar && UI.renderHotbar(); return Dialogue.show('Doctor Pell', ['The Garrows sell tonics at the pens for twelve Shards a bottle. I make the same thing for nothing, and they do not like it.', 'Old Ivy at the end house has not opened her door to me in a week. She thinks I am one of theirs.', 'She might open it to a stranger. Take her this. Knock twice.']); }
     if (id === 'ivy') { if (D('doctor') === 1 && P.has('ivy_tonic')) { P.take('ivy_tonic', 1); s.ivy = 1; return Dialogue.show('Old Ivy', ['From Pell? Not from the pens?', 'Then I will take it. My husband worked those pens forty years, and when his back went they sent a warden round to count the spoons.', 'Tell Pell I said thank you. Tell him I said it twice.']); }
-      if (s.ivy && D('doctor') === 1) return Dialogue.show('Old Ivy', ['Go and tell Pell. Twice, I said.']); return Dialogue.show('Old Ivy', ['Who is it? ... You are not a warden. You do not stand like one.']); }
+      if (s.ivy && D('doctor') === 1) return Dialogue.show('Old Ivy', ['Go and tell Pell. Twice, I said.']); if (D('doctor') === 2) return Dialogue.show('Old Ivy', ['My husband used to talk about a Kin down on the shore. You only see it by night, he said. It lights up like the sea does.', 'In the day you only see where it has been. He went looking for forty years. Never got near it.']); return Dialogue.show('Old Ivy', ['Who is it? ... You are not a warden. You do not stand like one.']); }
     if (id === 'tobin') { if (D('tobin') === 2) return Dialogue.show('Tobin', ['Maren says you sleep by her fire now. She does not let anyone sleep by her fire.']);
       if (D('tobin') === 1) return Dialogue.show('Tobin', ['Behind the houses, in the trees. Small, red, and frightened of everything.']);
       take('tobin'); spawnStray(); return Dialogue.show('Tobin', ['You are the one in the brook. My Maren pulled you out. She has told me about nothing else.', 'I work the Garrow pens. Twenty years. A foal got out this morning, and if Warden Crale counts one short, it comes off my wages.', 'It is in the trees behind the houses. It will not come to me. It might come to you. Things seem to.']); }
@@ -28757,7 +28880,7 @@ G.stealthTarget = function () {
   const p = this.player; let best = null, bd = Infinity;
   for (const e of Wild.list) {
     if (e.dazed > 0) { const d0 = Math.hypot(e.x - p.x, e.z - p.z, (e.y - p.y) * 0.7); if (d0 < 9 + Math.min(4, (e.model.radius || 0.6)) && d0 - 8 < bd) { bd = d0 - 8; best = e; } continue; }
-    if (e.rogue) continue;
+    if (e.rogue || e.veil) continue;
     if (e.chase || e.cool > 0 || e.alert >= 0.98 || e.isBoss || e.lieutenant) continue;
     const reach = 3.2 + Math.min(4, (e.model.radius || 0.6)); // close to its body, not its middle: big Kin can be snared from their side
     const d = Math.hypot(e.x - p.x, e.z - p.z, (e.y - p.y) * 0.7);
@@ -29355,6 +29478,7 @@ G.onBattleEnd = function (result, wildE, wild, mine, ambush) {
     if (wildE.isLegend && !this.stats.lostMap) setTimeout(() => this.giveLostMap('A voice on the wind'), 4000);
     if (wildE.isApex === 'mosa' && !this.stats.atlTooth) { this.stats.atlTooth = true; this.player.add('abysstooth', 1); setTimeout(() => UI.toast('It left a tooth behind, as long as your forearm. Somebody will want that.', 'good'), 2500); }
     if (wildE.isApex === 'mosa' && typeof Lost !== 'undefined' && Lost.mosaWon()) { this.addTrainerXp(5000); } else if (wildE.isApex) { if (!this.stats.apex) this.stats.apex = {}; this.stats.apex[wildE.isApex] = result === 'caught' ? true : { back: (this.dayCount || 0) + 10 }; UI.sfx('quest'); UI.toast(result === 'caught' ? `${KIN.name(wild)} is yours. Nobody is going to believe this.` : `${KIN.name(wild)} is beaten, not caught. It will be back in about ten days.`, 'good'); this.addTrainerXp(5000); }
+    if (wildE.veil && typeof Veil !== 'undefined') Veil.fightEnd(result, wildE);
     if (wildE.isLegend) { if (!this.stats.legends) this.stats.legends = {}; this.stats.legends[this.worldId] = true; if (!this.stats.legendBack) this.stats.legendBack = {}; this.stats.legendBack[this.worldId] = result === 'caught' ? 'caught' : (this.dayCount || 0) + 6; if (result !== 'caught') setTimeout(() => UI.toast(`${KIN.name(wild)} limps away. It will be back in about six days, for another chance to catch it.`), 2500); UI.sfx('quest'); UI.toast(`${KIN.name(wild)} is ${result === 'caught' ? 'yours' : 'beaten'}. The portals of ${this.world.preset.name} wake: every arch you hold now reaches the other worlds, and theirs reach here.`, 'good'); this.addTrainerXp(2000); }
     if (wildE.lieutenant) Village.lieutenantDown(wildE.lieutenant);
   } else if (result === 'ran') {
@@ -29577,7 +29701,7 @@ G.loop = function (t) {
       if (w.regrow && w.regrow.length && (this.frame & 31) === 0) { const now = performance.now(); w.regrow = w.regrow.filter(r => { if (now < r.t) return true; if ((r.id === B.LOG || r.id === B.BIRCHLOG || r.id === B.PALMLOG || r.id === B.LEAVES) && !Felling.natural(r.x, r.y, r.z, r.id)) return false; /* a block you built and took away stays gone */ const b = w.getBlock(r.x, r.y, r.z); if (r.id != null) { if (b === B.AIR && !(Math.abs(r.x + 0.5 - p.x) < 0.8 && Math.abs(r.z + 0.5 - p.z) < 0.8 && r.y >= Math.floor(p.y) - 1 && r.y <= Math.floor(p.y) + 2)) { if (r.id === B.GLOWWORM && !isSolid(w.getBlock(r.x, r.y - 1, r.z))) return false; w.setBlock(r.x, r.y, r.z, r.id); } else if (b === B.AIR) { r.t = now + 15000; return true; } } else if (r.leaf) { if (b === B.LEAVES) w.setBlock(r.x, r.y, r.z, B.BERRYLEAF); } else if (b === B.AIR) w.setBlock(r.x, r.y, r.z, B.BERRY); return false; }); }
       const trig = (Dialogue.active() || Village.walking) ? null : Wild.update(dt, p, performance.now() / 1000, false);
       { const tn = this.talkNpc, on = tn && Dialogue.active() && !(typeof Cine !== 'undefined' && Cine.active()); if (this._spoke && this._spoke !== tn) this._spoke.talkOpen = 0; if (tn) { const tt = performance.now() / 1000; tn.talkOpen = on ? Math.abs(Math.sin(tt * 11.5)) * (0.35 + 0.65 * Math.abs(Math.sin(tt * 3.3 + 1))) : 0; this._spoke = tn; } } /* whoever is speaking moves their mouth */
-      R.setSeason(this.worldId === 'earth' && !(this.world.colInfo(Math.floor(p.x), Math.floor(p.z)).lost) ? Fields.season() : 1); Cine.update(dt); if (typeof Episodes !== 'undefined') Episodes.update(dt, p); if (typeof Lost !== 'undefined') { Lost.update(dt); Lost.fins(); } if (typeof Episodes !== 'undefined' && Episodes.solid) Episodes.solid(); if (typeof Rust !== 'undefined') Rust.update(dt); if (typeof RookArc !== 'undefined') RookArc.update(dt); { const p = this.player; this._glowT = (this._glowT || 0) - dt; if (p && R.nightOf && this._glowT <= 0 && R.nightOf() > 0.05 && Math.hypot(p.vx || 0, p.vz || 0) > 0.6) { /* v186: the night glow: rings where you move through water, prints where you walk on sand */ if (p.inWater) { R.glowPoint(p.x, p.z, 0); this._glowT = 0.3; } else { const b = this.world.getBlock(Math.floor(p.x), Math.floor(p.y - 0.4), Math.floor(p.z)); if (b === B.SAND) { R.glowPoint(p.x, p.z, 1); this._glowT = 0.36; } } } }
+      R.setSeason(this.worldId === 'earth' && !(this.world.colInfo(Math.floor(p.x), Math.floor(p.z)).lost) ? Fields.season() : 1); Cine.update(dt); if (typeof Episodes !== 'undefined') Episodes.update(dt, p); if (typeof Lost !== 'undefined') { Lost.update(dt); Lost.fins(); } if (typeof Episodes !== 'undefined' && Episodes.solid) Episodes.solid(); if (typeof Rust !== 'undefined') Rust.update(dt); if (typeof RookArc !== 'undefined') RookArc.update(dt); if (typeof Veil !== 'undefined') Veil.update(dt); { const p = this.player; this._glowT = (this._glowT || 0) - dt; if (p && R.nightOf && this._glowT <= 0 && R.nightOf() > 0.05 && Math.hypot(p.vx || 0, p.vz || 0) > 0.6) { /* v186: the night glow: rings where you move through water, prints where you walk on sand */ if (p.inWater) { R.glowPoint(p.x, p.z, 0); this._glowT = 0.3; } else { const b = this.world.getBlock(Math.floor(p.x), Math.floor(p.y - 0.4), Math.floor(p.z)); if (b === B.SAND) { R.glowPoint(p.x, p.z, 1); this._glowT = 0.36; } } } }
   if (typeof Home !== 'undefined') { try { Home.update(dt); } catch (e) { if (!Home._w) { Home._w = 1; console.warn('home:', e.message); } } } if (typeof Fray !== 'undefined') Fray.update(dt); if (typeof Challenge !== 'undefined') Challenge.update(dt); if (typeof Patrol !== 'undefined') Patrol.update(dt); if (typeof Favours !== 'undefined') Favours.update(dt); Wood.update(dt, p); Roads.update(dt, p); Arena.update(dt, p); Garrison.update(dt, p); Buddy.update(dt, p); First.update(dt, p); Breath.update(dt, p); Ruins.update(dt, p); Fields.update(dt, p); Harvest.update(dt, p); Cast.update(dt, p); Hub.update(dt, p); Side.update(dt, p); this.dustTick(dt, p); Gems.update(dt, p); Felling.update(dt); Keeps.update(dt, p); Citadel.update(dt, p); Farms.update(dt, p); Sky.update(dt, p); Combat.update(dt, p, input);
       Wild.ensureHeart(p, this.trainerLevel, this.mythicCaught); Wild.ensureLegend(p); Wild.ensureApex(p);
       if (trig && !trig.e.cool && !Dialogue.active() && !Taming.active && !p.flying && !(this.fightGrace > performance.now()) && !((Keeps.inHold(p) || Citadel.inside(p) || Sky.inFort(p)) && !trig.e.keepBoss && !trig.e.skyBoss)) Wild.engage(trig.e, trig.ambush);
@@ -29678,7 +29802,7 @@ G.loop = function (t) {
       }), scale: 1, hover: p.flying ? Math.sin(performance.now() / 300) * 0.05 : 0, skyMul: 1, isMount: true });
       if (p.flying) { const sp = Math.hypot(p.vx, p.vz, p.vy || 0); if (sp > 1.5 && Math.random() < Math.min(0.9, sp * 0.08)) { const b = U.forwardVec(p.yaw, 0); Hazards.sparks(p.x - b[0] * 2.6, p.y - 0.2, p.z - b[2] * 2.6, 2, [0.5, 0.9, 1.0], 1.2); } } } }
   const showMe = !this.hideMe && !p.flying && !(this.shipBoard && performance.now() - this.shipBoard.t0 > 700) && !Battle.net && (inBattle || (this.thirdPerson && !(this.camNear && !p.mount)) || this.talkK > 0 || !!p.mount || this.grassCamOn); // hideMe: he has gone inside something (a railway carriage)
-  if (showMe) { const me = Avatar.entity(p, Math.hypot(p.vx, p.vz) > 0.6); if (p.mount) { const mm = KIN.model(p.mount.sp, p.mount.stage); const st = seatOf(mm); const f = U.forwardVec(p.yaw, 0); const along = 0.5 + st.zc - 0.06; me.x = p.x + f[0] * along; me.z = p.z + f[2] * along; me.y = G.mountBase(p) + st.top - hipOf(me.model) * (me.scale || 1) + 0.1; me._an.cross = 1; /* sat cross-legged on top: fits a pony and a T-rex alike */ me.seatY = hipOf(me.model) * (me.scale || 1); } me.M = null; ents.push(me); this.meEnt = me;
+  if (showMe) { const me = Avatar.entity(p, Math.hypot(p.vx, p.vz) > 0.6); if (p.mount) { const mm = KIN.model(p.mount.sp, p.mount.stage); const st = seatOf(mm); const f = U.forwardVec(p.yaw, 0); const along = 0.5 + st.zc - 0.06; me.x = p.x + f[0] * along; me.z = p.z + f[2] * along; me.y = G.mountBase(p) + st.top - hipOf(me.model) * (me.scale || 1) + 0.1; me._an.cross = 1; /* sat cross-legged on top: fits a pony and a T-rex alike */ me.seatY = hipOf(me.model) * (me.scale || 1); } me.M = null; me.alpha = (typeof Veil !== 'undefined' && Veil.hidden()) ? 0.28 : undefined; ents.push(me); this.meEnt = me;
     /* THE GLIDER. He carries it rolled in a pack on his back, always, once he owns one. Start a glide and it goes in three beats: whatever is in his hand goes away behind his hip (avatar.js stops drawing it), the wing comes up
        out of the pack and opens over his head, and both arms go up to the two grips that hang from it (geo.js, glideK). Land, and it runs backwards: the wing folds down into the pack, the arms come down, and the thing he was holding is back in his hand. _glK is where that is, 0 to 1. */
     { const has = p.has('glider') && !p.mount && !p.flying, on = has && p.gliding && !p.wingsOn, now = performance.now(), dt = Math.min(0.1, (now - (this._glT || now)) / 1000); this._glT = now; this._glK = U.clamp((this._glK || 0) + (on ? dt * 2.3 : -dt * 2.6), 0, 1);
@@ -29729,7 +29853,7 @@ G.loop = function (t) {
     if (p.mount && !Taming.active && p.mountMode === 'air' && (this.frame & 15) === 0 && this.noKinFlight()) { p.mount = null; UI.toast('No room down here for wings that size. You climb off.'); }
   }
   if ((this.frame & 7) === 0 && !inBattle) { const npc = Village.pick(p); const rn = npc ? null : Npcs.pick(p); const we = (npc || rn) ? null : Wild.pick(p); const hit = (!npc && !we && !rn) ? p.raycast(5.5) : null; const campHit = hit && hit.id === B.CAMPFIRE;
-    UI.lookLabel(Village.breachLabel && Village.breachLabel(p) ? Village.breachLabel(p) : typeof Episodes !== 'undefined' && Episodes.label(p) ? Episodes.label(p) : typeof Lost !== 'undefined' && Lost.label(p) ? Lost.label(p) : typeof Loom !== 'undefined' && Loom.label(p) ? Loom.label(p) : typeof Favours !== 'undefined' && Favours.label(p) ? Favours.label(p) : Side.label(p) ? Side.label(p) : rn ? Npcs.label(rn) + ' · tap' : Ruins.boardNear(p) ? 'Weathered board · tap to read' : Fields.label(p) ? Fields.label(p) : Harvest.label(p) ? Harvest.label(p) : Hub.label(p) ? Hub.label(p) : (hit && Ruins.stoneAt(hit.x, hit.y, hit.z)) ? 'Engraved stone · tap to read' : npc ? `${npc.name}${npc.shop ? ' · ' + (npc.shopTitle || Village.SHOPS[npc.shop].title) : npc.role === 'voodoo' ? ' · healer' : npc.role === 'elder' ? ' · village ledger' : npc.tag ? ' · ' + npc.tag : npc.role === 'traveller' ? ' · has something to trade' : npc.role === 'hermit' ? ' · hermit, has a job for you' : ''} · tap to talk` : we ? `${KIN.name(we.kin)} · Lv ${KIN.lv(we.kin)}${(we.kin.sp.rarity || 0) > 0 ? ' · ' + KIN.RARITY[we.kin.sp.rarity].name : ''}${we.raider ? ' · RAIDER' : we.isBoss ? ' · tyrant' : we.lieutenant ? " · the tyrant's guard" : ''}` : campHit ? 'Camp fire · tap to rest' : (hit && hit.id === B.BOOKS) ? 'Bookshelf · tap to read' : (hit && hit.id === B.STARMETAL) ? (this.worldId === 'moon' ? 'Return pad · tap to fly home' : 'Starmetal') : (hit && hit.id === B.FUSION) ? 'Fusion Table · tap' : (hit && hit.id === B.PORTAL) ? 'Portal · tap to travel' : (hit && hit.id === B.CHEST) ? 'Chest · tap to open' : (hit && hit.id === B.INCUBATOR) ? 'Incubator · tap' : (hit && (hit.id === B.DOOR || hit.id === B.DOOR_OPEN)) ? 'Door · tap' : (hit && hit.id === B.SNOW) ? 'Snow · hold to take (Frost Cloak needs 8)' : (hit && (hit.id === B.IRON || hit.id === B.COPPER || hit.id === B.EMBER || hit.id === B.VOID)) ? BLOCKS[hit.id].name + ' · hold to mine' : ''); }
+    UI.lookLabel(Village.breachLabel && Village.breachLabel(p) ? Village.breachLabel(p) : typeof Episodes !== 'undefined' && Episodes.label(p) ? Episodes.label(p) : typeof Lost !== 'undefined' && Lost.label(p) ? Lost.label(p) : typeof Loom !== 'undefined' && Loom.label(p) ? Loom.label(p) : typeof Favours !== 'undefined' && Favours.label(p) ? Favours.label(p) : Side.label(p) ? Side.label(p) : rn ? Npcs.label(rn) + ' · tap' : Ruins.boardNear(p) ? 'Weathered board · tap to read' : Fields.label(p) ? Fields.label(p) : Harvest.label(p) ? Harvest.label(p) : Hub.label(p) ? Hub.label(p) : (hit && Ruins.stoneAt(hit.x, hit.y, hit.z)) ? 'Engraved stone · tap to read' : npc ? `${npc.name}${npc.shop ? ' · ' + (npc.shopTitle || Village.SHOPS[npc.shop].title) : npc.role === 'voodoo' ? ' · healer' : npc.role === 'elder' ? ' · village ledger' : npc.tag ? ' · ' + npc.tag : npc.role === 'traveller' ? ' · has something to trade' : npc.role === 'hermit' ? ' · hermit, has a job for you' : ''} · tap to talk` : we && we.veil ? null : we ? `${KIN.name(we.kin)} · Lv ${KIN.lv(we.kin)}${(we.kin.sp.rarity || 0) > 0 ? ' · ' + KIN.RARITY[we.kin.sp.rarity].name : ''}${we.raider ? ' · RAIDER' : we.isBoss ? ' · tyrant' : we.lieutenant ? " · the tyrant's guard" : ''}` : campHit ? 'Camp fire · tap to rest' : (hit && hit.id === B.BOOKS) ? 'Bookshelf · tap to read' : (hit && hit.id === B.STARMETAL) ? (this.worldId === 'moon' ? 'Return pad · tap to fly home' : 'Starmetal') : (hit && hit.id === B.FUSION) ? 'Fusion Table · tap' : (hit && hit.id === B.PORTAL) ? 'Portal · tap to travel' : (hit && hit.id === B.CHEST) ? 'Chest · tap to open' : (hit && hit.id === B.INCUBATOR) ? 'Incubator · tap' : (hit && (hit.id === B.DOOR || hit.id === B.DOOR_OPEN)) ? 'Door · tap' : (hit && hit.id === B.SNOW) ? 'Snow · hold to take (Frost Cloak needs 8)' : (hit && (hit.id === B.IRON || hit.id === B.COPPER || hit.id === B.EMBER || hit.id === B.VOID)) ? BLOCKS[hit.id].name + ' · hold to mine' : ''); }
 };
 // third person and the saddle orbit the camera round you; the air, the glider, a fight and a chat do not
 G.orbitMode = function (p) { return (this.thirdPerson || !!p.mount) && !Battle.active && !p.gliding && !p.flying && !p.wingsOn && !(this.talkK > 0); };
@@ -29763,6 +29887,7 @@ G.onTap = function () {
   { const sel0 = p.selected(); const ai = sel0 && ITEMS[sel0]; if (ai && ai.arrow && Combat.anyBow()) { this.pickAmmo(sel0); this.shoot(sel0); return; } }
   const e = (p.selected() && (p.itemInfo(p.selected()) || {}).bow) ? null : Wild.pick(p);
   const hit = p.raycast(5.5);
+  if (e && e.veil && typeof Veil !== 'undefined' && (!hit || Math.hypot(e.x - p.x, e.z - p.z, e.y - p.y) < hit.dist + 0.5)) { Veil.ask(e); return; }
   // with a weapon in hand, a tap on something you use (the camp fire, a table, a door, a chest, a bed) still uses it; anything else is a swing
   const usable = hit && !e && (hit.id === B.CAMPFIRE || hit.id === B.FUSION || hit.id === B.DARKTABLE || hit.id === B.STARMETAL || hit.id === B.PORTAL || hit.id === B.DOOR || hit.id === B.DOOR_OPEN || hit.id === B.CHEST || hit.id === B.BOOKS || hit.id === B.INCUBATOR || hit.id === B.BED || hit.id === B.THORN || hit.id === B.DEADGATE || hit.id === B.RUBBLE);
   { const rg = this.rogueNear(); if (rg && !usable && (!e || e === rg)) { this.tameRogue(rg); return; } } /* v149: standing by Thunderhoof, a tap is for him, wherever exactly the finger lands (it used to fall through to a link attempt) */

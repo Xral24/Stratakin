@@ -199,7 +199,7 @@ const R = (() => {
   vec3 gpaint(vec3 c, vec3 t, vec3 m, float own){ float lc = dot(c, vec3(0.3, 0.59, 0.11)), lm = max(dot(m, vec3(0.3, 0.59, 0.11)), 0.05); return mix(c * t / max(m, vec3(0.05)), t * (lc / lm), own); } /* the land keeps its own colour (a biome's tint, a season) and takes the brushwork of the picture; own is how much of the picture's own colour comes with it */
   uniform vec3 uCam; uniform float uDay; uniform vec3 uFog; uniform float uFogNear; uniform float uFogFar; uniform float uAmbient; uniform float uFogSky; uniform float uCoreGlow; uniform vec4 uMist;
   uniform vec3 uLights[8]; uniform float uLightR[8]; uniform float uAlpha; uniform vec3 uTint; uniform float uSkyMul; uniform float uSeason;
-  uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uZenith; uniform float uGrid; uniform float uWave; uniform float uTime; uniform float uSunAmt; uniform float uQuality; uniform vec3 uPlayer; uniform vec4 uGlowPts[16]; uniform float uNight; uniform float uBladeShade;
+  uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uZenith; uniform float uGrid; uniform float uWave; uniform float uTime; uniform float uSunAmt; uniform float uQuality; uniform vec3 uPlayer; uniform vec4 uGlowPts[16]; uniform float uNight; uniform float uClue; uniform float uBladeShade;
   ${MIST_GLSL}
   float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -464,14 +464,16 @@ const R = (() => {
     { int ms = int(vMat + 0.5); bool tf = ms == 1 || (ms >= 22 && ms <= 24); if (uSeason != 1.0 && (ms == 7 || tf)) { float lk = ms == 7 ? 1.0 - smoothstep(0.5, 0.62, vCol.b / max(vCol.g, 0.01)) : 0.0; /* needles keep their green the year round: they are told from leaves by the blue in them */
         if (ms == 7) { if (lk > 0.5) { if (uSeason > 2.5 && vn(vec2(vWorld.x * 7.0 + vWorld.y * 5.0, vWorld.z * 7.0 - vWorld.y * 4.0)) > 0.4) discard; col = seasonCol(col, uSeason, 1.0, vWorld.xz); } }
         else if (col.g > col.r && col.g > col.b) col = seasonCol(col, uSeason, 0.0, vWorld.xz); } } /* only where the turf is showing green, not its earth sides */
-    if (uNight > 0.01) { /* v186, THE NIGHT GLOW (Dude, 13 Dec 2026, after the hidden world in the dragon film: the sea lights up where you move, and the sand where you walk). The Thread in the water
+    if (uNight > 0.01 || uClue > 0.5) { /* v186, THE NIGHT GLOW (Dude, 13 Dec 2026, after the hidden world in the dragon film: the sea lights up where you move, and the sand where you walk). The Thread in the water
         and the sand: a ring of light runs out from anything that moves in the water, and every footprint in the sand lights and fades. Only by night. */
-      bool wtr = uWave > 0.5 && uWave < 1.5; int mg = int(vMat + 0.5); float g = 0.0;
+      bool wtr = uWave > 0.5 && uWave < 1.5; int mg = int(vMat + 0.5); float g = 0.0, gd = 0.0;
       if (wtr || mg == 2) { for (int i = 0; i < 16; i++) { vec4 P = uGlowPts[i]; if (P.w < -0.5) continue; float d = distance(vWorld.xz, P.xy);
-        if (wtr && P.w < 0.5) { float r = P.z * 1.9; g += exp(-pow((d - r) * 2.4, 2.0)) * max(0.0, 1.0 - P.z / 2.6) + exp(-d * d * 2.5) * max(0.0, 1.0 - P.z / 0.9) * 0.7; }
-        if (!wtr && P.w > 0.5) g += exp(-d * d * 6.0) * max(0.0, 1.0 - P.z / 4.5) * (0.6 + 0.4 * step(0.4, hash3(floor(vec3(vWorld.xz * 9.0, 1.0))))); } }
+        float clue = P.w > 1.5 ? 1.0 : 0.0; float kd = P.w - clue * 2.0; float gi = 0.0; /* kinds 2 and 3 are Veilwisp's: a ring or a print that shows a little even by day */
+        if (wtr && kd < 0.5) { float r = P.z * 1.9; gi = exp(-pow((d - r) * 2.4, 2.0)) * max(0.0, 1.0 - P.z / 2.6) + exp(-d * d * 2.5) * max(0.0, 1.0 - P.z / 0.9) * 0.7; }
+        if (!wtr && kd > 0.5) gi = exp(-d * d * 6.0) * max(0.0, 1.0 - P.z / 4.5) * (0.6 + 0.4 * step(0.4, hash3(floor(vec3(vWorld.xz * 9.0, 1.0)))));
+        g += gi * (1.0 - clue); gd += gi * clue; } }
       if (wtr) g += step(0.994, hash3(floor(vec3(vWorld.xz * 4.0, floor(uTime * 1.5 + vWorld.x * 0.1))))) * 0.6; /* a few specks of plankton wink on their own */
-      vec3 gcol = wtr ? vec3(0.12, 0.8, 1.0) : vec3(0.3, 1.0, 0.85); float gg = min(g, 1.6) * uNight; col = mix(col, gcol, min(gg * 0.6, 0.85)) + gcol * gg * 1.1; }
+      vec3 gcol = wtr ? vec3(0.12, 0.8, 1.0) : vec3(0.3, 1.0, 0.85); float gg = min(g, 1.6) * uNight + min(gd, 1.6) * max(uNight, 0.4); col = mix(col, gcol, min(gg * 0.6, 0.85)) + gcol * gg * 1.1; }
     col = mix(col * uTint, haze, f);
     gl_FragColor = vec4(tonemap(col), alpha);
   }`;
@@ -542,8 +544,9 @@ const R = (() => {
       if (k < 1.5) m = smoothstep(0.1, 0.02, abs(fract(q.z * 4.2 + sin(q.y * 9.0 + q.x * 4.0) * 0.28) - 0.5) - 0.34);
       else if (k < 2.5) { vec3 fp = fract(q * 7.0) - 0.5; m = step(0.6, hash3(floor(q * 7.0))) * smoothstep(0.34, 0.16, length(fp)); }
       else if (k < 3.5) m = smoothstep(0.1, 0.02, abs(fract(length(q.xz) * 6.5 - q.y * 2.5) - 0.5) - 0.36);
-      else m = smoothstep(0.16, 0.02, abs(sin(q.x * 11.0 + sin(q.z * 7.0 + q.y * 5.0) * 2.4)));
-      vec3 gc = uKinGlow.rgb; if (k > 4.5) gc = 0.55 + 0.45 * cos(6.283 * (uBond.y * 0.12 + q.y * 0.7 + vec3(0.0, 0.33, 0.67)));
+      else if (k < 5.5) m = smoothstep(0.16, 0.02, abs(sin(q.x * 11.0 + sin(q.z * 7.0 + q.y * 5.0) * 2.4)));
+      else m = 0.55 + 0.45 * smoothstep(0.2, 0.02, abs(sin(q.x * 9.0 + sin(q.z * 6.0 + q.y * 4.0) * 2.0))); /* v187 Veilwisp: lit all over, brighter along its veins */
+      vec3 gc = uKinGlow.rgb; if (k > 4.5 && k < 5.5) gc = 0.55 + 0.45 * cos(6.283 * (uBond.y * 0.12 + q.y * 0.7 + vec3(0.0, 0.33, 0.67)));
       float pulse = 0.72 + 0.28 * sin(uBond.y * 2.1 + dot(q, vec3(3.0, 2.0, 1.0)));
       float gm = m * uNight * pulse * (1.0 - emis); col = mix(col, gc * 1.2, gm * 0.75) + gc * gm * 0.9; }
     col = mix(col, vec3(1.0, 0.95, 0.9), uFlash);
@@ -952,7 +955,7 @@ const R = (() => {
     for (const n of ['aPos', 'aCol', 'aMat', 'aNorm']) loc[n] = gl.getAttribLocation(prog, n);
     for (const n of ['uTG', 'uTS', 'uTR', 'uTE', 'uTW', 'uGT', 'uGM0', 'uGM1', 'uGM2', 'uGM3', 'uGM4']) loc[n] = gl.getUniformLocation(prog, n);
     gl.useProgram(prog); ['uTG', 'uTS', 'uTR', 'uTE', 'uTW'].forEach((n, k) => { if (loc[n]) gl.uniform1i(loc[n], GROUND.unit0 + k); }); loadGround();
-    for (const n of ['uFeet', 'uPV', 'uModel', 'uTime', 'uWave', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uGrid', 'uSunAmt', 'uQuality', 'uPlayer', 'uBladeShade', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uSeason', 'uGlowPts', 'uNight']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uFeet', 'uPV', 'uModel', 'uTime', 'uWave', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uGrid', 'uSunAmt', 'uQuality', 'uPlayer', 'uBladeShade', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uSeason', 'uGlowPts', 'uNight', 'uClue']) loc[n] = gl.getUniformLocation(prog, n);
     skyProg = compile(SVS, SFS); sloc.aPos = gl.getAttribLocation(skyProg, 'aPos'); for (const n of ['uKind', 'uFwd', 'uRight', 'uUp', 'uTan', 'uAspect', 'uHorizon', 'uZenith', 'uSun', 'uSunCol', 'uSunAmt', 'uTime', 'uClouds', 'uNight']) sloc[n] = gl.getUniformLocation(skyProg, n);
     initGrass(); initEntityProg(); initShadows();
     skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -2806,11 +2809,11 @@ const R = (() => {
   }
   /* v186 night glow helpers. nightOf: 0 by day, 1 in full dark. glowPoint: a ripple in water (kind 0) or a footprint in sand (kind 1), up to 16 at once, aged here. kinGlowOf: colour and pattern */
   const GLOW = []; function glowPoint(x, z, kind) { GLOW.push({ x, z, t0: performance.now() / 1000, kind }); if (GLOW.length > 16) GLOW.shift(); }
-  const GLOWA = new Float32Array(64); function glowArr() { const now = performance.now() / 1000; for (let i = 0; i < 16; i++) { const g = GLOW[i]; if (!g || now - g.t0 > 5) { GLOWA[i * 4 + 3] = -1; continue; } GLOWA[i * 4] = g.x; GLOWA[i * 4 + 1] = g.z; GLOWA[i * 4 + 2] = now - g.t0; GLOWA[i * 4 + 3] = g.kind; } return GLOWA; }
+  const GLOWA = new Float32Array(64); function glowArr() { const now = performance.now() / 1000; glowClue = 0; for (let i = 0; i < 16; i++) { const g = GLOW[i]; if (!g || now - g.t0 > 5) { GLOWA[i * 4 + 3] = -1; continue; } GLOWA[i * 4] = g.x; GLOWA[i * 4 + 1] = g.z; GLOWA[i * 4 + 2] = now - g.t0; GLOWA[i * 4 + 3] = g.kind; if (g.kind > 1.5) glowClue = 1; } return GLOWA; } let glowClue = 0;
   function nightOf() { if (state.inCore) return 0; const d = state.dayLight == null ? 1 : state.dayLight; const t = Math.max(0, Math.min(1, (0.82 - d) / 0.48)); return t * t * (3 - 2 * t); } /* eases in from early dusk (faint) to full dark (full), no switch */
   const KG = new Map(); function kinGlowOf(e) { const sp = e.kin.sp; if (!sp) return null; let v = KG.get(sp); if (v) return v; const id = String(((typeof KIN !== 'undefined' && KIN.nativeId) ? KIN.nativeId(sp) : null) || (sp.names && sp.names[0]) || sp.name || ''); let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
     const el = (typeof KIN !== 'undefined' && KIN.dominant) ? KIN.dominant(sp.elem, 1)[0] : null, hex = (typeof ELEM_COLOR !== 'undefined' && el && ELEM_COLOR[el]) || '#7fe8ff'; let r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255; const mx = Math.max(r, g, b, 0.01); r = 0.15 + 0.85 * r / mx; g = 0.15 + 0.85 * g / mx; b = 0.15 + 0.85 * b / mx; /* brightest it can be, and never black */
-    v = new Float32Array([r, g, b, (sp.wish || sp.wishOf) ? 5 : 1 + (h % 4)]); KG.set(sp, v); return v; }
+    v = sp.veil ? new Float32Array([0.62, 0.96, 1.0, 6]) : new Float32Array([r, g, b, (sp.wish || sp.wishOf) ? 5 : 1 + (h % 4)]); KG.set(sp, v); return v; }
   function drawEntities(entities, cam, now) {
     const outlineW = state.outlines === false ? 0 : (isMobile ? 0.013 : 0.015);
     let bonesId = true; gl.uniformMatrix4fv(eloc.uBones, false, IDENT_BONES);
@@ -2833,7 +2836,7 @@ const R = (() => {
     const seeThru = [], glow = []; for (const e of list) { if (e.additive) glow.push(e); else if (e.alpha != null && e.alpha < 1) seeThru.push(e); else drawOne(e, false); }
     if (seeThru.length) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (const e of seeThru) drawOne(e, false); gl.depthMask(true); gl.disable(gl.BLEND); }
     if (glow.length) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (const e of glow) drawOne(e, false); gl.depthMask(true); gl.disable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } /* light that adds: a blade's trail, a spell */
-    if (outlineW > 0) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); for (const e of list) { if (e.isFx || e.noOutline || e._d2 > 1600) continue; drawOne(e, true); } gl.disable(gl.CULL_FACE); }
+    if (outlineW > 0) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); for (const e of list) { if (e.isFx || e.noOutline || e._d2 > 1600 || (e.alpha != null && e.alpha < 0.9)) continue; drawOne(e, true); } gl.disable(gl.CULL_FACE); }
     gl.uniform1f(eloc.uOutline, 0); gl.uniform1f(eloc.uSkyMul, 1); gl.uniform1f(eloc.uAlpha, 1);
   }
   // ---------- portraits: the same mesh, drawn into a small offscreen target and copied onto a 2D canvas ----------
@@ -2975,7 +2978,7 @@ const R = (() => {
     gl.uniform1f(loc.uTime, performance.now() / 1000);
     { const pl = typeof G !== 'undefined' && G.player; if (pl && !pl.flying) gl.uniform3f(loc.uFeet, pl.x, pl.y, pl.z); else gl.uniform3f(loc.uFeet, 0, -999, 0); }
     gl.uniform3f(loc.uCam, cam.x, cam.y, cam.z);
-    gl.uniform1f(loc.uDay, state.dayLight); { const nt = nightOf(); gl.uniform1f(loc.uNight, nt); if (loc.uGlowPts) gl.uniform4fv(loc.uGlowPts, glowArr()); }
+    gl.uniform1f(loc.uDay, state.dayLight); { const nt = nightOf(); gl.uniform1f(loc.uNight, nt); if (loc.uGlowPts) gl.uniform4fv(loc.uGlowPts, glowArr()); if (loc.uClue) gl.uniform1f(loc.uClue, glowClue); }
     gl.uniform4fv(loc.uMist, state.mist || MIST0); bindHM(loc, state.mist && state.mist[1] > 0); gl.uniform3fv(loc.uFog, state.fogColor); gl.uniform1f(loc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(loc.uCoreGlow, world.preset.id === 'earth' ? 1 : 0);
     gl.uniform1f(loc.uFogNear, state.fogNear); gl.uniform1f(loc.uFogFar, state.fogFar);
     gl.uniform1f(loc.uAmbient, state.ambient);

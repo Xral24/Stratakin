@@ -269,7 +269,7 @@ const Combat = (() => {
   }
   // tap with a weapon in hand: swing it
   let swingCd = 0, blockT = 0, armT = 0, swoosh = null;
-  function swing() {
+  function swing() { if (typeof Veil !== 'undefined') Veil.breakOff();
     const sk = G.player.selected(); if (sk && GEAR[sk] && broken(sk)) { if (swingCd <= 0) { swingCd = 1; UI.toast(`Your ${GEAR[sk].name} is broken. An armoury will mend it.`, 'bad'); } return true; }
     const w0 = weapon(); if (!w0 || swingCd > 0) return false;
     const p = G.player; const air = !p.onGround && !p.mount && !p.flying && !p.inWater; /* struck from a jump: a somersault and half as much again */

@@ -66,9 +66,10 @@ const Rust = (() => {
     else if (camp && d > 110 && !Battle.active) { clear(camp); camp = null; cageE = null; } }
   function update(dt) { if (!G || !G.player) return; tick -= dt; if (tick > 0) return; tick = 1.5; const p = G.player;
     try { tendCamp(); } catch (err) { console.warn('rust: ' + err.message); }
-    if (sq) { const d = dist(sq.x, sq.z); if (!sq.said && d < 6.5 && !Battle.active) meet(); else if (d > 70 && !Battle.active) { clear(sq); sq = null; UI.toast('The two in the rust-red coats do not follow. They will try somebody easier.'); } }
-    else if (camp) { if (!camp.said && dist(camp.x, camp.z) < 6.5 && !Battle.active) meet(); }
-    else if (Math.random() < 0.03) ambush(false); }
+    const unseen = typeof Veil !== 'undefined' && Veil.hidden(); /* v187: hidden by Veilwisp, they walk straight past */
+    if (sq) { const d = dist(sq.x, sq.z); if (!sq.said && d < 6.5 && !Battle.active && !unseen) meet(); else if (d > 70 && !Battle.active) { clear(sq); sq = null; UI.toast('The two in the rust-red coats do not follow. They will try somebody easier.'); } }
+    else if (camp) { if (!camp.said && dist(camp.x, camp.z) < 6.5 && !Battle.active && !unseen) meet(); }
+    else if (!unseen && Math.random() < 0.03) ambush(false); }
   /* the stolen Kin, in its crate at the camp, looking at the path */
   function entities() { const s = G && G.stats.rust, t = s && s.taken; if (!camp || !t) return [];
     if (!cageE) { try { const k = t.kin, m = KIN.model(k.sp, k.stage || 1); cageE = { model: m, mesh: R.entityMesh('kin:' + KIN.meshKey(k.sp, k.stage || 1), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: m.hover || 0, skyMul: 1, _an: { ph: 0, mv: 0, lx: 0, lz: 0, ly: 0, lt: performance.now(), vy: 0, seed: 5, air: 0 } }; } catch (err) { return []; } }

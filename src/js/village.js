@@ -2981,7 +2981,7 @@ const Village = (() => {
     'They say the Moon has Kin with lights on. I want one of those too.',
     'You can have my lucky stone if you want. No, wait. I need it.',
   ];
-  function talk(n) {
+  function talk(n) { if (typeof Veil !== 'undefined') Veil.breakOff();
     G.talkNpc = n; // the camera turns to whoever is speaking
     if (n.onTalk) { const t0 = UI.toast.n || 0; n.onTalk(n); /* v164, across the board: anyone who says 'tap to talk' answers. If their own talk did nothing at all (no speech, no pop-up, no fight, no screen), they at least say so, instead of the tap seeming dead */ if (!Dialogue.active() && !Battle.active && (UI.toast.n || 0) === t0 && !(UI.panelOpen && UI.panelOpen()) && !(typeof Cine !== 'undefined' && Cine.active && Cine.active())) Dialogue.show(n.name, ['Nothing more from me just now.']); return; }
     if (n.role === 'keeper' && n.shop && typeof Fields !== 'undefined' && world.preset.id === 'earth' && active) { /* a hold-up: only in a mask, only what is out on the counter (the rest is locked away the moment they see you), and the shop keeps its shutters down the day after. Whoever's mask it was answers for it, and every job done in it adds two more days to that */

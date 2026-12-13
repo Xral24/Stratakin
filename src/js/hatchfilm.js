@@ -50,5 +50,30 @@ const HatchFilm = (() => {
       glowAt(mx, my - rise, size * (0.7 + blaze * 0.5), col, 0.25 + blaze * 0.55 * (0.8 + 0.2 * Math.sin(t * 9)));
       cx.save(); cx.drawImage(mi, mx - size / 2, my - rise - size / 2, size, size); if (blaze > 0) { cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = blaze * (0.35 + 0.15 * Math.sin(t * 11)); cx.drawImage(mi, mx - size / 2, my - rise - size / 2, size, size); } cx.restore();
       /* and then quiet */ cx.fillStyle = `rgba(0,0,0,${cl((t - 4.2) / 1)})`; cx.fillRect(0, 0, W, H); } }); }
-  return { hatch, glow };
+  // ---------- Veilwisp (v187): the first time you tap it, it lets you see it; and when it is linked, the whole shore lights ----------
+  const CYAN = '#9ff0ff';
+  function shore(W, H, t, k) { /* the beach at the foot of the screen: dark sand, a line of sea, and rings of light running out along it */ cx.fillStyle = '#0b1420'; cx.fillRect(0, H * 0.74, W, H * 0.26); cx.fillStyle = '#081a2a'; cx.fillRect(0, H * 0.74, W, H * 0.05);
+    for (let i = 0; i < 9; i++) { const u = ((t * 0.45 + rnd(i, 7)) % 1), x = W * rnd(i, 8), y = H * (0.79 + 0.16 * rnd(i, 9)); cx.save(); cx.globalAlpha = k * (1 - u) * 0.8; cx.strokeStyle = CYAN; cx.lineWidth = 2; cx.beginPath(); cx.ellipse(x, y, u * 70, u * 16, 0, 0, TAU); cx.stroke(); cx.restore(); } }
+  function veilMeet(o) { const size = Math.min(innerWidth, innerHeight) * 0.62, img = pic(o.sp, 1, 256), day = !o.night;
+    start({ done: o.done, end: 4.6, frame: (t) => { const W = st.W, H = st.H, mx = W / 2, my = H * 0.5;
+      cx.fillStyle = day ? '#18242e' : '#05080f'; cx.fillRect(0, 0, W, H); shore(W, H, t, cl((t - 1.6) / 0.8));
+      /* first only the air bends: strips of the picture, a breath out of place */ const haze = cl(1 - (t - 1.4) / 0.5);
+      if (haze > 0) for (let r = 0; r < 24; r++) { const y0 = r / 24 * size, off = Math.sin(t * 6 + r * 0.9) * 6; cx.save(); cx.globalAlpha = 0.07 * haze; cx.drawImage(img, 0, r / 24 * 256, 256, 256 / 24, mx - size / 2 + off, my - size / 2 + y0, size, size / 24 + 1); cx.restore(); }
+      /* then two eyes open, where there was nothing */ const eyes = cl((t - 0.8) / 0.3) * (1 - cl((t - 2.2) / 0.6) * 0.6); glowAt(mx + size * 0.13, my - size * 0.13, 22, CYAN, eyes); glowAt(mx + size * 0.2, my - size * 0.13, 22, CYAN, eyes);
+      /* and the light runs down from them until all of it is there */ const rv = ease((t - 1.4) / 1.3); if (rv > 0) { glowAt(mx, my, size * 0.75, CYAN, 0.35 * rv); cx.save(); cx.beginPath(); cx.rect(mx - size / 2, my - size / 2, size, size * rv); cx.clip(); cx.drawImage(img, mx - size / 2, my - size / 2, size, size); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.25 + 0.1 * Math.sin(t * 5); cx.drawImage(img, mx - size / 2, my - size / 2, size, size); cx.restore();
+        if (rv < 1) { cx.save(); cx.globalAlpha = 0.9; cx.fillStyle = CYAN; cx.fillRect(mx - size * 0.45, my - size / 2 + size * rv - 1, size * 0.9, 2); cx.restore(); } }
+      /* motes lifting off it */ if (t > 1.6) for (let i = 0; i < 26; i++) { const u = ((t - 1.6) * 0.35 + rnd(i, 3)) % 1; glowAt(mx + (rnd(i, 4) - 0.5) * size * 0.8 + Math.sin(t * 2 + i) * 8, my + size * 0.3 - u * size * 0.9, 5, CYAN, (1 - u) * 0.8 * cl((t - 1.6) / 0.5)); }
+      caption(day ? 'It was here all along.' : 'It looks straight at you.', cl((t - 2.6) / 0.5)); cx.fillStyle = `rgba(0,0,0,${cl((t - 4.0) / 0.6)})`; cx.fillRect(0, 0, W, H); } }); }
+  function veilCaught(o) { const size = Math.min(innerWidth, innerHeight) * 0.5, img = pic(o.sp, 1, 256);
+    start({ done: o.done, end: 7.2, frame: (t) => { const W = st.W, H = st.H, mx = W / 2, my = H * 0.42, cy = H * 0.66;
+      cx.fillStyle = '#05080f'; cx.fillRect(0, 0, W, H);
+      /* it comes apart into light, mote by mote, and the light pours down into the cartridge */ const go = ease((t - 0.8) / 2.0);
+      cx.save(); cx.globalAlpha = 1 - go; glowAt(mx, my, size * 0.7, CYAN, 0.4); cx.drawImage(img, mx - size / 2, my - size / 2, size, size); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = (1 - go) * 0.3; cx.drawImage(img, mx - size / 2, my - size / 2, size, size); cx.restore();
+      if (t > 0.6 && t < 3.4) for (let i = 0; i < 70; i++) { const u = cl((t - 0.6 - rnd(i, 1) * 1.6) / 1.1); if (u <= 0 || u >= 1) continue; const sx = mx + (rnd(i, 2) - 0.5) * size * 0.8, sy = my + (rnd(i, 3) - 0.5) * size * 0.8, a = u * TAU * 1.2 * (i % 2 ? 1 : -1), r = (1 - u) * 30;
+        const x = sx + (mx - sx) * ease(u) + Math.cos(a) * r, y = sy + (cy - sy) * ease(u) + Math.sin(a) * r; glowAt(x, y, 6, i % 3 ? CYAN : '#ffffff', 0.9 * (1 - u * 0.3)); }
+      /* the cartridge */ const cart = cl((t - 0.4) / 0.4), flare = cl((t - 3.1) / 0.25) * cl(1 - (t - 3.6) / 0.8); cx.save(); cx.globalAlpha = cart; cx.fillStyle = '#26303c'; cx.fillRect(mx - 18, cy - 12, 36, 24); cx.fillStyle = CYAN; cx.globalAlpha = cart * (0.3 + 0.7 * cl((t - 1.0) / 2.2)); cx.fillRect(mx - 12, cy - 5, 24, 10); cx.restore();
+      if (flare > 0) { glowAt(mx, cy, W * 0.6, CYAN, flare * 0.9); ring(mx, cy, (t - 3.1) * W * 0.9, 8, CYAN, flare); }
+      /* and the whole shore answers: every ring on the beach at once */ const sh = cl((t - 3.4) / 0.7); if (sh > 0) { shore(W, H, t, sh * 1.6); for (let i = 0; i < 14; i++) { const x = W * (i + 0.5) / 14, u = ((t - 3.4) * 0.6 + rnd(i, 5) * 0.3) % 1; glowAt(x, H * 0.77, 40, CYAN, sh * (1 - u) * 0.9); } }
+      caption('Veilwisp. Nobody is going to believe you.', cl((t - 4.4) / 0.6)); cx.fillStyle = `rgba(0,0,0,${cl((t - 6.6) / 0.6)})`; cx.fillRect(0, 0, W, H); } }); }
+  return { hatch, glow, veilMeet, veilCaught };
 })();

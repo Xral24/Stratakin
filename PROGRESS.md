@@ -1145,3 +1145,6 @@ Without the Breathing Bulb you hold your breath about 4 s (was 20), and once out
 
 ## v186 (13 Dec): night glow
 Kin show markings at night in their element's colour (stripes, spots, rings or veins; the egg Kin's shift colour). Water rings out where you move through it, sand keeps glowing footprints a while. The glow eases in through dusk with the light (faint at sunset, full in deep dark), never a switch. Fixed a crash for Kin with no native id. Tests: t-night.js, t-ramp.js.
+
+## v187 (13 Dec): Veilwisp, the shore's legend
+One in the world, on a stretch of beach out from the start (veil.js, spot worked out from the land's shape). By day a shimmer you'd miss: no outline, no shadow, no name label; only a print lighting in the sand or a ring on the water gives it away (glow kinds 2/3, faint even by day). At night it's lit all over (glow kind 6). It never notices you and never prompts: tap it and you choose Fight / Link / Leave. First tap plays HatchFilm.veilMeet; linking plays HatchFilm.veilCaught and lights the real shore. Lose or leave and it's gone till the next night. Hit 2 in 3 (1 in 2 at night), 60% hp. As buddy: tap it for 20 s unseen (wild Kin, camps, Rustcoats), 3 min rest, ends on a swing, a fight or a talk. Old Ivy's rumour after her deed. Next: a mission built around being unseen (asked 13 Dec).
