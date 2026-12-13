@@ -199,3 +199,6 @@ Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick
 34. Keep clear air between a limb and the body everywhere but its joint (at least a finger's width). Closer than that, the skin bridges them with a strand.
 35. Ears and tails of light (`bolt`) grow out of a root of skin, then turn to light.
 36. Each Kin gets its own pose and face from its story: Snapkin a cheeky guard and one-fang grin, Clapjab caught mid-jab with a sly cocked brow, Thunderfist standing easy with fists hanging and a scowl. The kit gives the rules (bones, skin, mouth as a hole), never the same face.
+37. Flat parts (ears, flippers, oar blades, fins, sails) are turned ellipsoids under the skin (kin.js `oblob`), so they melt into the body like everything else. A sail is a fin of skin stretched behind a mast that is a spine grown out of the back, wide at the foot and narrowing up.
+38. Paint never counts toward a Kin's size, frame or hitbox (kept in `model.paints`, not `boxes`); it only colours the skin it passes through. A Kin with thin flat parts asks for a finer skin (`skinRes0`).
+39. Eyes on stalks have no brow (`noBrow`); the stalk ends in a cup of skin the eye sits in.
