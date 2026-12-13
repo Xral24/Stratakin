@@ -8174,7 +8174,7 @@ const KIN = (() => {
       const look = (ex, ey, ez, er, o = {}) => LOOK(ex, ey, ez, er, Object.assign({ col: ac }, o), false);
       // eyes with somebody behind them, for the ones who rule: narrow, lidded, looking where they choose, and a brow each that can go its own way. er is the half width of one eye. o.mood: 'sly' (one brow up, a sideways look), 'grim' (both brows hard down), 'glee' (eyes squeezed nearly shut, brows high)
       let skinOuter = 0; const glare = (...a) => { const g = skinG; skinOuter = g; skinG = 0; try { return glare0(...a); } finally { skinG = g; } }; /* the eye is a hard piece; its lid is skin when the face is */
-      const glare0 = (ex, ey, ez, er, o = {}) => { const mood = o.mood || 'grim', bc = o.brow || dk; for (const sd of [-1, 1]) { const up = mood === 'sly' && sd > 0, open = mood === 'glee' ? 0.28 : mood === 'sly' ? (up ? 0.95 : 0.6) : 0.72, px = mood === 'sly' ? -er * 0.3 : -sd * er * 0.12, x = sd * ex;
+      const glare0 = (ex, ey, ez, er, o = {}) => { const mood = o.mood || 'grim', bc = o.brow || dk; for (const sd of [-1, 1]) { const up = mood === 'sly' && sd > 0, open = mood === 'glee' ? 0.28 : mood === 'smug' ? 0.46 : mood === 'sly' ? (up ? 0.95 : 0.6) : 0.72, px = mood === 'sly' || mood === 'smug' ? -er * 0.3 : -sd * er * 0.12, x = sd * ex; /* smug: both lids heavy, looking aside */
           blob(x - er, ey, ez - er * 0.3, x + er, ey + er * 1.5 * open, ez + er * 0.42, 1, '#f6f0e2', { n: 3 }); if (mood !== 'glee') { ball(x + px, ey + er * 0.7 * open, ez + er * 0.36, er * 0.5, o.col || C.eye, { emis: true, n: 2 }); ball(x + px * 1.2, ey + er * 0.7 * open, ez + er * 0.62, er * 0.24, '#0a0810', { n: 1 }); ball(x + px * 1.2 + er * 0.2, ey + er * 0.95 * open, ez + er * 0.72, er * 0.1, '#ffffff', { n: 1, emis: true }); }
           { const s0 = skinG; skinG = skinOuter; blob(x - er * 1.1, ey + er * 1.5 * open - er * 0.2, ez - er * 0.3, x + er * 1.1, ey + er * 1.5 * open + er * 0.45, ez + er * 0.55, 1, o.lid || bc, { n: 2 }); skinG = s0; } // the lid
           const yi = mood === 'grim' ? 0.9 : mood === 'glee' ? 2.3 : up ? 2.6 : 1.15, yo = mood === 'grim' ? 2.2 : mood === 'glee' ? 2.0 : up ? 2.5 : 1.9, ym = mood === 'grim' ? 1.75 : mood === 'glee' ? 2.6 : up ? 3.1 : 1.7;
@@ -8191,7 +8191,7 @@ const KIN = (() => {
       const headKit = (o) => { const [cx, cy, cz, hx, hy, hz] = o.skull, { y, z, w } = o.m, sk = o.skin, dkk = o.dark || hexMix(sk, '#1a0e0a', 0.35);
         const jw = (typeof window !== 'undefined' && window.KIN_JAW != null) ? window.KIN_JAW : (o.open == null ? 1 : o.open), gap = 0.68 * w, J = (1 - jw) * gap, ch = o.chin || 1, red = o.inside || '#a8303e', tc = o.tooth || '#f6f1e2';
         blob(cx - hx, cy - hy, cz - hz, cx + hx, cy + hy, cz + hz, 1, sk, { n: 5 });
-        const sn = [0, y + w * 0.06, z - w * 1.3, w * 1.15, y + w * (o.snoutH || 0.85), z + w * 0.12]; blob(-sn[3], sn[1], sn[2], sn[3], sn[4], sn[5], 1, sk, { n: 5 }); /* the upper jaw */
+        const sn = [0, y + w * 0.06, z - w * 1.3, w * 1.15, y + w * (o.snoutH || 0.85), z + w * 0.12]; if (!o.noMouth) { blob(-sn[3], sn[1], sn[2], sn[3], sn[4], sn[5], 1, sk, { n: 5 }); /* the upper jaw */
         if (o.muzzle) blob(-w * 0.85, y + w * 0.06, z - w * 0.6, w * 0.85, y + w * (o.snoutH || 0.85) * 0.8, z + w * 0.2, 1, sk, { n: 4 }); /* the muzzle: the front of the upper jaw, narrower and lower than the skull behind it, so there is a step down from the brow */
         const jf = o.jawFront == null ? 0.02 : o.jawFront; /* how far forward the lower jaw comes: less than the snout gives an overbite, so the face has a profile and not one straight line down */
         blob(-w * 1.05, y - w * (0.62 + 0.78 * ch) + J, z - w * 1.3, w * 1.05, y - w * 0.62 + J, z + w * jf, 1, sk, { n: 5 }); /* the lower jaw */
@@ -8211,8 +8211,8 @@ const KIN = (() => {
         else if (T === 'nubs') { for (let i = 0; i < 4; i++) { const x = (-0.45 + i * 0.3) * w; cone([x, y + w * 0.14, zz(x)], [0, -1, 0.1], w * 0.12, w * 0.06, tc, { segs: 5 }); } }
         else if (T === 'buck') { for (const sd of [-1, 1]) blob(sd * w * 0.02, y - w * 0.3, zz(0) - w * 0.1, sd * w * 0.3, y + w * 0.14, zz(0) + w * 0.02, 0.4, tc, { n: 1 }); }
         if (o.tusks) for (const sd of [-1, 1]) cone([sd * w * 0.88, y - w * 0.64 + J, z + w * (jf - 0.32)], [sd * 0.35, 1, 0.4], w * 1.05 * o.tusks, w * 0.2 * Math.sqrt(o.tusks), tc, { segs: 6 }); /* tusks up from the corners of the lower jaw */
-        skinG = sg;
-        const E = [[cx, cy, cz, hx, hy, hz], [0, (sn[1] + sn[4]) / 2, (sn[2] + sn[5]) / 2, sn[3], (sn[4] - sn[1]) / 2, (sn[5] - sn[2]) / 2]];
+        skinG = sg; } /* noMouth: a face whose mouth is something else (Trimble's shears) */
+        const E = o.noMouth ? [[cx, cy, cz, hx, hy, hz]] : [[cx, cy, cz, hx, hy, hz], [0, (sn[1] + sn[4]) / 2, (sn[2] + sn[5]) / 2, sn[3], (sn[4] - sn[1]) / 2, (sn[5] - sn[2]) / 2]];
         const surf = (x, yy) => { let zb = -9; for (const [ex, ey, ez, ax, ay, az] of E) { const q = 1 - ((x - ex) / ax) ** 2 - ((yy - ey) / ay) ** 2; zb = Math.max(zb, ez + az * Math.sqrt(Math.max(q, 0))); } return zb; };
         if (o.eye) { const e = o.eye, ez = (e.z == null ? surf(e.x, e.y) - e.r * 0.4 : e.z) + (skinG ? e.r * 0.35 : 0); /* under a skin the face swells a little where its shapes melt together: set the eye out to meet it */ const hb = bone; if (e.look) look(e.x, e.y, ez, e.r, { col: e.col }); else glare(e.x, e.y, ez, e.r, { mood: e.mood || 'grim', col: e.col, lid: sk, noBrow: true }); bone = hb; }
         if (o.brow) { const br = o.browR || w * 0.17; for (const sd of [-1, 1]) { const pts = (dy, out) => o.brow.map(([bx, by]) => { const X = sd * bx, Y = cy + by + dy + (sd > 0 ? (o.browCock || 0) * (bx / o.brow[o.brow.length - 1][0]) : 0); return [X, Y, surf(X, Y) + out]; }), n = o.brow.length;
@@ -8266,6 +8266,30 @@ const KIN = (() => {
         if (o.horn) tube([at(-r * 3, 0), at(r * 0.6, 0), at(r * 2.4, 0)], [r * 2.3, r * 1.55, r * 1.05], o.root || C.body, { segs: 7, cap0: 'round', cap1: 'round' }); /* a horn's base: thick where it leaves the skull, narrowing as the light takes over */
         else tube([at(-r * 2.2, 0), at(r * 0.6, 0)], [r * 1.7, r * 1.15], o.root || C.body, { segs: 6, cap0: 'round', cap1: 'round' });
         tube([at(0, 0), at(L * 0.32, L * 0.14), at(L * 0.5, -L * 0.08), at(L * 0.78, L * 0.12), at(L, 0)], [r, r * 0.9, r * 0.8, r * 0.6, r * 0.2], col, { emis: true, segs: 5, cap0: 'round', cap1: 'round' }); };
+      /* v214: a leaf laid on the skin of an ellipsoid (centre c, half sizes h) at angle a round it (0 = the front, +z) and height y, hanging down over the surface with
+         its tip lifting off a little (o.out); len, wid, th its size. Under a skin with a low blend it keeps its own edge: a scale of leaf, not a lump */
+      /* v214: finding the real skin. probeOn(bones) takes the skinned shapes on those bones as they stand now; hitSkin then shoots in from outside to where that skin is, and
+         its normal there. Anything laid on a Kin (leaves, scales, feathers) sits on its actual surface (the traps, the spine, a shoulder), not on a guess of its shape */
+      let probe = null; const probeOn = (okB) => { probe = null; if (typeof SKIN === 'undefined') return; const ps = []; parts.forEach((b, i) => { if (b.sk && !(b.o && b.o.paint) && !b.emis && okB.includes(b.bone || 0) && (b.k === 'blob' ? b.w > 0 && b.h > 0 && b.d > 0 : b.k === 'tube' && b.path && b.path.length && b.radii.every(r => Math.abs(r[0] - r[1]) < 1e-6))) ps.push(SKIN.prim(b, i)); }); if (ps.length) probe = ps; };
+      const fieldW = (x, y, z) => { let d = 1e9; for (const p of probe) { const bx = Math.max(p.lo[0] - x, 0, x - p.hi[0]), by = Math.max(p.lo[1] - y, 0, y - p.hi[1]), bz = Math.max(p.lo[2] - z, 0, z - p.hi[2]); if (bx * bx + by * by + bz * bz > d * d) continue; const v = p.sd(p, x, y, z); if (v < d) d = v; } return d; };
+      const hitSkin = (from, dir) => { if (!probe) return null; const D = nrm3([dir[0] * SX, dir[1] * SY, dir[2] * SZ]); let x = from[0] * SX, y = from[1] * SY, z = from[2] * SZ, d = 1;
+        for (let i = 0; i < 90; i++) { d = fieldW(x, y, z); if (d < 2e-4) break; const st = Math.max(d * 0.85, 1e-3); x += D[0] * st; y += D[1] * st; z += D[2] * st; } if (d > 5e-3) return null;
+        const e = 2e-3, n = nrm3([(fieldW(x + e, y, z) - fieldW(x - e, y, z)) * SX, (fieldW(x, y + e, z) - fieldW(x, y - e, z)) * SY, (fieldW(x, y, z + e) - fieldW(x, y, z - e)) * SZ]); return { p: [x / SX, y / SY, z / SZ], n }; };
+      /* a leaf laid on the skin at angle a round the axis through c (0 = the front, +z) and height y, its root on the surface, hanging down it with the tip lifting off a little (o.out);
+         hang: how much it falls straight down like cloth rather than following the curve. len, wid, th its size. Without a probe it lies on the ellipsoid c, h */
+      const leafOn = (c, h, a, y, len, wid, th, col, o = {}) => { const sA = Math.sin(a), cA = Math.cos(a), R = Math.max(h[0], h[2]) * 3; let p0, N;
+        const hit = hitSkin([c[0] + sA * R, y, c[2] + cA * R], [-sA, 0, -cA]);
+        if (hit) { p0 = hit.p; N = hit.n; } else { const sn = Math.max(-0.97, Math.min(0.97, (y - c[1]) / h[1])), cs = Math.sqrt(1 - sn * sn); p0 = [c[0] + sA * h[0] * cs, y, c[2] + cA * h[2] * cs]; N = nrm3([sA * cs / h[0], sn / h[1], cA * cs / h[2]]); }
+        const out = o.out == null ? 0.25 : o.out, hg = o.hang == null ? 0.55 : o.hang, Nh = nrm3([N[0], 0.0001, N[2]]);
+        let T = nrm3([N[0] * N[1], -1 + N[1] * N[1], N[2] * N[1]]); /* gravity, laid flat along the skin: down - N (down . N) */
+        if (Math.abs(N[1]) > 0.97) T = Nh; if (o.up) T = [-T[0], -T[1], -T[2]];
+        const D = nrm3([T[0] * (1 - hg) + Nh[0] * out * hg + N[0] * out * (1 - hg), T[1] * (1 - hg) - hg + N[1] * out * (1 - hg), T[2] * (1 - hg) + Nh[2] * out * hg + N[2] * out * (1 - hg)]), dn = N[0] * D[0] + N[1] * D[1] + N[2] * D[2], W = nrm3([N[0] - D[0] * dn, N[1] - D[1] * dn, N[2] - D[2] * dn]);
+        oblob([p0[0] + N[0] * th * 0.5 + D[0] * len * 0.42, p0[1] + N[1] * th * 0.5 + D[1] * len * 0.42, p0[2] + N[2] * th * 0.5 + D[2] * len * 0.42], D, W, [len * 0.5, wid, th], col, { n: 3, blend: o.blend == null ? 0.22 : o.blend }); };
+      /* the shears that are this line's beak: a root of the face's own skin, and two open blades on a rivet, hard steel */
+      const shearsBeak = (y, z, sc, root, steel, pin, gape) => { tube([[0, y, z - 0.06 * sc], [0, y, z + 0.015 * sc]], [0.045 * sc, 0.032 * sc], root, { segs: 7, cap0: 'round', cap1: 'round' });
+        const g = skinG; skinG = 0; const G0 = gape == null ? 1 : gape;
+        for (const [dy, up, L] of [[0.012, 0.26 * G0, 0.26], [-0.012, -0.34 * G0, 0.23]]) { const d = nrm3([0, up, 1]), b0 = [0, y + dy * sc, z]; tube([b0, [0, b0[1] + d[1] * L * 0.55 * sc, z + d[2] * L * 0.55 * sc], [0, b0[1] + d[1] * L * sc, z + d[2] * L * sc]], [[0.007 * sc, 0.03 * sc], [0.006 * sc, 0.024 * sc], [0.002 * sc, 0.004 * sc]], steel, { segs: 6, cap0: 'round', cap1: 'round' }); }
+        ball(0, y, z + 0.005 * sc, 0.019 * sc, pin, { n: 2 }); skinG = g; };
       /* v213: flat stones set into the top of a skull (centre c, half sizes h): each sits on the surface, half sunk, never floating */
       const pebbles = (c, h, list, col) => { for (const [x, z, r] of list) { const q = 1 - (x / h[0]) ** 2 - ((z - c[2]) / h[2]) ** 2, y = c[1] + h[1] * Math.sqrt(Math.max(q, 0)); oblob([x, y - r * 0.15, z], [1, 0.12, 0.25 * Math.sign(x || 1)], [0.1 * x / h[0], 1, (z - c[2]) / h[2] * 0.6], [r * 1.35, r * 1.05, r * 0.6], col, { n: 3, blend: 0.4 }); } };
       /* v213: a drill, pointing along +z from b: a cone with a spiral flute wound round it, hard stone (the Grubble line's nose) */
@@ -9218,14 +9242,25 @@ const KIN = (() => {
           { const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16, a = t * 2.2 * 6.283, rad = 0.075 * (1 - t * 0.8); pts.push([Math.cos(a) * rad, 0.285 + Math.sin(a) * rad, 0.33 + t * 0.2]); } tube(pts, pts.map(() => 0.012), plD, { paint: true, soft: 0.004 }); } /* the spiral groove round it */
           pebbles([0, 0.36, 0.13], [0.27, 0.14, 0.2], [[-0.07, 0.02, 0.03], [0.06, -0.01, 0.026], [-0.01, -0.05, 0.024], [0.12, 0.05, 0.02]], plD); /* little flat stones it picked up and kept, set into its scalp */
           bone = 0; skinG = 0;
-        } else if (P === 'k_trimble') { /* the gardener: a clipped hedge-ball on its back taller than all the rest of it, a little head out front with a beak that is a pair of open shears, a sleepy smug look */
-          kind = 'quadruped'; const lf1 = '#8fa840', lf2 = '#6f9038', lf3 = '#b4c05a', bark = '#c8b070', blade = '#d8d4c4', rivet = '#5a5040';
-          leg4(0.11, 0.12, 0.08, -0.12, 0.035, bark, rivet, { toe: 1.6 });
-          blob(-0.18, 0.1, -0.2, 0.18, 0.3, 0.14, 1, bark, { n: 4 }); core(-0.18, 0.1, -0.2, 0.18, 0.3, 0.14);
-          ball(0, 0.58, -0.07, 0.31, lf2, { n: 4 }); for (let i = 0; i < 26; i++) { const a = i * 2.399, yy = 0.58 + (((i * 37) % 11) / 11 - 0.5) * 0.5, rr = Math.sqrt(Math.max(0, 0.31 * 0.31 - (yy - 0.58) * (yy - 0.58))); cone([Math.cos(a) * rr * 0.92, yy, -0.07 + Math.sin(a) * rr * 0.92], [Math.cos(a), (yy - 0.58) * 2, Math.sin(a)], 0.12, 0.06, [lf1, lf2, lf3][i % 3], { segs: 4 }); }
-          ball(0, 0.92, -0.07, 0.05, '#f2c8d8', { n: 2 }); /* one flower on top, clipped round */
-          B(1, 'head', [0, 0.28, 0.14], { still: true }); ball(0, 0.3, 0.22, 0.11, bark, { n: 4 }); glare(0.055, 0.33, 0.29, 0.028, { mood: 'sly', brow: '#5a4a30' });
-          cone([0, 0.3, 0.31], [0, 0.28, 1], 0.26, 0.04, blade, { segs: 4 }); cone([0, 0.27, 0.31], [0, -0.38, 1], 0.24, 0.035, blade, { segs: 4 }); ball(0, 0.285, 0.32, 0.025, rivet, { n: 1 }); bone = 0;
+        } else if (P === 'k_trimble') { /* v214 Trimble, on a skeleton under one clay skin (Dude, 13 Dec). The little gardener that clips everything it passes: a clipped hedge-ball grown
+             on its back, taller than the rest of it, every leaf a scale of the same skin, one flower on top on its own stem; a small head tucked out front under it, a beak that is a pair
+             of open shears, the sleepy smug look of someone who has just finished a very neat hedge */
+          kind = 'quadruped'; const lf1 = '#8fa840', lf2 = '#6f9038', lf3 = '#b4c05a', bark = '#c8b070', bark2 = '#a89058', blade = '#d8d4c4', rivet = '#5a5040'; skinG = 1;
+          leg4(0.11, 0.12, 0.08, -0.12, 0.035, bark2, rivet, { toe: 1.6 });
+          spine([[0, 0.18, -0.22], [0, 0.21, -0.05], [0, 0.25, 0.1], [0, 0.29, 0.19]], [0.1, 0.13, 0.11, 0.09], bark);
+          blob(-0.18, 0.1, -0.2, 0.18, 0.31, 0.14, 1, bark, { n: 4 }); core(-0.18, 0.1, -0.2, 0.18, 0.31, 0.14);
+          { const c = [0, 0.58, -0.07], R = 0.3; ball(c[0], c[1], c[2], R, lf2, { n: 5 }); /* the hedge, grown out of its back */
+            const lfm = hexMix(lf1, lf2, 0.5); for (let i = 0; i < 64; i++) { const yy = 0.97 - (i + 0.5) / 64 * 1.75, rr = Math.sqrt(Math.max(0, 1 - yy * yy)), a = i * 2.39996, d = [Math.cos(a) * rr, yy, Math.sin(a) * rr];
+              const dn = nrm3([-d[0] * d[1], 1 - d[1] * d[1] + 1e-3, -d[2] * d[1]]), U = nrm3([-dn[0] + d[0] * 0.45, -dn[1] + d[1] * 0.45, -dn[2] + d[2] * 0.45]), p0 = [c[0] + d[0] * R * 0.97 + U[0] * 0.02, c[1] + d[1] * R * 0.97 + U[1] * 0.02, c[2] + d[2] * R * 0.97 + U[2] * 0.02];
+              oblob(p0, U, d, [0.058, 0.036, 0.016], [lf1, lfm, lf1, lf3, lfm][i % 5], { n: 3, blend: 0.35 }); } /* clipped close, every leaf a scale of it, laid like shingles with the tips lifting */
+            tube([[0, c[1] + R * 0.9, c[2]], [0, c[1] + R + 0.05, c[2] + 0.01]], [0.03, 0.016], lf2, { segs: 6, cap0: 'round', cap1: 'round' }); /* a stem for the one flower it let grow */
+            skinG = 0; const fy = c[1] + R + 0.06, fz = c[2] + 0.01; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; oblob([Math.cos(a) * 0.036, fy, fz + Math.sin(a) * 0.036], [Math.cos(a), 0.25, Math.sin(a)], [0, 1, 0], [0.036, 0.024, 0.009], '#f2c8d8', { n: 2 }); } ball(0, fy + 0.008, fz, 0.018, '#f6e08a', { n: 2 }); skinG = 1; }
+          B(6, 'tail', [0, 0.2, -0.2], { amp: 0.7 }); for (const [x, up] of [[-0.035, 0.5], [0.035, 0.5], [0, 0.85]]) oblob([x, 0.24, -0.27], [x * 3, up, -1], [0, 1, 0.2], [0.07, 0.035, 0.014], lf1, { n: 3, blend: 0.5 }); bone = 0; /* a tuft of leaves for a tail */
+          B(1, 'head', [0, 0.29, 0.14], { still: true });
+          headKit({ skull: [0, 0.31, 0.2, 0.11, 0.1, 0.1], m: { y: 0, z: 0, w: 0.1 }, noMouth: true, skin: bark, dark: '#5a4a30',
+            eye: { x: 0.052, y: 0.33, r: 0.034, col: '#5a4020', mood: 'smug' }, brow: [[0.015, 0.062], [0.042, 0.072], [0.072, 0.075], [0.098, 0.066]], browR: 0.018, browC: hexMix(bark2, '#5a4a30', 0.45), browCock: 0.012 });
+          shearsBeak(0.29, 0.31, 1, bark2, blade, rivet); /* the beak is a pair of open shears */
+          bone = 0; skinG = 0;
         } else if (P === 'k_snapkin') { /* v210 Snapkin, built on a skeleton under one clay skin (Dude, 13 Dec). The young scrapper that spars with anything and lets it win the first round:
              a round little body, a big head on a short neck, fists up in a guard in front of its chest (its own hands grown big and gold, knuckles and a thumb), a cheeky one-fang grin,
              a gold tuft and two spark bolts for ears, a bolt of a tail */
@@ -9384,25 +9419,50 @@ const KIN = (() => {
             LIFE(9, [0, by, fz], { mode: 'drill', f: 0.5, on: 1 }); drillCone([0, by, fz - X(0.12)], X(0.32), X(0.058), drC, plD, 2.2); /* and in the middle, the drill */
           }
           bone = 0; skinG = 0;
-        } else if (P === 'k_trimble') { const lf1 = '#8fa840', lf2 = '#6f9038', lf3 = '#b4c05a', bark = '#c8b070', bark2 = '#a89058', blade = '#d8d4c4', rivet = '#5a5040', bloom = ['#f2c8d8', '#f6e08a', '#e8a0c0'];
-          const shears = (y, z, sc) => { cone([0, y, z], [0, 0.28, 1], 0.26 * sc, 0.04 * sc, blade, { segs: 4 }); cone([0, y - 0.03 * sc, z], [0, -0.38, 1], 0.24 * sc, 0.035 * sc, blade, { segs: 4 }); ball(0, y - 0.015 * sc, z + 0.01, 0.025 * sc, rivet, { n: 1 }); };
-          if (!F) { kind = 'biped'; /* Shearling: up on two legs in a hooded cloak of leaves, a long blade for each hand, still the shears for a beak and the same smug sleepy look */
-            leg2(0.22 * k, 0.07 * k, 0.03 * k, bark2, rivet, { toe: 2 }); const sh2 = 0.6 * k;
-            blob(-0.15 * k, 0.2 * k, -0.12 * k, 0.15 * k, sh2, 0.12 * k, 1, bark, { n: 4 }); core(-0.15 * k, 0.2 * k, -0.12 * k, 0.15 * k, sh2, 0.12 * k);
-            for (let i = 0; i < 22; i++) { const a = (i / 22) * 4.4 + 0.9, y = sh2 + 0.02 - (i % 4) * 0.1 * k; cone([Math.cos(a) * 0.16 * k, y, Math.sin(a) * 0.14 * k - 0.02], [Math.cos(a) * 0.3, -1, Math.sin(a) * 0.3], 0.18 * k, 0.07 * k, [lf1, lf2, lf3][i % 3], { segs: 4 }); } /* the cloak, open at the front */
-            arm2(sh2 - 0.04 * k, 0.15 * k, 0.24 * k, 0.025 * k, bark2, rivet, { out: 0.5, fwd: 0.5, hand: (sd, hx, hy, hz) => cone([hx, hy, hz], [sd * 0.2, -0.2, 1], 0.36 * k, 0.03 * k, blade, { segs: 4 }) });
-            B(1, 'head', [0, sh2, 0.04 * k], { still: true }); ball(0, sh2 + 0.1 * k, 0.06 * k, 0.12 * k, bark, { n: 4 }); for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI; cone([Math.cos(a) * 0.14 * k, sh2 + 0.14 * k + Math.sin(a) * 0.06 * k, -0.02 * k], [Math.cos(a), 0.8, -0.3], 0.14 * k, 0.06 * k, [lf2, lf1][i % 2], { segs: 4 }); } /* the hood */
-            glare(0.055 * k, sh2 + 0.13 * k, 0.15 * k, 0.03 * k, { mood: 'sly', brow: '#5a4a30' }); shears(sh2 + 0.1 * k, 0.17 * k, k); bone = 0;
-          } else { kind = 'biped'; /* Topiarch: the gardener grown into a little soldier of the hedgerows: armour of overlapping leaves, a helmet clipped to a crest, a great leaf for a shield held in front, a bamboo spear, the shears for a beak */
-            const sh2 = 0.62 * k; leg2(0.24 * k, 0.09 * k, 0.035 * k, bark2, rivet, { toe: 2 });
-            blob(-0.17 * k, 0.2 * k, -0.13 * k, 0.17 * k, sh2, 0.13 * k, 1, bark, { n: 4 }); core(-0.17 * k, 0.2 * k, -0.13 * k, 0.17 * k, sh2, 0.13 * k);
-            for (let row = 0; row < 4; row++) for (let i = 0; i < 14; i++) { const a = (i + row * 0.5) / 14 * 6.283, back = Math.max(0, -Math.cos(a)), y = sh2 - 0.04 * k - row * (0.1 + back * 0.04) * k, x = Math.sin(a) * 0.175 * k, z = Math.cos(a) * 0.145 * k - back * 0.02 * k, len = (0.11 + back * 0.08) * k; blob(x - 0.048 * k, y - len, z - 0.035 * k, x + 0.048 * k, y + 0.02 * k, z + 0.03 * k, 1, [lf2, lf1, lf3][(i + row) % 3], { n: 2 }); } /* v195: one suit of overlapping leaves right round it, front, sides and back, the back leaves longer so they hang like a cape (Dude, 13 Dec: 'it should all be one thing') */
-            for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) cone([sd * 0.16 * k, sh2 - 0.01 * k, -0.02 * k + i * 0.04 * k], [sd * 0.8, 0.3, 0.2], 0.12 * k, 0.05 * k, [lf1, lf2][i % 2], { segs: 4 }); /* pauldrons of leaf */
-            for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, back = Math.max(0, -Math.cos(a)); cone([Math.sin(a) * 0.17 * k, sh2 - (0.4 + back * 0.15) * k, Math.cos(a) * 0.14 * k], [Math.sin(a) * 0.3, -1, Math.cos(a) * 0.3], (0.08 + back * 0.06) * k, 0.035 * k, [lf1, lf2][i % 2], { segs: 4 }); } /* the hem all round, cut into points, longest at the back */
-            arm2(sh2 - 0.04 * k, 0.16 * k, 0.24 * k, 0.028 * k, bark2, rivet, { out: 0.45, fwd: 0.75, hand: (sd, hx, hy, hz) => { if (sd < 0) { const cx = hx + 0.02 * k, cy = hy + 0.12 * k, cz = hz + 0.08 * k; blob(cx - 0.17 * k, cy - 0.26 * k, cz - 0.02 * k, cx + 0.17 * k, cy + 0.26 * k, cz + 0.03 * k, 1, lf2, { n: 3 }); tube([[cx, cy - 0.26 * k, cz + 0.035 * k], [cx, cy + 0.26 * k, cz + 0.035 * k]], [0.012 * k, 0.008 * k], lf3, { segs: 4 }); for (let v = 0; v < 4; v++) for (const s2 of [-1, 1]) tube([[cx, cy - 0.16 * k + v * 0.12 * k, cz + 0.035 * k], [cx + s2 * 0.13 * k, cy - 0.08 * k + v * 0.12 * k, cz + 0.03 * k]], [0.007 * k, 0.004 * k], lf3, { segs: 3 }); } /* the shield: one great leaf, veins and all */
-              else { tube([[hx, hy - 0.3 * k, hz - 0.05 * k], [hx, hy + 0.55 * k, hz + 0.05 * k]], [0.018 * k, 0.016 * k], '#c8c070', { segs: 5 }); for (let j = 0; j < 4; j++) hring(hx, hy - 0.2 * k + j * 0.2 * k, hz - 0.04 * k + j * 0.025 * k, 0.02 * k, 0.006 * k, '#9a9a50'); cone([hx, hy + 0.55 * k, hz + 0.05 * k], [0, 1, 0.1], 0.12 * k, 0.025 * k, blade, { segs: 4 }); } } }); /* the bamboo spear, ringed at the joints, a blade lashed on top */
-            B(1, 'head', [0, sh2, 0.04 * k], { still: true }); ball(0, sh2 + 0.1 * k, 0.06 * k, 0.12 * k, bark, { n: 4 }); blob(-0.135 * k, sh2 + 0.13 * k, -0.07 * k, 0.135 * k, sh2 + 0.25 * k, 0.12 * k, 1, lf2, { n: 3 }); for (let i = 0; i < 6; i++) cone([0, sh2 + 0.24 * k, (0.06 - i * 0.04) * k], [0, 1, -0.4 - i * 0.1], (0.12 - Math.abs(i - 2) * 0.015) * k, 0.03 * k, [lf1, lf3][i % 2], { segs: 4 }); /* the helmet, clipped into a crest */
-            glare(0.055 * k, sh2 + 0.12 * k, 0.16 * k, 0.03 * k, { mood: 'grim', brow: '#5a4a30' }); shears(sh2 + 0.08 * k, 0.17 * k, k); bone = 0; }
+        } else if (P === 'k_trimble') { const lf1 = '#8fa840', lf2 = '#6f9038', lf3 = '#b4c05a', bark = '#c8b070', bark2 = '#a89058', blade = '#d8d4c4', rivet = '#5a5040', lfm = hexMix(lf1, lf2, 0.5); kind = 'biped'; skinG = 1;
+          /* v214 (Dude, 13 Dec), each on a skeleton under one clay skin, every leaf a scale of that skin. Shearling: up on two legs in a hooded cloak of leaves open at the front, a long
+             blade grown from each wrist out of a cuff of leaves (they never touch a living Kin, only leaves), the shears beak and the same smug sleepy look. Topiarch: the gardener grown into a
+             little soldier of the hedgerows, one suit of overlapping leaves right round it, longer at the back like a cape, pauldrons of leaf, the hem cut into points, a helmet clipped to a
+             crest, a great leaf for a shield in one hand and a bamboo spear in the other that it has never needed and polishes every morning */
+          const X = (v) => v * k, hip = X(F ? 0.24 : 0.22), sh = X(F ? 0.62 : 0.6), bc = [0, X(F ? 0.41 : 0.4), 0], bh = [X(F ? 0.17 : 0.15), X(F ? 0.21 : 0.2), X(F ? 0.13 : 0.12)];
+          leg2(hip, X(F ? 0.09 : 0.07), X(F ? 0.035 : 0.03), bark2, rivet, { toe: 2 });
+          spine([[0, hip - X(0.02), X(-0.04)], [0, hip + X(0.12), X(-0.05)], [0, sh - X(0.12), X(-0.04)], [0, sh, X(-0.01)], [0, sh + X(0.08), X(0.03)]], [X(0.09), X(0.11), X(0.11), X(0.08), X(0.07)], bark);
+          blob(-bh[0], bc[1] - bh[1], -bh[2], bh[0], bc[1] + bh[1], bh[2], 1, bark, { n: 5 }); core(-bh[0], bc[1] - bh[1], -bh[2], bh[0], bc[1] + bh[1], bh[2]);
+          const lb = [bh[0] * 1.04, bh[1], bh[2] * 1.06]; probeOn([0]); /* the leaves go on the real skin: body, spine, traps */
+          if (!F) { /* Shearling's cloak: rows of leaves round the back and sides, open at the front, the back ones longer */
+            for (let row = 0; row < 5; row++) for (let i = 0; i < 11; i++) { const a = 1.05 + (i + (row % 2) * 0.5) / 11 * (6.283 - 2.1), back = Math.max(0, -Math.cos(a)), y = sh - X(0.035) - row * X(0.075);
+              leafOn(bc, lb, a, y, X(0.13 + back * 0.05), X(0.045), X(0.013), [lf1, lfm, lf3, lf1][(i + row) % 4]); }
+            for (let i = 0; i < 9; i++) { const a = 1.5 + i / 8 * (6.283 - 3.0); leafOn(bc, lb, a, sh + X(0.035), X(0.1), X(0.04), X(0.012), [lf3, lf1, lfm][i % 3], { out: 0.15 }); } /* a collar of leaves up the back of its neck, under the hood */
+            for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) oblob([sd * X(0.17), sh - X(0.01), X(-0.03 + i * 0.05)], [sd, -0.6, 0.1], [sd * 0.3, 1, 0], [X(0.06), X(0.035), X(0.012)], [lf1, lf3][i], { n: 3, blend: 0.3 }); } /* a leaf on each shoulder */
+          else { /* Topiarch's suit: overlapping leaves right round it, front, sides and back, the back ones longer so they hang like a cape */
+            for (let row = 0; row < 5; row++) for (let i = 0; i < 14; i++) { const a = (i + (row % 2) * 0.5) / 14 * 6.283, back = Math.max(0, -Math.cos(a)), y = sh - X(0.035) - row * X(0.075 + back * 0.02);
+              leafOn(bc, lb, a, y, X(0.12 + back * 0.07), X(0.045), X(0.013), [lf2, lf1, lfm, lf3][(i + row) % 4]); }
+            for (let i = 0; i < 16; i++) { const a = (i + 0.25) / 16 * 6.283, back = Math.max(0, -Math.cos(a)); leafOn(bc, [lb[0] * 0.98, lb[1], lb[2] * 0.98], a, bc[1] - bh[1] * 0.78, X(0.09 + back * 0.07), X(0.03), X(0.011), [lf1, lf2][i % 2], { out: 0.12 }); } /* the hem, cut into points, longest at the back */
+            for (let i = 0; i < 9; i++) { const a = 1.35 + i / 8 * (6.283 - 2.7); leafOn(bc, lb, a, sh + X(0.035), X(0.1), X(0.042), X(0.013), [lf3, lf2, lf1][i % 3], { out: 0.15 }); } /* a high collar of leaves round the back of its neck */
+            for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) oblob([sd * X(0.19), sh - X(0.0) - i * X(0.01), X(-0.05 + i * 0.05)], [sd, -0.45, 0.15 * (i - 1)], [sd * 0.35, 1, 0], [X(0.075), X(0.04), X(0.013)], [lf1, lf3, lf1][i], { n: 3, blend: 0.3 }); } /* pauldrons of leaf */
+          /* the arms: a bone chain from the shoulder, a deltoid, a hand that grips */
+          const arm = (sd, el, wr, cb) => { const shp = [sd * X(F ? 0.165 : 0.15), sh - X(0.04), 0]; B(sd < 0 ? 2 : 3, 'arm', shp, { phase: sd < 0 ? 0 : Math.PI, side: sd }); tube([shp, el, wr], [X(0.03), X(0.026), X(0.025)], bark2, { segs: 8, cap0: 'round', cap1: 'round' }); ball(shp[0], shp[1], shp[2], X(0.042), bark2, { n: 4, blend: 0.6 }); cb(wr, [wr[0] - el[0], wr[1] - el[1], wr[2] - el[2]]); bone = 0; };
+          if (!F) for (const sd of [-1, 1]) arm(sd, [sd * X(0.25), sh - X(0.17), X(0.05)], [sd * X(0.24), sh - X(0.24), X(0.2)], (wr, d) => { /* a cuff of leaves, and the blade grown out of it */
+              for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + 0.5; oblob([wr[0] + Math.cos(a) * X(0.022), wr[1] + Math.sin(a) * X(0.022), wr[2] - X(0.01)], [Math.cos(a) * 0.5, Math.sin(a) * 0.5, 1], [Math.cos(a), Math.sin(a), 0], [X(0.04), X(0.024), X(0.01)], [lf1, lf3, lfm][i], { n: 3, blend: 0.45 }); }
+              skinG = 0; const D = nrm3([d[0] * 0.5 + sd * 0.05, d[1] * 0.4 - 0.12, 1]), b0 = [wr[0] + D[0] * X(0.02), wr[1] + D[1] * X(0.02), wr[2] + D[2] * X(0.02)], L = X(0.38); tube([b0, [b0[0] + D[0] * L * 0.6, b0[1] + D[1] * L * 0.6, b0[2] + D[2] * L * 0.6], [b0[0] + D[0] * L, b0[1] + D[1] * L, b0[2] + D[2] * L]], [[X(0.007), X(0.028)], [X(0.006), X(0.024)], [X(0.002), X(0.003)]], blade, { segs: 6, cap0: 'round', cap1: 'round' }); skinG = 1; });
+          else {
+            arm(-1, [X(-0.27), sh - X(0.15), X(0.08)], [X(-0.2), sh - X(0.2), X(0.21)], (wr) => { fist(-1, wr, [0.4, 0.2, 1], X(0.03), bark2); skinG = 0; /* the shield: one great leaf, veins and all */
+              const cx = wr[0] - X(0.01), cy = wr[1] + X(0.1), cz = wr[2] + X(0.07); oblob([cx, cy, cz], [0, 1, 0], [-0.25, 0, 1], [X(0.27), X(0.17), X(0.018)], lf2, { n: 4 }); tube([[cx - X(0.004), cy - X(0.25), cz + X(0.02)], [cx, cy + X(0.25), cz + X(0.02)]], [X(0.011), X(0.006)], lf3, { segs: 4 });
+              for (let v = 0; v < 4; v++) for (const s2 of [-1, 1]) tube([[cx, cy - X(0.15) + v * X(0.11), cz + X(0.018)], [cx + s2 * X(0.12), cy - X(0.07) + v * X(0.11), cz + X(0.008)]], [X(0.006), X(0.003)], lf3, { segs: 3 }); skinG = 1; });
+            arm(1, [X(0.28), sh - X(0.17), X(0.05)], [X(0.27), sh - X(0.25), X(0.17)], (wr) => { fist(1, wr, [-0.2, 0.3, 1], X(0.03), bark2); skinG = 0; /* the bamboo spear, ringed at the joints, a polished blade lashed on top */
+              const x = wr[0] + X(0.005), z = wr[2] + X(0.03); tube([[x, wr[1] - X(0.32), z - X(0.03)], [x, wr[1] + X(0.6), z + X(0.03)]], [X(0.017), X(0.015)], '#c8c070', { segs: 6 }); for (let j = 0; j < 4; j++) hring(x, wr[1] - X(0.22) + j * X(0.22), z - X(0.02) + j * X(0.013), X(0.02), X(0.006), '#9a9a50');
+              cone([x, wr[1] + X(0.6), z + X(0.03)], [0, 1, 0.07], X(0.13), X(0.026), '#eef0f2', { segs: 5 }); skinG = 1; }); }
+          B(1, 'head', [0, sh, X(0.04)], { still: true }); const hc = [0, sh + X(0.12), X(0.05)], hh = [X(0.12), X(0.11), X(0.11)];
+          headKit({ skull: [hc[0], hc[1], hc[2], hh[0], hh[1], hh[2]], m: { y: 0, z: 0, w: 0.1 }, noMouth: true, skin: bark, dark: '#5a4a30',
+            eye: { x: X(0.054), y: hc[1] + X(0.015), r: X(0.035), col: '#5a4020', mood: F ? 'grim' : 'smug' }, brow: F ? [[X(0.012), X(0.05)], [X(0.04), X(0.066)], [X(0.07), X(0.078)], [X(0.1), X(0.074)]] : [[X(0.015), X(0.072)], [X(0.04), X(0.082)], [X(0.07), X(0.085)], [X(0.1), X(0.076)]], browR: X(0.02), browC: hexMix(bark2, '#5a4a30', 0.45), browCock: F ? 0 : X(0.014) });
+          shearsBeak(hc[1] - X(0.025), hc[2] + hh[2] * 0.95, k, bark2, blade, rivet, F ? 0.75 : 1);
+          probeOn([1]); if (!F) { for (let i = 0; i < 11; i++) { const a = 1.35 + i / 10 * (6.283 - 2.7); leafOn(hc, [hh[0] * 1.05, hh[1] * 1.05, hh[2] * 1.05], a, hc[1] + hh[1] * 0.55, X(0.13), X(0.045), X(0.013), [lf1, lfm, lf3][i % 3], { out: 0.12, hang: 0.85 }); } /* the hood, drawn up over the back of its head and hanging down behind */
+            for (let i = 0; i < 3; i++) oblob([0, hc[1] + hh[1] * (1.0 - i * 0.05), hc[2] - X(0.02 + i * 0.05)], [0, 0.6, -1], [1, 0, 0], [X(0.07), X(0.03), X(0.012)], [lf1, lf3, lf1][i], { n: 3, blend: 0.35 }); } /* its peak */
+          else { blob(-hh[0] * 1.3, hc[1] + X(0.04), hc[2] - hh[2] * 1.3, hh[0] * 1.3, hc[1] + hh[1] * 1.5, hc[2] + hh[2] * 0.7, 1, lf2, { paint: true, soft: X(0.008) }); /* the helmet: the top of its head clipped green */
+            for (let i = 0; i < 6; i++) oblob([0, hc[1] + hh[1] * 0.95 + X(0.035), hc[2] + X(0.07 - i * 0.04)], [0, 1, -0.4 - i * 0.12], [1, 0, 0], [X(0.07 - Math.abs(i - 2) * 0.008), X(0.028), X(0.012)], [lf1, lf3][i % 2], { n: 3, blend: 0.4 }); } /* a crest clipped along the top */
+          bone = 0;
+          B(6, 'tail', [0, hip + X(0.02), X(-0.11)], { amp: 0.5 }); for (const [x, up] of [[-0.03, 0.4], [0.03, 0.4], [0, 0.7]]) oblob([X(x), hip + X(0.03), X(-0.16)], [x * 4, up - 1.2, -1], [0, 1, 0.3], [X(0.06), X(0.03), X(0.012)], lf1, { n: 3, blend: 0.5 }); bone = 0;
+          skinG = 0;
         } else if (P === 'k_snapkin') { const fur = '#e8cfa0', og = '#d99a3a', sl = '#7c7780', dk2 = '#4c4a5e', glow = '#ffd45a', eyeC = '#b8601e'; kind = 'biped'; skinG = 1;
           /* v210 (Dude, 13 Dec), each on a skeleton under one clay skin. Clapjab: taller and lean on long legs, caught mid-jab, one fist out and one guarding the chin, sparks crackling
              off its knuckles, the bolts of its ears swept back like a quiff, a sly one-fang grin. Thunderfist: the heavyweight that has never thrown the first punch, standing easy with its

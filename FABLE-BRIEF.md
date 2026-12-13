@@ -206,3 +206,7 @@ Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick
 41. Anything set into a surface (stones in a scalp, studs) is placed on that surface by its own maths (`pebbles`), half sunk. A small piece placed by eye floats off the skin.
 42. Don't give a stone head an orange underside by `under`: on one skin it leaks into every downward-facing crease of the face. Colour belongs to the shape or to paint.
 43. A mouth can be a ring (`ring` of skin for lips, paint for the dark inside, teeth pointing in): Quarrywyrm's bore. Keep the eyes clear of it.
+44. Anything laid over a Kin (leaves, scales, feathers) is placed on its real skin: `probeOn([bones])` takes the skinned shapes on those bones, `hitSkin` shoots in from outside to the surface and its normal, and `leafOn` lays each leaf there, root on the skin, hanging down it (`hang` for how much it falls like cloth), tip lifting (`out`). Laying them on a guessed ellipsoid left them buried inside the traps and spine.
+45. Leaf armour reads as leaves when each is a thin turned ellipsoid under the skin with a low `blend` (about 0.22), in rows that overlap like shingles, the colours mixed through the rows. Cover the back and the nape too: a collar row up the back of the neck.
+46. A beak can be an object (Trimble's shears): `headKit({ noMouth: true })` for the face, then the hard thing grown from a root of skin.
+47. A smug face (`mood: 'smug'`): both lids heavy, looking aside, brows a little raised, one cocked.
