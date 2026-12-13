@@ -1221,3 +1221,6 @@ v225: Flicket's limbs ended in stumps (Dude: "no hands or claws on this one"): a
 
 ## v227 (13 Dec): polish pass
 Burrball line's tail has a rope twist (two pale seams wound round it). Seedkick's standing leaves broader with midribs. Pyrouette's mane and shoulder leaves broader. Cindrel's eyes both show: round ember eyes wide open (the sly mood buried one under its socket). Still open: Cindrel's mushroom back legs, Smokelark's flat skull, Clapjab's boxy head, Pyrouette's upper ring.
+
+## v228 (13 Dec): second polish pass
+Cindrel has frog haunches folded along its flanks. Smokelark's skull is domed. Clapjab's head is rounder with a smaller muzzle, bigger eyes that both show. Pyrouette's upper ring is a wheel of fire standing behind its head like a halo.
