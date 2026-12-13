@@ -14,7 +14,7 @@ class MeshBuilder {
       const cap = Math.max((this.pos.length / 3) * 2, this.nv + nv);
       const p = new Float32Array(cap * 3); p.set(this.pos); this.pos = p;
       const c = new Uint8Array(cap * 4); c.set(this.col); this.col = c;
-      if (this.nrm) { const n = new Float32Array(cap * 3); n.set(this.nrm); this.nrm = n; } if (this.bone) { const bo = new Float32Array(cap); bo.set(this.bone); this.bone = bo; }
+      if (this.nrm) { const n = new Float32Array(cap * 3); n.set(this.nrm); this.nrm = n; } if (this.bone) { const bo = new Float32Array(cap); bo.set(this.bone); this.bone = bo; } if (this.bone2) { const b2 = new Float32Array(cap * 2); b2.set(this.bone2); this.bone2 = b2; }
       const mt = new Uint8Array(cap); mt.set(this.mat); this.mat = mt;
     }
     if (this.ni + ni > this.idx.length) {
@@ -29,7 +29,7 @@ class MeshBuilder {
       const NX = M[0] * nx + M[4] * ny + M[8] * nz, NY = M[1] * nx + M[5] * ny + M[9] * nz, NZ = M[2] * nx + M[6] * ny + M[10] * nz; const l = Math.hypot(NX, NY, NZ) || 1; nx = NX / l; ny = NY / l; nz = NZ / l; }
     this.pos[i * 3] = x; this.pos[i * 3 + 1] = y; this.pos[i * 3 + 2] = z;
     const ci = i * 4; this.col[ci] = Math.min(255, r * 255) | 0; this.col[ci + 1] = Math.min(255, g * 255) | 0; this.col[ci + 2] = Math.min(255, b * 255) | 0; this.col[ci + 3] = emissive ? 255 : Math.min(250, sky * 250) | 0;
-    if (this.nrm) { this.nrm[i * 3] = nx; this.nrm[i * 3 + 1] = ny; this.nrm[i * 3 + 2] = nz; } if (this.bone) this.bone[i] = this.curBone;
+    if (this.nrm) { this.nrm[i * 3] = nx; this.nrm[i * 3 + 1] = ny; this.nrm[i * 3 + 2] = nz; } if (this.bone) this.bone[i] = this.curBone; if (this.bone2) { this.bone2[i * 2] = this.curBone2 ? this.curBone2[0] : 0; this.bone2[i * 2 + 1] = this.curBone2 ? this.curBone2[1] : 0; }
     this.mat[i] = this.curMat;
     this.nv++; return i;
   }
@@ -70,7 +70,9 @@ class MeshBuilder {
     if (piv) this.translate(-piv[0], -piv[1], -piv[2]);
   }
   scale(sx, sy, sz) { const m = U.m4identity(); m[0] = sx; m[5] = sy; m[10] = sz; this.mul(m); }
-  setBone(i) { this.curBone = i; }
+  setBone(i) { this.curBone = i; this.curBone2 = null; }
+  /* a second bone this vertex half follows, with how much (the one skin over a Kin bends at its joints): starts the per-vertex second-bone list the first time it is used */
+  setBone2(b, w) { if (!this.bone2) this.bone2 = new Float32Array((this.pos.length / 3) * 2); this.curBone2 = [b, w]; }
   // axis aligned box with flat shading per face
   box(x0, y0, z0, x1, y1, z1, color, sky = 1, emissive = false, shade = FACE_SHADE) {
     const c = (f) => { const s = shade[f]; return [[color[0] * s, color[1] * s, color[2] * s], [color[0] * s, color[1] * s, color[2] * s], [color[0] * s, color[1] * s, color[2] * s], [color[0] * s, color[1] * s, color[2] * s]]; };
@@ -505,7 +507,7 @@ const R = (() => {
   varying vec4 vCol; varying vec3 vWorld; varying vec3 vNorm; varying vec3 vLocal; varying vec2 vUV; uniform sampler2D uTex; uniform float uUseTex;
   uniform vec3 uCam; uniform float uDay; uniform vec3 uFog; uniform float uFogNear; uniform float uFogFar; uniform float uAmbient; uniform float uFogSky; uniform float uCoreGlow; uniform vec4 uMist;
   uniform vec3 uLights[8]; uniform float uLightR[8]; uniform float uAlpha; uniform vec3 uTint; uniform float uSkyMul;
-  uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uZenith; uniform float uSunAmt; uniform float uOutline; uniform float uFlash; uniform vec2 uBond; uniform float uFairy; uniform vec4 uKinGlow; uniform float uNight;
+  uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uZenith; uniform float uSunAmt; uniform float uOutline; uniform float uFlash; uniform vec2 uBond; uniform float uFairy; uniform vec4 uKinGlow; uniform float uNight; uniform float uMatte;
   ${MIST_GLSL}
   float hash3(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
   
@@ -525,6 +527,7 @@ const R = (() => {
     float lam = max(dot(n, uSun), 0.0) * uSunAmt;
     float hl = (dot(n, uSun) * 0.5 + 0.5) * uSunAmt; // half-lambert: the shadow side still turns toward the light, the way toon shading does
     float ramp = smoothstep(0.4, 0.5, hl) * 0.8 + smoothstep(0.74, 0.92, hl) * 0.2; /* one clean shadow edge, then a soft lift toward the light */
+    ramp = mix(ramp, smoothstep(0.08, 0.92, hl), uMatte); /* v209: a Kin is dry clay (Dude, 13 Dec): the light rolls off it softly instead of switching at one edge */
     float sh = shadowAt(vWorld, n); ramp *= mix(0.25, 1.0, sh);
     vec3 amb = vec3(0.94, 0.95, 1.0) * (0.42 + 0.24 * uDay) * (0.84 + 0.2 * n.y); /* was (0.86, 0.9, 1.02): with the cool shade below it turned every pale Kin lilac on its shadow side */
     amb *= 1.0 + 0.26 * uGrade;
@@ -536,9 +539,9 @@ const R = (() => {
     float lit = clamp(ramp * (0.4 + 0.6 * sh), 0.0, 1.0);
     vec3 shadeC = clamp(mix(vec3(lum), vc, 1.1), 0.0, 1.0) * vec3(0.95, 0.93, 1.0); /* shadows keep their colour and lean cool, the way painted cels do */
     vec3 col = mix(shadeC, vc, max(lit, emis)) * light;
-    float rim = pow(1.0 - max(dot(n, V), 0.0), 3.5) * (0.16 + 0.16 * (1.0 - lam)) * skyL * (0.35 + 0.65 * uDay) * (1.0 - emis);
+    float rim = pow(1.0 - max(dot(n, V), 0.0), 3.5) * (0.16 + 0.16 * (1.0 - lam)) * skyL * (0.35 + 0.65 * uDay) * (1.0 - emis) * (1.0 - 0.55 * uMatte);
     col += (uZenith * 0.5 + vc * 0.5 + vec3(0.1)) * rim;
-    vec3 H = normalize(uSun + V); float spec = smoothstep(0.55, 0.75, pow(max(dot(n, H), 0.0), 48.0)) * uSunAmt * uDay * 0.1 * skyL * (1.0 - emis) * sh; col += (vc * 0.5 + uSunCol * 0.5) * spec;
+    vec3 H = normalize(uSun + V); float spec = smoothstep(0.55, 0.75, pow(max(dot(n, H), 0.0), 48.0)) * uSunAmt * uDay * 0.1 * skyL * (1.0 - emis) * sh * (1.0 - uMatte); /* clay has no shine */ col += (vc * 0.5 + uSunCol * 0.5) * spec;
     if (uKinGlow.w > 0.5 && uNight > 0.01) { /* v186: every Kin carries the Thread, and by night it shows: markings you would never guess at by day, in its element's colour. Four kinds of
         pattern (stripes, spots, rings, veins), chosen by species; the egg's Kin wear veins that run through every colour */ vec3 q = vLocal; float k = uKinGlow.w, m = 0.0;
       if (k < 1.5) m = smoothstep(0.1, 0.02, abs(fract(q.z * 4.2 + sin(q.y * 9.0 + q.x * 4.0) * 0.28) - 0.5) - 0.34);
@@ -645,7 +648,7 @@ const R = (() => {
   function initEntityProg() {
     eprog = compile(EVS, EFS);
     for (const n of ['aPos', 'aCol', 'aNorm', 'aBone', 'aUV', 'aBone2']) eloc[n] = gl.getAttribLocation(eprog, n);
-    for (const n of ['uPV', 'uModel', 'uBones', 'uOutline', 'uBond', 'uFairy', 'uSway', 'uTime', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uSunAmt', 'uFlash', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uTex', 'uUseTex', 'uKinGlow', 'uNight', 'uCamV']) eloc[n] = gl.getUniformLocation(eprog, n);
+    for (const n of ['uPV', 'uModel', 'uBones', 'uOutline', 'uBond', 'uFairy', 'uSway', 'uTime', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uSunAmt', 'uFlash', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uTex', 'uUseTex', 'uKinGlow', 'uNight', 'uCamV', 'uMatte']) eloc[n] = gl.getUniformLocation(eprog, n);
   }
   // ---- the meadow: one blade shape drawn tens of thousands of times around you (WebGL2 instancing) ----
   const GVS = `#version 300 es
@@ -1008,7 +1011,7 @@ const R = (() => {
     if (mb.chunk) { let a = 1e9, b = -1e9; const P = mb.pos; for (let i = 1, n = mb.nv * 3; i < n; i += 3) { const y = P[i]; if (y < a) a = y; if (y > b) b = y; } out.y0 = a; out.y1 = b; } // how high the chunk's land actually reaches: culling uses it
     if (mb.chunk) { out.mbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, out.mbo); gl.bufferData(gl.ARRAY_BUFFER, mb.mat.subarray(0, mb.nv), gl.STATIC_DRAW);
       const n8 = new Int8Array(mb.nv * 3); const nr = mb.nrm; for (let i = 0; i < mb.nv * 3; i++) n8[i] = Math.max(-127, Math.min(127, Math.round(nr[i] * 127))); out.nbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, out.nbo); gl.bufferData(gl.ARRAY_BUFFER, n8, gl.STATIC_DRAW); }
-    else if (mb.nrm) { out.nbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, out.nbo); gl.bufferData(gl.ARRAY_BUFFER, mb.nrm.subarray(0, mb.nv * 3), gl.STATIC_DRAW); out.bbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, out.bbo); gl.bufferData(gl.ARRAY_BUFFER, mb.bone.subarray(0, mb.nv), gl.STATIC_DRAW); }
+    else if (mb.nrm) { out.nbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, out.nbo); gl.bufferData(gl.ARRAY_BUFFER, mb.nrm.subarray(0, mb.nv * 3), gl.STATIC_DRAW); out.bbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, out.bbo); gl.bufferData(gl.ARRAY_BUFFER, mb.bone.subarray(0, mb.nv), gl.STATIC_DRAW); if (mb.bone2) { out.b2bo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, out.b2bo); gl.bufferData(gl.ARRAY_BUFFER, mb.bone2.subarray(0, mb.nv * 2), gl.STATIC_DRAW); } }
     return out;
   }
   function freeMesh(m) { if (!m) return; gl.deleteBuffer(m.vbo); gl.deleteBuffer(m.cbo); gl.deleteBuffer(m.ibo); if (m.nbo) gl.deleteBuffer(m.nbo); if (m.bbo) gl.deleteBuffer(m.bbo); if (m.mbo) gl.deleteBuffer(m.mbo); if (m.uvbo) gl.deleteBuffer(m.uvbo); if (m.b2bo) gl.deleteBuffer(m.b2bo); if (m.tex) gl.deleteTexture(m.tex); }
@@ -2825,7 +2828,7 @@ const R = (() => {
       else { if (!bonesId) { gl.uniformMatrix4fv(eloc.uBones, false, IDENT_BONES); bonesId = true; } gl.uniform4f(eloc.uSway, 0, 0, 0, 0); }
       gl.uniform1f(eloc.uSkyMul, e.skyMul == null ? 1 : e.skyMul); { const kg = e.kin && !e.noGlow ? kinGlowOf(e) : null; if (kg) gl.uniform4fv(eloc.uKinGlow, kg); else gl.uniform4f(eloc.uKinGlow, 0, 0, 0, 0); }
       gl.uniform1f(eloc.uFairy, e.model && e.model.fairy ? (e.model.scale || 1) : 0); gl.uniform2f(eloc.uBond, e.kin && e.kin.bonded ? 1 : 0, (performance.now() / 1000) % 1000); gl.uniform1f(eloc.uFlash, e.hitT > 0 ? Math.max(0, Math.min(0.7, e.hitT * 2.5)) : (e.kin && e.kin.shiny) ? 0.14 + 0.42 * Math.pow(Math.max(0, Math.sin(performance.now() / 420 + (e.kin.id % 97))), 8) : 0); /* a shining Kin carries a sheen and glints every couple of seconds */
-      gl.uniform1f(eloc.uAlpha, e.alpha == null ? 1 : e.alpha);
+      gl.uniform1f(eloc.uAlpha, e.alpha == null ? 1 : e.alpha); gl.uniform1f(eloc.uMatte, e.kin || (e.model && e.model.temper) ? 1 : 0); /* every Kin is matte clay */
       gl.uniform1f(eloc.uOutline, outline ? outlineW * (e.outlineMul || 1) : 0);
       drawEntityMesh(meshOf(e));
     };

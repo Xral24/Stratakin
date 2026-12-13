@@ -188,3 +188,10 @@ Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick
 25. Build the head on its bones first: a skull that stops at the top of the mouth, a lower jaw hinged under it with a real gap, and the roof, floor, tongue and back of the throat set inside. An open mouth is a hole you can see into from the side, never a red blob on the face. Nothing else (torso, chest) may poke up into the mouth space.
 26. Brows sit on the skin: each point is placed on the head's surface, a low ridge sunk mostly into it with a thin crease under. Never a tube standing off the face.
 27. Pecs are flat slabs running up and out into the shoulders with a crease under each to the armpit; where they meet is the breastbone line. Never two round balls.
+
+### 13 Dec, skeleton and skin (v209)
+28. Every Kin is built as a skeleton first: a spine from the tail tip through the body, up the neck into the skull, and a bone down each limb (kin.js `spine`, leg4/leg2/arm2). Nothing may float loose; the head is joined to the body all round.
+29. Over the skeleton and the shapes goes one skin (js/skin.js): the shapes are an armature, the skin is poured over them with a smooth fillet wherever two meet, like clay smoothed with a thumb. Set `skinG = 1` for the parts under the skin; eyes, teeth, claws, clay and glowing bits stay hard pieces (skinG 0, eyes and claws do this themselves). A limb melts into the body only near its joint, so arms are never webbed to the chest. `blend` on a part (0..1) keeps a muscle's edge crisper (pecs 0.25).
+30. Paint: a part with `{ paint: true, soft }` recolours the skin that passes through it and is not a shape: the inside of a mouth, bands round a tail, markings.
+31. Kin are matte dry clay: no shine, soft light, and the hollows (neck line, armpits, mouth corners) darken a little, baked from the skin's own shape.
+32. A face has a profile: brow, a step down to a muzzle that juts, an overbite, a chin, the jaw line running back to the throat. The head sits forward of the shoulders with a neck line behind it.
