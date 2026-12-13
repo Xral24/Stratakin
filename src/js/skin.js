@@ -45,7 +45,8 @@ const SKIN = (() => {
      reach (bone index -> how far from its pivot a limb still melts into the body), col(part) -> [r,g,b], under(part) -> [r,g,b] or null.
      Returns arrays for the mesh: positions, normals, colours (0..1), bone and second bone with its weight, and triangles */
   function build(parts0, opts) {
-    const parts = parts0.filter(b => !(b.o && b.o.paint)), paints = parts0.filter(b => b.o && b.o.paint).map((b, i) => Object.assign(prim(b, i), { col: opts.col(b), soft: b.o.soft || 0.01 })); /* paint: a volume that only recolours the skin that passes through it (the inside of a mouth, a marking) */
+    const parts = parts0.filter(b => !(b.o && (b.o.paint || b.o.cut))), paints = parts0.filter(b => b.o && b.o.paint).map((b, i) => Object.assign(prim(b, i), { col: opts.col(b), soft: b.o.soft || 0.01 })); /* paint: a volume that only recolours the skin that passes through it (the inside of a mouth, a marking) */
+    const cuts = parts0.filter(b => b.o && b.o.cut && !b.o.paint).map((b, i) => prim(b, i)), floor = opts.floor; /* v222 cut: a shape carved out of the skin, its edge rounded (a doorway in a shell); floor: nothing of this skin below that height (a dome sits flat) */
     const h = opts.cell, K = opts.k, P = parts.map((b, i) => Object.assign(prim(b, i), { blend: b.o && b.o.blend != null ? b.o.blend : 1 })), /* blend: how soft this part's joins are (a muscle that should keep its edge melts in less) */ fam = (b) => (b <= 1 || b >= 10 ? 0 : b);
     // order: the trunk and head first, then the limbs, so a limb's own reach decides how it joins
     const order = P.map((p, j) => j).sort((a, b) => (fam(parts[a].bone || 0) ? 1 : 0) - (fam(parts[b].bone || 0) ? 1 : 0));
@@ -64,6 +65,8 @@ const SKIN = (() => {
             if (fj && fo) k = 0; else if (pv) { const q = Math.max(0, 1 - len(x - pv[0], y - pv[1], z - pv[2]) / R); k *= q * q; } else k = 0; } }
           let v; if (k > 1e-6) { const hh = Math.max(k - Math.abs(a - d), 0) / k; v = Math.min(a, d) - hh * hh * k * 0.25; } else v = Math.min(a, d);
           F[idx] = v; if (d < a || dj < 0) D[idx] = j; } } } }
+    const KC = K * 0.6, carve = (a, x, y, z) => { for (const c of cuts) { if (x < c.lo[0] - KC - h || x > c.hi[0] + KC + h || y < c.lo[1] - KC - h || y > c.hi[1] + KC + h || z < c.lo[2] - KC - h || z > c.hi[2] + KC + h) continue; const d = -c.sd(c, x, y, z), hh = Math.max(KC - Math.abs(a - d), 0) / KC; a = Math.max(a, d) + hh * hh * KC * 0.25; } if (floor != null) a = Math.max(a, floor - y); return a; };
+    if (cuts.length || floor != null) for (let kk = 0; kk < nz; kk++) { const z = lo[2] + kk * h; for (let jj = 0; jj < ny; jj++) { const y = lo[1] + jj * h; for (let ii = 0; ii < nx; ii++) { const idx = kk * sxy + jj * nx + ii; if (F[idx] >= h * 3) continue; F[idx] = carve(F[idx], lo[0] + ii * h, y, z); } } }
     // gradient of the field at a grid point (central differences)
     const at = (i, j, k) => F[Math.min(nz - 1, Math.max(0, k)) * sxy + Math.min(ny - 1, Math.max(0, j)) * nx + Math.min(nx - 1, Math.max(0, i))];
     const grad = (i, j, k, out, o) => { out[o] = at(i + 1, j, k) - at(i - 1, j, k); out[o + 1] = at(i, j + 1, k) - at(i, j - 1, k); out[o + 2] = at(i, j, k + 1) - at(i, j, k - 1); };
@@ -105,7 +108,7 @@ const SKIN = (() => {
        from the shapes themselves rather than from the grid: no blotches where the light catches */
     const fieldAt = (x, y, z, cand) => { let a = h * 3, dj = -1; for (const j of (cand || order)) { const p = P[j]; if (x < p.lo[0] - K - h || x > p.hi[0] + K + h || y < p.lo[1] - K - h || y > p.hi[1] + K + h || z < p.lo[2] - K - h || z > p.hi[2] + K + h) continue;
         const d = p.sd(p, x, y, z); if (d - a >= K) continue; const bj = parts[j].bone || 0, fj = fam(bj); let k = K * p.blend; if (dj >= 0) { k = Math.min(k, K * P[dj].blend); const fo = fam(parts[dj].bone || 0); if (fo !== fj) { const limb = fj || fo, pv = piv[limb], R = reach[limb] || 0.1; if (fj && fo) k = 0; else if (pv) { const q = Math.max(0, 1 - len(x - pv[0], y - pv[1], z - pv[2]) / R); k *= q * q; } else k = 0; } }
-        let v; if (k > 1e-6) { const hh = Math.max(k - Math.abs(a - d), 0) / k; v = Math.min(a, d) - hh * hh * k * 0.25; } else v = Math.min(a, d); if (d < a || dj < 0) dj = j; a = v; } return a; };
+        let v; if (k > 1e-6) { const hh = Math.max(k - Math.abs(a - d), 0) / k; v = Math.min(a, d) - hh * hh * k * 0.25; } else v = Math.min(a, d); if (d < a || dj < 0) dj = j; a = v; } return cuts.length || floor != null ? carve(a, x, y, z) : a; };
     /* the shapes near each vertex, found once and used for all the lookups below (the surface step, the normal, the hollows) */
     const s0 = Math.max(h * 1.2, K * 0.45), reachV = K + h + s0 * 2.2, cands = new Array(pos.length / 3);
     for (let v = 0; v < pos.length / 3; v++) { const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], c = []; for (const j of order) { const p = P[j]; if (x < p.lo[0] - reachV || x > p.hi[0] + reachV || y < p.lo[1] - reachV || y > p.hi[1] + reachV || z < p.lo[2] - reachV || z > p.hi[2] + reachV) continue; c.push(j); } cands[v] = c; }
