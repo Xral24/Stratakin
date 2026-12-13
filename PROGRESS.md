@@ -1256,3 +1256,9 @@ Sheet: docs/trial/fawn_and_fox_lines_v233.jpg.
 
 ## v234 (14 Dec, overnight): the raven line; Ampstag's jaws
 Ravenlet > Raven > Raven king: a third eye in its brow that opens as it grows (a shut line, half open, wide and lit), a gold ring always in its beak, a crown of feathers on the king. The bird helpers (legs, feathered wings) are shared now, so the next bird line is quick. Ampstag's jaws are dark, lower and wider: they no longer read as a beak and its eyes show. Sheet: docs/trial/ravenlet_line_v234.jpg.
+
+## v235 (14 Dec, overnight): the ember monkey and mushroom lines, and a two-legged builder
+A shared two-legged skeleton (`man` in the COMMON block).
+- Ember monkey > torch mandrill > magma gorilla: it carries its fire on the end of its tail, held up like a torch. The mandrill has the painted face; the gorilla a ledge of a brow and cracks of magma on its chest.
+- Sporeling > mushroom knight > fungus elder: it lives under its own cap and the cap is what grows. A helm with a bracket-fungus shield and a stalk spear, then a cap so wide other mushrooms have come up on it, a moss beard and a stick.
+Sheet: docs/trial/monkey_and_mushroom_lines_v235.jpg. Weak: the gorilla's shoulder fire barely shows; the cap spots are faint.
