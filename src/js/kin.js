@@ -2139,9 +2139,10 @@ const KIN = (() => {
           kind = 'quadruped'; const hull = '#e6cf9c', hull2 = '#d2b67e', blue = '#4f86b8', blue2 = '#8fb4d2'; legLen = 0.08; hover = 0;
           blob(-0.34, 0.05, -0.34, 0.34, 0.24, 0.32, 1, hull, { under: hull2, n: 5 }); core(-0.34, 0.05, -0.34, 0.34, 0.24, 0.32);
           for (let i = 0; i < 3; i++) blob(-0.3 + i * 0.01, 0.2, -0.26 + i * 0.18, 0.3 - i * 0.01, 0.245, -0.2 + i * 0.18, 1, blue, { n: 2 }); /* painted stripes across the deck */
-          maw(0.14, 0.33, 0.24, 'glee'); /* the bow is a grin */
-          for (const [sd, z, bi, ph] of [[-1, 0.16, 2, 0], [1, 0.16, 3, Math.PI], [-1, -0.18, 4, Math.PI], [1, -0.18, 5, 0]]) { B(bi, 'leg', [sd * 0.3, 0.12, z], { phase: ph, len: 0.1, amp: 0.7 }); plate([[sd * 0.3, 0.13, z - 0.07], [sd * 0.58, 0.09, z - 0.12], [sd * 0.62, 0.08, z + 0.05], [sd * 0.3, 0.13, z + 0.07]], 0.018, blue, { edge: blue2 }); } bone = 0;
-          B(1, 'head', [0, 0.24, 0.16], { still: true }); for (const sd of [-1, 1]) { tube([[sd * 0.1, 0.23, 0.17], [sd * 0.13, 0.36, 0.2], [sd * 0.15, 0.46, 0.2]], [0.03, 0.025, 0.022], hull, { segs: 6 }); } look(0.15, 0.48, 0.23, 0.055, { col: '#2a6fb0' }); bone = 0;
+          blob(-0.27, 0.05, 0.08, 0.27, 0.3, 0.44, 1, hull, { under: hull2, n: 5 }); /* the bow: a big round front the grin is cut into */
+          maw(0.17, 0.445, 0.22, 'glee'); /* the bow is a grin */
+          for (const [sd, z, bi, ph] of [[-1, 0.16, 2, 0], [1, 0.16, 3, Math.PI], [-1, -0.18, 4, Math.PI], [1, -0.18, 5, 0]]) { B(bi, 'leg', [sd * 0.3, 0.12, z], { phase: ph, len: 0.1, amp: 0.7 }); blob(sd * 0.28, 0.07, z - 0.1, sd * 0.6, 0.13, z + 0.08, 1, blue, { n: 3 }); blob(sd * 0.5, 0.075, z - 0.12, sd * 0.64, 0.125, z + 0.1, 1, blue2, { n: 2 }); /* paddles with some body to them */ } bone = 0;
+          B(1, 'head', [0, 0.24, 0.16], { still: true }); for (const sd of [-1, 1]) { tube([[sd * 0.1, 0.26, 0.24], [sd * 0.13, 0.38, 0.26], [sd * 0.15, 0.48, 0.26]], [0.04, 0.03, 0.026], hull, { segs: 6 }); } look(0.15, 0.5, 0.29, 0.055, { col: '#2a6fb0' }); bone = 0;
           B(6, 'tail', [0, 0.16, -0.32], { amp: 0.8 }); plate([[0, 0.18, -0.32], [0, 0.42, -0.5], [0, 0.3, -0.62], [0, 0.14, -0.4]], 0.015, blue, { edge: '#ffffff' });
         } else if (P === 'k_grubble') { /* the digger: nearly all head, a stone brow over small hard eyes, a drill for a nose, an underbite with tusks; a little body trailing behind */
           kind = 'quadruped'; const sh = '#d9944e', sh2 = '#b8743a', pl = '#9f8a70', plD = '#7a6a56', tusk = '#f0e2c4';
@@ -2165,9 +2166,10 @@ const KIN = (() => {
           leg2(0.32, 0.06, 0.024, sl, og, { toe: 2.8, digi: true });
           blob(-0.1, 0.29, -0.08, 0.1, 0.5, 0.09, 1, sl, { n: 4 }); blob(-0.07, 0.31, 0.0, 0.07, 0.47, 0.1, 1, fur, { n: 3 }); core(-0.1, 0.29, -0.08, 0.1, 0.5, 0.09);
           arm2(0.47, 0.1, 0.2, 0.022, sl, sl, { out: 0.7, fwd: 0.7, hand: (sd, hx, hy, hz) => { ball(hx, hy, hz, 0.13, og, { n: 4 }); hring(hx, hy, hz - 0.08, 0.1, 0.02, sl); ball(hx, hy + 0.06, hz + 0.1, 0.03, glow, G); } });
-          B(1, 'head', [0, 0.5, 0], { still: true }); blob(-0.16, 0.5, -0.12, 0.16, 0.8, 0.15, 1, fur, { n: 5 }); blob(-0.165, 0.66, -0.13, 0.165, 0.81, 0.06, 1, og, { n: 4 });
-          glare(0.07, 0.64, 0.13, 0.04, { mood: 'sly' }); maw(0.57, 0.155, 0.075, 'sly');
-          for (const sd of [-1, 1]) { const zz = [[sd * 0.1, 0.76, -0.02], [sd * 0.2, 0.86, -0.04], [sd * 0.14, 0.92, -0.05], [sd * 0.27, 1.04, -0.07]]; tube(zz, [0.035, 0.03, 0.026, 0.012], glow, { emis: true, segs: 4, cap0: 'round', cap1: 'round' }); }
+          blob(-0.15, 0.4, -0.1, 0.15, 0.58, 0.1, 1, sl, { n: 4 }); for (const sd of [-1, 1]) blob(sd * 0.02, 0.44, -0.08, sd * 0.16, 0.6, 0.06, 1, sl, { n: 3 }); /* shoulders and a boxer's traps rising into the head, so it sits in them instead of on them */
+          B(1, 'head', [0, 0.5, 0], { still: true }); blob(-0.16, 0.48, -0.12, 0.16, 0.78, 0.15, 1, fur, { n: 5 }); blob(-0.165, 0.64, -0.13, 0.165, 0.79, 0.06, 1, og, { n: 4 });
+          glare(0.07, 0.62, 0.13, 0.04, { mood: 'sly' }); maw(0.55, 0.155, 0.075, 'sly');
+          for (const sd of [-1, 1]) { const zz = [[sd * 0.1, 0.74, -0.02], [sd * 0.2, 0.84, -0.04], [sd * 0.14, 0.9, -0.05], [sd * 0.27, 1.02, -0.07]]; tube(zz, [0.035, 0.03, 0.026, 0.012], glow, { emis: true, segs: 4, cap0: 'round', cap1: 'round' }); }
           bone = 0; B(6, 'tail', [0, 0.32, -0.08], { amp: 0.8 }); tube([[0, 0.32, -0.08], [0, 0.22, -0.22], [0, 0.3, -0.3], [0, 0.18, -0.42]], [0.025, 0.02, 0.018, 0.01], glow, { emis: true, segs: 4, cap1: 'round' });
         } else { /* Packrime, the caravan beast: a neck as tall as the rest of it, icicles down the back of it, a long grumbling face, ice baskets slung each side */
           kind = 'quadruped'; const fur = '#f0e8dc', fur2 = '#cfc8c8', ice = '#cfe6f6', iceD = '#9fc4e6', wick = '#b49a70';
