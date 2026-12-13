@@ -210,3 +210,8 @@ Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick
 45. Leaf armour reads as leaves when each is a thin turned ellipsoid under the skin with a low `blend` (about 0.22), in rows that overlap like shingles, the colours mixed through the rows. Cover the back and the nape too: a collar row up the back of the neck.
 46. A beak can be an object (Trimble's shears): `headKit({ noMouth: true })` for the face, then the hard thing grown from a root of skin.
 47. A smug face (`mood: 'smug'`): both lids heavy, looking aside, brows a little raised, one cocked.
+48. Wool is clouds, not fuzz (Pokémon's sheep): `woolOn` sets soft round lumps on the real skin all over a part, and `woolNeck` runs them up a neck (`all` for the throat too). Paint the skin under the wool in a wool colour, or the creases between the lumps show the hide through them as dark stripes.
+49. Paint is the last word on colour, so keep a wool-coloured paint clear of anything of another material that grows out of it (ice humps, crystal roots), or those turn to wool too.
+50. A glum face (`mood: 'glum'`): the lids come down in front of the top half of the eye, brows up at the middle, a long face, a sulky lower lip. A lid that sits behind the eye reads as surprised, not sulky.
+51. To stop a long-necked quadruped reading as a horse: shorter, thicker legs with wide feet, a barrel of a body, the neck hooked over rather than straight, and a silhouette broken by wool, humps or a ridge.
+52. Breath, smoke and steam drift on a life bone (`LIFE(13, ..., { mode: 'puff' })`) and stay small: in a still portrait they are caught at any moment.
