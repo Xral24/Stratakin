@@ -1278,3 +1278,6 @@ Sporelet has a round belly with a belly button. Mycelder has a great fat belly w
 
 ## v240 (14 Dec): mushroom line, one look across the line
 Dude: the elder's cap is just the cap, no mushrooms, ferns or moss on top. Shroomlance now wears the elder's plum: the ribbed helm and the shelf-fungus shield are plum with pale rings, and the spear's shaft is the same wood as the elder's walking stick, so the three read as one family. Sheet: docs/trial/mushroom_line_v240.jpg.
+
+## v241 (14 Dec): Shroomlance filled out
+Dude: the knight looked bland. It now has a broad chest with slabs of pec over a narrow waist, wider shoulders and thicker arms, a plum strap over its chest from shoulder to hip front and back, and a plum belt with a pale buckle and a lit gill-green stud. The collar sits up at the neck. Sheet: docs/trial/mushroom_line_v241.jpg.
