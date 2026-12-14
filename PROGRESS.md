@@ -1275,3 +1275,6 @@ Rebuilt by hand. Its body is the stalk, cream and fibrous, walking on threads of
 
 ## v239 (14 Dec): mushroom line, Dude's notes
 Sporelet has a round belly with a belly button. Mycelder has a great fat belly with a belly button under its beard, and its staff is now a walking stick: planted on the ground ahead of it, its hand resting on the top, roots curled round a glowing ball above the hand with motes drifting off it. Sheet: docs/trial/mushroom_line_v239.jpg.
+
+## v240 (14 Dec): mushroom line, one look across the line
+Dude: the elder's cap is just the cap, no mushrooms, ferns or moss on top. Shroomlance now wears the elder's plum: the ribbed helm and the shelf-fungus shield are plum with pale rings, and the spear's shaft is the same wood as the elder's walking stick, so the three read as one family. Sheet: docs/trial/mushroom_line_v240.jpg.
