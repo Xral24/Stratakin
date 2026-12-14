@@ -1301,3 +1301,6 @@ Dude: "yeah fix them" (the lines built 13-14 Dec with hard pieces on the body). 
 
 ## v247 (14 Dec): glow fawn and white hart, proper pass
 Both had only the element's pale colours. Now their own. Lumifawn: warm fawn brown with a cream underside and pale chin, a darker line down its back, fourteen glowing cream spots on its flanks, big ears with pale insides and dark tips, a white scut, dark hooves, velvet antler buds of its own skin each ending in a lit bulb, and three fireflies drifting round its head. Lumihart: a white hart with a warm grey saddle and grey ear tips, dark stockings and hooves, golden eyes, a long shaggy ruff of its own fur down its chest and a mane along its neck, its fawn spots faded to a faint gold scatter, and the bone-coloured rack with a lantern on every tine. Sheet: docs/trial/fawn_hart_line_v247.jpg.
+
+## v248 (14 Dec): the glow fawn in dusk colours
+Dude: much better but "very vanilla" colour-wise, not tutti frutti. Lumifawn now has a dusk palette: soft caramel sides blending through a rosy band into a dusky plum back that runs up the back of its neck to its crown, tiny star flecks along the plum, firefly-gold spots on its flanks, soft pink ear insides, amber eyes, plum stockings and hooves. The hart is unchanged. Sheet: docs/trial/fawn_hart_line_v248.jpg.
