@@ -1281,3 +1281,6 @@ Dude: the elder's cap is just the cap, no mushrooms, ferns or moss on top. Shroo
 
 ## v241 (14 Dec): Shroomlance filled out
 Dude: the knight looked bland. It now has a broad chest with slabs of pec over a narrow waist, wider shoulders and thicker arms, a plum strap over its chest from shoulder to hip front and back, and a plum belt with a pale buckle and a lit gill-green stud. The collar sits up at the neck. Sheet: docs/trial/mushroom_line_v241.jpg.
+
+## v242 (14 Dec): the sail fish line rebuilt
+Sailet > Galleonfin had never left the old box drawing. Now on the skin in the COMMON block (`fanSail`, `oarFin`). A fish that is a ship: its back fins are sails, dark rays for masts with cream canvas scalloped between them and a red streamer flying from the tallest ray. Sailet: a round silver fry with a blue back, puckered pink lips, fins like little oars and one sail far too big for it, puffing its own wind. Galleonfin: a long sailfish with three sails down its back like a galleon's masts, each flying a streamer, a bill like a bowsprit, a gold stripe along each flank like a ship's rail with lit portholes under it, oar fins and a crescent tail. 14k and 16k triangles. Sheet: docs/trial/sailfish_line_v242.jpg.
