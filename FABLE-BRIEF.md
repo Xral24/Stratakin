@@ -272,3 +272,6 @@ Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick
 84. `Math.sin(u * 3.1416) ** 0.8` is NaN at u = 1 (the sine goes a hair negative) and one NaN radius kills the whole skin build. Clamp before a fractional power.
 
 85. A line's signature should survive all three stages and change with age: the husk moves from head to hips, the mittens float until there are arms for them, the heel wings go from one feather to three. That is what makes three bodies read as one animal.
+
+86. A shared skeleton (`beast`, `man`, the bird helpers) gets a line standing in one pass, and one pass is not the standard. Dude called the three lines built that way "very, very basic". A line is done when it has had several passes with pictures and he has looked at it: detail built on the body (beak in two parts, hackles, brow, claws), a silhouette no other line shares. Do one line at a time and show it before starting the next.
+

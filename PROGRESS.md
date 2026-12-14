@@ -1262,3 +1262,6 @@ A shared two-legged skeleton (`man` in the COMMON block).
 - Ember monkey > torch mandrill > magma gorilla: it carries its fire on the end of its tail, held up like a torch. The mandrill has the painted face; the gorilla a ledge of a brow and cracks of magma on its chest.
 - Sporeling > mushroom knight > fungus elder: it lives under its own cap and the cap is what grows. A helm with a bracket-fungus shield and a stalk spear, then a cap so wide other mushrooms have come up on it, a moss beard and a stick.
 Sheet: docs/trial/monkey_and_mushroom_lines_v235.jpg. Weak: the gorilla's shoulder fire barely shows; the cap spots are faint.
+
+## v236 (14 Dec): raven line, second pass
+Dude on v234 and v235: "very, very basic". Fair: those three lines (raven, ember monkey, mushroom) were one pass each on shared builders, where the good ones had five or six passes with him looking. Raven second pass: a heavy two-part beak, a hunched head, hackles on the throat, a shaggy brow, a long wedge tail, sheen on alternate feathers, and the king wears everything it stole strung round its neck. Monkey and mushroom lines still need the same treatment, one at a time, with him reviewing each.
