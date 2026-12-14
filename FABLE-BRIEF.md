@@ -275,3 +275,5 @@ Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick
 
 86. A shared skeleton (`beast`, `man`, the bird helpers) gets a line standing in one pass, and one pass is not the standard. Dude called the three lines built that way "very, very basic". A line is done when it has had several passes with pictures and he has looked at it: detail built on the body (beak in two parts, hackles, brow, claws), a silhouette no other line shares. Do one line at a time and show it before starting the next.
 
+
+87. Before showing a line, put it beside a clay one (Regattan, Oarfin, Snapkin). Sails, fins, bills, lips, spears of the body, tails: all grow out of the one skin. Hard pieces only for eyes, teeth, claws, things set into the skin and things held. A new helper that draws parts as hard slabs is the old habit coming back (Dude, 14 Dec, sail fish v242).
