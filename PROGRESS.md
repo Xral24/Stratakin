@@ -1346,3 +1346,9 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Emberjag: long, low basalt-black jaguar, rosettes of lava (ember ring, dark centre, hot dot) down its flanks and legs, a magma seam down its spine, hackles at its shoulders, ember tear-lines under its eyes, a snarling jaw with real fangs (headKit), ember spots on the backs of its ears, a long tail banded in fire ending in a flame.
 - The old spike-ridge signature is skipped for these (skipSig); the masker plan for Spark and Void (Statikit, Duskit) still uses the old builder until their own pass.
 - All 732 models build. Trial: docs/trial/sootkit_line_v259.jpg.
+
+## v260 — Sootkit and Emberjag: heads that grow out of the body
+- Dude: the jaws looked bad, mostly how the face sits on the body. A thick scruff now runs from the shoulders into the back of the skull, the jaguar's throat runs from the neck into its lower jaw, and cat cheeks fill the step between skull and muzzle. Skull wider and flatter, jaws smaller and set back (a cat's short muzzle), the jaguar's snarl opened with the corners less closed so the fangs show from the front and three-quarter.
+- Kitten: flatter face with the mouth set into it rather than on a snout lump, whisker pads over the upper lip (the cat's W), pale pads and chin, mouth a little bigger. Head slightly smaller and lower on a shorter neck.
+- Test note: t-plan with zoom 1 skips the portrait's step-back, which clipped the jaguar's face in test shots; use zoom 0 to see the real card framing.
+- All 732 models build. Trial: docs/trial/sootkit_heads_v260.jpg.
