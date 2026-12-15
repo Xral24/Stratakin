@@ -1406,3 +1406,8 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Raptor: now the scaly Jurassic Park kind, no feathers (a few wisps of down on the chick only): S-curved neck with folded throat skin, long low snout, heavy brows, yellow eye, an open jaw with rows of small teeth along both jaws as well as the fangs, hands of three long spread fingers with hooked claws, the sickle claw raised, a long stiff tail.
 - Brachiosaurus: brownish-grey, folds down the neck and round the legs, eyes and open jaw.
 - All 732 models build. Trial: docs/trial/lostworld_real_v270.jpg.
+
+## v271 — Lost World jaws and eyes rebuilt
+- Dude: jaws and eyes still terrible. New longJaw helper: an upper jaw that is the underside of the snout and a lower jaw of two branches meeting at the chin, hinged under the eye and opening in a wedge as in the reference photos; gums painted along both jaws, teeth along the full length of both (a longer canine on the raptor), a dark mouth inside and a tongue lying in the lower jaw. Used on the raptor (long low snout, nostrils at the tip), the Triceratops (deep skull, hooked beak over the jaw and a beak on the lower jaw) and the Brachiosaurus (peg teeth).
+- New rEye: darker skin round the eye, a heavy brow with the upper lid and a lower lid making an almond, an eyeball with a gold-green iris, a dark rim, a vertical slit pupil and a wet glint.
+- All 732 models build. Trial: docs/trial/lostworld_jaws_eyes_v271.jpg.
