@@ -1359,3 +1359,7 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Prismadin: the same knight bigger and edged in gold, a crown of three quartz points, a halo, six-point crystal wings, a sword with a glowing blade.
 - Knights wear closed helms, so no mouth shows (a T-slit visor).
 - All 732 models build. Trial: docs/trial/prism_line_v261.jpg.
+
+## v262 — Prismguard and Prismadin: open helms, real jaws
+- Dude: "Jaws". The T-slit visor is gone. The helm now opens on a face of quartz: a jaw and square chin grown forward out of the head, a nose bridge, a heavy brow ridge, eyes (violet on Prismguard, gold on Prismadin), and a mouth sculpted in the face with raised lips, parted a little on a row of teeth. The helm's violet stops at an oval round the face (gold-edged on the paladin). Brow band removed.
+- All 732 models build. Trial: docs/trial/prism_knight_faces_v262.jpg.
