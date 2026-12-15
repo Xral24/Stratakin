@@ -1388,3 +1388,9 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Raptor: a downy chick with a short jaw of nubs, then a long low skull with a jaw of fangs, legs that bend back at the ankle with the sickle claw held up, three-fingered arms fringed with feathers, a feathered tail, dark bands across its back; the last has a crest.
 - Brachio: a long thick neck on a body with no hump, a domed crown over the nostrils with a patch of colour, a small jaw of pegs, bands and studs down its back; the last carries moss and three small trees.
 - All 732 models build. Trial: docs/trial/lostworld_dinos_v267.jpg.
+
+## v268 — Lost World made realistic; Fossilcanth extras
+- Dude: the dinosaurs must be realistic, they weren't made by the Loom, they were already there. Rewritten: natural colours whatever the element (olive Triceratops, barred brown feathered raptor, grey-green Brachiosaurus), darker above and pale below (belly kept off the legs), speckled scales and stripes; small reptile eyes (dark ball, amber iris, slit pupil, glint) in dark sockets under a brow ridge, no cartoon whites; column legs on padded feet with blunt nails.
+- Triceratops: long skull, hooked horny beak over a grinding jaw, a big frill mottled with a red-brown flush and bony knobs round its edge, nose horn then long brow horns. Raptor: level body, long narrow skull with an open jaw of fangs (skin blend tightened so it stays open), feathers over the back, feathered arms and stiff feathered tail, sickle claw raised. Brachiosaurus: front legs longer, back sloping to the tail, neck rising steeply, small head with a domed crest, the last carrying moss and young trees.
+- Fossilcanth (Dude: looks cool, keep the grey head): a much bigger first dorsal fin, a wider jaw so the teeth show, webbed toes with little pale claws, a fringe of fin down the back of each leg.
+- All 732 models build. Trials: docs/trial/lostworld_realistic_v268.jpg, docs/trial/fossilcanth_v268.jpg.
