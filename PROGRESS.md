@@ -1323,3 +1323,7 @@ Tadplop > Ribbrook > Sumocroak, now in the COMMON block, in river colours: teal-
 
 ## v254 (15 Dec): frog mouths and backs
 Dude: no proper mouth, hard to see from the side; the backs need something, look at how Pokémon's frogs do it (be inspired, don't copy). New `frogMouth`: a dark line painted round the head from cheek to cheek by probing at angles, so it reads from the side, a little open in the middle with dark pink inside, a tongue and a pale lip. Backs: Tadplop has a soft fin running from its head down its back into its tail fin, as a tadpole's does; Ribbrook has two pale ridges down its back as river frogs have, and dark bands across its thighs; Sumocroak has warty bumps over its back and shoulders and the great knot of its belt at the back. Sumocroak's mouth moved up clear of its puffed throat. Sheet (front, side, back): docs/trial/frog_line_v254.jpg.
+
+## v255 (15 Dec): frogs get a real jaw
+Dude: "did you build a jaw?" No: v254's mouths were only paint. Now `jawHead`: the head is an upper head and a real lower jaw with a gap of clear air across the front, joined by the hinge round the back and sides so only the front opens, a slight overbite, the inside painted dark, a dark throat at the back and a pink tongue lying on the floor of the mouth, the jaw sat a little open. The painted line still carries the mouth round to the cheeks so it reads from the side. Sheet (front, side, back): docs/trial/frog_line_v255.jpg.
+Rule for every mouth from here: a mouth is a real gap with a jaw (headKit or jawHead), never paint alone.

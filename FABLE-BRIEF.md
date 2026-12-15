@@ -277,3 +277,5 @@ Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick
 
 
 87. Before showing a line, put it beside a clay one (Regattan, Oarfin, Snapkin). Sails, fins, bills, lips, spears of the body, tails: all grow out of the one skin. Hard pieces only for eyes, teeth, claws, things set into the skin and things held. A new helper that draws parts as hard slabs is the old habit coming back (Dude, 14 Dec, sail fish v242).
+
+88. A mouth is a real gap with a lower jaw (headKit, or jawHead for a frog), never paint alone; paint only carries the line round to the cheeks (Dude, 15 Dec, frogs v254).
