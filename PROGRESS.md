@@ -1456,3 +1456,10 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 ## v279 — Titanoboa coiled, Ankylosaurus spikes
 - Titanoboa lies coiled in a heap with its head reared up out of the middle (it read as a lump lying straight).
 - Ankylosaurus flank spikes are broad cones angled up and out with bone tips, on bigger mounds (they came out as streaks).
+
+## v280 — Moon commons, first four lines in clay
+- New branch in the COMMON block for k_hopplet, k_craterkin, m_tardi, m_crab (old branches renamed *_old). One skin each, built mouths, Moon palette (pale bone, ice-blue light, pitted with small craters).
+- Hopplet > Bounder > Leaplord: moon hare, pear body, big haunches and long flat hind feet with toes and dark claws, slim forelegs, sail ears with a pale vein and a lit tip, split lip over two flat front teeth, cheek pads, puff tail with light in it; ruff on the older two, dust puffs off the feet of the last.
+- Craterkin > Basinback > Mareloth: pitted ball with a shallow crater and a pool of light on its back and a face in front; then a tortoise with a basin shell, rolled rim, belly plate, column legs with nails, wrinkled neck, real jaw; the last carries a dark sea with stars in it and boulders on the lip.
+- Regopig > Regograde > Regotitan: tardigrade of fused segments with folds, eight stub legs with fans of hooked claws, a round mouth (lip ring, dark throat, needle teeth pointing in), regolith plates on the back, a lit crater on the last.
+- Solpit > Solcrab > Solcaldera: pebble with a warm crater, then a crab with toothed carapace, eight jointed legs, an open claw on each arm (bigger on the right) with teeth inside, eyes on stalks, mouth plates and mandibles; the last carries a live caldera with flames and lava run down the shell.
