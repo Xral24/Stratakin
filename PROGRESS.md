@@ -1352,3 +1352,10 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Kitten: flatter face with the mouth set into it rather than on a snout lump, whisker pads over the upper lip (the cat's W), pale pads and chin, mouth a little bigger. Head slightly smaller and lower on a shorter neck.
 - Test note: t-plan with zoom 1 skips the portrait's step-back, which clipped the jaguar's face in test shots; use zoom 0 to see the real card framing.
 - All 732 models build. Trial: docs/trial/sootkit_heads_v260.jpg.
+
+## v261 — Prismlet > Prismguard > Prismadin, rebuilt in clay (first pass)
+- Prismlet: round quartz sprite, head on a little neck, big violet eyes, a smile sculpted in its face (raised lips, parted, a glimpse of tongue; checked front and side), a blush, a lit cluster of quartz growing from its brow, a spectrum band across its belly, quartz points down its back.
+- Prismguard: the crystal grown into armour, stained slate violet: breastplate grown out of the chest with a trim line and a lit crystal at its heart, crystal pauldrons, vambraces, greaves, a dark belt with a crystal buckle, quartz down the spine. Helm of its own crystal with cheek guards, a ridge, a dark T-slit with its eyes lit inside, a gorget, a quartz crest. A fist closed round the sword's hilt (four fingers round the front, thumb over); a hexagonal crystal shield on the other forearm with the spectrum across it.
+- Prismadin: the same knight bigger and edged in gold, a crown of three quartz points, a halo, six-point crystal wings, a sword with a glowing blade.
+- Knights wear closed helms, so no mouth shows (a T-slit visor).
+- All 732 models build. Trial: docs/trial/prism_line_v261.jpg.
