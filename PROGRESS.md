@@ -1423,3 +1423,10 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Triceratops: the skull now about a third of its length (a bit smaller on the young), long and deep, tapering to the beak, cheek horns flaring at the jaw, a narrower gape, the eye low under the brow horns, the frill set further back and larger, a short nose horn on the snout.
 - Brachiosaurus: scales more than doubled and finer, folds round the hips as well.
 - All 732 models build. Trial: docs/trial/lostworld_skulls_v273.jpg.
+
+## v274 — the three Earth legendaries rebuilt skeleton first
+- Old native branches renamed _old; l_amber, l_core, l_sky now built in the Lost World branch with the same skeleton helpers (backbone with a vertebra ridge, ribs, jointed limbs, digits with claws growing from the last joint, longJaw, rEye). longJaw gains baleen/toothC options.
+- Basavex: a serpent reared on its coils, the front alive (dark olive, pale throat, scales), the coils still fossil (bone and stone bands with ribs raised out of them), lit amber crystals grown out of the back of its neck, a long skull with a fanged jaw, amber eyes, nostrils, horns of old bone curling back.
+- Rokuling: a basalt golem on a stone skeleton: barrel chest over ribs of stone, column legs with stubby toes, a furnace in its chest (stone rim, iron bars, fire behind), lava in cracks across the body, basalt vents standing up its back with fire at their tops, a thick neck, a heavy skull with an anvil brow and its horn to one side, a blunt muzzle over a stone jaw with fire inside, eyes burning in deep sockets, a fist closed round a great hammer's haft, the other hand open.
+- Gusuhalo: a whale on a whale's skeleton: a long body, a great head, a long mouth at the bottom of the head hung with dark baleen, grooves down the throat, a pale belly, long flippers knuckled with pale, broad flukes, a small eye, cloud clinging under its belly, a spout of wind.
+- All 732 models build. Trial: docs/trial/legendaries_v274.jpg.
