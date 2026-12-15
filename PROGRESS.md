@@ -1452,3 +1452,7 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Parasaurolophus: body level, tail held out straight, shoulders low, head forward (it stood like a camel), crest darker.
 - Pachycephalosaurus: horizontal posture, short S-neck, dome grown out of a bigger skull instead of sitting on it like a cap.
 - Titanoboa: wider bends, bigger head. Skin resolution up to 112, blend down to 0.008 for the group.
+
+## v279 — Titanoboa coiled, Ankylosaurus spikes
+- Titanoboa lies coiled in a heap with its head reared up out of the middle (it read as a lump lying straight).
+- Ankylosaurus flank spikes are broad cones angled up and out with bone tips, on bigger mounds (they came out as streaks).
