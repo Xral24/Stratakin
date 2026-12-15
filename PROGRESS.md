@@ -1373,3 +1373,11 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Head: a long pointed snout with a real jaw (headKit: upper and lower jaw, small teeth, pink tongue, dark inside), a black nose painted on the tip, round black eyes, little round ears.
 - Back: about 150 bramble thorns probed onto the body on a grid and over the crown, dark at the root and pale at the tip, swept back; three red roses grown in clay (petals round a dark heart, two leaves each) with the thorns cleared round them, and a rosebud with leaves on its crown. A stub of a tail.
 - All 732 models build. Trial: docs/trial/rosequill_v264.jpg.
+
+## v265 — Rosequill second pass
+- Head further forward on a longer neck, skull narrower, cheek tufts swept back so the face narrows to the snout; mouth bigger and wider open (teeth and tongue show from the front); thorns on a denser grid reaching further down the flanks. Trial: docs/trial/rosequill_v265.jpg.
+
+## v266 — Fossilet > Fossilcanth (and the two other lines on the same plans) rebuilt in clay
+- Fossilet: a deep little stone fish, ribs raised out of its sides and painted bone, cracks through the stone, dark sockets with amber eyes, a real jaw (headKit) on stone nubs, a fan dorsal, pectorals and a forked tail, all skin.
+- Fossilcanth: a heavy coelacanth, the front alive in the species colour with white blotches and a paler belly, armoured cheek plates edged dark, an underslung jaw with fangs, the back third still stone with raised ribs, two dorsal fins (the second on a lobe of flesh), the three-lobed tail, and four short lobed fins splayed out to walk the seabed, each ending in a fan of fin.
+- All 732 models build. Trial: docs/trial/fossil_line_v266.jpg.
