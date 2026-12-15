@@ -1381,3 +1381,10 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Fossilet: a deep little stone fish, ribs raised out of its sides and painted bone, cracks through the stone, dark sockets with amber eyes, a real jaw (headKit) on stone nubs, a fan dorsal, pectorals and a forked tail, all skin.
 - Fossilcanth: a heavy coelacanth, the front alive in the species colour with white blotches and a paler belly, armoured cheek plates edged dark, an underslung jaw with fangs, the back third still stone with raised ribs, two dorsal fins (the second on a lobe of flesh), the three-lobed tail, and four short lobed fins splayed out to walk the seabed, each ending in a fan of fin.
 - All 732 models build. Trial: docs/trial/fossil_line_v266.jpg.
+
+## v267 — Lost World: Trikid, Clawlet and Brachlet lines rebuilt in clay
+- Old native branches renamed _old; the three plans now go through the COMMON block (all three stages each).
+- Trike: a parrot's beak hooked over a hinged jaw with grinding teeth, a frill grown out of the back of the skull (a bud, a shield, a great crown) with knobs round its rim and a patch of colour, a nose horn, then two brow horns growing long; bands and a row of bony studs down its back, a heavy tail.
+- Raptor: a downy chick with a short jaw of nubs, then a long low skull with a jaw of fangs, legs that bend back at the ankle with the sickle claw held up, three-fingered arms fringed with feathers, a feathered tail, dark bands across its back; the last has a crest.
+- Brachio: a long thick neck on a body with no hump, a domed crown over the nostrils with a patch of colour, a small jaw of pegs, bands and studs down its back; the last carries moss and three small trees.
+- All 732 models build. Trial: docs/trial/lostworld_dinos_v267.jpg.
