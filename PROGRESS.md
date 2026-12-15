@@ -1416,3 +1416,10 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Dude: "build a skeleton and put the skin around it"; the raptor's jaw half done, nothing joining its claws to its feet; the Brachiosaurus looked wrong. Each is now built bone first and the skin drawn tight over it (skin blend 0.009, resolution 96): a backbone with a bump of vertebra after vertebra along the top, a ribcage, hip bones (and the raptor's pubic boot), shoulder blades on the Brachiosaurus, limb bones with knobbly knee and ankle joints, muscles laid over thigh, calf and upper arm, toes and fingers in jointed segments with each claw growing out of the last joint.
 - Raptor: two toes on the ground and the sickle claw on its own raised toe, three jointed fingers per hand, the full lower jaw (both branches meeting at the chin). Triceratops: barrel body, broad feet with short toes and hoof-nails, flaring cheekbones. Brachiosaurus: barrel ribcage, shoulder blades, straight column legs on round elephant feet with nails, a small skull with the arched nasal crest, a lower jaw joined at the hinge, a neck that tapers.
 - All 732 models build. Trial: docs/trial/lostworld_skeleton_v272.jpg.
+
+## v273 — Lost World skull proportions, raptor belly, Brachiosaurus scales
+- Dude: a see-through gap under the raptor's belly; compare the skulls and their proportions with the references (Triceratops and raptor not right; Brachiosaurus good, just needs scales).
+- Raptor: a belly closing the gap between chest and pelvis. Skull rebuilt long and low: a deep back of the skull, a long flat-topped snout, the eye high at the back, twelve teeth a side along a longer jaw, two nostrils at the tip.
+- Triceratops: the skull now about a third of its length (a bit smaller on the young), long and deep, tapering to the beak, cheek horns flaring at the jaw, a narrower gape, the eye low under the brow horns, the frill set further back and larger, a short nose horn on the snout.
+- Brachiosaurus: scales more than doubled and finer, folds round the hips as well.
+- All 732 models build. Trial: docs/trial/lostworld_skulls_v273.jpg.
