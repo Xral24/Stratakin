@@ -1430,3 +1430,8 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Rokuling: a basalt golem on a stone skeleton: barrel chest over ribs of stone, column legs with stubby toes, a furnace in its chest (stone rim, iron bars, fire behind), lava in cracks across the body, basalt vents standing up its back with fire at their tops, a thick neck, a heavy skull with an anvil brow and its horn to one side, a blunt muzzle over a stone jaw with fire inside, eyes burning in deep sockets, a fist closed round a great hammer's haft, the other hand open.
 - Gusuhalo: a whale on a whale's skeleton: a long body, a great head, a long mouth at the bottom of the head hung with dark baleen, grooves down the throat, a pale belly, long flippers knuckled with pale, broad flukes, a small eye, cloud clinging under its belly, a spout of wind.
 - All 732 models build. Trial: docs/trial/legendaries_v274.jpg.
+
+## v275 — legendaries off the Play-Doh
+- Rokuling: no skin at all now. Six-sided basalt columns for limbs, cut stone slabs for hips, chest, skull and feet, lava glowing at every joint and in cracks, furnace behind iron bars, basalt vents up the back, anvil brow, stone jaw open on fire, fingers closed round the hammer.
+- Basavex: only the living neck is skin. The coils are hard stone with bone vertebrae standing out and bone ribs round them. Raised belly scales across the throat, raised scale rows down the back.
+- Gusuhalo: raised ridged throat grooves instead of painted lines, barnacle clusters on head and flippers, finer skin resolution.
