@@ -1340,3 +1340,9 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Dude: the foot strings hung in midair. Each side hand is now a fist round a short wooden peg (three fingers wrapped round the front, thumb round the back), and the foot string hangs from the bottom of the peg down to the little puppet's foot. Knots at every string end on the puppet (hands, head, feet).
 - Side arms changed from wing bones to still parts so the pegs and strings don't drift apart when it idles.
 - All 732 models build, no errors. Trial: docs/trial/stringmaster_pegs_v258.jpg.
+
+## v259 — Sootkit > Emberjag, rebuilt in clay (first pass)
+- Sootkit (Flame kitten): soot-grey kitten, dark bandit half-mask across big amber eyes, ash muzzle, open mouth built with headKit (small fangs), nose painted dark with a warm tip, ears lit ember inside, a crest of soot fur down its spine with embers glowing in the soot, a bottle-brush tail ringed in two greys with an ash end and a live coal and flame at the tip.
+- Emberjag: long, low basalt-black jaguar, rosettes of lava (ember ring, dark centre, hot dot) down its flanks and legs, a magma seam down its spine, hackles at its shoulders, ember tear-lines under its eyes, a snarling jaw with real fangs (headKit), ember spots on the backs of its ears, a long tail banded in fire ending in a flame.
+- The old spike-ridge signature is skipped for these (skipSig); the masker plan for Spark and Void (Statikit, Duskit) still uses the old builder until their own pass.
+- All 732 models build. Trial: docs/trial/sootkit_line_v259.jpg.
