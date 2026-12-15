@@ -1435,3 +1435,8 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Rokuling: no skin at all now. Six-sided basalt columns for limbs, cut stone slabs for hips, chest, skull and feet, lava glowing at every joint and in cracks, furnace behind iron bars, basalt vents up the back, anvil brow, stone jaw open on fire, fingers closed round the hammer.
 - Basavex: only the living neck is skin. The coils are hard stone with bone vertebrae standing out and bone ribs round them. Raised belly scales across the throat, raised scale rows down the back.
 - Gusuhalo: raised ridged throat grooves instead of painted lines, barnacle clusters on head and flippers, finer skin resolution.
+
+## v276 — Basavex slithers, Rokuling's fire moves, Gusuhalo's mouth
+- Basavex: new upright sway in the shader (sway.from below -50 means "sway x by height from here up"), so the reared neck and head undulate side to side all the time, more when it moves.
+- Rokuling: the furnace now holds four flat flames on LIFE 'flame' bones (9/10) flickering behind the iron bars, brought out to the front of the chest; flickering flames on the vent tops (11/12); eyes are big glowing slits set forward under a shallower anvil brow so they read from the front.
+- Gusuhalo: baleen gone (the dark plates looked wrong), mouth nearly shut with a dark lip line, bigger eye, flipper barnacles removed (they floated off the flippers).

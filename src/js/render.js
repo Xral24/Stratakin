@@ -490,7 +490,8 @@ const R = (() => {
     mat4 B = uBones[b]; if (aBone2.y > 0.001) { int b2 = int(aBone2.x + 0.5); B = B * (1.0 - aBone2.y) + uBones[b2] * aBone2.y; } /* a model from a file: each vertex follows two bones, blended, so elbows and knees bend instead of folding */
     mat4 M = uModel * B; vUV = aUV;
     vec3 p = aPos;
-    if (uSway.x > 0.0) { float w = clamp((uSway.w - aPos.z) / max(uSway.w * 1.6 + 0.6, 0.6), 0.0, 1.0); p.x += sin(aPos.z * uSway.y + uSway.z) * uSway.x * w * w; }
+    if (uSway.x > 0.0 && uSway.w < -50.0) { float y0 = -uSway.w - 100.0; float w = clamp((aPos.y - y0) / 0.7, 0.0, 1.0); p.x += sin(aPos.y * uSway.y - uSway.z) * uSway.x * w; } /* v276: a reared serpent sways up its neck (Dude: Basavex should slither) */
+    else if (uSway.x > 0.0) { float w = clamp((uSway.w - aPos.z) / max(uSway.w * 1.6 + 0.6, 0.6), 0.0, 1.0); p.x += sin(aPos.z * uSway.y + uSway.z) * uSway.x * w * w; }
     vec3 n = normalize(mat3(M) * aNorm); float ink = clamp(length(aNorm), 0.25, 1.0); /* v217: the normal's length carries how heavy this part's ink is: a small hard piece (a beak, a claw, a tooth, a spear) gets a finer line than a body, the way a drawn sprite does (Dude, 13 Dec) */
     vec4 w = M * vec4(p, 1.0);
     if (uOutline > 0.0) { w.xyz += n * uOutline * ink; w.xyz += normalize(w.xyz - uCamV) * uOutline * 2.6; } /* v200: the ink line is pushed back from the eye, so it shows where one part stands in front of another or against the sky, but not where a part grows out of the body (Dude, 13 Dec: the sprites have no line where a tail or arm joins) */
