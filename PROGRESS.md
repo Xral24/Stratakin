@@ -1363,3 +1363,7 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 ## v262 — Prismguard and Prismadin: open helms, real jaws
 - Dude: "Jaws". The T-slit visor is gone. The helm now opens on a face of quartz: a jaw and square chin grown forward out of the head, a nose bridge, a heavy brow ridge, eyes (violet on Prismguard, gold on Prismadin), and a mouth sculpted in the face with raised lips, parted a little on a row of teeth. The helm's violet stops at an oval round the face (gold-edged on the paladin). Brow band removed.
 - All 732 models build. Trial: docs/trial/prism_knight_faces_v262.jpg.
+
+## v263 — prism knights: a real jaw
+- Dude on v262: the sculpted lips on a solid face were no jaw at all. Replaced with headKit: an upper jaw coming forward out of the face, a lower jaw hinged open under it, fangs and a row of teeth top and bottom, a tongue, the inside of the mouth dark red. Checked close up from front, three-quarter and side. The face clear of the helm's violet is widened to take the muzzle.
+- All 732 models build. Trial: docs/trial/prism_knight_jaws_v263.jpg.
