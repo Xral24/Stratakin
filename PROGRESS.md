@@ -1367,3 +1367,9 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 ## v263 — prism knights: a real jaw
 - Dude on v262: the sculpted lips on a solid face were no jaw at all. Replaced with headKit: an upper jaw coming forward out of the face, a lower jaw hinged open under it, fangs and a row of teeth top and bottom, a tongue, the inside of the mouth dark red. Checked close up from front, three-quarter and side. The face clear of the helm's violet is widened to take the muzzle.
 - All 732 models build. Trial: docs/trial/prism_knight_jaws_v263.jpg.
+
+## v264 — Rosequill rebuilt in clay (first pass)
+- Earthy colours instead of lime and pink: a pale tan face and belly, a dark brown mantle over its back and halfway down its sides from the brow.
+- Head: a long pointed snout with a real jaw (headKit: upper and lower jaw, small teeth, pink tongue, dark inside), a black nose painted on the tip, round black eyes, little round ears.
+- Back: about 150 bramble thorns probed onto the body on a grid and over the crown, dark at the root and pale at the tip, swept back; three red roses grown in clay (petals round a dark heart, two leaves each) with the thorns cleared round them, and a rosebud with leaves on its crown. A stub of a tail.
+- All 732 models build. Trial: docs/trial/rosequill_v264.jpg.
