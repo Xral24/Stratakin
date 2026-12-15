@@ -1440,3 +1440,7 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Basavex: new upright sway in the shader (sway.from below -50 means "sway x by height from here up"), so the reared neck and head undulate side to side all the time, more when it moves.
 - Rokuling: the furnace now holds four flat flames on LIFE 'flame' bones (9/10) flickering behind the iron bars, brought out to the front of the chest; flickering flames on the vent tops (11/12); eyes are big glowing slits set forward under a shallower anvil brow so they read from the front.
 - Gusuhalo: baleen gone (the dark plates looked wrong), mouth nearly shut with a dark lip line, bigger eye, flipper barnacles removed (they floated off the flippers).
+
+## v277 — the rest of the Lost World plans built skeleton first
+- d_anky, d_stego, d_bronto, d_para, d_pachy, d_titano get hand builds in the realistic dinosaur branch (old ones renamed *_old): backbone, ribs, hips, jointed legs with muscle, natural colours, reptile eyes, longJaw. Ankylosaurus: osteoderm rows with keels, flank spikes, bone club; Stegosaurus: two staggered rows of plates out of a skin ridge, tail spikes; Brontosaurus: forward neck, horse head, peg teeth, whip tail; Parasaurolophus: crest, duck bill; Pachycephalosaurus: dome with a crown of knobs; Titanoboa: constrictor with belly scutes, saddles, forked tongue.
+- Note: only trike, raptor and brachio lines (and Basavex) are catchable. Bronto and stego appear only in the ruins memory scene; anky, para, pachy and titano are not used anywhere yet.
