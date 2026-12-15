@@ -1335,3 +1335,8 @@ Stringmaster: the strings were not held by its hands. Now its two front hands gr
 
 ## v257 (15 Dec): Stringmaster actually grips the bar
 Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now the bar's ends are placed first, under each front hand, and the hand is built round it: the back of the hand over the bar, three long fingers curled over and round it, the thumb round the back and under. The bar runs a little past each hand and the strings hang from its ends. Close-ups: docs/trial/stringmaster_grip_v257.jpg.
+
+## v258 — Stringmaster's side hands hold their strings
+- Dude: the foot strings hung in midair. Each side hand is now a fist round a short wooden peg (three fingers wrapped round the front, thumb round the back), and the foot string hangs from the bottom of the peg down to the little puppet's foot. Knots at every string end on the puppet (hands, head, feet).
+- Side arms changed from wing bones to still parts so the pegs and strings don't drift apart when it idles.
+- All 732 models build, no errors. Trial: docs/trial/stringmaster_pegs_v258.jpg.
