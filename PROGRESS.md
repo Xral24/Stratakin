@@ -1444,3 +1444,11 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 ## v277 — the rest of the Lost World plans built skeleton first
 - d_anky, d_stego, d_bronto, d_para, d_pachy, d_titano get hand builds in the realistic dinosaur branch (old ones renamed *_old): backbone, ribs, hips, jointed legs with muscle, natural colours, reptile eyes, longJaw. Ankylosaurus: osteoderm rows with keels, flank spikes, bone club; Stegosaurus: two staggered rows of plates out of a skin ridge, tail spikes; Brontosaurus: forward neck, horse head, peg teeth, whip tail; Parasaurolophus: crest, duck bill; Pachycephalosaurus: dome with a crown of knobs; Titanoboa: constrictor with belly scutes, saddles, forked tongue.
 - Note: only trike, raptor and brachio lines (and Basavex) are catchable. Bronto and stego appear only in the ruins memory scene; anky, para, pachy and titano are not used anywhere yet.
+
+## v278 — the six Lost World extras, second pass (Dude: "do better")
+- Ankylosaurus: wide flat-topped body with overhanging sides (it was a tall ball), cone spikes with bone tips down the flanks, half-rings of plates over a thick neck, a lower triangular skull.
+- Stegosaurus: slimmer body and legs, more plates, rounder.
+- Brontosaurus: deeper neck with bone ridges under it.
+- Parasaurolophus: body level, tail held out straight, shoulders low, head forward (it stood like a camel), crest darker.
+- Pachycephalosaurus: horizontal posture, short S-neck, dome grown out of a bigger skull instead of sitting on it like a cap.
+- Titanoboa: wider bends, bigger head. Skin resolution up to 112, blend down to 0.008 for the group.
