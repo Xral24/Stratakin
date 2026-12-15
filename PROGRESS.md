@@ -1394,3 +1394,8 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Triceratops: long skull, hooked horny beak over a grinding jaw, a big frill mottled with a red-brown flush and bony knobs round its edge, nose horn then long brow horns. Raptor: level body, long narrow skull with an open jaw of fangs (skin blend tightened so it stays open), feathers over the back, feathered arms and stiff feathered tail, sickle claw raised. Brachiosaurus: front legs longer, back sloping to the tail, neck rising steeply, small head with a domed crest, the last carrying moss and young trees.
 - Fossilcanth (Dude: looks cool, keep the grey head): a much bigger first dorsal fin, a wider jaw so the teeth show, webbed toes with little pale claws, a fringe of fin down the back of each leg.
 - All 732 models build. Trials: docs/trial/lostworld_realistic_v268.jpg, docs/trial/fossilcanth_v268.jpg.
+
+## v269 — Lost World fixes after Dude's review
+- Dude: no eyes, no proper jaws, spikes floating round the Triceratops, raptor looks childish, trees on the Brachiosaurus's back; "do they look real at all?" Fixed: eyes about twice the size, set into dark sockets so they read from a distance; skin blend tightened and jaws widened so all three mouths open with teeth showing from the side; the frill now tilts back and its knobs are clay balls grown on its actual rim (the old hard cones sat off the edge); trees removed; jaw muscles added at the raptor's hinge so its lower jaw is joined to the skull.
+- Honest note: the clay builder gives stylised animals, not photo-real ones. For truly realistic dinosaurs the route is real 3D models loaded through the game's GLB path.
+- All 732 models build. Trial: docs/trial/lostworld_v269.jpg.
