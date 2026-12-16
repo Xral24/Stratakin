@@ -1476,3 +1476,12 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 
 ## v283 — Solcaldera holds a sun, not a fire
 - Dude: "do something different than a flame, we are on the moon". The crater on the Sol line now holds caught sunlight: a gold pool in the young ones, and on Solcaldera a small sun sitting in the caldera, breathing (pulse), a corona of rays round it, three motes circling it (orbit), its light run down the shell in gold veins. Ember spots and the shell seam are gold too.
+
+## v284 — six more Moon lines in clay
+- m_mochi, m_naut, m_ibex, m_sickle, m_geode, k_chillmite rebuilt in a new Moon branch of the COMMON block (old branches renamed *_old); moonlit palettes with lit markings throughout.
+- Lichenmochi > Lichenbun > Lichenpestle: the rabbit in the moon. A round rice cake on four nubs with long drooping ears, then a standing rabbit, then one holding the mallet in both paws, fingers wrapped round the haft; red eyes, front teeth, blushing cheeks, lichen patches some of them lit.
+- Tidalbub > Tidalbell > Tidalnaut: diving bell spider. Head-thorax and abdomen at a waist, eight high-kneed jointed legs, chelicerae with white fangs folded under over a dark mouth, palps, two big eyes and six small; a silver film of air shining under its belly, a lit bell of air on its back in a silk ring, and on the knight a helmet of silver hoops and plates down its back.
+- Cryokid > Cryohorn > Cryobex: highland goat, deep chest, knees and hocks, dark socks, split hooves, grinding jaw, beard on the older two, golden eyes; horns go nubs, a ridged crescent lit along its curve, then both horns sweep into one full ring lit round its inner edge.
+- Aeroslice > Aerosickle > Aeroscythe: swift with crescent wings of skin set in a shallow V, leading edges lit silver, forked tail, a beak that opens upper and lower with a tongue; curl crest on the chick, a second smaller crescent behind on the last.
+- Regonodule > Regogeode > Regodruse: a lumpy moon stone on stubby stone legs with a face in front, heavy brow and stone jaw; a zigzag crack of light, then the back opened with a jagged rim and lit crystals growing out, then a crown of them and more on the shoulders.
+- Chillmite > Cryoburrow > Glaciron: frost-domed beetle with a wing-case seam, six legs, front pair broad shovels with ice teeth, mandibles over a mouth; a turning ice drill for a snout with a lit thread; the last armoured in ice shards out of skin mounds with a cold light ringed with ice in its chest.
