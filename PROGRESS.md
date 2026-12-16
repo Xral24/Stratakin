@@ -1507,3 +1507,10 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Rivetling > Ironmane: soft tufted coat, an iron harness of riveted bands round chest and belly and a strap down its back, a blue crystal riveted over its heart, a lamp hung on an iron stalk over its head, a gentle sad dog's face; grown, a mane of riveted iron plates grown out of mounds of its skin, the crystal bigger with sparks crawling off it (two orbiting sets).
 - Lichlet > Lichenhorn: a wide toad under a coat of lichen cups, some lit, splayed legs with round toes, a toad's jaw split nearly ear to ear dropped open on a fat tongue, gold eyes with a bar pupil set high under heavy lids, carrying a Moon-folk lamp on a crooked stalk; grown, a stag with antlers of branching lichen, a lit cup at every tip, the lamp hanging from one.
 - Tidalet > Ebbsurge: jellyfish bell ribbed from the crown, thick rim lit all round underneath, pulsing; a skirt of drifting tentacles lit at the tips; a mouth on a short stalk under the bell with four frilled lips round a dark opening; eyes low on the bell; grown, a second bell under the first, twice the tentacles.
+
+## v289 — grown forms get their own bodies (Dude: the evolutions were the same body with things added)
+- quad() now takes chest, hip, fTh/bTh (front/back leg thickness) and slope, and builds a chest mass, shoulder muscle and haunches to suit.
+- Sunsear: taller on longer legs, deep chest, narrow loins, thicker forelegs, a ruff round the neck, longer neck and bigger head; darker grey.
+- Ironmane: built like a lion, deep chest, thick forelegs, narrow loins sloping to the tail, taller, head set further forward; darker coat.
+- Ebbsurge: the bell taller, a frilled skirt round its rim, the oral arms three times longer.
+- Stillwhisper (tall on a long neck) and Lichenhorn (toad to stag) already had different bodies.
