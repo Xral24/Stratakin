@@ -45,7 +45,7 @@ const SKIN = (() => {
      reach (bone index -> how far from its pivot a limb still melts into the body), col(part) -> [r,g,b], under(part) -> [r,g,b] or null.
      Returns arrays for the mesh: positions, normals, colours (0..1), bone and second bone with its weight, and triangles */
   function build(parts0, opts) {
-    const parts = parts0.filter(b => !(b.o && (b.o.paint || b.o.cut))), paints = parts0.filter(b => b.o && b.o.paint).map((b, i) => Object.assign(prim(b, i), { col: opts.col(b), soft: b.o.soft || 0.01 })); /* paint: a volume that only recolours the skin that passes through it (the inside of a mouth, a marking) */
+    const parts = parts0.filter(b => !(b.o && (b.o.paint || b.o.cut))), paints = parts0.filter(b => b.o && b.o.paint).map((b, i) => Object.assign(prim(b, i), { col: opts.col(b), soft: b.o.soft || 0.01, emis: !!(b.emis || b.o.emis) })); /* paint: a volume that only recolours the skin that passes through it (the inside of a mouth, a marking) */
     const cuts = parts0.filter(b => b.o && b.o.cut && !b.o.paint).map((b, i) => prim(b, i)), floor = opts.floor; /* v222 cut: a shape carved out of the skin, its edge rounded (a doorway in a shell); floor: nothing of this skin below that height (a dome sits flat) */
     const h = opts.cell, K = opts.k, P = parts.map((b, i) => Object.assign(prim(b, i), { blend: b.o && b.o.blend != null ? b.o.blend : 1 })), /* blend: how soft this part's joins are (a muscle that should keep its edge melts in less) */ fam = (b) => (b <= 1 || b >= 10 ? 0 : b);
     // order: the trunk and head first, then the limbs, so a limb's own reach decides how it joins
@@ -71,7 +71,7 @@ const SKIN = (() => {
     const at = (i, j, k) => F[Math.min(nz - 1, Math.max(0, k)) * sxy + Math.min(ny - 1, Math.max(0, j)) * nx + Math.min(nx - 1, Math.max(0, i))];
     const grad = (i, j, k, out, o) => { out[o] = at(i + 1, j, k) - at(i - 1, j, k); out[o + 1] = at(i, j + 1, k) - at(i, j - 1, k); out[o + 2] = at(i, j, k + 1) - at(i, j, k - 1); };
     // surface nets: one vertex in every cell the surface passes through
-    const cellV = new Int32Array(N).fill(-1); const pos = [], nrm = [], col = [], bone = [], bone2 = [];
+    const cellV = new Int32Array(N).fill(-1); const pos = [], nrm = [], col = [], bone = [], bone2 = [], emi = [];
     const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], CO = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]];
     const cv = new Float32Array(8), G = new Float32Array(24);
     for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
@@ -93,9 +93,9 @@ const SKIN = (() => {
         let cc = pc; if (un) { const sp = parts[dj].o && parts[dj].o.split != null ? parts[dj].o.split : -0.12, so = parts[dj].o && parts[dj].o.soft != null ? parts[dj].o.soft : 0.3, t = Math.min(1, Math.max(0, (sp - gy) / so + 0.5)); cc = [pc[0] + (un[0] - pc[0]) * t, pc[1] + (un[1] - pc[1]) * t, pc[2] + (un[2] - pc[2]) * t]; }
         r += cc[0] * q; g += cc[1] * q; bb += cc[2] * q; ws += q; const bo = parts[dj].bone || 0; bw[bo] = (bw[bo] || 0) + q; }
       if (ws > 0) { r /= ws; g /= ws; bb /= ws; }
-      if (paints.length) { const X = lo[0] + (i + u) * h, Y = lo[1] + (j + v) * h, Z = lo[2] + (k + w) * h; for (const pt of paints) { if (X < pt.lo[0] - pt.soft || X > pt.hi[0] + pt.soft || Y < pt.lo[1] - pt.soft || Y > pt.hi[1] + pt.soft || Z < pt.lo[2] - pt.soft || Z > pt.hi[2] + pt.soft) continue; const d = pt.sd(pt, X, Y, Z), t = Math.min(1, Math.max(0, 0.5 - d / (2 * pt.soft))); if (t > 0) { r += (pt.col[0] - r) * t; g += (pt.col[1] - g) * t; bb += (pt.col[2] - bb) * t; } } }
+      let em = 0; if (paints.length) { const X = lo[0] + (i + u) * h, Y = lo[1] + (j + v) * h, Z = lo[2] + (k + w) * h; for (const pt of paints) { if (X < pt.lo[0] - pt.soft || X > pt.hi[0] + pt.soft || Y < pt.lo[1] - pt.soft || Y > pt.hi[1] + pt.soft || Z < pt.lo[2] - pt.soft || Z > pt.hi[2] + pt.soft) continue; const d = pt.sd(pt, X, Y, Z), t = Math.min(1, Math.max(0, 0.5 - d / (2 * pt.soft))); if (t > 0) { r += (pt.col[0] - r) * t; g += (pt.col[1] - g) * t; bb += (pt.col[2] - bb) * t; if (pt.emis) { if (t > 0.6) em = 1; } else if (t > 0.55) em = 0; } /* v282: a paint marked emis makes the skin it covers glow */ } }
       const bs = Object.keys(bw).map(Number).sort((a, b) => bw[b] - bw[a]); const b1 = bs.length ? bs[0] : 0, b2 = bs.length > 1 ? bs[1] : b1, w2 = bs.length > 1 ? bw[b2] / (bw[b1] + bw[b2]) : 0;
-      cellV[k * sxy + j * nx + i] = pos.length / 3; pos.push(lo[0] + (i + u) * h, lo[1] + (j + v) * h, lo[2] + (k + w) * h); nrm.push(gx, gy, gz); col.push(r, g, bb); bone.push(b1); bone2.push(b2, w2);
+      cellV[k * sxy + j * nx + i] = pos.length / 3; pos.push(lo[0] + (i + u) * h, lo[1] + (j + v) * h, lo[2] + (k + w) * h); nrm.push(gx, gy, gz); col.push(r, g, bb); emi.push(em); bone.push(b1); bone2.push(b2, w2);
     }
     // faces: every grid edge the surface crosses joins the four cells around it
     const tris = []; const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) tris.push(a, b, c, a, c, d); else tris.push(a, d, c, a, c, b); };
@@ -128,7 +128,7 @@ const SKIN = (() => {
       for (let it = 0; it < (opts.smooth == null ? 1 : opts.smooth); it++) { step(0.5); step(-0.53); }
       for (let i = 0; i < pos.length; i++) pos[i] = P2[i];
       for (let it = 0; it < 1; it++) { const N0 = nrm.slice(); for (let v = 0; v < nv; v++) { const L = nb[v]; let x = N0[v * 3] * 2, y = N0[v * 3 + 1] * 2, z = N0[v * 3 + 2] * 2; for (const q of L) { x += N0[q * 3]; y += N0[q * 3 + 1]; z += N0[q * 3 + 2]; } const l = len(x, y, z) || 1; nrm[v * 3] = x / l; nrm[v * 3 + 1] = y / l; nrm[v * 3 + 2] = z / l; } } }
-    return { pos, nrm, col, bone, bone2, tris, cell: h };
+    return { pos, nrm, col, bone, bone2, emi, tris, cell: h };
   }
   return { build, prim };
 })();
