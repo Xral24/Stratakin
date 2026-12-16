@@ -1473,3 +1473,6 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 ## v282 — Moon commons recoloured, glowing (Dude: "make them glow a bit")
 - Skin paint can glow now: a paint with emis lights the skin it covers (skin.js tracks it per vertex, kin.js passes it to the mesh; emissive paints are no longer dropped from skin groups).
 - Moon palettes moved off beige into cold moonlit blues, slates and violets: Hopplet blue-grey with lit ear veins and star-freckles, Craterkin slate-violet with a lit seam where shell meets skin and glowing spots, Regopig pale blue with its segment folds lit, Lichensnail blue foot with a row of lights down each flank and some lichen glowing on a lavender shell, Ionglow grub with lights down its sides and on each band of the flier's abdomen, Aerohop lilac with glowing ear linings and spots; Solcrab darker basalt with brighter lava runs and ember spots.
+
+## v283 — Solcaldera holds a sun, not a fire
+- Dude: "do something different than a flame, we are on the moon". The crater on the Sol line now holds caught sunlight: a gold pool in the young ones, and on Solcaldera a small sun sitting in the caldera, breathing (pulse), a corona of rays round it, three motes circling it (orbit), its light run down the shell in gold veins. Ember spots and the shell seam are gold too.
