@@ -1514,3 +1514,10 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Ironmane: built like a lion, deep chest, thick forelegs, narrow loins sloping to the tail, taller, head set further forward; darker coat.
 - Ebbsurge: the bell taller, a frilled skirt round its rim, the oral arms three times longer.
 - Stillwhisper (tall on a long neck) and Lichenhorn (toad to stag) already had different bodies.
+
+## v290 — last four rare Moon lines in clay, each stage its own body
+- m_rille, m_tarsier, m_comet, m_moonlet in a new COMMON branch (old renamed *_old).
+- Solbead > Solrille > Solwyrm: moonstone beads with sunlight caught in the top of each. A short plump string of four; a long low one in S-bends; then rearing like a cobra with gold rings between its beads and a frill behind its head; jaw of small fangs, amber eyes, forked tongue on the older two.
+- Umbrapeep > Umbratarse > Umbraclipse: tarsier. A ball almost all eyes; then lanky with a long tufted tail; then tall with an eclipse behind its head (black disk, white ring of fire, corona of rays, breathing). Real tarsier eyes: huge, fixed, amber iris round a huge black pupil, set in sockets; frog-folded hind legs with long ankles; long fingers and toes with lit pads; thin round ears.
+- Cryotad > Cryotrail > Cryoeclipse: comet. An ice tadpole with a fin tail and a lit core; a dark rock head crusted with ice trailing two tails (glowing gas, pale dust); a long coiling serpent of ice with rock down its back and glowing gas beneath, its jaws open round a caught sun that pulses, streamers off its crown.
+- Lumawane > Lumagibb > Lumaplena: a moon with a face through its phases. A dark ball with a carved crescent of light; half lit; full, with craters, and moons of its own orbiting on faint lit paths. Real mouth, small arms.
