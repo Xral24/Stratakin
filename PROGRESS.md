@@ -1574,3 +1574,10 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 
 ## v297 — Sandscamp's sail rebuilt
 - The sail was a panel of loose strips sitting on its back, and it was on the smoke-puff animation, so it shrank and regrew and looked broken from some angles. Now it grows out of a ridge of muscle along the spine: eleven spines rise from the backbone, swept back, highest over the middle of the back, with one continuous skin of cream and rust bands between them. Both fans now breathe gently on the pulse animation.
+
+## v298 — the four three-stage Halo rares in clay
+- h_frill, h_mirage, h_lamp, h_sundog rebuilt in the v295 COMMON branch (old ones renamed *_old), with a two-legged helper.
+- Voltfrill > Voltruff > Voltcorona: the frilled lizard that runs on its hind legs, jaws thrown wide. A hatchling with its frill folded back like a cape; a runner with the frill half open, veins of lightning lit in it; the last with the frill a whole open disc, ribbed and banded orange to gold, lightning running round its rim.
+- Duskshimmer > Duskmirage > Duskoasis: a jellyfish of hot air drifting over the dunes at dusk, violet to pink, lit beads round its skirt, ribbons of haze hanging. The middle one has a false sun glowing through the top of its bell; the last carries an oasis on its crown, and under its ribbons hangs the pale upside-down reflection of it.
+- Heliowick > Heliolamp > Heliobrazier: a clay oil lamp that lit itself and walked off, face on its belly, the flame on the tip of its spout; then with arms, a handle and a lid for a hat; last a bronze brazier on three clawed legs, crowned in fire over its coals, hung with chains and swinging coals.
+- Aurewhelp > Aurehound > Aureparhel: a sun dog that is a saluki too. A golden pup with two little mock suns turning round it; a lean feathered hound inside the ring of light round the sun with a mock sun either side; the last in the full circle, its mock suns trailing tails of light.
