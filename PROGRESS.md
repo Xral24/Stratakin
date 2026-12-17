@@ -1571,3 +1571,6 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Embrelle > Kindlehearth: a sand-cat kitten, wide head, huge ears tipped with fire, a coal glowing through its chest, an ember burning on its ringed tail; grown, a big cat with a mane of smouldering coals and a hearth on its back, a ring of stones round a fire that never goes out.
 - Oasling > Wellspring: a round desert frog that stores water, palm fronds on its head with a bead of water at every tip, a wide frog mouth; grown, a huge toad carrying an oasis: a stone basin of lit water, lily pads, reeds, two small palms, water running over the rim down its sides.
 - Dunehop > Sandscamp: a thorny devil studded with spines, a horned false head knob on its neck, big digging claws, a scalloped fan on its shoulders; grown, longer and plated, the fan a tall striped sail it rides the wind on.
+
+## v297 — Sandscamp's sail rebuilt
+- The sail was a panel of loose strips sitting on its back, and it was on the smoke-puff animation, so it shrank and regrew and looked broken from some angles. Now it grows out of a ridge of muscle along the spine: eleven spines rise from the backbone, swept back, highest over the middle of the back, with one continuous skin of cream and rust bands between them. Both fans now breathe gently on the pulse animation.
