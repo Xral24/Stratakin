@@ -1564,3 +1564,10 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Salcube > Salcluster > Salcrown: a pink salt cube with stepped hopper faces, a face and two little cube hands; a cluster grown through itself; a crowned one with hopper crystals lit at their tips and cubes in orbit.
 - Voltnymph > Voltdarner > Voltglint: a six-legged nymph with its hinged catching mask folded under its chin; a darner on four veined glass wings, eyes wrapped round its head, legs held as a basket; the last with lit rings down its tail and lightning running along its wings.
 - t-allmodels: 732 built, 0 errors.
+
+## v296 — the four two-stage Halo rares in clay
+- k_saltlet, k_embrelle, k_oasling, k_dunehop rebuilt in the v295 COMMON branch (old ones renamed *_old), with a sprawling-leg helper for lizards and frogs.
+- Saltlet > Brinehorn: a saiga kid with the soft drooping nose saigas breathe salt dust through, a wavy coat, salt crusted on its ankles and in cubes down its back, a hooked tail; grown, tall, with lyre horns of stacked salt cubes lit at the tips and a mantle of salt crust.
+- Embrelle > Kindlehearth: a sand-cat kitten, wide head, huge ears tipped with fire, a coal glowing through its chest, an ember burning on its ringed tail; grown, a big cat with a mane of smouldering coals and a hearth on its back, a ring of stones round a fire that never goes out.
+- Oasling > Wellspring: a round desert frog that stores water, palm fronds on its head with a bead of water at every tip, a wide frog mouth; grown, a huge toad carrying an oasis: a stone basin of lit water, lily pads, reeds, two small palms, water running over the rim down its sides.
+- Dunehop > Sandscamp: a thorny devil studded with spines, a horned false head knob on its neck, big digging claws, a scalloped fan on its shoulders; grown, longer and plated, the fan a tall striped sail it rides the wind on.
