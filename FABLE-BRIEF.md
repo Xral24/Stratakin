@@ -279,3 +279,22 @@ Cartridge art (v191) already follows the sprite idea: Kin fills the frame, thick
 87. Before showing a line, put it beside a clay one (Regattan, Oarfin, Snapkin). Sails, fins, bills, lips, spears of the body, tails: all grow out of the one skin. Hard pieces only for eyes, teeth, claws, things set into the skin and things held. A new helper that draws parts as hard slabs is the old habit coming back (Dude, 14 Dec, sail fish v242).
 
 88. A mouth is built, never paint alone: headKit for a muzzle, or lips sculpted in the skin (jawHead) for a wide flat face like a frog; check close-ups from the front and side before showing. Puppets keep stitched or painted mouths (Dude, 15 Dec).
+
+## THE STORY SPINE: THE MASTS (agreed with Dude, 20 Dec 2026; built v307–v316)
+
+The antennas tie the whole game together. Check every quest, film and line against this.
+
+**Why.** A Link is how a person and a Kin hold on to each other. The Kinmaster's masts cut that thread: inside dead ground no Kin answers anyone, except the ones he has had re-made, the collared Kin. Collared Kin are Garrow-bred (Hob Garrow's pens, for money) and cannot be linked. The keeps are his test sites; the master mast is on the Black Citadel.
+
+**Who.** The Garrows: Hob (Rook's father, the famous breeder), Rook (the rival), Warden Crale, Tobin. There is no "Ox company": that was only the name of their red. The Rustcoats, Sump and Brindle, are the Team Rocket pair: crooks who ran the Garrows' errands and flew his cells until they looked in a crate. Still open, Dude has not ruled on them: Finch as the Link's inventor whose notes were stolen; Rook turning on his father after his own Kin goes silent in dead ground.
+
+**Earth, in order.**
+1. The opening: Maren's egg, Rook, Keychain, the first village.
+2. The keeps. Each stands in dead ground (216 blocks, less near a town) under a dome, fed two ways: live lightning from Stormspire and a hidden lava plant. Sealed until a feed is cut. Sword, bow, shield and armour are what the keeps are for; Kin grow elsewhere.
+3. Stormspire (no dome: he never thought anyone would get up there). Smash the storm cells between lightning strikes. Lightning stops everywhere, rings halve, domes flicker. Couriers fly cells back: shoot them down or in about 3.5 hours of play it is rebuilt and you raid it again.
+4. The miners' tip: Garrick, once the lightning is out, about the warm, humming galleries. The Deep Chart. The lava plant in the Core (no dome either): four heat cores. Both feeds dead: no domes at all.
+5. Each keep, on foot: relays, yard, great hall, upstairs and the battery heart, the warlord on the roof with two collared Kin. The larder's haunches, herbs and honey cake are the only place those come from. The Rustcoats camp near each keep with a tip; before the last one Crale catches them.
+6. An empty keep is retaken (men only). A deal with a freed village's elder settles it for good, one keep per village. A settled keep lights its portal: his own network between keeps, Stormspire and the plant. The train still serves the villages.
+7. The Black Citadel, once the crystal is whole: the master mast's dead ground over all of it. On foot: a torch for the thorns, the Rustcoats' Black Link for the dead gate (they are in a cage in the outer court), a pick for the rubble, the three targets, the stair. He talks over the speakers the whole way, petty and put out. The lever by the throne kills every mast; the Kin come back; only then does he come down, and it is your Kin against Gravemaw, then Vexmaw as he runs for the Nightwing.
+
+**After Earth, proposed, not yet agreed in detail.** The same idea, bigger each time: on the Moon the reactor could power an array that jams a whole world (he and the doctor want the same machine); on Halo, under the arena, one mast that reaches the Loom itself, which is where Umbrarch and the T-Rex come in. Atlantis is still where the truth about the weaving is told.

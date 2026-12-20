@@ -58,7 +58,8 @@ const Masts = (() => {
   const gy0 = (x, z, y) => { const g = G.world.groundY(Math.floor(x), Math.floor(z), Math.round(y) + 8); return g != null && g > 0 ? g + 1 : y; };
   const tipped = (s) => !!(s.keep && G.stats.rust && G.stats.rust['tip_' + s.keep]); /* v315 the Rustcoats told you about this one */
   function nearest(p) { let best = null, bd = 1e9; for (const s of find()) { const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < bd) { bd = d; best = s; } } return best ? { s: best, d: bd } : null; }
-  function dead() { return !!(G && G.player && inDead); }
+  const citJam = () => { try { return typeof Citadel !== 'undefined' && Citadel.jammed && Citadel.jammed(); } catch (e) { return false; } };
+  function dead() { return !!(G && G.player && (inDead || citJam())); }
   function deadAt(x, z) { for (const s of find()) if (!off(s) && Math.hypot(x - s.x, z - s.z) < ring(s)) return s; return null; }
   function mastMesh(s) { const lit = !off(s); return R.entityMesh('mast3:' + (lit ? 1 : 0), (mb) => { const K = Sky.kit(mb);
     K.drum(0, 0, -0.3, 0.4, 4.4, 4.2, [0.3, 0.29, 0.34], { N: 16, course: 0.7, flat: true });
@@ -147,7 +148,8 @@ const Masts = (() => {
     if (inside && was === false && domeOn(s)) { const a = Math.atan2(p.x - cx, p.z - cz); p.x = cx + Math.sin(a) * (DR + 1.2); p.z = cz + Math.cos(a) * (DR + 1.2); p.vx = (p.vx || 0) * -0.3; p.vz = (p.vz || 0) * -0.3; s._inside = false;
       if (domeHitT <= 0) { domeHitT = 1; UI.sfx('zap'); if (phase() === 'sealed') UI.toast('The dome throws you back. It hums in time with the storm over the horizon: something up there is feeding it.', 'bad'); else { G.player.damage(2, 'dome'); UI.toast('Too slow. The dome flicks back on and throws you out.', 'bad'); } } }
     else if (inside && was === false) UI.toast('Through the gap! The dome snaps shut behind you.', 'good'); }
-  function update(dt, p) {
+  function update(dt, p) { update0(dt, p); if (citJam()) { const el = ensureFx(); if (el) el.style.opacity = '0.6'; Wild.noSpawn = { x: p.x, z: p.z, r: 120 }; } } /* the Citadel's master mast: the same haze */
+  function update0(dt, p) {
     if (!onEarth()) { if (mustered) { Combat.clearHold(mustered); mustered = null; } inDead = null; if (fx) fx.style.opacity = 0; return; }
     rebuildTick(dt); stormTick(dt, p); plantTick(dt, p); courierTick(dt, p); for (const b of boltFx) b.t -= dt; boltFx = boltFx.filter(b => b.t > 0);
     const n = nearest(p); const s = n && n.s, d = n ? n.d : 1e9;

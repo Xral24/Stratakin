@@ -1679,3 +1679,10 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - rust.js: once turned (or beaten twice; their first camp talk then covers why they quit), Sump and Brindle camp about 58 blocks off every keep he still holds: a fire, their cart, a crate. Talk to them for that keep's tip (four bickering variants). A tip marks the keep's three relays on the map (🔧), halves the relays' hp, and widens the gap in that keep's dome by 0.3 s.
 - At the last surface keep, if they have tipped you at least once: no fire. A wrecked cart, and a four-line find (Brindle's crowbar, Sump's rag, the Garrow ring burned into the tailboard, tracks towards the Citadel). G.stats.rust.caught: no more Rustcoats anywhere until the Citadel heist frees them (not built).
 - Tested in t-inf.js by script; the camp has not been seen on screen.
+
+## v316 — the Citadel heist; the story spine in the brief
+- Dude, 20 Dec: "Go" on the heist. citadel.js: the master mast on the back tower (seen from far off), dead ground 150 round the Citadel until the lever is thrown (Masts.dead() honours Citadel.jammed(), same haze). On foot: Campaign.tryGate hands the three gates to Citadel.heistGate inside the dead ground: a torch burns the thorns, a pick breaks the rubble, the dead gate needs C().link (the Rustcoats' Black Link, or a captain's key if they were never caught).
+- The Rustcoats in an iron cage in the outer court when G.stats.rust.caught; it opens when the court is clear; talking to them gives the Link. Eleven speaker lines from the Kinmaster at the gates, the court, the water, the range, the stair and the lever.
+- The lever beside the throne (after his captains): both feeds set dead, the dead ground lifts, then he appears and the old two-Kin finale runs as before. Portals: a Citadel arch outside the thorn gate, lit only when every surface keep is settled (skips the glide).
+- FABLE-BRIEF.md: "THE STORY SPINE: THE MASTS" added, with what is agreed, what is built and what is still only proposed.
+- Tested by script in t-heist.js through to the lever and the Kinmaster appearing. Not confirmed: the caged Rustcoats appearing (the test could not look them up).

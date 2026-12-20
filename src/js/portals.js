@@ -10,6 +10,7 @@ const Portals = (() => {
   function nodes() { const out = []; if (!onEarth()) return out; const ks = (G.stats.keeps || {});
     for (const k of Keeps.sites()) { if (k.core) { if (ks['v3_' + k.id]) out.push({ id: 'plant', name: 'The lava plant', x: k.x + 8.5, y: k.y + 1, z: k.z + 1.5, lit: !!P().plant, why: 'It wakes when the heat cores are dead.' }); continue; }
       if (!ks['v3_' + k.id]) continue; const mx = Keeps.variant(k).mx; out.push({ id: k.id, name: k.name || 'A keep', x: k.x - 5 * mx + 0.5, y: k.y + 7, z: k.z + 2.6, lit: Keeps.isSettled(k.id), held: Keeps.isTaken(k.id), why: Keeps.isTaken(k.id) ? 'A dead arch. With nobody living here there is nobody to keep it lit.' : null }); }
+    try { if (Citadel.open() && Citadel.C().stamped) { const s = Citadel.site(), all = Keeps.sites().filter(k => !k.core); out.push({ id: 'citadel', name: 'The Black Citadel', x: s.x + 15.5, y: s.y + 1, z: s.z + 0.5, lit: all.length > 0 && all.every(k => Keeps.isSettled(k.id)), why: 'His own arch, dead. It wakes when every keep of his has people living in it.' }); } } catch (e) {}
     try { const f = Sky.sites().find(q => q.kind === 'fort'); if (f) out.push({ id: 'storm', name: 'Stormspire', x: f.x - 9.5, y: f.y + 1, z: f.z + 9.5, lit: !!P().storm, why: 'It wakes when the storm cells are dead.' }); } catch (e) {}
     return out; }
   // ---- how it looks: an arch of black iron with claws at the crown and rune studs up the legs; inside it a slow spiral of light with a white heart, motes circling it

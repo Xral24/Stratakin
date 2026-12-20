@@ -329,6 +329,7 @@ const Campaign = (() => {
   const GATES = { [B.THORN]: ['Flame', 'burns the thorns away'], [B.DEADGATE]: ['Spark', 'jolts the dead gate back to life: it grinds open'], [B.RUBBLE]: ['Stone', 'smashes the rubble flat'] };
   function tryGate(hit) {
     const g = GATES[hit.id]; if (!g) return false;
+    try { if (typeof Citadel !== 'undefined' && Citadel.heistGate && Citadel.heistGate(hit)) return true; } catch (e) {} /* v316 in the Citadel's dead ground the gates are yours to open, not a Kin's */
     const k = G.activeKin(); const els = k ? KIN.dominant(k.sp.elem, 2) : [];
     if (!k || !els.includes(g[0])) { UI.toast(`${BLOCKS[hit.id].name}: nothing you have can move it. A ${g[0]} Kin in the lead could.`, 'bad'); return true; }
     const seen = new Set(), q = [[hit.x, hit.y, hit.z]]; let n = 0;
