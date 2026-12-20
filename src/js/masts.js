@@ -28,12 +28,11 @@ const Masts = (() => {
   function find() {
     if (!G || !G.world) return []; if (sitesW === G.world && sites.length) return sites; sitesW = G.world; sites = []; if (!onEarth() || typeof Keeps === 'undefined') return sites;
     const w = G.world, vs = Village.planned ? Village.planned().filter(v => v.type === 'land') : [], sp0 = w.spawn || { x: 0, z: 0 }, dry = (x, z) => { const ci = w.colInfo(x, z); return ci && !ci.lost && !ci.lostRim && ci.h > SEA + 1 && ci.h <= 76 ? ci : null; };
-    for (const k of Keeps.sites()) { const toS = Math.atan2(sp0.x - k.x, sp0.z - k.z); let m = null;
-      let bestSp = 1e9; for (let t = 0; t < 36; t++) { const a = toS + ((t % 2) ? 1 : -1) * Math.ceil((t % 12) / 2) * 0.35, r = 20 + Math.floor(t / 12) * 6, x = Math.round(k.x + Math.sin(a) * r), z = Math.round(k.z + Math.cos(a) * r), ci = dry(x, z); if (!ci) continue; let lo = 999, hi = -999; for (let dx = -5; dx <= 5; dx += 5) for (let dz = -5; dz <= 5; dz += 5) { const c2 = w.colInfo(x + dx, z + dz); lo = Math.min(lo, c2.h); hi = Math.max(hi, c2.h); } const sp = hi - lo + (r - 20) * 0.1; if (sp < bestSp) { bestSp = sp; m = { x, z, y: ci.h + 1 }; } } /* the flattest dry spot near the keep, on the side you come from */
-      if (!m) continue; let dead = DEAD; for (const v of vs) dead = Math.min(dead, Math.hypot(v.x - m.x, v.z - m.z) - (v.R || 40) - 25); dead = Math.max(90, Math.round(dead));
-      const relays = [], h = U.strHash('relay:' + k.id) >>> 0, rr = Math.min(RR, dead * 0.55);
-      for (let r = 0; r < 3; r++) { let got = null; for (let t = 0; t < 10 && !got; t++) { const b = (h % 628) / 100 + r * 2.094 + (t - 4.5) * 0.12, rx = Math.round(m.x + Math.sin(b) * rr), rz = Math.round(m.z + Math.cos(b) * rr), rc = dry(rx, rz); if (rc && Math.hypot(rx - k.x, rz - k.z) > 20) got = { x: rx, z: rz, y: rc.h + 1 }; } if (got) relays.push(got); }
-      if (relays.length < 3) continue; sites.push({ id: 'mast_' + k.id, keep: k.id, name: k.name, x: m.x, z: m.z, y: m.y, relays, dead, warn: dead + 30 }); }
+    for (const k of Keeps.sites()) { if (k.core) continue; /* v310 the mast stands in the keep's own yard, the battery heart up in the hall, the dome over the lot */
+      const m = { x: k.x - 11, z: k.z - 10, y: k.y + 1, seated: true }; let dead = DEAD; for (const v of vs) dead = Math.min(dead, Math.hypot(v.x - k.x, v.z - k.z) - (v.R || 40) - 25); dead = Math.max(90, Math.round(dead));
+      const relays = [], h = U.strHash('relay:' + k.id) >>> 0, rr = Math.max(34, Math.min(RR, dead * 0.55));
+      for (let r = 0; r < 3; r++) { let got = null; for (let t = 0; t < 12 && !got; t++) { const b = (h % 628) / 100 + r * 2.094 + (t - 5.5) * 0.12, rx = Math.round(k.x + Math.sin(b) * rr), rz = Math.round(k.z + Math.cos(b) * rr), rc = dry(rx, rz); if (rc) got = { x: rx, z: rz, y: rc.h + 1 }; } if (got) relays.push(got); }
+      if (relays.length < 3) continue; sites.push({ id: 'mast_' + k.id, keep: k.id, name: k.name, x: m.x, z: m.z, y: m.y, seated: true, cx: k.x, cz: k.z, ky: k.y, relays, dead, warn: dead + 30, cells: [[4, 8], [8, 8], [6, 12]].map(([a, b]) => ({ x: k.x + a, z: k.z + b, y: k.y + 7 })) }); }
     return sites; }
   const IRON = [0.2, 0.2, 0.26], IRON2 = [0.32, 0.31, 0.38], VIO = [0.72, 0.3, 1.0], RED = [1.0, 0.25, 0.2], DEADC = [0.16, 0.15, 0.18];
   function tower(mb, K, H, base, top, lit, broken) { const sides = [[-1, -1], [1, -1], [1, 1], [-1, 1]], h = broken ? H * 0.45 : H, legs = 10;
@@ -82,9 +81,10 @@ const Masts = (() => {
     const kinFoe = (x, z, n, big) => { const sp = pool[(h + n * 37) % pool.length], c = collared(sp, Math.max(3, best), big); if (!c) return; const gy = gy0(x, z, s.y); const f = Combat.spawn(big ? 'mkinbig' : 'mkin', x + 0.5, gy, z + 0.5, s.id, lv, { model: c.model, mesh: c.mesh, name: 'Collared ' + c.name }); f.hp = f.max = Math.round(f.max * c.hpMul); f.mastKin = true; };
     s.relays.forEach((r, i) => { if (st.relays[i]) return; const f = Combat.spawn('relay', r.x + 0.5, r.y, r.z + 0.5, s.id, lv, { mesh: relayMesh(false), name: 'Relay mast' }); f.relay = i; f.isStatue = true; f.immune = phase() === 'sealed';
       for (let n = 0; n < 2; n++) { const a = n * 3.1 + i, x = r.x + Math.round(Math.sin(a) * 5), z = r.z + Math.round(Math.cos(a) * 5); kinFoe(x, z, i * 3 + n, false); } });
-    CELLS.forEach(([dx, dz], i) => { if (st.cells[i]) return; const f = Combat.spawn('relay', s.x + dx + 0.5, gy0(s.x + dx, s.z + dz, s.y), s.z + dz + 0.5, s.id, lv, { mesh: cellMesh(false), name: 'Battery cell' }); f.cell = i; f.isStatue = true; f.hp = f.max = Math.round(f.max * 0.7); });
-    if (!st.guards) { for (let n = 0; n < 3; n++) { const a = n * 2.094 + 0.5, x = s.x + Math.round(Math.sin(a) * 8), z = s.z + Math.round(Math.cos(a) * 8); kinFoe(x, z, 20 + n, n === 0); } } }
+    cellsAt(s).forEach((c, i) => { if (st.cells[i]) return; const f = Combat.spawn('relay', c.x + 0.5, c.y, c.z + 0.5, s.id, lv, { mesh: cellMesh(false), name: 'Battery cell' }); f.cell = i; f.isStatue = true; f.hp = f.max = Math.round(f.max * 0.7); });
+    if (!st.guards) { for (let n = 0; n < 3; n++) { const a = n * 2.094 + 0.5, x = s.cx != null ? s.cx + [-8, 8, 0][n] : s.x + Math.round(Math.sin(a) * 8), z = s.cz != null ? s.cz + [-8, -8, -13][n] : s.z + Math.round(Math.cos(a) * 8); kinFoe(x, z, 20 + n, n === 0); } } }
   const CELLS = [[-2.9, 0], [2.9, 0], [0, 2.9]];
+  const cellsAt = (s) => s.cells || CELLS.map(([dx, dz]) => ({ x: s.x + dx, z: s.z + dz, y: gy0(s.x + dx, s.z + dz, s.y) }));
   function relayDown(f) { const s = find().find(q => q.id === f.holdId); if (!s) return; const st = S()[s.id] = S()[s.id] || {}; st.relays = st.relays || [false, false, false]; st.relays[f.relay] = true; f.mesh = relayMesh(true); f.hover = 0; UI.sfx('hurt'); try { Hazards.sparks(f.x, f.y + 8, f.z, 24, [0.8, 0.4, 1.0]); } catch (e) {}
     const left = relaysUp(s); if (left) UI.toast(`The relay mast buckles and goes dark. ${left} still holding the dome up.`, 'good'); else { st.domeDown = true; UI.toast('The last relay falls. Over by the keep, the dome stutters and goes out.', 'good'); } }
   function cellDown(f) { const s = find().find(q => q.id === f.holdId); if (!s) return; const st = S()[s.id] = S()[s.id] || {}; st.cells = st.cells || [false, false, false]; st.cells[f.cell] = true; f.mesh = cellMesh(true); f.hover = 0; UI.sfx('hurt'); try { Hazards.sparks(f.x, f.y + 1.5, f.z, 30, [0.8, 0.4, 1.0]); } catch (e) {}
@@ -121,8 +121,8 @@ const Masts = (() => {
   function rebuildTick(dt) { const w = PW(); if (w.storm || !w.lava) return; w.rebuild += dt; if (w.rebuild >= REB) { w.storm = 1; w.repairs = true; w.rebuild = 0; UI.sfx('zap'); G.explain && G.explain('The lightning is back', 'His couriers got enough cells through. Stormspire is patched, the masts are taking strikes again, and the domes are solid. Go back up and smash the new cells.'); } }
   // ---- the dome: solid, or flickering on the lava alone. Walk into it while it is lit and it throws you back
   let domeHitT = 0;
-  function domeTick(dt, p, s) { if (domeDown(s) || off(s)) return; const d = Math.hypot(p.x - s.x, p.z - s.z), inside = d < DR, was = s._inside; s._inside = inside; domeHitT -= dt;
-    if (inside && was === false && domeOn(s)) { const a = Math.atan2(p.x - s.x, p.z - s.z); p.x = s.x + Math.sin(a) * (DR + 1.2); p.z = s.z + Math.cos(a) * (DR + 1.2); p.vx = (p.vx || 0) * -0.3; p.vz = (p.vz || 0) * -0.3; s._inside = false;
+  function domeTick(dt, p, s) { if (domeDown(s) || off(s)) return; const cx = s.cx != null ? s.cx : s.x, cz = s.cz != null ? s.cz : s.z, d = Math.hypot(p.x - cx, p.z - cz), inside = d < DR, was = s._inside; s._inside = inside; domeHitT -= dt;
+    if (inside && was === false && domeOn(s)) { const a = Math.atan2(p.x - cx, p.z - cz); p.x = cx + Math.sin(a) * (DR + 1.2); p.z = cz + Math.cos(a) * (DR + 1.2); p.vx = (p.vx || 0) * -0.3; p.vz = (p.vz || 0) * -0.3; s._inside = false;
       if (domeHitT <= 0) { domeHitT = 1; UI.sfx('zap'); if (phase() === 'sealed') UI.toast('The dome throws you back. It hums in time with the storm over the horizon: something up there is feeding it.', 'bad'); else { G.player.damage(2, 'dome'); UI.toast('Too slow. The dome flicks back on and throws you out.', 'bad'); } } }
     else if (inside && was === false) UI.toast('Through the gap! The dome snaps shut behind you.', 'good'); }
   function update(dt, p) {
@@ -154,13 +154,15 @@ const Masts = (() => {
     for (const s of find()) { const dd = Math.hypot(p.x - s.x, p.z - s.z); if (dd > 360) continue; if (dd < 200) { seat(s); s.relays.forEach(seat); } const dead = off(s), st = S()[s.id] || {};
       out.push({ x: s.x + 0.5, y: s.y, z: s.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, farFog: 140, wide: 160, mesh: mastMesh(s) }); /* seen from a long way off, like the village smoke */
       if (mustered !== s.id) { s.relays.forEach((r, i) => out.push({ x: r.x + 0.5, y: r.y, z: r.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh: relayMesh(dead || (st.relays && st.relays[i])) }));
-        CELLS.forEach(([dx, dz], i) => out.push({ x: s.x + dx + 0.5, y: gy0(s.x + dx, s.z + dz, s.y), z: s.z + dz + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh: cellMesh(dead || (st.cells && st.cells[i])) })); }
-      if (!dead && !domeDown(s) && domeOn(s)) out.push({ x: s.x + 0.5, y: s.y - 1, z: s.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, alpha: phase() === 'sealed' ? 0.3 : 0.22, farFog: 60, wide: 60, mesh: domeMesh() });
+        cellsAt(s).forEach((c, i) => out.push({ x: c.x + 0.5, y: c.y, z: c.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh: cellMesh(dead || (st.cells && st.cells[i])) })); }
+      if (!dead && !domeDown(s) && domeOn(s)) out.push({ x: (s.cx != null ? s.cx : s.x) + 0.5, y: (s.ky != null ? s.ky : s.y - 1), z: (s.cz != null ? s.cz : s.z) + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, alpha: phase() === 'sealed' ? 0.3 : 0.22, farFog: 60, wide: 60, mesh: domeMesh() });
       const live = !dead && (w.storm || (w.rebuild / REB > 0.8 && Math.sin(now * 0.7 + s.x) > 0.6)); /* live lightning on the tip; faint now and then as a rebuild nears done */
       if (live) { const per = 1.3, t = (now + (s.x % 7) * 0.31) % per; if (t < 0.16) out.push({ x: s.x + 0.5, y: s.y + MH + 2.8, z: s.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, farFog: 160, wide: 180, mesh: boltMesh(Math.floor((now + s.x) / per) % 6, 70) }); } }
     for (const b of boltFx) out.push({ x: b.x, y: b.y, z: b.z, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, mesh: boltMesh(b.n, 50) });
     return out; }
   function mapMarks() { return find().map(s => ({ x: s.x, z: s.z, icon: off(s) ? '📡' : '⚠️', off: off(s) })); }
   function init(g) { G = g; sites = []; sitesW = null; mustered = null; inDead = null; warnedId = null; switching = false; boltFx = []; courierT = 240; }
-  return { init, update, entities, dead, deadAt, find, mapMarks, phase, power: () => PW(), DEAD, REB, _courier: () => { courierT = 0; } };
+    function heartFor(keepId) { const s = find().find(q => q.keep === keepId); if (!s) return true; if (off(s)) return true; const c = (S()[s.id] || {}).cells; return !!(c && c.every(Boolean)); }
+  function collaredFoe(x, y, z, holdId, lv, seed, floor) { const pool = guardPool(), sp = pool[(seed >>> 0) % pool.length], best = Math.max(1, ...G.kin.map(k => k.level || 1)), c = collared(sp, Math.max(3, best), false); if (!c) return null; const f = Combat.spawn('mkin', x, y, z, holdId, lv, { model: c.model, mesh: c.mesh, name: 'Collared ' + c.name }); f.hp = f.max = Math.round(f.max * c.hpMul); f.mastKin = true; f.floor = floor; return f; }
+  return { init, update, entities, dead, deadAt, find, mapMarks, phase, power: () => PW(), heartFor, collaredFoe, DEAD, REB, _courier: () => { courierT = 0; } };
 })();

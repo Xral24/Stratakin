@@ -47,13 +47,106 @@ const Keeps = (() => {
   /* v160: a way up to the gate (Dude, 11 Dec: swam the sea to a keep and 'I can't get in the fucking castle'). A keep stands on a pad cut level at its own height, and where the land falls away
      in front of the gate, or is sea, the pad ended in a sheer face with stakes on top. Now a stair three wide runs out from the gate road and down, a block a pace, on solid footing,
      until it meets the ground or the sea bed. From the water you swim to it and walk up. Keeps already standing get theirs the next time you come near. */
-  function steps(k) { const w = W(), y0 = k.y, X = k.x, Z = k.z, D = B.BASALT, set = (x, y, z, b) => w.setBlock(x, y, z, b), wet = (b) => b === B.WATER || b === B.AIR || !isSolid(b) || b === B.PALISADE || b === B.TORCH || (typeof isLeaf === 'function' && isLeaf(b)) || (typeof isTrunk === 'function' && isTrunk(b));
+  function steps(k, G0) { G0 = G0 || 8; const w = W(), y0 = k.y, X = k.x, Z = k.z, D = B.BASALT, set = (x, y, z, b) => w.setBlock(x, y, z, b), wet = (b) => b === B.WATER || b === B.AIR || !isSolid(b) || b === B.PALISADE || b === B.TORCH || (typeof isLeaf === 'function' && isLeaf(b)) || (typeof isTrunk === 'function' && isTrunk(b));
     const ground = (x, z, from) => { for (let y = from; y > Math.max(1, from - 40); y--) if (!wet(w.getBlock(x, y, z))) return y; return Math.max(1, from - 40); };
-    for (let d = -1; d <= 1; d++) for (let j = 9; j <= 11; j++) { for (let y = y0 + 1; y <= y0 + 3; y++) { const b = w.getBlock(X + d, y, Z - j); if (b !== B.AIR && j > 9) set(X + d, y, Z - j, B.AIR); } if (!isSolid(w.getBlock(X + d, y0, Z - j))) set(X + d, y0, Z - j, D); }
+    for (let d = -1; d <= 1; d++) for (let j = G0 + 1; j <= G0 + 3; j++) { for (let y = y0 + 1; y <= y0 + 3; y++) { const b = w.getBlock(X + d, y, Z - j); if (b !== B.AIR && j > G0 + 1) set(X + d, y, Z - j, B.AIR); } if (!isSolid(w.getBlock(X + d, y0, Z - j))) set(X + d, y0, Z - j, D); }
     /* walked outward from the gate a pace at a time, keeping a path you can always take: where the land is within a step it is left alone, where it drops the stair goes down a block on solid footing,
        where it rears up a way is cut a block higher. Stakes, braziers and trees are not ground and are cleared off the path. It runs until it has gone twelve paces on the land's own shape */
-    let cur = y0, easy = 0; for (let j = 12; j <= 60 && easy < 12; j++) { const g = ground(X, Z - j, cur + 6), ty = g < cur - 1 ? cur - 1 : g > cur + 1 ? cur + 1 : g; if (ty < 2) break; easy = ty === g ? easy + 1 : 0;
+    let cur = y0, easy = 0; for (let j = G0 + 4; j <= G0 + 52 && easy < 12; j++) { const g = ground(X, Z - j, cur + 6), ty = g < cur - 1 ? cur - 1 : g > cur + 1 ? cur + 1 : g; if (ty < 2) break; easy = ty === g ? easy + 1 : 0;
       for (let d = -1; d <= 1; d++) { const gg = ground(X + d, Z - j, ty); for (let y = gg + 1; y <= ty; y++) set(X + d, y, Z - j, D); if (ty !== g && w.getBlock(X + d, ty, Z - j) !== D && !isSolid(w.getBlock(X + d, ty, Z - j))) set(X + d, ty, Z - j, D); for (let y = ty + 1; y <= ty + 3; y++) { const b = w.getBlock(X + d, y, Z - j); if (b !== B.AIR && b !== B.WATER) set(X + d, y, Z - j, B.AIR); } } cur = ty; } }
+  /* v310 THE KEEP REBUILT (Dude, 20 Dec 2026: "the castle ... was very small ... it needs to be at least twice as big. And then it needs to have, you know, some tables, chairs, maybe
+     there's a kitchen ... herbs ... some dried meat ... hanging from the fireplace ... that you can give to your kin, and it increases the bond by a lot ... you can't buy, you can only get
+     from there once you've taken it, it's gone ... give them depth"). Walls at 17 out (35 across, twice the old yard), corner towers, a tower half way along each side, a big gatehouse.
+     The hall fills the back of the yard, two storeys: the great hall with long tables and the Dark Fusion Table on its dais, a kitchen with a brick hearth and meat drying over it, a
+     barracks and store; upstairs the warlord's study and the battery heart that feeds his mast; the roof, where the warlord fights you on foot with his collared Kin.
+     It is all on foot: the keep stands in the mast's dead ground, and the Link only comes back once the heart is smashed. */
+  const KW = 17;
+  function build2(k) {
+    const w = W(), y0 = k.y, X = k.x, Z = k.z, F = B.FORTSTONE, D = B.BASALT, set = (x, y, z, b) => w.setBlock(x, y, z, b), at = (a, y, b, bl) => set(X + a, y0 + y, Z + b, bl);
+    w.ensureAround(Math.floor(X / CH), Math.floor(Z / CH), 2, 99);
+    for (let dx = -22; dx <= 22; dx++) for (let dz = -22; dz <= 22; dz++) { for (let y = y0 - 5; y < y0; y++) if (!isSolid(w.getBlock(X + dx, y, Z + dz))) set(X + dx, y, Z + dz, B.STONE); const e = Math.max(Math.abs(dx), Math.abs(dz)); set(X + dx, y0, Z + dz, e <= KW ? ((dx + dz) % 7 === 0 ? D : B.COBBLE) : B.GRAVEL); for (let y = y0 + 1; y <= y0 + 24; y++) if (w.getBlock(X + dx, y, Z + dz) !== B.AIR) set(X + dx, y, Z + dz, B.AIR); }
+    // the curtain wall: basalt footing, ember slits, a walk behind the parapet, battlements
+    for (let d = -KW; d <= KW; d++) for (const [a, b, oa, ob] of [[d, -KW, 0, 1], [d, KW, 0, -1], [-KW, d, 1, 0], [KW, d, -1, 0]]) { if (b === -KW && Math.abs(d) <= 1) continue;
+      for (let y = 1; y <= 7; y++) at(a, y, b, y === 1 ? D : (y === 4 && Math.abs(d) % 4 === 2 && Math.abs(d) < KW - 2) ? B.SLIT : F); if (d % 2 === 0) at(a, 8, b, F); if (Math.abs(d) < KW - 1) at(a + oa, 6, b + ob, D); }
+    // corner towers, five across, under slate spires with a void light; a lesser tower half way along each side
+    for (const [ca, cb] of [[-KW, -KW], [KW, -KW], [-KW, KW], [KW, KW]]) { for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { for (let y = 1; y <= 13; y++) at(ca + i, y, cb + j, y === 1 ? D : y === 9 && (Math.abs(i) === 2 || Math.abs(j) === 2) && (i + j) % 2 === 0 ? B.SLIT : F); if ((Math.abs(i) === 2 || Math.abs(j) === 2) && (i + j) % 2 === 0) at(ca + i, 14, cb + j, F); }
+      for (let r = 2; r >= 0; r--) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (Math.max(Math.abs(i), Math.abs(j)) === r) at(ca + i, 15 + (2 - r), cb + j, B.SLATE); at(ca, 18, cb, B.VOID); at(ca + Math.sign(ca) * 3, 7, cb, B.BANNER); at(ca, 7, cb + Math.sign(cb) * 3, B.BANNER); }
+    for (const [ma, mb] of [[-KW, 0], [KW, 0], [0, KW]]) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let y = 1; y <= 10; y++) at(ma + i, y, mb + j, y === 1 ? D : F); at(ma, 11, mb, B.SLATE); at(ma + Math.sign(ma), 6, mb + Math.sign(mb), B.EMBERLIGHT); }
+    // the gatehouse: two big turrets standing out, a lintel over the gate, the portcullis up in it
+    for (const sx of [-1, 1]) { for (let i = 2; i <= 4; i++) for (let j = -KW - 3; j <= -KW + 1; j++) for (let y = 1; y <= 12; y++) at(sx * i, y, j, y === 1 ? D : F); for (let i = 2; i <= 4; i++) at(sx * i, 13, -KW - 3 + ((i + 1) % 2) * 2, F); at(sx * 3, 14, -KW - 1, B.VOID); at(sx * 3, 6, -KW - 4, B.EMBERLIGHT); at(sx * 3, 8, -KW - 4, B.BANNER); at(sx * 5, 3, -KW - 2, B.TORCH); }
+    for (let d = -1; d <= 1; d++) for (let j = -KW - 3; j <= -KW + 1; j++) { for (let y = 1; y <= 3; y++) at(d, y, j, B.AIR); for (let y = 5; y <= 11; y++) at(d, y, j, F); at(d, 4, j, j === -KW - 1 ? B.IRONWALL : F); at(d, 0, j, D); }
+    for (let j = -KW + 2; j <= 0; j++) at(0, 0, j, B.CORAL_R); /* a red road up to the hall */
+    // the hall: 27 by 15 at the back of the yard, two storeys and a roof to fight on
+    const H0 = 1, H1 = 15, HX = 13;
+    for (let a = -HX; a <= HX; a++) for (let b = H0; b <= H1; b++) { const wall = Math.abs(a) === HX || b === H0 || b === H1; at(a, 0, b, wall ? D : B.PLANKS);
+      for (let y = 1; y <= 12; y++) { if (wall) at(a, y, b, y === 1 ? D : (y === 3 || y === 9) && Math.abs(a) % 4 === 2 && b !== H1 ? B.SLIT : (y === 6 || y === 12) ? D : F); else if (y === 6) at(a, y, b, B.PLANKS); else if (y === 12) at(a, y, b, F); }
+      if (wall && (a + b) % 2 === 0) at(a, 13, b, F); }
+    for (const a of [-12, -6, 0, 6, 12]) { at(a, 4, H0 - 1, B.BANNER); at(a, 10, H0 - 1, B.EMBERLIGHT); }
+    for (let y = 1; y <= 3; y++) for (let d = -1; d <= 1; d++) at(d, y, H0, B.IRONWALL); /* the hall door, shut until the yard is clear */
+    // inside, the ground floor: store and barracks to the west, the great hall in the middle, the kitchen to the east
+    for (const wa of [-8, 8]) for (let b = H0 + 1; b < H1; b++) for (let y = 1; y <= 5; y++) at(wa, y, b, (b === 7 || b === 8) && y <= 3 ? B.AIR : y === 1 ? D : F);
+    for (let i = -1; i <= 1; i++) for (let j = 12; j <= 14; j++) at(i, 1, j, F); at(0, 2, 13, B.DARKTABLE); for (let b = 2; b <= 11; b++) at(0, 0, b, B.CORAL_R); /* the dais at the back of the great hall */
+    for (const a of [-4, 4]) { at(a, 4, H1 - 1, B.BANNER); } for (const [a, b] of [[-7, 4], [7, 4], [-7, 11], [7, 11]]) at(a, 3, b, B.TORCH);
+    for (let b = 6; b <= 10; b++) for (let y = 1; y <= 5; y++) at(12, y, b, B.BRICK); at(11, 1, 8, B.FIREPIT); for (let y = 6; y <= 15; y++) at(12, y, 8, B.CHIMNEY); /* the kitchen hearth, its chimney up through the roof */
+    for (const [a, b] of [[9, 2], [10, 2], [9, 14], [12, 14], [12, 2]]) at(a, 1, b, B.BARREL); at(12, 2, 2, B.CRATE); at(9, 1, 13, B.CRATE);
+    for (const [a, b, h] of [[-12, 2, 2], [-12, 3, 1], [-11, 2, 1], [-12, 14, 2], [-11, 14, 1], [-9, 14, 1]]) for (let y = 1; y <= h; y++) at(a, y, b, y === 1 ? B.CRATE : B.BARREL); at(-12, 1, 9, B.CHEST);
+    for (const [a, b] of [[-10, 5], [-10, 11], [10, 11]]) at(a, 4, b, B.LAMP);
+    // ladders: up from the great hall beside the kitchen wall, and from the study to the roof; a hatch over each until its floor is clear
+    for (let y = 1; y <= 5; y++) at(7, y, 3, B.LADDER); at(7, 6, 3, B.IRONWALL);
+    for (let y = 7; y <= 11; y++) at(-12, y, 3, B.LADDER); at(-12, 12, 3, B.IRONWALL);
+    // upstairs: the warlord's study to the west (books, a chest), the battery heart to the east (violet light, cables), a wall between with a door
+    for (let b = H0 + 1; b < H1; b++) for (let y = 7; y <= 11; y++) at(0, y, b, (b === 7 || b === 8) && y <= 9 ? B.AIR : F);
+    for (const b of [10, 11, 12, 13, 14]) { at(-12, 7, b, B.BOOKS); at(-12, 8, b, B.BOOKS); } at(-6, 7, 14, B.CHEST); for (const [a, b] of [[-1, 3], [-1, 12], [1, 3], [1, 12]]) at(a, 9, b, B.TORCH);
+    for (const [a, b] of [[2, 2], [12, 2], [2, 14], [12, 14]]) at(a, 9, b, B.GLOWLINE);
+    // the roof: battlements all round, fire at the corners, a banner pole
+    for (const [a, b] of [[-12, 2], [12, 2], [-12, 14], [12, 14]]) at(a, 13, b, B.TORCH); for (let y = 13; y <= 17; y++) at(0, y, 14, B.BEAM); at(0, 18, 14, B.BANNER);
+    // sharpened stakes outside the wall, open before the gate
+    for (let d = -20; d <= 20; d++) for (const [a, b] of [[d, -20], [d, 20], [-20, d], [20, d]]) { if (b === -20 && Math.abs(d) <= 6) continue; if ((d + 40) % 2 === 0 && w.getBlock(X + a, y0 + 1, Z + b) === B.AIR) at(a, 1, b, B.PALISADE); }
+    G.meshPass(99);
+  }
+  /* the hatches and the door, as the fight goes: 0 nothing open, 1 the hall door, 2 the ladder up, 3 the ladder to the roof */
+  function gates2(k) { const w = W(), y0 = k.y, X = k.x, Z = k.z, g = taken(k.id) ? 4 : (st()['gate_' + k.id] || 0), at = (a, y, b, bl) => w.setBlock(X + a, y0 + y, Z + b, bl);
+    for (let y = 1; y <= 3; y++) for (let d = -1; d <= 1; d++) at(d, y, 1, g >= 1 ? B.AIR : B.IRONWALL); at(7, 6, 3, g >= 2 ? B.LADDER : B.IRONWALL); at(-12, 12, 3, g >= 3 ? B.LADDER : B.IRONWALL); G.meshPass(99); }
+  const FLOOR2 = ['The yard is clear. The hall door grinds open.', 'The great hall is clear. The hatch over the ladder slides back.', 'The heart is dark and the floor is clear. The way up to the roof is open, and the warlord is waiting.'];
+  function muster2(k) { const i = k.i || 0, lv = Math.min(7, i + 1), s = st(), gN = s['gate_' + k.id] || 0; s['must_' + k.id] = true;
+    const FL = [ [[['guard', -5, -10], ['guard', 5, -10], ['shield', 0, -6], ['archer', -13, -4], ['archer', 13, -4], ['axeman', -8, -2], ['lancer', 8, -2], ['guard', 0, -13]], Math.min(8, 4 + Math.floor(i * 0.5)), 1],
+      [[['axeman', -4, 5], ['brute', 0, 9], ['axeman', 4, 5], ['shield', 0, 4], ['guard', -5, 10], ['guard', 5, 10]], Math.min(6, 2 + Math.ceil(i / 2)), 1],
+      [[['archer', -6, 4], ['hexer', -9, 12], ['lancer', 4, 5], ['hexer', 9, 12], ['shield', 6, 9], ['archer', -3, 12]], Math.min(6, 2 + Math.floor(i / 2)), 7] ];
+    FL.forEach(([plan, n, dy], fl) => { if (fl < gN) return; for (const [kind, ox, oz] of plan.slice(0, n)) Combat.spawn(kind, k.x + ox + 0.5, k.y + dy, k.z + oz + 0.5, k.id, lv).floor = fl; });
+    if (gN >= 3) warlord2(k);
+    if (!G.stats.holdFightTold) { G.stats.holdFightTold = true; G.explain('His warriors', 'Inside a hold you fight on foot. Hold a sword or an axe and tap to swing: a sword hits one, an axe cleaves everything in its arc. With a shield, hold to block; raise it just as a blow lands to parry and stagger them. Your bow works too.'); } }
+  /* the warlord himself, on the roof: a captain twice the man, with two of his collared Kin */
+  function warlord2(k) { if (Combat.forHold(k.id).some(f => f.floor === 3)) return; const i = k.i || 0, lv = Math.min(9, 3 + i);
+    const f = Combat.spawn('captain', k.x + 0.5, k.y + 13, k.z + 9.5, k.id, lv); f.floor = 3; f.warlord = true; f.name = 'Warlord of ' + (k.name || 'the hold'); f.scale = 1.35; f.hp = f.max = Math.round(f.max * 3.2); f.dmg += 1;
+    if (typeof Masts !== 'undefined' && Masts.collaredFoe) for (const [ox, oz] of [[-4, 7], [4, 7]]) Masts.collaredFoe(k.x + ox + 0.5, k.y + 13, k.z + oz + 0.5, k.id, lv, U.strHash(k.id + ox), 3);
+    if (!st()['wl_' + k.id]) { st()['wl_' + k.id] = true; Dialogue.show('Warlord of ' + (k.name || 'the hold'), ['So you got through my yard, my hall and my heart. On foot. No Kin to hide behind.', 'Neither have I, up here. Just me, and two of his that do not care about your little mast trick.'], () => {}); } }
+  /* the keep's larder and herb loft: things you can give your Kin that no shop sells. Each one is there once. */
+  const LOOT = [{ id: 'haunch', item: 'smokedhaunch', a: 10.5, y: 2.6, b: 7.4, name: 'a smoked haunch off the hook over the hearth' }, { id: 'haunch2', item: 'smokedhaunch', a: 10.5, y: 2.6, b: 9.6, name: 'another haunch from the hearth' },
+    { id: 'herbs', item: 'keepherbs', a: 10, y: 3.6, b: 13, name: 'a bundle of drying herbs from the beam' }, { id: 'herbs2', item: 'keepherbs', a: -10, y: 8.2, b: 13, name: 'herbs from the warlord\'s own shelf' }, { id: 'cake', item: 'honeycake', a: 0, y: 1.9, b: 6, name: 'a honey cake from the great table' }];
+  function lootTick(k, p) { if (!st()['v2_' + k.id]) return; const got = st()['loot_' + k.id] = st()['loot_' + k.id] || {}; for (const L of LOOT) { if (got[L.id]) continue; const x = k.x + L.a + 0.5, y = k.y + L.y, z = k.z + L.b + 0.5; if (Math.hypot(p.x - x, p.z - z) < 1.7 && Math.abs(p.y + 1 - y) < 2.4) { got[L.id] = true; G.player.add(L.item, 1); UI.sfx('gift'); UI.toast(`You take ${L.name}. Give it to your Kin: nothing in a shop comes close.`, 'good'); if (UI.renderHotbar) UI.renderHotbar(); } } }
+  function propMesh(k) { return R.entityMesh('keepprops1', (mb) => { const K = Sky.kit(mb), WOOD = [0.45, 0.3, 0.18], DW = [0.32, 0.2, 0.12], CL = [0.55, 0.18, 0.2], IR = [0.25, 0.25, 0.3];
+    const table = (x, z, l, wd, y) => { mb.box(x - wd, y + 0.82, z - l, x + wd, y + 0.92, z + l, WOOD); for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.box(x + sx * (wd - 0.12) - 0.06, y, z + sz * (l - 0.15) - 0.06, x + sx * (wd - 0.12) + 0.06, y + 0.82, z + sz * (l - 0.15) + 0.06, DW); };
+    const bench = (x, z, l, y) => { mb.box(x - 0.2, y + 0.45, z - l, x + 0.2, y + 0.53, z + l, DW); for (const sz of [-1, 1]) mb.box(x - 0.15, y, z + sz * (l - 0.2) - 0.05, x + 0.15, y + 0.45, z + sz * (l - 0.2) + 0.05, DW); };
+    const chair = (x, z, y, face) => { mb.box(x - 0.25, y + 0.45, z - 0.25, x + 0.25, y + 0.52, z + 0.25, DW); for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.box(x + sx * 0.2 - 0.04, y, z + sz * 0.2 - 0.04, x + sx * 0.2 + 0.04, y + 0.45, z + sz * 0.2 + 0.04, DW); mb.box(x - 0.25, y + 0.52, z + face * 0.22 - 0.04, x + 0.25, y + 1.2, z + face * 0.22 + 0.04, DW); };
+    const Y1 = 1, Y2 = 7; /* floor tops, from the hold's own height */
+    for (const x of [-4.5, 0.5, 5.5]) { table(x, 6.5, 2.6, 0.6, Y1); bench(x - 1.0, 6.5, 2.4, Y1); bench(x + 1.0 + (x === 0.5 ? 0 : 0), 6.5, 2.4, Y1); for (let n = 0; n < 4; n++) { const z = 4.6 + n * 1.2; mb.blob(x - 0.12, Y1 + 0.92, z - 0.1, x + 0.12, Y1 + 1.12, z + 0.1, 1, n % 2 ? [0.7, 0.7, 0.74] : [0.6, 0.45, 0.3], { n: 2 }); } } /* three long tables, benches, cups and bowls */
+    chair(0.5, 12.0, Y1 + 1, -1); /* his chair on the dais, by the table */
+    // the kitchen: a rack over the hearth with haunches drying, a pot on the fire, a worktable, herbs hanging from a beam
+    mb.box(10.8, Y1 + 2.6, 6.2, 11.0, Y1 + 2.7, 10.8, IR); for (const z of [6.8, 8.5, 10.2]) { mb.box(10.88, Y1 + 2.1, z - 0.02, 10.92, Y1 + 2.6, z + 0.02, IR); mb.blob(10.65, Y1 + 1.4, z - 0.22, 11.15, Y1 + 2.15, z + 0.22, 0.9, [0.48, 0.2, 0.14], { n: 3 }); }
+    K.drum(11.5, 8.5, Y1, Y1 + 0.7, 0.45, 0.5, [0.18, 0.18, 0.2], { N: 10, course: 0.7 }); K.drum(11.5, 8.5, Y1 + 0.62, Y1 + 0.66, 0.4, 0.4, [0.55, 0.42, 0.2], { N: 10, course: 9, flat: true });
+    table(9.8, 11.5, 1.2, 0.5, Y1); mb.box(9.4, Y1 + 0.92, 11.0, 10.2, Y1 + 0.98, 11.8, [0.75, 0.7, 0.6]); for (let n = 0; n < 3; n++) mb.blob(9.5 + n * 0.25, Y1 + 0.98, 12.1, 9.7 + n * 0.25, Y1 + 1.2, 12.35, 1, [0.85, 0.55, 0.2], { n: 2 });
+    mb.box(8.6, Y1 + 3.8, 12.9, 12.8, Y1 + 3.95, 13.1, DW); for (let n = 0; n < 7; n++) { const x = 9 + n * 0.55; mb.box(x - 0.01, Y1 + 3.3, 12.99, x + 0.01, Y1 + 3.8, 13.01, [0.4, 0.35, 0.25]); mb.blob(x - 0.13, Y1 + 2.9, 12.85, x + 0.13, Y1 + 3.35, 13.15, 1, n % 2 ? [0.4, 0.6, 0.3] : [0.55, 0.62, 0.35], { n: 2 }); }
+    // the barracks: bunks along the wall
+    for (const z of [5, 8.5, 12]) { for (const y of [Y1, Y1 + 1.4]) { mb.box(-12.6, y + 0.5, z - 1.0, -10.8, y + 0.65, z + 1.0, WOOD); mb.box(-12.5, y + 0.65, z - 0.95, -10.9, y + 0.8, z + 0.95, CL); } for (const sz of [-1, 1]) mb.box(-10.9, Y1, z + sz * 0.95 - 0.06, -10.78, Y1 + 2.4, z + sz * 0.95 + 0.06, DW); }
+    // upstairs: his desk and chair, a map on it; heavy cables across the heart room's floor to where the cells stand
+    table(-6.5, 10.5, 0.9, 1.3, Y2); chair(-6.5, 12.0, Y2, 1); mb.box(-7.4, Y2 + 0.92, 10.0, -5.6, Y2 + 0.94, 11.0, [0.85, 0.78, 0.6]); mb.blob(-5.9, Y2 + 0.92, 9.8, -5.6, Y2 + 1.25, 10.1, 1, [0.85, 0.8, 0.7], { n: 2 });
+    for (const [x0, z0, x1, z1] of [[1.2, 4, 4, 8], [1.2, 10, 8, 8], [12.5, 8, 6, 12]]) { const n = 8; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, xa = x0 + (x1 - x0) * t0, za = z0 + (z1 - z0) * t0, xb = x0 + (x1 - x0) * t1, zb = z0 + (z1 - z0) * t1; mb.box(Math.min(xa, xb) - 0.1, Y2, Math.min(za, zb) - 0.1, Math.max(xa, xb) + 0.1, Y2 + 0.16, Math.max(za, zb) + 0.1, [0.15, 0.13, 0.18]); } }
+  }); }
+  function lootMesh(item) { return R.entityMesh('keeploot1:' + item, (mb) => { if (item === 'smokedhaunch') { mb.blob(-0.25, -0.35, -0.2, 0.25, 0.35, 0.2, 0.9, [0.62, 0.28, 0.16], { n: 3 }); mb.box(-0.04, 0.3, -0.04, 0.04, 0.55, 0.04, [0.9, 0.88, 0.8]); } else if (item === 'keepherbs') { for (let n = 0; n < 5; n++) { const a = n * 1.25; mb.blob(Math.cos(a) * 0.08 - 0.08, -0.35, Math.sin(a) * 0.08 - 0.08, Math.cos(a) * 0.08 + 0.08, 0.1, Math.sin(a) * 0.08 + 0.08, 1, [0.4 + n * 0.04, 0.62, 0.3], { n: 2 }); } mb.box(-0.1, 0.05, -0.1, 0.1, 0.12, 0.1, [0.6, 0.45, 0.25]); } else { mb.blob(-0.2, -0.08, -0.2, 0.2, 0.12, 0.2, 1, [0.9, 0.62, 0.25], { n: 3 }); mb.blob(-0.12, 0.08, -0.12, 0.12, 0.16, 0.12, 1, [1, 0.85, 0.4], { n: 2 }); } }); }
+  function entities2() { if (!G || !onEarth()) return []; const p = G.player, out = []; for (const k of sites()) { if (k.core || !st()['v2_' + k.id]) continue; if (Math.hypot(p.x - k.x, p.z - k.z) > 70) continue;
+      out.push({ x: k.x + 0.5, y: k.y, z: k.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh: propMesh(k) });
+      const got = st()['loot_' + k.id] || {}; const bob = Math.sin(performance.now() / 600) * 0.05; for (const L of LOOT) if (!got[L.id]) out.push({ x: k.x + L.a + 0.5, y: k.y + L.y + bob, z: k.z + L.b + 0.5, yaw: performance.now() / 2000, scale: 1, hover: 0, skyMul: 1.25, isStatue: true, mesh: lootMesh(L.item) }); }
+    return out; }
   function near(px, pz, r) { return sites().filter(k => Math.hypot(k.x - px, k.z - pz) <= r); }
   function keepFor() { return null; }
   const st = () => { if (!G.stats.keeps) G.stats.keeps = {}; return G.stats.keeps; };
@@ -180,6 +273,16 @@ const Keeps = (() => {
     for (const k of near(p.x, p.z, 130)) {
       if (k.core && p.y > CORE_TOP + 8) continue; // the Core hold only wakes when you are down there
       const s = st();
+      if (!k.core && !s['v2_' + k.id] && Math.hypot(k.x - p.x, k.z - p.z) < 110) { s['v2_' + k.id] = s['stamped_' + k.id] = s['dressed_' + k.id] = s['tower_' + k.id] = s['steps_' + k.id] = true; if (!taken(k.id)) s['gate_' + k.id] = 0; Combat.clearHold(k.id); try { build2(k); W().ensureAround(Math.floor(k.x / CH), Math.floor((k.z - 40) / CH), 2, 99); steps(k, KW + 3); gates2(k); G.meshPass(99); } catch (e) { console.warn('keep v2:', e.message); } }
+      if (s['v2_' + k.id]) { const d2 = Math.hypot(k.x - p.x, k.z - p.z); lootTick(k, p);
+        if (taken(k.id)) { if (d2 < 80) warriors(k); continue; }
+        if (d2 < 75 && !Combat.forHold(k.id).length) muster2(k);
+        if (d2 > 150 && Combat.forHold(k.id).length) Combat.clearHold(k.id);
+        if (d2 < 60) { const gN = s['gate_' + k.id] || 0, fl = Combat.forHold(k.id);
+          if (gN < 3 && fl.some(f => f.floor === gN) && !fl.some(f => f.floor === gN && f.state !== 'down')) { const heart = gN !== 2 || (typeof Masts === 'undefined' || !Masts.heartFor || Masts.heartFor(k.id)); if (heart) { s['gate_' + k.id] = gN + 1; gates2(k); UI.sfx('quest'); UI.toast(FLOOR2[gN], 'good'); if (gN + 1 === 3) warlord2(k); } else if (!s['hearthint_' + k.id]) { s['hearthint_' + k.id] = true; UI.toast('The floor is clear, but the hatch to the roof will not budge while the heart still hums. Smash the cells.', 'bad'); } }
+          if (gN >= 3 && !fl.some(f => f.floor === 3)) warlord2(k);
+          if (gN >= 3 && fl.some(f => f.floor === 3) && !fl.some(f => f.floor === 3 && f.state !== 'down')) { s['gate_' + k.id] = 4; gates2(k); onBattle(k.id, 'won'); } }
+        continue; }
       if (!s['stamped_' + k.id] && Math.hypot(k.x - p.x, k.z - p.z) < 110) { s['stamped_' + k.id] = true; stamp(k); }
       if (s['stamped_' + k.id] && !s['dressed_' + k.id] && Math.hypot(k.x - p.x, k.z - p.z) < 110) { s['dressed_' + k.id] = true; W().ensureAround(Math.floor(k.x / CH), Math.floor(k.z / CH), 1, 99); dress(k); } /* old worlds get the stronghold look once */
       if (!k.core && s['dressed_' + k.id] && !s['steps_' + k.id] && Math.hypot(k.x - p.x, k.z - p.z) < 110) { s['steps_' + k.id] = true; try { W().ensureAround(Math.floor(k.x / CH), Math.floor((k.z - 30) / CH), 2, 99); steps(k); G.meshPass(99); } catch (e) { console.warn('keep steps off:', e.message); } }
@@ -226,7 +329,7 @@ const Keeps = (() => {
   const WARRIOR_COLS = [{ body: '#3a3448', belly: '#c9b48a', accent: '#7a2aa8', eye: '#c04cff' }, { body: '#2e2a3a', belly: '#a8835a', accent: '#5a2a8a', eye: '#c04cff' }, { body: '#40384a', belly: '#e0b08a', accent: '#8a3ab8', eye: '#c04cff' }];
   function warriors(k) {
     for (let j = 0; j < 3; j++) { const id = 'sb_' + k.id + '_' + j; if (Campaign.hasPerson(id)) continue;
-      const pos = [[-5, 2], [5, 2], [-4, -4]][j]; const cols = Object.assign({}, WARRIOR_COLS[j]); if (taken(k.id)) cols.eye = '#ffe08a';
+      const pos = st()['v2_' + k.id] ? [[-5, -6], [5, -6], [-4, -12]][j] : [[-5, 2], [5, 2], [-4, -4]][j]; const cols = Object.assign({}, WARRIOR_COLS[j]); if (taken(k.id)) cols.eye = '#ffe08a';
       const n = Campaign.spawnPerson(id, ['Bound Guard', 'Bound Archer', 'Bound Captain'][j], 'spellbound', k.x + pos[0], k.z + pos[1], cols, ['warrior']); n.holdId = k.id; n.yaw = Math.PI;
       { const kind = ['guard', 'archer', 'captain'][j], m = Combat.warriorModel(kind, true); n.model = m; n.mesh = R.entityMesh('freed3:' + kind, (mb) => KIN.buildMesh(mb, m)); } /* the same soldiers, with their own eyes back */ }
   }
@@ -244,7 +347,7 @@ const Keeps = (() => {
       FL.forEach(([plan, n, dy], fl) => { if (fl < gN) return; for (const [kind, ox, oz] of plan.slice(0, n)) Combat.spawn(kind, k.x + ox + 0.5, k.y + dy, k.z + oz + 0.5, k.id, lv).floor = fl; }); }
     if (!G.stats.holdFightTold) { G.stats.holdFightTold = true; G.explain('His warriors', 'Inside a hold you fight on foot. Hold a sword or an axe and tap to swing: a sword hits one, an axe cleaves everything in its arc. With a shield in your bag, hold to block; raise it just as a blow lands to parry and stagger them. Your bow works too, and every arrow type has its trick. Catch one from behind and the first hit counts double. A keep has floors: clear the yard and its door opens, clear a floor and the hatch over the ladder opens, and the warlord is on the roof. No wild Kin come inside these walls. Put them all on their knees and the warlord comes down from the dais with his Kin.'); }
   }
-  function inHold(p) { return near(p.x, p.z, 12).some(k => !taken(k.id) && Math.abs(p.y - k.y) < 12); }
+  function inHold(p) { return near(p.x, p.z, 21).some(k => !taken(k.id) && Math.abs(p.y - k.y) < 12); }
   function talkWarrior(n, say) {
     const freed = taken(n.holdId); const k = sites().find(x => x.id === n.holdId) || {};
     // every one of them says something of his own: picked by who he is, and moving on each time you talk to him
@@ -285,5 +388,5 @@ const Keeps = (() => {
   function mapMarks() { if (!onEarth()) return []; const p = G.player; return Citadel.mapMarks().concat(sites().filter(k => st()['seen_' + k.id] || taken(k.id) || (k.core && G.player.has('deepchart'))).map(k => ({ x: k.x, z: k.z, t: taken(k.id) ? '♜' : '☠', name: k.name + (k.core ? ' (deep in the Core)' : '') + (taken(k.id) ? ' (yours)' : '') }))); }
   /* the level of the warlord in an untaken hold near here, so the wild Kin round it can be his: somewhere to train for him */
   const levelNear = (x, z) => { if (!onEarth()) return 0; const S = sites(), nT = S.filter(h => taken(h.id)).length; for (const h of S) if (!h.core && !taken(h.id) && Math.hypot(h.x - x, h.z - z) < 130) return Math.min(72, 56 + nT * 4); return 0; };
-  return { levelNear, gates: (id) => st()['gate_' + id] || 0, isTaken: (id) => taken(id), inHold, init, update, onBattle, tableOpen, near, mapMarks, keepFor, sites, gloom, talkWarrior, finalReady, onFinal, COUNT };
+  return { entities: entities2, KW, levelNear, gates: (id) => st()['gate_' + id] || 0, isTaken: (id) => taken(id), inHold, init, update, onBattle, tableOpen, near, mapMarks, keepFor, sites, gloom, talkWarrior, finalReady, onFinal, COUNT };
 })();
