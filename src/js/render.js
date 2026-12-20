@@ -886,6 +886,16 @@ const R = (() => {
     if (h < 0.0) col = mix(uHorizon, uHorizon * 0.82, clamp(-h * 4.0, 0.0, 1.0));
     float s = max(dot(rd, uSun), 0.0);
     col += uSunCol * (pow(s, 900.0) * 6.0 + pow(s, 60.0) * 0.4 + pow(s, 6.0) * 0.18) * uSunAmt;
+    if (RK > 2.5 && h > -0.03) { /* v322 Halo's ring, drawn in the sky itself and in true perspective (Dude: "the perspective is not what it should be at all"; it was a flat stripe laid over the picture). You stand on a world
+         of radius 1 at about thirty degrees north; the ring lies in the plane of its equator from 1.5 to 2.5 radii out. Each sight line is carried to that plane: where it lands between the two edges there is ring.
+         So it is a great bow from horizon to horizon, broad overhead and drawn thin toward the ends, behind the mesas and behind everything that stands on the ground. */
+      vec3 N = vec3(0.0, 0.5, -0.866); float dn = dot(rd, N); float tt = -0.5 / min(dn, -0.0001);
+      if (dn < 0.0) { vec3 P = rd * tt + vec3(0.0, 1.0, 0.0); float r = length(P);
+        float a = smoothstep(1.48, 1.53, r) * smoothstep(2.5, 2.4, r);
+        a *= 0.6 + 0.4 * sin(r * 41.0) * sin(r * 13.0 + 1.0); a *= 1.0 - 0.8 * smoothstep(1.93, 1.955, r) * smoothstep(2.02, 1.995, r); a *= 1.0 - 0.5 * smoothstep(2.2, 2.215, r) * smoothstep(2.25, 2.235, r);
+        a *= smoothstep(-0.03, 0.12, h);
+        vec3 rc = mix(vec3(1.0, 0.97, 0.88), vec3(1.0, 0.86, 0.62), smoothstep(1.5, 2.5, r));
+        col = mix(col, rc * (1.12 + 0.2 * uNight), a * (0.74 + 0.16 * uNight)); } }
     col = farRanges(rd, col, uHorizon, uZenith);
     if (uClouds > 0.01 && h > 0.0) {
       vec2 uv = rd.xz / (h + 0.12) * 1.4 + vec2(uTime * 0.012, uTime * 0.004);

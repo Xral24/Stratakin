@@ -1086,7 +1086,7 @@ const UI = (() => {
   const PLANETS = {
     earth: [{ name: 'Moon', az: 2.0, el: 0.55, size: 64, css: MOON_CSS }, { name: 'Rust', az: 4.3, el: 0.35, size: 34, css: RUST_CSS }, { name: 'Halo', az: 0.9, el: 0.48, size: 46, css: HALO_CSS, ring: true }],
     moon: [{ name: 'Earth', az: 3.6, el: 0.5, size: 150, css: EARTH_CSS }, { name: 'Rust', az: 5.2, el: 0.3, size: 30, css: RUST_CSS }, { name: 'Halo', az: 1.4, el: 0.6, size: 40, css: HALO_CSS, ring: true }],
-    halo: [{ name: 'Earth', az: 2.4, el: 0.42, size: 54, css: EARTH_CSS }, { name: 'Moon', az: 2.55, el: 0.36, size: 16, css: MOON_CSS }, { name: 'Rust', az: 5.0, el: 0.5, size: 40, css: RUST_CSS }, { name: 'Ring', az: 0.0, el: 0.0, size: 0, css: '', band: true }],
+    halo: [{ name: 'Earth', az: 2.4, el: 0.42, size: 54, css: EARTH_CSS }, { name: 'Moon', az: 2.55, el: 0.36, size: 16, css: MOON_CSS }, { name: 'Rust', az: 5.0, el: 0.5, size: 40, css: RUST_CSS }], /* v322 the ring is drawn by the sky itself now (render.js), in perspective and behind the land */
   };
   let skyBuilt = null;
   function renderSky(cam, world, rs) {
