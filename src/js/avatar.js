@@ -41,6 +41,19 @@ const Avatar = (() => {
     topknot: (H, c) => { H.blob(-0.3, 1.55, -0.31, 0.3, 1.93, 0.2, 0.9, c, { n: 4, tap: [0.98, 0.9] }); H.tube([[0, 1.9, 0], [0, 2.12, 0]], [0.09, 0.07], c, { segs: 6, cap0: 'none', cap1: 'none' }); H.ball(0, 2.18, 0, 0.11, c, { n: 3 }); H.ring(0, 2.06, 0, 0.085, 0.085, 0.015, '#c94c4c'); },
     crownbraid: (H, c) => { H.blob(-0.3, 1.55, -0.31, 0.3, 1.93, 0.2, 0.9, c, { n: 4, tap: [0.98, 0.9] }); const pts = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * 6.283; pts.push([Math.cos(a) * 0.3, 1.8 + Math.sin(a * 8) * 0.012, Math.sin(a) * 0.3]); } H.tube(pts, pts.map((p, i) => 0.05 + 0.015 * Math.sin(i * 2.4)), c, { segs: 6, cap0: 'none', cap1: 'none' }); },
   };
+  /* v319 (Dude, 20 Dec: the human figures "still look generic ... put the 3 ears back on ... the body is too humanoid ... lean into your defaults"): the folk are the folk again, three
+     fin ears a side, the marks on the face, the big fists and boots. The two big heads of hair made for the human trial are kept, cut to fit this head; small horns are there to be worn. */
+  const curve = (pts, rad, n) => { const P = [], Rr = [], g = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))]; for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < n; k++) { const t = k / n, p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2); P.push([0, 1, 2].map(c => 0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t * t + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t * t * t))); Rr.push(rad[i] + (rad[i + 1] - rad[i]) * t); } P.push(pts[pts.length - 1]); Rr.push(rad[rad.length - 1]); return [P, Rr]; };
+  const dk = (c) => U.rgbToHex(U.mixColor(U.hexToRgb(c), [0, 0, 0], 0.2));
+  HAIR.wave = (H, c) => { const R = 0.29, hy = 1.6; H.blob(-0.3, 1.55, -0.31, 0.3, 1.95, 0.22, 0.9, c, { n: 4, tap: [0.98, 0.9] }); /* a mop swept hard to one side in thick soft spikes, a lock down over the brow */
+    const SP = [[-0.55, 0.8, 0.35, 0.9, 1.0, 0.1, 1.0], [-0.15, 1.0, 0.25, 0.8, 1.0, 0.0, 1.25], [0.3, 1.0, 0.1, 0.9, 0.9, -0.1, 1.35], [0.65, 0.8, 0.0, 1.0, 0.6, -0.1, 1.15], [-0.75, 0.6, 0.0, 0.5, 0.9, -0.3, 0.85], [0.1, 0.9, -0.5, 0.7, 0.8, -0.7, 1.15], [-0.4, 0.7, -0.6, 0.3, 0.6, -0.9, 1.0], [0.5, 0.6, -0.65, 0.9, 0.4, -0.8, 1.05], [0.0, 0.35, -0.9, 0.4, 0.1, -1.0, 0.85]];
+    SP.forEach(([x, y, z, dx, dy, dz, L], i) => { const l = Math.hypot(dx, dy, dz), d = [dx / l, dy / l, dz / l], b0 = [x * R, hy + y * R, z * R], pts = [], rr = []; for (let k = 0; k <= 4; k++) { const t = k / 4; pts.push([b0[0] + d[0] * L * R * t + 0.3 * R * t * t, b0[1] + d[1] * L * R * t - 0.1 * R * t * t, b0[2] + d[2] * L * R * t]); rr.push(R * 0.44 * Math.pow(1 - t, 0.8) + 0.006); } H.tube(pts, rr, i % 3 === 2 ? dk(c) : c, { segs: 6, cap0: 'round', cap1: 'round' }); });
+    for (const [x, dx, L] of [[-0.45, 0.1, 0.3], [0.0, 0.3, 0.5], [0.45, 0.3, 0.3]]) { const b0 = [x * R, hy + R * 0.95, R * 0.7]; H.tube([b0, [b0[0] + dx * R * 0.5, b0[1] - L * R * 0.5, b0[2] + R * 0.3], [b0[0] + dx * R, b0[1] - L * R, b0[2] + R * 0.28]], [R * 0.24, R * 0.19, 0.006], c, { segs: 5, cap0: 'round', cap1: 'round' }); } };
+  HAIR.mane = (H, c) => { const R = 0.29, hy = 1.6; H.blob(-0.32, 1.52, -0.34, 0.32, 1.97, 0.22, 0.9, c, { n: 4, tap: [0.98, 0.9] }); /* a fringe swept across and a ponytail as thick as her arm, curving out to one side */
+    for (let k = 0; k < 5; k++) { const t = k / 4, x0 = R * (0.7 - t * 0.5); H.tube([[x0, hy + R * (1.0 - t * 0.05), R * 0.6], [x0 - R * 0.45, hy + R * (0.78 - t * 0.08), R * 0.98], [x0 - R * (0.9 + t * 0.12), hy + R * (0.42 - t * 0.15), R * 0.86]], [R * 0.2, R * 0.18, 0.008], k % 2 ? dk(c) : c, { segs: 6, cap0: 'round', cap1: 'round' }); }
+    const [pp, rr] = curve([[0, hy + R * 0.85, -R * 0.85], [R * 0.25, hy + R * 1.3, -R * 1.2], [R * 1.05, hy + R * 0.9, -R * 1.1], [R * 1.5, hy - R * 0.3, -R * 0.85], [R * 1.25, hy - R * 1.4, -R * 0.65], [R * 1.65, hy - R * 2.2, -R * 0.45], [R * 1.4, hy - R * 2.8, -R * 0.3]], [R * 0.26, R * 0.36, R * 0.4, R * 0.36, R * 0.3, R * 0.2, 0.01], 5); H.tube(pp, rr, c, { segs: 8, cap0: 'round', cap1: 'round' });
+    H.ring(R * 0.12, hy + R * 1.08, -R * 1.05, R * 0.3, R * 0.3, R * 0.07, '#3a7a6a'); };
+  const horns = (H, c) => { for (const sd of [-1, 1]) { H.cone([sd * 0.15, 1.84, 0.12], [sd * 0.45, 1, 0.15], 0.2, 0.06, c, { segs: 6 }); H.ring(sd * 0.15, 1.85, 0.12, 0.062, 0.062, 0.014, dk(c)); } };
   // face paint: patches laid on the face, following its curve
   /* paint follows the curve of the face: a band is laid in short pieces, each sitting on the surface, never one flat board cutting through the head */
   const strip = (H, x0, x1, yT, yB, c) => { const n = 10; for (let i = 0; i < n; i++) { const a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n; H.plate([[a, yT, H.faceZ(a, yT) + 0.004], [b, yT, H.faceZ(b, yT) + 0.004], [b, yB, H.faceZ(b, yB) + 0.004], [a, yB, H.faceZ(a, yB) + 0.004]], 0.006, c); } };
@@ -84,17 +97,17 @@ const Avatar = (() => {
   }
   function model(s) {
     const L = look();
-    if (KIN.folkModel && !(G && G.stats && G.stats.boxLook)) { try { const m = KIN.folkModel(spec(s, L)); if (m) { m.player = true; return m; } } catch (e) {} }
+    if (KIN.folkModel && G && G.stats && G.stats.figLook) { /* v319 the human figure is only kept behind a switch */ try { const m = KIN.folkModel(spec(s, L)); if (m) { m.player = true; return m; } } catch (e) {} }
     return boxModel(s);
   }
   function boxModel(s) {
     const L = look(); const sp = species(s); sp.colors = Object.assign({}, sp.colors); if (L.tone) sp.colors.belly = L.tone; if (L.outfit) sp.colors.body = L.outfit; if (L.trim) sp.colors.accent = L.trim;
-    const styled = L.hair && HAIR[L.hair] && !s.deco.some(d => d === 'crown' || d === 'visor' || d === 'hat');
+    const capped = s.deco.some(d => d === 'crown' || d === 'visor' || d === 'hat' || d === 'lamp'), hairK = L.hair && HAIR[L.hair] ? L.hair : (!capped ? (L.build === 'woman' ? 'mane' : 'wave') : null); const styled = !!hairK && !capped;
     if (L.build) sp.build = L.build;
     if (styled) sp.bald = true; else if (L.hairCol) sp.hair = L.hairCol;
     const m = KIN.model(sp, 2); for (const d of s.deco) KIN.decorate(m, d);
     const H = KIN.partHelpers(m); H.bone = 1;
-    if (styled) HAIR[L.hair](H, L.hairCol || '#3a2a1a');
+    if (styled) HAIR[hairK](H, L.hairCol || (hairK === 'mane' ? '#7a3626' : hairK === 'wave' ? '#6e4426' : '#3a2a1a')); if (L.horns && !capped) horns(H, L.hornCol || '#e8dcc0');
     if (L.paint && PAINT[L.paint]) PAINT[L.paint](H, L.paintCol || '#e0302a');
     if (L.wearing === 'bandana') { /* a black neckerchief pulled up over the nose, the knot behind the head */
       for (let y = 1.47; y > 1.26; y -= 0.035) strip(H, -0.27, 0.27, y, y - 0.04, '#1c1c22');
@@ -185,5 +198,5 @@ const Avatar = (() => {
     return out;
   }
   function portrait(cv, s, size) { KIN.portrait(cv, species(s), 2, size, model(s)); }
-  return { init, SKINS, skin, unlocked, entity, thirdCam, portrait, model, mesh };
+  return { init, SKINS, skin, unlocked, entity, thirdCam, portrait, model, mesh, HAIR, horns };
 })();

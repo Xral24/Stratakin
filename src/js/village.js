@@ -1762,10 +1762,11 @@ const Village = (() => {
     const sp = villagerSpecies(i, role, vid, style);
     if (typeof Garb !== 'undefined') try { Garb.apply(sp, name, role); } catch (e) {}
     const child = role === 'villager' && (kid === true || (kid !== false && U.strHash((vid || 's') + ':' + i + ':kid') % 4 === 0)); if (child) { sp.build = 'slim'; sp.hairVar = U.strHash((vid || 's') + ':' + i) % 3; } /* one villager in four is a child */
-    let m = KIN.model(sp, 2);
+    const mane = name === 'Maren' && typeof Avatar !== 'undefined' && Avatar.HAIR && Avatar.HAIR.mane; if (mane) sp.bald = true; /* v319 Maren keeps her big ponytail */
+    let m = KIN.model(sp, 2); if (mane) { const H = KIN.partHelpers(m); H.bone = 1; mane(H, '#7a3626'); }
     const garbAfter = () => { if (typeof Garb !== 'undefined') try { Garb.after(m, name, role); } catch (e) {} };
     if (style === 'alien') KIN.decorate(m, 'alien'); else if (style === 'halo') KIN.decorate(m, 'veil'); else if (style === 'atlantis') KIN.decorate(m, 'merfolk'); else if (style === 'sea') KIN.decorate(m, 'reef'); else if (style === 'frontier' && role !== 'hermit' && role !== 'traveller') KIN.decorate(m, 'hat');
-    if ((role === 'elder' && (style === 'land' || !style)) || role === 'voodoo' || role === 'fisher' || role === 'traveller' || role === 'hermit') KIN.decorate(m, role);
+    if ((role === 'elder' && (style === 'land' || !style)) || role === 'voodoo' || role === 'fisher' || role === 'traveller' || role === 'hermit') { if (!mane) KIN.decorate(m, role); }
     if (role === 'elder' && style === 'frontier') KIN.decorate(m, 'star');
     { /* everyday dress, the same on the same person every time */ const hh = U.strHash((vid || 's') + ':' + i + ':garb'), tint = CLOTH[(hh >> 3) % CLOTH.length];
       if (role === 'banker') { KIN.decorate(m, 'banker'); if (world.preset.id !== 'earth' && KIN.tyrSuit) KIN.tyrSuit(m, world.preset.id === 'moon' ? 'moon' : 'halo'); } /* the same man on every world: the hat and the tails, with the Moon's breather rig or Halo's goggles over the top */
@@ -1780,7 +1781,7 @@ const Village = (() => {
     const v = vid ? villages.get(vid) : null;
     garbAfter();
     { const cm = KIN.folkFor ? KIN.folkFor({ name, role, style, shop, vid, i, child, sp }) : (KIN.castModel && KIN.castModel(name)); if (cm) { m = cm; } } /* v305 the cast, v306 everybody: drawn as figures of their own */
-    return { id: i, role, name, shop, shopTitle: shop ? shopDef(shop, v).title : null, x: x + 0.5, y, z: z + 0.5, yaw: Math.random() * 6.28, tx: x + 0.5, tz: z + 0.5, wait: 2 + Math.random() * 4, model: m, child, scale: child ? 0.64 : role === 'elder' ? 1 : 0.93 + (U.strHash((vid || 's') + ':' + i) % 100) / 100 * 0.14, hover: 0, mesh: R.entityMesh('npc5:' + (vid || '') + ':' + i + ':' + (name || '') + ':' + role + ':' + style + (child ? ':k' : '') + (role === 'banker' ? ':' + world.preset.id : ''), (mb) => KIN.buildMesh(mb, m)), skyMul: 1, hidden: false, home: { x: x + 0.5, z: z + 0.5 } };
+    return { id: i, role, name, shop, shopTitle: shop ? shopDef(shop, v).title : null, x: x + 0.5, y, z: z + 0.5, yaw: Math.random() * 6.28, tx: x + 0.5, tz: z + 0.5, wait: 2 + Math.random() * 4, model: m, child, scale: child ? 0.64 : role === 'elder' ? 1 : 0.93 + (U.strHash((vid || 's') + ':' + i) % 100) / 100 * 0.14, hover: 0, mesh: R.entityMesh('npc6:' + (vid || '') + ':' + i + ':' + (name || '') + ':' + role + ':' + style + (child ? ':k' : '') + (role === 'banker' ? ':' + world.preset.id : ''), (mb) => KIN.buildMesh(mb, m)), skyMul: 1, hidden: false, home: { x: x + 0.5, z: z + 0.5 } };
   }
   // ---- inside a town: shops with their own troubles. Freeing the town opens the gates; some of the shops still need you ----
   const PROBLEMS = {
