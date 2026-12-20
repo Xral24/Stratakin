@@ -1740,3 +1740,9 @@ Dude, 20 Dec, on the Halo mast still: "I can still see that line... the Ring of 
 - A gerenuk, the long-necked desert gazelle, drawn out finer: pale gold coat, long neck with a pale throat, cloven hooves, four broad veined dragonfly wings a side on wing bones with an amber spot near each tip, lyre horns ringed at the root that meet in a heart with a drop of amber hung in it, amber "eyes" with dark pupils down the neck and flanks, three long tail plumes, one tilted ring of gold beads turning round it.
 - Head built by hand: skull, long muzzle as the upper jaw with a row of small teeth, dark mouth, slim lower jaw on a `jaw` bone with tongue and front teeth, leaf ears, the gazelle's dark face line.
 - Seen front, side, back and head close up from the front. All models build.
+
+## v325: Moon Kin ride light, not air
+- No Moon native flaps a wing any more. `moonSail(m, sp)` wraps `KIN.model`: for a species whose home body is the Moon, every `wing` bone is marked `sail` and its parts are made pale (lit, if they are separate blades; only paled if they belong to the one skin). geo.js holds a sail open and trims it slowly instead of beating it.
+- Affects the Ionit line (3 forms), Ionfly and Ionlamp, the sickle line (3 forms) and Solvubo. The Glintlet line's later forms fly without wing bones and are untouched.
+- The Moon's Gale prefix was "Aero": now "Drift" (Driftslice, Driftsickle, Driftscythe, Drifthop, Driftjerb, Driftvault...). Names are derived, so saves follow.
+- Seen as stills only. The slow trim has not been watched moving. The shapes are still wing shapes: this changes what they are made of and how they move, not their outline.

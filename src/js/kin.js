@@ -632,7 +632,7 @@ const KIN = (() => {
     h_scarab: ['grub', 'roller', 'bearer'], h_girdle: ['skink', 'girdle', 'ouro'], h_camel: ['calf', 'hump', 'dromed'], h_hoop: ['spoke', 'wheel', 'gyre'], h_meerkat: ['pup', 'watch', 'dial'], h_frill: ['frill', 'ruff', 'corona'], h_glass: ['grain', 'glaze', 'vitrum'],
     h_winder: ['coil', 'hoop', 'boros'], h_chain: ['link', 'chain', 'toll'], h_flamingo: ['chick', 'mingo', 'nimbus'], h_sunbird: ['tweet', 'dart', 'solaris'], h_annulet: ['ring', 'twine', 'armil'], h_sundog: ['whelp', 'hound', 'parhel'], h_halite: ['cube', 'cluster', 'crown'], h_brine: ['nip', 'shrimp', 'regent'], h_lens: ['fry', 'lens', 'spectra'],
     h_oryx: ['fawn', 'oryx', 'lyre'], h_tortoise: ['hatch', 'dome', 'vault'], h_dune: ['ripple', 'barchan', 'erg'], h_lamp: ['wick', 'lamp', 'brazier'], h_cactus: ['bud', 'saguaro', 'bloom'], h_rope: ['knot', 'rope', 'charm'], h_ammonite: ['curl', 'ammon', 'pyrite'], h_roadrunner: ['dash', 'runner', 'blaze'], h_dragonfly: ['nymph', 'darner', 'glint'], h_mirage: ['shimmer', 'mirage', 'oasis'], h_pearl: ['spat', 'clam', 'nacre'], h_triops: ['tad', 'shield', 'triops'] };
-  const NAT_TOK = { moon: { Stone: 'Rego', Void: 'Umbra', Light: 'Luma', Frost: 'Cryo', Gale: 'Aero', Spark: 'Ion', Flame: 'Sol', Tide: 'Tidal', Bloom: 'Lichen' },
+  const NAT_TOK = { moon: { Stone: 'Rego', Void: 'Umbra', Light: 'Luma', Frost: 'Cryo', Gale: 'Drift', Spark: 'Ion', Flame: 'Sol', Tide: 'Tidal', Bloom: 'Lichen' },
     halo: { Stone: 'Mesa', Void: 'Dusk', Light: 'Aure', Frost: 'Sal', Gale: 'Sirra', Spark: 'Volt', Flame: 'Helio', Tide: 'Brine', Bloom: 'Cacti' } };
   const NAT_COL = { moon: { Stone: ['#8790b4', '#ffdf8a'], Void: ['#4a4378', '#c58bff'], Light: ['#d8c88e', '#fff6c0'], Frost: ['#78c2e6', '#b8fbff'], Gale: ['#86cfc4', '#d8fff4'], Spark: ['#6f7ad6', '#fff06a'], Flame: ['#c66f86', '#ffa070'], Tide: ['#5f8fdc', '#7adcff'], Bloom: ['#7fc09a', '#c0ff9a'] },
     halo: { Stone: ['#c89868', '#ffb86a'], Void: ['#7a4468', '#ff7ad0'], Light: ['#e6c462', '#fffbe0'], Frost: ['#dfa79c', '#e4fbff'], Gale: ['#e2bc80', '#fff2cc'], Spark: ['#e8d070', '#fff7a0'], Flame: ['#e89a4a', '#ffd23a'], Tide: ['#e0a890', '#7af0e0'], Bloom: ['#a4b85c', '#e4ff8a'] } };
@@ -1137,7 +1137,12 @@ const KIN = (() => {
     put(['froglet', 'riverfrog', 'sumofrog'], (c) => { const h = c.hp; c.B(13, 'part', [0, h[1] - 0.05, h[2] + 0.06]); c.ball(0, h[1] - 0.06, h[2] + 0.08, 0.09, '#f2c84a', { n: 3 }); /* v253: tucked inside the throat at rest, so it swells from under the chin */ /* a throat sac under the chin: flat at rest, a drum as big as its head when it sings */
       return { ops: [{ i: 13, s0: [0.12, 0.12, 0.12], s: [2.2, 2.0, 2.2], pulse: 8 }, { all: true, not: [13], s: [1.08, 0.94, 1.08] }], idle: 0.05 }; });
     return R; })();
-  function model(sp, stage) {
+  /* v325 (Dude: Moon Kin must be built for how they would move on their world; wings in a vacuum were still open). A Kin of the Moon does not fly on air. What looks like a wing is a sail: a film that takes the light and the charge
+     off the dust and rides it. So every wing on a Moon native is made a lit film, pale and glowing, and its bone is marked a sail: it never flaps, it is held open and trimmed (geo.js). */
+  function moonSail(m, sp) { try { if (!m || !sp || !sp.home || sp.home.body !== 'moon' || !m.bones || !m.boxes) return m; const wb = new Set(); (Array.isArray(m.bones) ? m.bones : Object.values(m.bones)).forEach((b, i) => { if (b && b.kind === 'wing') { b.sail = true; wb.add(Array.isArray(m.bones) ? i : -1); } }); if (!Array.isArray(m.bones)) for (const k of Object.keys(m.bones)) if (m.bones[k] && m.bones[k].kind === 'wing') wb.add(+k); if (!wb.size) return m;
+      for (const p of m.boxes) if (wb.has(p.bone) && typeof p.c === 'string' && !p.emis) { p.c = hexMix(p.c, '#e6fbff', p.sk ? 0.62 : 0.5); if (!p.sk) p.emis = true; } /* a wing that is part of the one skin keeps its smooth surface and is only made pale; a separate blade is lit */ m.sail = true; } catch (e) {} return m; }
+  function model(sp, stage) { return moonSail(model0(sp, stage), sp); }
+  function model0(sp, stage) {
     const form = formOf(sp, stage); const shape = form.shape; stage = form.look; // the body this stage has, drawn as grown-up as it looks
     const s = (sp.size || 1) * (stage === 1 ? 0.78 : stage === 2 ? 1.05 : 1.4) * (1 + 0.04 * Math.min(6, sp.gen || 0));
     const C = sp.colors; const f = sp.feat || {}; const dm = sp.dims || { w: 1, l: 1, h: 1 };
