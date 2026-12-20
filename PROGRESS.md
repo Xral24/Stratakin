@@ -1760,3 +1760,8 @@ Game artifact is at v325 (commit 6eb897a, artifact version 1797789887-89df).
 Dude, from a new game: "the lips don't match the jaws at all ... the jaw doesn't have to be the width of the whole face ... It looks terrible."
 - The whole lower face is fixed again (cheeks, sides, back). The moving jaw is only a chin and lower lip the width of the lips (`MW`), set a little proud of the face, hinged low and behind so it drops and comes slightly forward. Upper and lower lip are the same width as it. Dark mouth, upper teeth, lower teeth and tongue sit behind it.
 - Seen shut and open, front, three-quarter and side. Not seen in a real conversation.
+
+## v327: the built jaw taken off the folk
+Dude: "even that just looks weird... you literally drawn Chucky... forget the jaws on them."
+- The folk head (player and villagers) is back to the one soft shape and the small mouth that opens as they talk, exactly as before v319. The hair, horns option and three ears stay.
+- RULE: no built jaws on the folk. Built jaws are for creatures (Kin, legendaries), not for the people.
