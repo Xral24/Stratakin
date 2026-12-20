@@ -6,7 +6,7 @@
 const Rust = (() => {
   let G = null, sq = null, camp = null, tick = 0, cageE = null;
   const WHO = ['Sump', 'Brindle'], WINDOW = 3;
-  function init(g) { G = g; sq = null; camp = null; tick = 0; cageE = null; }
+  function init(g) { G = g; sq = null; camp = null; tick = 0; cageE = null; inf = null; }
   const S = () => G.stats.rust || (G.stats.rust = { wins: 0, losses: 0, next: 0, taken: null, market: [] });
   const day = () => G.dayCount || 0;
   const wd = (d) => (typeof WORLD_W === 'number' && WORLD_W > 0) ? U.mod(d + WORLD_W / 2, WORLD_W) - WORLD_W / 2 : d;
@@ -26,6 +26,28 @@ const Rust = (() => {
   function clear(o) { if (!o) return; for (const n of o.men || []) Village.dropLoose(n); if (o.e) { try { Wild.remove(o.e); } catch (err) { /* gone already */ } } }
   /* ---- the ambush ---- */
   /* Late on they turn. Once you have broken a Splice lab open, the next time they step out it is not to rob you: they have been inside one, and seen what their Black Links were copied from. They hand the Links over, fetch back anything of yours they sold, and that is the end of the thieving */
+  /* v315 INFORMANTS (Dude, 20 Dec: "they should give us a tip or give us some information every time, but then on the last one, maybe not, because they get caught that they've been
+     helping us"). Once they have turned (or you have beaten them twice), Sump and Brindle are done carrying his crates. Near every keep he still holds they are camped off in the dead
+     ground with a fire going, and they tell you what they saw from the inside. A tip is worth having: the relays marked on your map, their feed cables cut so they fold in half the
+     blows, and the beat of the dome's flicker so the gap is wider for you. At the last keep there is no fire: the cart is on its side and Crale's ring is burned into the tailboard. */
+  let inf = null;
+  const TIPS = [['Sump: Sit. Quietly. We are not here and neither are you.', 'Brindle: We hauled the cells into that one. Three relays out in the haze, and I have marked where.', 'Sump: She cut the feed cable on each. They will hold the dome up, but they will fold in half the blows.', 'Brindle: And the dome skips. Flash, count two, go. It hangs longest on the gate side.'],
+    ['Brindle: You took your time. He has the kettle on.', 'Sump: This one I know. I carried the warlord\'s dinner up the back stair for a week. There is a haunch over the hearth. Do not leave it for them.', 'Brindle: Relays. Three. On your map now. I had the covers off them last night, so they are soft.', 'Sump: When the dome stutters, it stutters twice. Go on the second. You will have longer than you think.'],
+    ['Sump: Before you say anything: we did not follow you. We were here first.', 'Brindle: We were here second. Crale\'s men were here first. Keep your voice down.', 'Sump: The relays are marked. Brindle loosened every bolt she could reach, which is all of them, she is very thorough.', 'Brindle: The dome drops its guard when the mast light blinks. Watch the red light, not the dome.'],
+    ['Brindle: He has not slept. He thinks every crow is Crale.', 'Sump: Every crow might be Crale. Listen. Three relays, on your map. Soft, all three, she saw to it.', 'Brindle: The heart is upstairs past the study. The hatch to the roof will not open until it is dark. We watched them test it.', 'Sump: And the gap in the dome is wide tonight. We may have left a spanner in something.']];
+  function infSpot(k) { const w = G.world, h = U.strHash('rustcamp:' + k.id) >>> 0; for (let t = 0; t < 12; t++) { const a = (h % 628) / 100 + t * 0.52, x = Math.round(k.x + Math.sin(a) * 58), z = Math.round(k.z + Math.cos(a) * 58), ci = w.colInfo(x, z); if (ci && !ci.lost && ci.h > SEA + 1) return { x, z, y: ci.h + 1 }; } return null; }
+  function tipTalk(k) { const s = S(); if (s['tip_' + k.id]) { Dialogue.show('The Rustcoats', ['Sump: We have told you what we know. Go on. We will put the fire out behind you.', 'Brindle: Watch the red light.']); return; }
+    s['tip_' + k.id] = true; s.tips = (s.tips || 0) + 1; const first = !s.turned; s.turned = true; s.next = 1e9; const lines = (first ? ['Sump: Put it away. We are not here for your Kin. Not any more.', 'Brindle: We took a job flying his cells. We looked in a crate that was not cells. It was Kin, with collars already on.', 'Sump: Garrow stock, every one. We are crooks. We are not that.'] : []).concat(TIPS[(k.i || 0) % TIPS.length]);
+    Dialogue.show('The Rustcoats', lines, () => { UI.sfx('quest'); UI.toast(`A tip on ${k.name}: its three relays are on your map and will fold in half the blows, and the gap in its dome is wider.`, 'good'); }); }
+  function infTick(p) { if (typeof Keeps === 'undefined' || typeof Masts === 'undefined' || !G.world || G.world.preset.id !== 'earth' || Battle.active) return; const s = S(); if (!(s.turned || s.wins >= 2)) return;
+    const ks = Keeps.sites().filter(k => !k.core), left = ks.filter(k => !Keeps.isTaken(k.id)), near = left.filter(k => dist(k.x, k.z) < 170).sort((a, b) => dist(a.x, a.z) - dist(b.x, b.z))[0];
+    if (inf && (!near || inf.keep !== near.id) && dist(inf.x, inf.z) > 60) { clear(inf); inf = null; } if (!near) return;
+    if (inf) { if (inf.wreck && dist(inf.x, inf.z) < 9 && !s.wreckSeen) { s.wreckSeen = true; UI.sfx('hurt'); Dialogue.show('The Rustcoats\' cart', ['No fire. The cart is on its side with a wheel off, and the crates have been gone through.', 'Brindle\'s crowbar is in the mud, bent. Sump\'s rag is tied to the shaft, and it is not a knot he would tie.', 'Burned into the tailboard, still warm: a ring. The Garrow mark. Crale found out who has been talking.', 'There are cart tracks, and they do not go to the keep. They go the way the Citadel is.']); } return; }
+    const sp = infSpot(near); if (!sp || dist(sp.x, sp.z) > 130) return; const y = ground(sp.x, sp.z, sp.y) != null ? ground(sp.x, sp.z, sp.y) : ground(sp.x, sp.z, p.y); if (y == null) return; const w = G.world, last = s.caught || (left.length === 1 && ks.length > 1 && (s.tips || 0) >= 1);
+    if (last) { s.caught = true; if (!s['wreck_' + near.id]) { s['wreck_' + near.id] = true; w.setBlock(sp.x, y + 1, sp.z, B.CART); w.setBlock(sp.x + 1, y + 1, sp.z + 1, B.CRATE); w.setBlock(sp.x - 2, y + 1, sp.z, B.CRATE); w.setBlock(sp.x - 1, y + 1, sp.z - 2, B.BARREL); w.setBlock(sp.x + 2, y + 1, sp.z - 1, B.FIREPIT); try { G.meshPass(99); } catch (e) {} } inf = { keep: near.id, x: sp.x, z: sp.z, men: [], wreck: true }; return; }
+    if (!s['camp_' + near.id]) { s['camp_' + near.id] = true; w.setBlock(sp.x, y + 1, sp.z + 3, B.CAMPFIRE); w.setBlock(sp.x + 3, y + 1, sp.z + 2, B.CART); w.setBlock(sp.x - 3, y + 1, sp.z + 2, B.CRATE); try { G.meshPass(99); } catch (e) {} }
+    const ms = men(sp.x, sp.z, y); for (const n of ms) { n.onTalk = () => tipTalk(near); n.tag = 'Rustcoat'; } inf = { keep: near.id, x: sp.x, z: sp.z, men: ms };
+    if (!s.infSeen) { s.infSeen = true; UI.toast('Smoke, low down, off to one side of the keep. Somebody has a fire going in the dead ground.'); } }
   function turnScene() { const s = S(), p = G.player; s.turned = true; s.next = 1e9; const backs = (s.market || []).splice(0); const names = [];
     for (const e of backs) { try { const k = KIN.deserialize(e.data); k.hp = KIN.stats(k).hp; G.addKin(k); names.push(e.name); } catch (err) {} }
     if (typeof Linkdown !== 'undefined') { try { Linkdown.giveThread('blacklink'); } catch (err) {} } G.shards += 200; UI.sfx('quest');
@@ -64,7 +86,7 @@ const Rust = (() => {
     if (t.w !== G.worldId) return; const d = dist(t.x, t.z); if (!camp && d < 70) { const p = G.player; let y = null, x = t.x, z = t.z; for (let i = 0; i < 14 && y == null; i++) { x = t.x + (i ? Math.round((Math.random() - 0.5) * 16) : 0); z = t.z + (i ? Math.round((Math.random() - 0.5) * 16) : 0); y = ground(x, z, G.world.groundY(x, z, 200) || p.y); } if (y == null) return;
       camp = { x, z, y, men: men(x, z, y), e: theirKin(x, z + 2.4, ground(x, z + 2.4, y) || y, 2), n: 0, at: 'camp', said: false }; }
     else if (camp && d > 110 && !Battle.active) { clear(camp); camp = null; cageE = null; } }
-  function update(dt) { if (!G || !G.player) return; tick -= dt; if (tick > 0) return; tick = 1.5; const p = G.player;
+  function update(dt) { if (!G || !G.player) return; tick -= dt; if (tick > 0) return; tick = 1.5; const p = G.player; try { infTick(p); } catch (e) { if (!update._w) { update._w = 1; console.warn('rust inf:', e.message); } } if (S().caught && sq) { clear(sq); sq = null; }
     try { tendCamp(); } catch (err) { console.warn('rust: ' + err.message); }
     const unseen = typeof Veil !== 'undefined' && Veil.hidden(); /* v187: hidden by Veilwisp, they walk straight past */
     if (sq) { const d = dist(sq.x, sq.z); if (!sq.said && d < 6.5 && !Battle.active && !unseen) meet(); else if (d > 70 && !Battle.active) { clear(sq); sq = null; UI.toast('The two in the rust-red coats do not follow. They will try somebody easier.'); } }
@@ -83,5 +105,5 @@ const Rust = (() => {
   /* rows for the Kin Sale Yard: anything of yours they sold on */
   function rows() { const s = G && G.stats.rust; if (!s || !s.market || !s.market.length) return []; return s.market.map((e, i) => ({ service: 'rustbuy', idx: i, name: `The back room: ${e.name}`, sub: 'Briggs does not ask where it came from and would rather you did not either. It knows you through the bars.', price: e.price, btn: 'Buy back' })); }
   function buyBack(i) { const s = S(), e = s.market[i]; if (!e) return false; if (G.shards < e.price) { UI.toast('Not enough Shards.', 'bad'); return false; } G.shards -= e.price; s.market.splice(i, 1); const k = KIN.deserialize(e.data); k.hp = KIN.stats(k).hp; const where = G.addKin(k); UI.toast(`${e.name} is yours again${where === 'party' ? '' : ', and gone to your box'}. It does not let go of your sleeve for a while.`, 'good'); return true; }
-  return { coat, init, update, entities, fightEnd, rows, buyBack, victim, _ambush: ambush, _meet: meet, get squad() { return sq; }, get camp() { return camp; }, WINDOW };
+  return { get informants() { return inf; }, coat, init, update, entities, fightEnd, rows, buyBack, victim, _ambush: ambush, _meet: meet, get squad() { return sq; }, get camp() { return camp; }, WINDOW };
 })();

@@ -1673,3 +1673,9 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - A keep's arch is lit only once the keep is settled (the elder's deal). Stormspire's is lit once the storm cells have first been cut, the plant's once the heat cores are dead (sticky flags in G.stats.portals). Walk into a lit arch: a list of the other lit arches by distance, a white-teal flash, and you step out of the other one. A dead arch says why.
 - Also fixed: the lightning bolt meshes were passing their glow flag in the wrong argument (mb.box sky/emissive), so bolts may not have been glowing; the hall's upper wall lights removed (they stuck out as cubes).
 - Not built: the Citadel's locked arch (with the heist).
+
+## v315 — the Rustcoats as informants, and their capture
+- Dude, 20 Dec: the pair "should give us a tip ... every time, but then on the last one, maybe not, because they get caught that they've been helping us".
+- rust.js: once turned (or beaten twice; their first camp talk then covers why they quit), Sump and Brindle camp about 58 blocks off every keep he still holds: a fire, their cart, a crate. Talk to them for that keep's tip (four bickering variants). A tip marks the keep's three relays on the map (🔧), halves the relays' hp, and widens the gap in that keep's dome by 0.3 s.
+- At the last surface keep, if they have tipped you at least once: no fire. A wrecked cart, and a four-line find (Brindle's crowbar, Sump's rag, the Garrow ring burned into the tailboard, tracks towards the Citadel). G.stats.rust.caught: no more Rustcoats anywhere until the Citadel heist frees them (not built).
+- Tested in t-inf.js by script; the camp has not been seen on screen.

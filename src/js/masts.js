@@ -20,7 +20,7 @@ const Masts = (() => {
   const ring = (s) => phase() === 'sealed' ? s.dead : Math.max(60, Math.round(s.dead / 2));
   const domeDown = (s) => phase() === 'open' || !!(S()[s.id] && S()[s.id].domeDown);
   /* the flicker: on most of the time, a gap now and then that narrows as the rebuild nears done */
-  function domeOn(s) { if (domeDown(s)) return false; if (phase() === 'sealed') return true; const k = PW().rebuild / REB, per = 2.4 - k * 0.9, gap = Math.max(0.1, 0.55 - k * 0.42), t = (performance.now() / 1000 + (U.strHash(s.id) % 97) * 0.13) % per; return t > gap; }
+  function domeOn(s) { if (domeDown(s)) return false; if (phase() === 'sealed') return true; const k = PW().rebuild / REB, per = 2.4 - k * 0.9, gap = Math.max(0.1, 0.55 - k * 0.42) + (tipped(s) ? 0.3 : 0), t = (performance.now() / 1000 + (U.strHash(s.id) % 97) * 0.13) % per; return t > gap; }
   const off = (s) => !!(S()[s.id] && S()[s.id].off) || !!(s.keep && typeof Keeps !== 'undefined' && Keeps.isTaken(s.keep));
   const onEarth = () => G && G.world && G.world.preset && G.world.preset.id === 'earth';
   /* v307b (Dude, 20 Dec: "the antenna should be like in his castles ... 3 times the radius"): one mast beside every one of his keeps, on the side you come from,
@@ -56,6 +56,7 @@ const Masts = (() => {
   /* seat a thing on the real ground once its blocks are loaded: the height map under it can be buried under rocks and drifts */
   function seat(o) { if (o.seated || !G.world) return o; const g = G.world.groundY(Math.floor(o.x), Math.floor(o.z), Math.round(o.y) + 8); if (g != null && g > 0) { o.y = g + 1; o.seated = true; } return o; }
   const gy0 = (x, z, y) => { const g = G.world.groundY(Math.floor(x), Math.floor(z), Math.round(y) + 8); return g != null && g > 0 ? g + 1 : y; };
+  const tipped = (s) => !!(s.keep && G.stats.rust && G.stats.rust['tip_' + s.keep]); /* v315 the Rustcoats told you about this one */
   function nearest(p) { let best = null, bd = 1e9; for (const s of find()) { const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < bd) { bd = d; best = s; } } return best ? { s: best, d: bd } : null; }
   function dead() { return !!(G && G.player && inDead); }
   function deadAt(x, z) { for (const s of find()) if (!off(s) && Math.hypot(x - s.x, z - s.z) < ring(s)) return s; return null; }
@@ -79,7 +80,7 @@ const Masts = (() => {
   function muster(s) { seat(s); s.relays.forEach(seat); mustered = s.id; const st = S()[s.id] = S()[s.id] || {}; st.relays = st.relays || [false, false, false]; st.cells = st.cells || [false, false, false];
     const best = Math.max(1, ...G.kin.map(k => k.level || 1)), lv = Math.min(7, 1 + Math.floor(best / 20)), pool = guardPool(), h = U.strHash(s.id) >>> 0;
     const kinFoe = (x, z, n, big) => { const sp = pool[(h + n * 37) % pool.length], c = collared(sp, Math.max(3, best), big); if (!c) return; const gy = gy0(x, z, s.y); const f = Combat.spawn(big ? 'mkinbig' : 'mkin', x + 0.5, gy, z + 0.5, s.id, lv, { model: c.model, mesh: c.mesh, name: 'Collared ' + c.name }); f.hp = f.max = Math.round(f.max * c.hpMul); f.mastKin = true; };
-    s.relays.forEach((r, i) => { if (st.relays[i]) return; const f = Combat.spawn('relay', r.x + 0.5, r.y, r.z + 0.5, s.id, lv, { mesh: relayMesh(false), name: 'Relay mast' }); f.relay = i; f.isStatue = true; f.immune = phase() === 'sealed';
+    s.relays.forEach((r, i) => { if (st.relays[i]) return; const f = Combat.spawn('relay', r.x + 0.5, r.y, r.z + 0.5, s.id, lv, { mesh: relayMesh(false), name: 'Relay mast' }); f.relay = i; f.isStatue = true; f.immune = phase() === 'sealed'; if (tipped(s)) f.hp = f.max = Math.round(f.max / 2);
       for (let n = 0; n < 2; n++) { const a = n * 3.1 + i, x = r.x + Math.round(Math.sin(a) * 5), z = r.z + Math.round(Math.cos(a) * 5); kinFoe(x, z, i * 3 + n, false); } });
     cellsAt(s).forEach((c, i) => { if (st.cells[i]) return; const f = Combat.spawn('relay', c.x + 0.5, c.y, c.z + 0.5, s.id, lv, { mesh: cellMesh(false), name: 'Battery cell' }); f.cell = i; f.isStatue = true; f.hp = f.max = Math.round(f.max * 0.7); });
     if (!st.guards) { for (let n = 0; n < 3; n++) { const a = n * 2.094 + 0.5, x = s.cx != null ? s.cx + [-8, 8, 0][n] : s.x + Math.round(Math.sin(a) * 8), z = s.cz != null ? s.cz + [-8, -8, -13][n] : s.z + Math.round(Math.cos(a) * 8); kinFoe(x, z, 20 + n, n === 0); } } }
@@ -181,7 +182,7 @@ const Masts = (() => {
       if (live) { const per = 1.3, t = (now + (s.x % 7) * 0.31) % per; if (t < 0.16) out.push({ x: s.x + 0.5, y: s.y + MH + 2.8, z: s.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, farFog: 160, wide: 180, mesh: boltMesh(Math.floor((now + s.x) / per) % 6, 70) }); } }
     for (const b of boltFx) out.push({ x: b.x, y: b.y, z: b.z, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, mesh: boltMesh(b.n, 50) });
     return out; }
-  function mapMarks() { return find().map(s => ({ x: s.x, z: s.z, icon: off(s) ? '📡' : '⚠️', off: off(s) })); }
+  function mapMarks() { const out = find().map(s => ({ x: s.x, z: s.z, icon: off(s) ? '📡' : '⚠️', off: off(s) })); for (const s of find()) if (!off(s) && tipped(s)) { const st = S()[s.id] || {}; s.relays.forEach((r, i) => { if (!(st.relays && st.relays[i])) out.push({ x: r.x, z: r.z, icon: '🔧', label: 'Relay' }); }); } return out; }
   function init(g) { G = g; sites = []; sitesW = null; mustered = null; inDead = null; warnedId = null; switching = false; boltFx = []; courierT = 240; }
     function heartFor(keepId) { const s = find().find(q => q.keep === keepId); if (!s) return true; if (off(s)) return true; const c = (S()[s.id] || {}).cells; return !!(c && c.every(Boolean)); }
   function collaredFoe(x, y, z, holdId, lv, seed, floor) { const pool = guardPool(), sp = pool[(seed >>> 0) % pool.length], best = Math.max(1, ...G.kin.map(k => k.level || 1)), c = collared(sp, Math.max(3, best), false); if (!c) return null; const f = Combat.spawn('mkin', x, y, z, holdId, lv, { model: c.model, mesh: c.mesh, name: 'Collared ' + c.name }); f.hp = f.max = Math.round(f.max * c.hpMul); f.mastKin = true; f.floor = floor; return f; }

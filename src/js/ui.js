@@ -756,7 +756,7 @@ const UI = (() => {
     for (const m of Campaign.mapMarks()) { glyph(m.x, m.z, m.t, '#ffe08a'); label(m.x, m.z, m.name, '#fff0c0'); }
     if (G.stats.mapTowns && Village.townList) for (const v of Village.townList()) { glyph(v.x, v.z, v.size === 'city' ? '♛' : '⌂', '#9fe0ff'); label(v.x, v.z, v.name, '#d8f0ff'); }
     for (const m of Farms.mapMarks()) { glyph(m.x, m.z, m.t, '#b0e070'); label(m.x, m.z, m.name, '#e0f0c0'); }
-    if (typeof Masts !== 'undefined') for (const m of Masts.mapMarks()) { glyph(m.x, m.z, m.icon, m.off ? '#a0e0a0' : '#c070ff'); label(m.x, m.z, m.off ? 'Dead mast' : 'Mast (dead ground)', m.off ? '#d0f0d0' : '#e0c0ff'); }
+    if (typeof Masts !== 'undefined') for (const m of Masts.mapMarks()) { glyph(m.x, m.z, m.icon, m.off ? '#a0e0a0' : '#c070ff'); label(m.x, m.z, m.label || (m.off ? 'Dead mast' : 'Mast (dead ground)'), m.off ? '#d0f0d0' : '#e0c0ff'); }
     if (typeof Side !== 'undefined') for (const m of Side.mapMarks()) { glyph(m.x, m.z, m.t, '#ffd070'); label(m.x, m.z, m.name, '#fff0c0'); }
     for (const m of Sky.mapMarks()) { glyph(m.x, m.z, m.t, m.t === '⛈' ? '#ff6a6a' : '#cfe4ff'); label(m.x, m.z, m.name, '#e8f0ff'); }
     for (const m of Keeps.mapMarks()) { glyph(m.x, m.z, m.t, m.t === '♜' ? '#c9a0ff' : '#ff6a6a'); label(m.x, m.z, m.name, '#e8d8ff'); }
