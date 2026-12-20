@@ -1755,3 +1755,8 @@ Game artifact is at v325 (commit 6eb897a, artifact version 1797789887-89df).
 3. Leftovers: the ringed planet seen from Earth and the Moon is still a flat overlay (ui.js PLANETS); the rider on the T-Rex is in a standing pose; Shinewing and Haloquill fly with no wing bones, so the Moon sail change missed them; the Moon swift line still reads as wings in outline.
 **Rules he set today:** player and all ordinary villagers are the three-eared folk with built jaws; only the cast (CAST_ID, not Maren) and the Rustcoats have figures of their own. Humanlike figures look cheap here: lean into the folk look. He said keep the folk body as it is.
 **Test notes:** headless frames are slow; drive films on the game clock (battle.js `filmClock`, `window.__filmSlow`), and expect about 30 s per screenshot. `Masts.update(dt, G.player)` needs the player passed.
+
+## v326: the folk jaw is the width of the mouth
+Dude, from a new game: "the lips don't match the jaws at all ... the jaw doesn't have to be the width of the whole face ... It looks terrible."
+- The whole lower face is fixed again (cheeks, sides, back). The moving jaw is only a chin and lower lip the width of the lips (`MW`), set a little proud of the face, hinged low and behind so it drops and comes slightly forward. Upper and lower lip are the same width as it. Dark mouth, upper teeth, lower teeth and tongue sit behind it.
+- Seen shut and open, front, three-quarter and side. Not seen in a real conversation.
