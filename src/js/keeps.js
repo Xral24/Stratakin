@@ -91,7 +91,7 @@ const Keeps = (() => {
     for (let a = -HX; a <= HX; a++) for (let b = H0; b <= H1; b++) { const wall = Math.abs(a) === HX || b === H0 || b === H1; atH(a, 0, b, wall ? D : B.PLANKS);
       for (let y = 1; y <= 12; y++) { if (wall) atH(a, y, b, y === 1 ? D : (y === 3 || y === 9) && Math.abs(a) % 4 === 2 && b !== H1 ? B.SLIT : (y === 6 || y === 12) ? D : F); else if (y === 6) atH(a, y, b, B.PLANKS); else if (y === 12) atH(a, y, b, F); }
       if (wall && (a + b) % 2 === 0) atH(a, 13, b, F); }
-    for (const a of [-12, -6, 0, 6, 12]) { atH(a, 4, H0 - 1, B.BANNER); atH(a, 10, H0, B.EMBERLIGHT); }
+    for (const a of [-12, -6, 0, 6, 12]) { atH(a, 4, H0 - 1, B.BANNER);  }
     for (let y = 1; y <= 3; y++) for (let d = -1; d <= 1; d++) atH(d, y, H0, B.IRONWALL); /* the hall door, shut until the yard is clear */
     // inside, the ground floor: store and barracks to the west, the great hall in the middle, the kitchen to the east
     for (const wa of [-8, 8]) for (let b = H0 + 1; b < H1; b++) for (let y = 1; y <= 5; y++) atH(wa, y, b, (b === 7 || b === 8) && y <= 3 ? B.AIR : y === 1 ? D : F);
