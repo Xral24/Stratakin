@@ -253,6 +253,17 @@ const Battle = (() => {
     if (!soundDone && !surged(att)) G.sfx(r.eff > 1.25 ? 'hit2' : 'hit'); refresh(); await sleep(700);
   }
   function goldBurst(e) { const C = ctr(e, 0.5); burst(C, GOLD, 22, 1.8, 0, 'shard', 0.16); ringOut(C, GOLD2, 18, 1.6, 0, 0.45, 0.15); }
+  /* v317 THE GLOW, in the scene: light is drawn in to your Kin from all round, a white column comes down on it, and it goes off: three rings out across the grass and a burst. The other one shakes. */
+  async function wishGlowFx() { const e = mineE, f = wildE; if (!e || !e.model) return; const C = ctr(e, 0.5), h = (e.model.height || 1) * (e.scale || 1), w = Math.max(0.5, h * 0.5), TEAL = [0.6, 1.0, 0.95];
+    try { if (UI.riff) UI.riff('surge'); } catch (er) {}
+    for (let i = 0; i < 44; i++) { const a = Math.random() * 6.283, b = (Math.random() - 0.3) * 1.6, d = 2.6 + Math.random() * 1.6, o = [Math.cos(a) * Math.cos(b) * d, Math.sin(b) * d, Math.sin(a) * Math.cos(b) * d]; Pt(i * 0.025, 0.85, i % 3 ? WHITE : TEAL, 'ball', (u) => { const k = 1 - u * u; return [C[0] + o[0] * k, C[1] + o[1] * k, C[2] + o[2] * k, 0.07 + 0.1 * u, 0]; }); }
+    await sleep(1150);
+    for (let i = 0; i < 34; i++) { const o = [rnd(0.2), rnd(0.2)]; Pt(i * 0.01, 0.5, i % 3 ? WHITE : GOLD2, 'ball', (u) => [C[0] + o[0], e.y + 13 * (1 - u), C[2] + o[1], 0.26, 0]); }
+    await sleep(480); shakeT = Math.max(shakeT, 0.9); UI.sfx('quest');
+    burst(C, WHITE, 34, 2.6, 0, 'shard', 0.2); ringOut(ctr(e, 0.08), WHITE, 30, 3.2, 0, 0.55, 0.2); ringOut(ctr(e, 0.08), TEAL, 30, 5.2, 0.12, 0.8, 0.17); ringOut(ctr(e, 0.08), GOLD2, 30, 7.5, 0.26, 1.1, 0.14);
+    for (let i = 0; i < 60; i++) { const a = Math.random() * 6.283, rr = w * (0.7 + Math.random() * 0.5); Pt(i * 0.022, 0.75, i % 4 === 0 ? GOLD2 : i % 2 ? WHITE : TEAL, 'ball', (u) => [C[0] + Math.cos(a + u * 2) * rr * (1 - u * 0.4), e.y + u * h * 1.9, C[2] + Math.sin(a + u * 2) * rr * (1 - u * 0.4), 0.13 * (1 - u), 0]); }
+    if (f) { f.hitT = 0.7; if (f.model) burst(ctr(f, 0.6), WHITE, 8, 1.2, 0.2, 'shard', 0.1); }
+    await sleep(1500); }
   async function powerUp() {
     if (busy || !active || surgeK || !surgeHas() || surgeN() < SURGE_N || !mine) return; busy = true; G.stats.surgeN = 0; surgeK = mine; surgeShield = true; auraT = 0; renderActions();
     const P = G.player, top = [P.x, P.y + 2.3, P.z];
@@ -337,7 +348,7 @@ const Battle = (() => {
        about one fight in ten otherwise; never on purpose (Dude, 12 Dec 2026: 'it just does it kind of spontaneously, it's random ... there's no way to tame that') */
     if (glowArm && mine && (mine.sp.wish || mine.sp.wishOf) && (mine.hp <= KIN.stats(mine).hp * 0.3 || wild.hp <= strongestHit())) {
       glowArm = false; if (mine.hp <= 0) mine.hp = 1; if (wild.hp <= 0) wild.hp = 1; refresh(); log(`${KIN.name(mine)} is glowing.`, 'good');
-      await new Promise(res => { if (typeof HatchFilm !== 'undefined') HatchFilm.glow({ mine, foe: wild, done: res }); else res(); });
+      await wishGlowFx(); /* v317 the glow happens here in the fight, on the Kin itself, not in a separate picture (Dude, 20 Dec: it 'looked very, very cheap') */
       if (wildE && wildE.firstRival) return end('glow');
       wild.hp = 0; stunUsed = true; log(`Whatever that was, ${KIN.name(wild)} wants no more of it.`, 'good'); refresh();
     }

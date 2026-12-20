@@ -1686,3 +1686,9 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - The lever beside the throne (after his captains): both feeds set dead, the dead ground lifts, then he appears and the old two-Kin finale runs as before. Portals: a Citadel arch outside the thorn gate, lit only when every surface keep is settled (skips the glide).
 - FABLE-BRIEF.md: "THE STORY SPINE: THE MASTS" added, with what is agreed, what is built and what is still only proposed.
 - Tested by script in t-heist.js through to the lever and the Kinmaster appearing. Not confirmed: the caged Rustcoats appearing (the test could not look them up).
+
+## v317 — fixes from Dude's new-game run (20 Dec)
+- The dropped Kin-Link: he "can't even pick it up". It needed a tap within 3.2; now walking within 1.5 picks it up. Redrawn from a flat ring with a red block to a device standing on end (oxblood body, gold caps, lit screen, the Ring, an aerial) that bobs and turns with a thread of light standing up out of it.
+- Rook "comes out of nowhere": he now starts 13 (or 10, 7) blocks down the path toward the village and walks up with his Kin at heel (toast: somebody is coming up the path); his lines start when he arrives (rookWalk in first.js, 9 s cap).
+- The hatchling's glow "looked very, very cheap": the 2D overlay film (HatchFilm.glow) is no longer used in fights. Battle.wishGlowFx does it in the scene: light drawn in, a white column, a burst and three rings across the ground, light climbing off the Kin, the other one flinching.
+- Not done yet: the people still read as generic ("Rosie and Jim"). Trait options sent to Dude before redoing them.
