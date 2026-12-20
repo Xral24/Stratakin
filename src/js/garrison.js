@@ -5,7 +5,7 @@
 // then on it is a gun fight. When the yard is clear the Commander comes out of the dome with his Kin. Beat it and the post is yours.
 const Garrison = (() => {
   let G = null, site = null, siteW = null, mustered = false, boss = null, wasThird = null, tipT = 0, cmdSaid = false;
-  const R0 = 15, WALLH = 4, ID = 'garrison';
+  const R0 = 18, WALLH = 4, /* v311 a little wider: nothing castle-like is smaller than a keep */ ID = 'garrison';
   const COVER = [[-7, -4, 3, 0], [6, -5, 0, 3], [-3, 5, 3, 0], [7, 4, 0, 3], [0, -8, 3, 0], [-8, 3, 0, 3]]; /* barricades: x, z, length along x, length along z */
   const S = () => (G.stats.garrison = G.stats.garrison || {});
   const onMoon = () => G && G.worldId === 'moon' && G.world && G.world.preset.id === 'moon';
@@ -17,7 +17,7 @@ const Garrison = (() => {
     site = best; return site; }
   const gateAt = (s, dx, dz) => { const a = Math.atan2(dx, dz), d = a - s.ga; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * Math.hypot(dx, dz) < 2.4; };
   const rot = (s, x, z) => { const c = Math.cos(-s.ga), n = Math.sin(-s.ga); return [Math.round(x * c - z * n), Math.round(x * n + z * c)]; }; /* yard plan turned so its front faces the gate */
-  function overlay(chunk) { if (!G || !G.world || G.world.preset.id !== 'moon') return; const s = find(); if (!s) return; const ox = chunk.cx * CH, oz = chunk.cz * CH; if (ox + CH < s.x - 20 || ox > s.x + 20 || oz + CH < s.z - 20 || oz > s.z + 20) return;
+  function overlay(chunk) { if (!G || !G.world || G.world.preset.id !== 'moon') return; const s = find(); if (!s) return; const ox = chunk.cx * CH, oz = chunk.cz * CH; if (ox + CH < s.x - 24 || ox > s.x + 24 || oz + CH < s.z - 24 || oz > s.z + 24) return;
     const bl = chunk.blocks, put = (wx, y, wz, id) => { const lx = wx - ox, lz = wz - oz; if (lx >= 0 && lx < CH && lz >= 0 && lz < CH && y > 0 && y < WH) bl[(lx * CH + lz) * WH + y] = id; };
     for (let lx = 0; lx < CH; lx++) for (let lz = 0; lz < CH; lz++) { const dx = ox + lx - s.x, dz = oz + lz - s.z, d = Math.hypot(dx, dz); if (d > R0 + 3.5) continue; const base = (lx * CH + lz) * WH;
       if (d <= R0 + 0.5) { for (let y = s.y - 6; y < s.y; y++) if (bl[base + y] === B.AIR) bl[base + y] = B.BASALT; bl[base + s.y] = B.BASALT; }

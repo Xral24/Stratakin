@@ -61,58 +61,77 @@ const Keeps = (() => {
      barracks and store; upstairs the warlord's study and the battery heart that feeds his mast; the roof, where the warlord fights you on foot with his collared Kin.
      It is all on foot: the keep stands in the mast's dead ground, and the Link only comes back once the heart is smashed. */
   const KW = 17;
+  /* v311 each keep its own (Dude, 20 Dec: "nothing else, like castle-wise, is smaller than that one ... change the layout a bit for each one ... unique"). The hall and its rooms
+     stay the same plan so every keep plays the same way inside, but the wall's outline, its size (35 to 43 across), the stone, which side the kitchen is on and what stands in the yard all change. */
+  const VARS = [{ R: 17, shape: 'square', F: 'FORTSTONE', trim: 'BASALT', wallH: 7, tower: 2, yard: 'well' }, { R: 19, shape: 'chamfer', F: 'MASONRY', trim: 'COBBLE', wallH: 8, tower: 2, yard: 'training' },
+    { R: 21, shape: 'round', F: 'BRICK', trim: 'BASALT', wallH: 8, tower: 2, yard: 'smithy' }, { R: 18, shape: 'bastion', F: 'FORTSTONE', trim: 'SLATE', wallH: 9, tower: 3, yard: 'garden' },
+    { R: 20, shape: 'chamfer', F: 'BASALT', trim: 'FORTSTONE', wallH: 10, tower: 2, yard: 'stables' }, { R: 18, shape: 'square', F: 'SLATE', trim: 'BASALT', wallH: 8, tower: 3, yard: 'shrine' }];
+  function variant(k) { const h = U.strHash('keepv:' + k.id) >>> 0; const v = Object.assign({}, VARS[(k.i != null ? k.i : h) % VARS.length]); v.mx = (h >>> 4) & 1 ? -1 : 1; return v; }
+  function insideV(v, a, b, R) { R = R || v.R; if (v.shape === 'round') return a * a + b * b <= R * R + R * 0.6; if (v.shape === 'bastion') return (Math.abs(a) <= R && Math.abs(b) <= R) || Math.abs(Math.abs(a) - R) + Math.abs(Math.abs(b) - R) <= 5; /* arrowhead bastions pushed out at the corners */ if (v.shape === 'chamfer') return Math.abs(a) <= R && Math.abs(b) <= R && Math.abs(a) + Math.abs(b) <= R * 1.72; return Math.abs(a) <= R && Math.abs(b) <= R; }
   function build2(k) {
-    const w = W(), y0 = k.y, X = k.x, Z = k.z, F = B.FORTSTONE, D = B.BASALT, set = (x, y, z, b) => w.setBlock(x, y, z, b), at = (a, y, b, bl) => set(X + a, y0 + y, Z + b, bl);
-    w.ensureAround(Math.floor(X / CH), Math.floor(Z / CH), 2, 99);
-    for (let dx = -22; dx <= 22; dx++) for (let dz = -22; dz <= 22; dz++) { for (let y = y0 - 5; y < y0; y++) if (!isSolid(w.getBlock(X + dx, y, Z + dz))) set(X + dx, y, Z + dz, B.STONE); const e = Math.max(Math.abs(dx), Math.abs(dz)); set(X + dx, y0, Z + dz, e <= KW ? ((dx + dz) % 7 === 0 ? D : B.COBBLE) : B.GRAVEL); for (let y = y0 + 1; y <= y0 + 24; y++) if (w.getBlock(X + dx, y, Z + dz) !== B.AIR) set(X + dx, y, Z + dz, B.AIR); }
-    // the curtain wall: basalt footing, ember slits, a walk behind the parapet, battlements
-    for (let d = -KW; d <= KW; d++) for (const [a, b, oa, ob] of [[d, -KW, 0, 1], [d, KW, 0, -1], [-KW, d, 1, 0], [KW, d, -1, 0]]) { if (b === -KW && Math.abs(d) <= 1) continue;
-      for (let y = 1; y <= 7; y++) at(a, y, b, y === 1 ? D : (y === 4 && Math.abs(d) % 4 === 2 && Math.abs(d) < KW - 2) ? B.SLIT : F); if (d % 2 === 0) at(a, 8, b, F); if (Math.abs(d) < KW - 1) at(a + oa, 6, b + ob, D); }
-    // corner towers, five across, under slate spires with a void light; a lesser tower half way along each side
-    for (const [ca, cb] of [[-KW, -KW], [KW, -KW], [-KW, KW], [KW, KW]]) { for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { for (let y = 1; y <= 13; y++) at(ca + i, y, cb + j, y === 1 ? D : y === 9 && (Math.abs(i) === 2 || Math.abs(j) === 2) && (i + j) % 2 === 0 ? B.SLIT : F); if ((Math.abs(i) === 2 || Math.abs(j) === 2) && (i + j) % 2 === 0) at(ca + i, 14, cb + j, F); }
-      for (let r = 2; r >= 0; r--) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (Math.max(Math.abs(i), Math.abs(j)) === r) at(ca + i, 15 + (2 - r), cb + j, B.SLATE); at(ca, 18, cb, B.VOID); at(ca + Math.sign(ca) * 3, 7, cb, B.BANNER); at(ca, 7, cb + Math.sign(cb) * 3, B.BANNER); }
-    for (const [ma, mb] of [[-KW, 0], [KW, 0], [0, KW]]) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let y = 1; y <= 10; y++) at(ma + i, y, mb + j, y === 1 ? D : F); at(ma, 11, mb, B.SLATE); at(ma + Math.sign(ma), 6, mb + Math.sign(mb), B.EMBERLIGHT); }
-    // the gatehouse: two big turrets standing out, a lintel over the gate, the portcullis up in it
-    for (const sx of [-1, 1]) { for (let i = 2; i <= 4; i++) for (let j = -KW - 3; j <= -KW + 1; j++) for (let y = 1; y <= 12; y++) at(sx * i, y, j, y === 1 ? D : F); for (let i = 2; i <= 4; i++) at(sx * i, 13, -KW - 3 + ((i + 1) % 2) * 2, F); at(sx * 3, 14, -KW - 1, B.VOID); at(sx * 3, 6, -KW - 4, B.EMBERLIGHT); at(sx * 3, 8, -KW - 4, B.BANNER); at(sx * 5, 3, -KW - 2, B.TORCH); }
-    for (let d = -1; d <= 1; d++) for (let j = -KW - 3; j <= -KW + 1; j++) { for (let y = 1; y <= 3; y++) at(d, y, j, B.AIR); for (let y = 5; y <= 11; y++) at(d, y, j, F); at(d, 4, j, j === -KW - 1 ? B.IRONWALL : F); at(d, 0, j, D); }
-    for (let j = -KW + 2; j <= 0; j++) at(0, 0, j, B.CORAL_R); /* a red road up to the hall */
+    const w = W(), y0 = k.y, X = k.x, Z = k.z, v = variant(k), F = B[v.F] || B.FORTSTONE, D = B[v.trim] || B.BASALT, mx = v.mx, R = v.R, set = (x, y, z, b) => w.setBlock(x, y, z, b), at = (a, y, b, bl) => set(X + a, y0 + y, Z + b, bl), atH = (a, y, b, bl) => at(mx * a, y, b, bl), ins = (a, b, r) => insideV(v, a, b, r);
+    w.ensureAround(Math.floor(X / CH), Math.floor(Z / CH), 2, 99); const P = R + 5;
+    for (let dx = -P; dx <= P; dx++) for (let dz = -P; dz <= P; dz++) { for (let y = y0 - 5; y < y0; y++) if (!isSolid(w.getBlock(X + dx, y, Z + dz))) set(X + dx, y, Z + dz, B.STONE); set(X + dx, y0, Z + dz, ins(dx, dz) ? ((dx + dz) % 7 === 0 ? D : B.COBBLE) : B.GRAVEL); for (let y = y0 + 1; y <= y0 + 24; y++) if (w.getBlock(X + dx, y, Z + dz) !== B.AIR) set(X + dx, y, Z + dz, B.AIR); }
+    // the curtain wall, following the keep's own outline: footing, slits, battlements; the gate in the middle of the front
+    let n = 0; for (let a = -R - 1; a <= R + 1; a++) for (let b = -R - 1; b <= R + 1; b++) { if (!ins(a, b) || (ins(a + 1, b) && ins(a - 1, b) && ins(a, b + 1) && ins(a, b - 1))) continue; if (b < 0 && Math.abs(a) <= 1) continue; n++;
+      for (let y = 1; y <= v.wallH; y++) at(a, y, b, y === 1 ? D : (y === 4 && n % 4 === 2) ? B.SLIT : F); if ((a + b) % 2 === 0) at(a, v.wallH + 1, b, F); }
+    // towers: where the outline turns (the four diagonals), half way along each side, under slate spires with a void light
+    const towerAt = (ang) => { let r = 0; while (r < R + 3 && ins(Math.round(Math.sin(ang) * (r + 1)), Math.round(Math.cos(ang) * (r + 1)))) r++; return [Math.round(Math.sin(ang) * r), Math.round(Math.cos(ang) * r)]; };
+    const TT = v.tower, TH = v.wallH + 6;
+    for (const ang of [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4]) { const [ca, cb] = towerAt(ang); for (let i = -TT; i <= TT; i++) for (let j = -TT; j <= TT; j++) { const round = v.shape === 'round' && i * i + j * j > TT * TT + 1; if (round) continue; for (let y = 1; y <= TH; y++) at(ca + i, y, cb + j, y === 1 ? D : y === TH - 4 && (Math.abs(i) === TT || Math.abs(j) === TT) && (i + j) % 2 === 0 ? B.SLIT : F); if ((Math.abs(i) === TT || Math.abs(j) === TT) && (i + j) % 2 === 0) at(ca + i, TH + 1, cb + j, F); }
+      for (let r = TT; r >= 0; r--) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (Math.max(Math.abs(i), Math.abs(j)) === r) at(ca + i, TH + 2 + (TT - r), cb + j, B.SLATE); at(ca, TH + 3 + TT, cb, B.VOID); at(ca + Math.sign(ca) * (TT + 1), v.wallH, cb, B.BANNER); }
+    for (const ang of [Math.PI / 2, -Math.PI / 2, 0]) { const [ma, mb] = towerAt(ang); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let y = 1; y <= v.wallH + 3; y++) at(ma + i, y, mb + j, y === 1 ? D : F); at(ma, v.wallH + 4, mb, B.SLATE); at(ma + Math.sign(ma), v.wallH - 1, mb + Math.sign(mb), B.EMBERLIGHT); }
+    // the gatehouse: two turrets standing out at the front, the portcullis up in the lintel
+    const GZ = -R; for (const sx of [-1, 1]) { for (let i = 2; i <= 4; i++) for (let j = GZ - 3; j <= GZ + 1; j++) for (let y = 1; y <= v.wallH + 5; y++) at(sx * i, y, j, y === 1 ? D : F); for (let i = 2; i <= 4; i++) at(sx * i, v.wallH + 6, GZ - 3 + ((i + 1) % 2) * 2, F); at(sx * 3, v.wallH + 7, GZ - 1, B.VOID); at(sx * 3, 6, GZ - 4, B.EMBERLIGHT); at(sx * 3, 8, GZ - 4, B.BANNER); at(sx * 5, 3, GZ - 2, B.TORCH); }
+    for (let d = -1; d <= 1; d++) for (let j = GZ - 3; j <= GZ + 1; j++) { for (let y = 1; y <= 3; y++) at(d, y, j, B.AIR); for (let y = 5; y <= v.wallH + 4; y++) at(d, y, j, F); at(d, 4, j, j === GZ - 1 ? B.IRONWALL : F); at(d, 0, j, D); }
+    for (let j = GZ + 2; j <= 0; j++) at(0, 0, j, B.CORAL_R);
+    yardFeature(k, v, at);
     // the hall: 27 by 15 at the back of the yard, two storeys and a roof to fight on
     const H0 = 1, H1 = 15, HX = 13;
-    for (let a = -HX; a <= HX; a++) for (let b = H0; b <= H1; b++) { const wall = Math.abs(a) === HX || b === H0 || b === H1; at(a, 0, b, wall ? D : B.PLANKS);
-      for (let y = 1; y <= 12; y++) { if (wall) at(a, y, b, y === 1 ? D : (y === 3 || y === 9) && Math.abs(a) % 4 === 2 && b !== H1 ? B.SLIT : (y === 6 || y === 12) ? D : F); else if (y === 6) at(a, y, b, B.PLANKS); else if (y === 12) at(a, y, b, F); }
-      if (wall && (a + b) % 2 === 0) at(a, 13, b, F); }
-    for (const a of [-12, -6, 0, 6, 12]) { at(a, 4, H0 - 1, B.BANNER); at(a, 10, H0 - 1, B.EMBERLIGHT); }
-    for (let y = 1; y <= 3; y++) for (let d = -1; d <= 1; d++) at(d, y, H0, B.IRONWALL); /* the hall door, shut until the yard is clear */
+    for (let a = -HX; a <= HX; a++) for (let b = H0; b <= H1; b++) { const wall = Math.abs(a) === HX || b === H0 || b === H1; atH(a, 0, b, wall ? D : B.PLANKS);
+      for (let y = 1; y <= 12; y++) { if (wall) atH(a, y, b, y === 1 ? D : (y === 3 || y === 9) && Math.abs(a) % 4 === 2 && b !== H1 ? B.SLIT : (y === 6 || y === 12) ? D : F); else if (y === 6) atH(a, y, b, B.PLANKS); else if (y === 12) atH(a, y, b, F); }
+      if (wall && (a + b) % 2 === 0) atH(a, 13, b, F); }
+    for (const a of [-12, -6, 0, 6, 12]) { atH(a, 4, H0 - 1, B.BANNER); atH(a, 10, H0 - 1, B.EMBERLIGHT); }
+    for (let y = 1; y <= 3; y++) for (let d = -1; d <= 1; d++) atH(d, y, H0, B.IRONWALL); /* the hall door, shut until the yard is clear */
     // inside, the ground floor: store and barracks to the west, the great hall in the middle, the kitchen to the east
-    for (const wa of [-8, 8]) for (let b = H0 + 1; b < H1; b++) for (let y = 1; y <= 5; y++) at(wa, y, b, (b === 7 || b === 8) && y <= 3 ? B.AIR : y === 1 ? D : F);
-    for (let i = -1; i <= 1; i++) for (let j = 12; j <= 14; j++) at(i, 1, j, F); at(0, 2, 13, B.DARKTABLE); for (let b = 2; b <= 11; b++) at(0, 0, b, B.CORAL_R); /* the dais at the back of the great hall */
-    for (const a of [-4, 4]) { at(a, 4, H1 - 1, B.BANNER); } for (const [a, b] of [[-7, 4], [7, 4], [-7, 11], [7, 11]]) at(a, 3, b, B.TORCH);
-    for (let b = 6; b <= 10; b++) for (let y = 1; y <= 5; y++) at(12, y, b, B.BRICK); at(11, 1, 8, B.FIREPIT); for (let y = 6; y <= 15; y++) at(12, y, 8, B.CHIMNEY); /* the kitchen hearth, its chimney up through the roof */
-    for (const [a, b] of [[9, 2], [10, 2], [9, 14], [12, 14], [12, 2]]) at(a, 1, b, B.BARREL); at(12, 2, 2, B.CRATE); at(9, 1, 13, B.CRATE);
-    for (const [a, b, h] of [[-12, 2, 2], [-12, 3, 1], [-11, 2, 1], [-12, 14, 2], [-11, 14, 1], [-9, 14, 1]]) for (let y = 1; y <= h; y++) at(a, y, b, y === 1 ? B.CRATE : B.BARREL); at(-12, 1, 9, B.CHEST);
-    for (const [a, b] of [[-10, 5], [-10, 11], [10, 11]]) at(a, 4, b, B.LAMP);
+    for (const wa of [-8, 8]) for (let b = H0 + 1; b < H1; b++) for (let y = 1; y <= 5; y++) atH(wa, y, b, (b === 7 || b === 8) && y <= 3 ? B.AIR : y === 1 ? D : F);
+    for (let i = -1; i <= 1; i++) for (let j = 12; j <= 14; j++) atH(i, 1, j, F); atH(0, 2, 13, B.DARKTABLE); for (let b = 2; b <= 11; b++) atH(0, 0, b, B.CORAL_R); /* the dais at the back of the great hall */
+    for (const a of [-4, 4]) { atH(a, 4, H1 - 1, B.BANNER); } for (const [a, b] of [[-7, 4], [7, 4], [-7, 11], [7, 11]]) atH(a, 3, b, B.TORCH);
+    for (let b = 6; b <= 10; b++) for (let y = 1; y <= 5; y++) atH(12, y, b, B.BRICK); atH(11, 1, 8, B.FIREPIT); for (let y = 6; y <= 15; y++) atH(12, y, 8, B.CHIMNEY); /* the kitchen hearth, its chimney up through the roof */
+    for (const [a, b] of [[9, 2], [10, 2], [9, 14], [12, 14], [12, 2]]) atH(a, 1, b, B.BARREL); atH(12, 2, 2, B.CRATE); atH(9, 1, 13, B.CRATE);
+    for (const [a, b, h] of [[-12, 2, 2], [-12, 3, 1], [-11, 2, 1], [-12, 14, 2], [-11, 14, 1], [-9, 14, 1]]) for (let y = 1; y <= h; y++) atH(a, y, b, y === 1 ? B.CRATE : B.BARREL); atH(-12, 1, 9, B.CHEST);
+    for (const [a, b] of [[-10, 5], [-10, 11], [10, 11]]) atH(a, 4, b, B.LAMP);
     // ladders: up from the great hall beside the kitchen wall, and from the study to the roof; a hatch over each until its floor is clear
-    for (let y = 1; y <= 5; y++) at(7, y, 3, B.LADDER); at(7, 6, 3, B.IRONWALL);
-    for (let y = 7; y <= 11; y++) at(-12, y, 3, B.LADDER); at(-12, 12, 3, B.IRONWALL);
+    for (let y = 1; y <= 5; y++) atH(7, y, 3, B.LADDER); atH(7, 6, 3, B.IRONWALL);
+    for (let y = 7; y <= 11; y++) atH(-12, y, 3, B.LADDER); atH(-12, 12, 3, B.IRONWALL);
     // upstairs: the warlord's study to the west (books, a chest), the battery heart to the east (violet light, cables), a wall between with a door
-    for (let b = H0 + 1; b < H1; b++) for (let y = 7; y <= 11; y++) at(0, y, b, (b === 7 || b === 8) && y <= 9 ? B.AIR : F);
-    for (const b of [10, 11, 12, 13, 14]) { at(-12, 7, b, B.BOOKS); at(-12, 8, b, B.BOOKS); } at(-6, 7, 14, B.CHEST); for (const [a, b] of [[-1, 3], [-1, 12], [1, 3], [1, 12]]) at(a, 9, b, B.TORCH);
-    for (const [a, b] of [[2, 2], [12, 2], [2, 14], [12, 14]]) at(a, 9, b, B.GLOWLINE);
+    for (let b = H0 + 1; b < H1; b++) for (let y = 7; y <= 11; y++) atH(0, y, b, (b === 7 || b === 8) && y <= 9 ? B.AIR : F);
+    for (const b of [10, 11, 12, 13, 14]) { atH(-12, 7, b, B.BOOKS); atH(-12, 8, b, B.BOOKS); } atH(-6, 7, 14, B.CHEST); for (const [a, b] of [[-1, 3], [-1, 12], [1, 3], [1, 12]]) atH(a, 9, b, B.TORCH);
+    for (const [a, b] of [[2, 2], [12, 2], [2, 14], [12, 14]]) atH(a, 9, b, B.GLOWLINE);
     // the roof: battlements all round, fire at the corners, a banner pole
-    for (const [a, b] of [[-12, 2], [12, 2], [-12, 14], [12, 14]]) at(a, 13, b, B.TORCH); for (let y = 13; y <= 17; y++) at(0, y, 14, B.BEAM); at(0, 18, 14, B.BANNER);
-    // sharpened stakes outside the wall, open before the gate
-    for (let d = -20; d <= 20; d++) for (const [a, b] of [[d, -20], [d, 20], [-20, d], [20, d]]) { if (b === -20 && Math.abs(d) <= 6) continue; if ((d + 40) % 2 === 0 && w.getBlock(X + a, y0 + 1, Z + b) === B.AIR) at(a, 1, b, B.PALISADE); }
+    for (const [a, b] of [[-12, 2], [12, 2], [-12, 14], [12, 14]]) atH(a, 13, b, B.TORCH); for (let y = 13; y <= 17; y++) atH(0, y, 14, B.BEAM); atH(0, 18, 14, B.BANNER);
+    // sharpened stakes round the outside, following the wall, open before the gate
+    for (let a = -P; a <= P; a++) for (let b = -P; b <= P; b++) { if (ins(a, b, R + 3) || !ins(a, b, R + 4)) continue; if (b < 0 && Math.abs(a) <= 6) continue; if ((a + b + 40) % 2 === 0 && w.getBlock(X + a, y0 + 1, Z + b) === B.AIR) at(a, 1, b, B.PALISADE); }
     G.meshPass(99);
+  }
+  /* what stands in the front of the yard: each keep its own (the mast stands at -11,-10 and Tam's cage at 12,-10, so these keep to the middle band) */
+  function yardFeature(k, v, at) { const m = v.mx;
+    if (v.yard === 'well') { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { if (i || j) { at(6 + i, 1, -6 + j, B.COBBLE); } else { at(6, 0, -6, B.WATER); at(6, -1, -6, B.WATER); } } at(5, 2, -6, B.BEAM); at(7, 2, -6, B.BEAM); at(5, 3, -6, B.BEAM); at(6, 3, -6, B.BEAM); at(7, 3, -6, B.BEAM); }
+    else if (v.yard === 'training') { for (const [a, b] of [[5, -5], [7, -7], [9, -5], [-5, -5], [-7, -3]]) { at(a, 1, b, B.FENCE); at(a, 2, b, B.TARGET); } for (let a = 4; a <= 10; a++) at(a, 0, -9, B.SAND); }
+    else if (v.yard === 'smithy') { for (let a = 5; a <= 9; a++) for (let b = -8; b <= -4; b++) at(a, 0, b, B.COBBLE); at(9, 1, -7, B.FIREPIT); for (let y = 1; y <= 4; y++) at(10, y, -7, B.BRICK); for (let y = 5; y <= 7; y++) at(10, y, -7, B.CHIMNEY); at(7, 1, -5, B.IRON); at(6, 1, -7, B.BARREL); at(5, 1, -8, B.CRATE); for (const [a, b] of [[5, -4], [9, -4], [5, -8], [9, -8]]) for (let y = 1; y <= 3; y++) at(a, y, b, B.BEAM); for (let a = 5; a <= 9; a++) for (let b = -8; b <= -4; b++) at(a, 4, b, B.THATCH); }
+    else if (v.yard === 'garden') { for (let a = 4; a <= 10; a++) for (let b = -9; b <= -3; b++) { at(a, 0, b, (a + b) % 3 === 0 ? B.COBBLE : B.DIRT); if ((a + b) % 3 !== 0) at(a, 1, b, (a * 3 + b) % 4 === 0 ? B.PLANTER : B.FLOWERS); } at(-6, 1, -4, B.PLANTER); at(-7, 1, -4, B.PLANTER); }
+    else if (v.yard === 'stables') { for (let a = 4; a <= 10; a++) for (let b = -8; b <= -3; b++) { const edge = a === 4 || a === 10 || b === -8 || b === -3; if (edge && !(b === -3 && (a === 7 || a === 8))) at(a, 1, b, B.FENCE); at(a, 0, b, B.DIRT); } for (const [a, b] of [[4, -8], [10, -8], [4, -6], [10, -6]]) for (let y = 2; y <= 3; y++) at(a, y, b, B.BEAM); for (let a = 4; a <= 10; a++) for (let b = -8; b <= -6; b++) at(a, 4, b, B.THATCH); at(6, 1, -8, B.BARREL); at(9, 1, -8, B.CART); }
+    else { for (let a = 5; a <= 9; a++) for (let b = -8; b <= -4; b++) at(a, 0, b, B.MASONRY); at(7, 1, -7, B.MASONRY); at(7, 2, -7, B.STATUE); for (const [a, b] of [[5, -4], [9, -4]]) { at(a, 1, b, B.MASONRY); at(a, 2, b, B.LAMP); } at(7, 1, -4, B.FLOWERS); }
   }
   /* the hatches and the door, as the fight goes: 0 nothing open, 1 the hall door, 2 the ladder up, 3 the ladder to the roof */
   function gates2(k) { const w = W(), y0 = k.y, X = k.x, Z = k.z, g = taken(k.id) ? 4 : (st()['gate_' + k.id] || 0), at = (a, y, b, bl) => w.setBlock(X + a, y0 + y, Z + b, bl);
-    for (let y = 1; y <= 3; y++) for (let d = -1; d <= 1; d++) at(d, y, 1, g >= 1 ? B.AIR : B.IRONWALL); at(7, 6, 3, g >= 2 ? B.LADDER : B.IRONWALL); at(-12, 12, 3, g >= 3 ? B.LADDER : B.IRONWALL); G.meshPass(99); }
+    for (let y = 1; y <= 3; y++) for (let d = -1; d <= 1; d++) at(d, y, 1, g >= 1 ? B.AIR : B.IRONWALL); const mx = variant(k).mx; at(7 * mx, 6, 3, g >= 2 ? B.LADDER : B.IRONWALL); at(-12 * mx, 12, 3, g >= 3 ? B.LADDER : B.IRONWALL); G.meshPass(99); }
   const FLOOR2 = ['The yard is clear. The hall door grinds open.', 'The great hall is clear. The hatch over the ladder slides back.', 'The heart is dark and the floor is clear. The way up to the roof is open, and the warlord is waiting.'];
   function muster2(k) { const i = k.i || 0, lv = Math.min(7, i + 1), s = st(), gN = s['gate_' + k.id] || 0; s['must_' + k.id] = true;
     const FL = [ [[['guard', -5, -10], ['guard', 5, -10], ['shield', 0, -6], ['archer', -13, -4], ['archer', 13, -4], ['axeman', -8, -2], ['lancer', 8, -2], ['guard', 0, -13]], Math.min(8, 4 + Math.floor(i * 0.5)), 1],
       [[['axeman', -4, 5], ['brute', 0, 9], ['axeman', 4, 5], ['shield', 0, 4], ['guard', -5, 10], ['guard', 5, 10]], Math.min(6, 2 + Math.ceil(i / 2)), 1],
       [[['archer', -6, 4], ['hexer', -9, 12], ['lancer', 4, 5], ['hexer', 9, 12], ['shield', 6, 9], ['archer', -3, 12]], Math.min(6, 2 + Math.floor(i / 2)), 7] ];
-    FL.forEach(([plan, n, dy], fl) => { if (fl < gN) return; for (const [kind, ox, oz] of plan.slice(0, n)) Combat.spawn(kind, k.x + ox + 0.5, k.y + dy, k.z + oz + 0.5, k.id, lv).floor = fl; });
+    FL.forEach(([plan, n, dy], fl) => { if (fl < gN) return; for (const [kind, ox, oz] of plan.slice(0, n)) Combat.spawn(kind, k.x + ox * variant(k).mx + 0.5, k.y + dy, k.z + oz + 0.5, k.id, lv).floor = fl; });
     if (gN >= 3) warlord2(k);
     if (!G.stats.holdFightTold) { G.stats.holdFightTold = true; G.explain('His warriors', 'Inside a hold you fight on foot. Hold a sword or an axe and tap to swing: a sword hits one, an axe cleaves everything in its arc. With a shield, hold to block; raise it just as a blow lands to parry and stagger them. Your bow works too.'); } }
   /* the warlord himself, on the roof: a captain twice the man, with two of his collared Kin */
@@ -123,8 +142,8 @@ const Keeps = (() => {
   /* the keep's larder and herb loft: things you can give your Kin that no shop sells. Each one is there once. */
   const LOOT = [{ id: 'haunch', item: 'smokedhaunch', a: 10.5, y: 2.6, b: 7.4, name: 'a smoked haunch off the hook over the hearth' }, { id: 'haunch2', item: 'smokedhaunch', a: 10.5, y: 2.6, b: 9.6, name: 'another haunch from the hearth' },
     { id: 'herbs', item: 'keepherbs', a: 10, y: 3.6, b: 13, name: 'a bundle of drying herbs from the beam' }, { id: 'herbs2', item: 'keepherbs', a: -10, y: 8.2, b: 13, name: 'herbs from the warlord\'s own shelf' }, { id: 'cake', item: 'honeycake', a: 0, y: 1.9, b: 6, name: 'a honey cake from the great table' }];
-  function lootTick(k, p) { if (!st()['v2_' + k.id]) return; const got = st()['loot_' + k.id] = st()['loot_' + k.id] || {}; for (const L of LOOT) { if (got[L.id]) continue; const x = k.x + L.a + 0.5, y = k.y + L.y, z = k.z + L.b + 0.5; if (Math.hypot(p.x - x, p.z - z) < 1.7 && Math.abs(p.y + 1 - y) < 2.4) { got[L.id] = true; G.player.add(L.item, 1); UI.sfx('gift'); UI.toast(`You take ${L.name}. Give it to your Kin: nothing in a shop comes close.`, 'good'); if (UI.renderHotbar) UI.renderHotbar(); } } }
-  function propMesh(k) { return R.entityMesh('keepprops1', (mb) => { const K = Sky.kit(mb), WOOD = [0.45, 0.3, 0.18], DW = [0.32, 0.2, 0.12], CL = [0.55, 0.18, 0.2], IR = [0.25, 0.25, 0.3];
+  function lootTick(k, p) { if (!st()['v3_' + k.id]) return; const got = st()['loot_' + k.id] = st()['loot_' + k.id] || {}; for (const L of LOOT) { if (got[L.id]) continue; const x = k.x + L.a * variant(k).mx + 0.5, y = k.y + L.y, z = k.z + L.b + 0.5; if (Math.hypot(p.x - x, p.z - z) < 1.7 && Math.abs(p.y + 1 - y) < 2.4) { got[L.id] = true; G.player.add(L.item, 1); UI.sfx('gift'); UI.toast(`You take ${L.name}. Give it to your Kin: nothing in a shop comes close.`, 'good'); if (UI.renderHotbar) UI.renderHotbar(); } } }
+  function propMesh(k) { const mx = variant(k).mx; return R.entityMesh('keepprops2:' + mx, (mb) => { if (mx < 0) { mb.push(); mb.scale(-1, 1, 1); } const K = Sky.kit(mb), WOOD = [0.45, 0.3, 0.18], DW = [0.32, 0.2, 0.12], CL = [0.55, 0.18, 0.2], IR = [0.25, 0.25, 0.3];
     const table = (x, z, l, wd, y) => { mb.box(x - wd, y + 0.82, z - l, x + wd, y + 0.92, z + l, WOOD); for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.box(x + sx * (wd - 0.12) - 0.06, y, z + sz * (l - 0.15) - 0.06, x + sx * (wd - 0.12) + 0.06, y + 0.82, z + sz * (l - 0.15) + 0.06, DW); };
     const bench = (x, z, l, y) => { mb.box(x - 0.2, y + 0.45, z - l, x + 0.2, y + 0.53, z + l, DW); for (const sz of [-1, 1]) mb.box(x - 0.15, y, z + sz * (l - 0.2) - 0.05, x + 0.15, y + 0.45, z + sz * (l - 0.2) + 0.05, DW); };
     const chair = (x, z, y, face) => { mb.box(x - 0.25, y + 0.45, z - 0.25, x + 0.25, y + 0.52, z + 0.25, DW); for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.box(x + sx * 0.2 - 0.04, y, z + sz * 0.2 - 0.04, x + sx * 0.2 + 0.04, y + 0.45, z + sz * 0.2 + 0.04, DW); mb.box(x - 0.25, y + 0.52, z + face * 0.22 - 0.04, x + 0.25, y + 1.2, z + face * 0.22 + 0.04, DW); };
@@ -141,11 +160,12 @@ const Keeps = (() => {
     // upstairs: his desk and chair, a map on it; heavy cables across the heart room's floor to where the cells stand
     table(-6.5, 10.5, 0.9, 1.3, Y2); chair(-6.5, 12.0, Y2, 1); mb.box(-7.4, Y2 + 0.92, 10.0, -5.6, Y2 + 0.94, 11.0, [0.85, 0.78, 0.6]); mb.blob(-5.9, Y2 + 0.92, 9.8, -5.6, Y2 + 1.25, 10.1, 1, [0.85, 0.8, 0.7], { n: 2 });
     for (const [x0, z0, x1, z1] of [[1.2, 4, 4, 8], [1.2, 10, 8, 8], [12.5, 8, 6, 12]]) { const n = 8; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, xa = x0 + (x1 - x0) * t0, za = z0 + (z1 - z0) * t0, xb = x0 + (x1 - x0) * t1, zb = z0 + (z1 - z0) * t1; mb.box(Math.min(xa, xb) - 0.1, Y2, Math.min(za, zb) - 0.1, Math.max(xa, xb) + 0.1, Y2 + 0.16, Math.max(za, zb) + 0.1, [0.15, 0.13, 0.18]); } }
+    if (mx < 0) mb.pop();
   }); }
   function lootMesh(item) { return R.entityMesh('keeploot1:' + item, (mb) => { if (item === 'smokedhaunch') { mb.blob(-0.25, -0.35, -0.2, 0.25, 0.35, 0.2, 0.9, [0.62, 0.28, 0.16], { n: 3 }); mb.box(-0.04, 0.3, -0.04, 0.04, 0.55, 0.04, [0.9, 0.88, 0.8]); } else if (item === 'keepherbs') { for (let n = 0; n < 5; n++) { const a = n * 1.25; mb.blob(Math.cos(a) * 0.08 - 0.08, -0.35, Math.sin(a) * 0.08 - 0.08, Math.cos(a) * 0.08 + 0.08, 0.1, Math.sin(a) * 0.08 + 0.08, 1, [0.4 + n * 0.04, 0.62, 0.3], { n: 2 }); } mb.box(-0.1, 0.05, -0.1, 0.1, 0.12, 0.1, [0.6, 0.45, 0.25]); } else { mb.blob(-0.2, -0.08, -0.2, 0.2, 0.12, 0.2, 1, [0.9, 0.62, 0.25], { n: 3 }); mb.blob(-0.12, 0.08, -0.12, 0.12, 0.16, 0.12, 1, [1, 0.85, 0.4], { n: 2 }); } }); }
-  function entities2() { if (!G || !onEarth()) return []; const p = G.player, out = []; for (const k of sites()) { if (k.core || !st()['v2_' + k.id]) continue; if (Math.hypot(p.x - k.x, p.z - k.z) > 70) continue;
+  function entities2() { if (!G || !onEarth()) return []; const p = G.player, out = []; for (const k of sites()) { if (k.core || !st()['v3_' + k.id]) continue; if (Math.hypot(p.x - k.x, p.z - k.z) > 70) continue;
       out.push({ x: k.x + 0.5, y: k.y, z: k.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh: propMesh(k) });
-      const got = st()['loot_' + k.id] || {}; const bob = Math.sin(performance.now() / 600) * 0.05; for (const L of LOOT) if (!got[L.id]) out.push({ x: k.x + L.a + 0.5, y: k.y + L.y + bob, z: k.z + L.b + 0.5, yaw: performance.now() / 2000, scale: 1, hover: 0, skyMul: 1.25, isStatue: true, mesh: lootMesh(L.item) }); }
+      const got = st()['loot_' + k.id] || {}; const bob = Math.sin(performance.now() / 600) * 0.05; for (const L of LOOT) if (!got[L.id]) out.push({ x: k.x + L.a * variant(k).mx + 0.5, y: k.y + L.y + bob, z: k.z + L.b + 0.5, yaw: performance.now() / 2000, scale: 1, hover: 0, skyMul: 1.25, isStatue: true, mesh: lootMesh(L.item) }); }
     return out; }
   function near(px, pz, r) { return sites().filter(k => Math.hypot(k.x - px, k.z - pz) <= r); }
   function keepFor() { return null; }
@@ -273,8 +293,8 @@ const Keeps = (() => {
     for (const k of near(p.x, p.z, 130)) {
       if (k.core && p.y > CORE_TOP + 8) continue; // the Core hold only wakes when you are down there
       const s = st();
-      if (!k.core && !s['v2_' + k.id] && Math.hypot(k.x - p.x, k.z - p.z) < 110) { s['v2_' + k.id] = s['stamped_' + k.id] = s['dressed_' + k.id] = s['tower_' + k.id] = s['steps_' + k.id] = true; if (!taken(k.id)) s['gate_' + k.id] = 0; Combat.clearHold(k.id); try { build2(k); W().ensureAround(Math.floor(k.x / CH), Math.floor((k.z - 40) / CH), 2, 99); steps(k, KW + 3); gates2(k); G.meshPass(99); } catch (e) { console.warn('keep v2:', e.message); } }
-      if (s['v2_' + k.id]) { const d2 = Math.hypot(k.x - p.x, k.z - p.z); lootTick(k, p);
+      if (!k.core && !s['v3_' + k.id] && Math.hypot(k.x - p.x, k.z - p.z) < 110) { s['v3_' + k.id] = s['v2_' + k.id] = s['stamped_' + k.id] = s['dressed_' + k.id] = s['tower_' + k.id] = s['steps_' + k.id] = true; if (!taken(k.id)) s['gate_' + k.id] = 0; Combat.clearHold(k.id); try { build2(k); W().ensureAround(Math.floor(k.x / CH), Math.floor((k.z - 40) / CH), 2, 99); steps(k, variant(k).R + 3); gates2(k); G.meshPass(99); } catch (e) { console.warn('keep v2:', e.message); } }
+      if (s['v3_' + k.id]) { const d2 = Math.hypot(k.x - p.x, k.z - p.z); lootTick(k, p);
         if (taken(k.id)) { if (d2 < 80) warriors(k); continue; }
         if (d2 < 75 && !Combat.forHold(k.id).length) muster2(k);
         if (d2 > 150 && Combat.forHold(k.id).length) Combat.clearHold(k.id);
@@ -329,7 +349,7 @@ const Keeps = (() => {
   const WARRIOR_COLS = [{ body: '#3a3448', belly: '#c9b48a', accent: '#7a2aa8', eye: '#c04cff' }, { body: '#2e2a3a', belly: '#a8835a', accent: '#5a2a8a', eye: '#c04cff' }, { body: '#40384a', belly: '#e0b08a', accent: '#8a3ab8', eye: '#c04cff' }];
   function warriors(k) {
     for (let j = 0; j < 3; j++) { const id = 'sb_' + k.id + '_' + j; if (Campaign.hasPerson(id)) continue;
-      const pos = st()['v2_' + k.id] ? [[-5, -6], [5, -6], [-4, -12]][j] : [[-5, 2], [5, 2], [-4, -4]][j]; const cols = Object.assign({}, WARRIOR_COLS[j]); if (taken(k.id)) cols.eye = '#ffe08a';
+      const pos = st()['v3_' + k.id] ? [[-5, -6], [5, -6], [-4, -12]][j] : [[-5, 2], [5, 2], [-4, -4]][j]; const cols = Object.assign({}, WARRIOR_COLS[j]); if (taken(k.id)) cols.eye = '#ffe08a';
       const n = Campaign.spawnPerson(id, ['Bound Guard', 'Bound Archer', 'Bound Captain'][j], 'spellbound', k.x + pos[0], k.z + pos[1], cols, ['warrior']); n.holdId = k.id; n.yaw = Math.PI;
       { const kind = ['guard', 'archer', 'captain'][j], m = Combat.warriorModel(kind, true); n.model = m; n.mesh = R.entityMesh('freed3:' + kind, (mb) => KIN.buildMesh(mb, m)); } /* the same soldiers, with their own eyes back */ }
   }
@@ -388,5 +408,5 @@ const Keeps = (() => {
   function mapMarks() { if (!onEarth()) return []; const p = G.player; return Citadel.mapMarks().concat(sites().filter(k => st()['seen_' + k.id] || taken(k.id) || (k.core && G.player.has('deepchart'))).map(k => ({ x: k.x, z: k.z, t: taken(k.id) ? '♜' : '☠', name: k.name + (k.core ? ' (deep in the Core)' : '') + (taken(k.id) ? ' (yours)' : '') }))); }
   /* the level of the warlord in an untaken hold near here, so the wild Kin round it can be his: somewhere to train for him */
   const levelNear = (x, z) => { if (!onEarth()) return 0; const S = sites(), nT = S.filter(h => taken(h.id)).length; for (const h of S) if (!h.core && !taken(h.id) && Math.hypot(h.x - x, h.z - z) < 130) return Math.min(72, 56 + nT * 4); return 0; };
-  return { entities: entities2, KW, levelNear, gates: (id) => st()['gate_' + id] || 0, isTaken: (id) => taken(id), inHold, init, update, onBattle, tableOpen, near, mapMarks, keepFor, sites, gloom, talkWarrior, finalReady, onFinal, COUNT };
+  return { entities: entities2, variant, KW, levelNear, gates: (id) => st()['gate_' + id] || 0, isTaken: (id) => taken(id), inHold, init, update, onBattle, tableOpen, near, mapMarks, keepFor, sites, gloom, talkWarrior, finalReady, onFinal, COUNT };
 })();

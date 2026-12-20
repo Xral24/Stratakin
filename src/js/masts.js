@@ -32,7 +32,7 @@ const Masts = (() => {
       const m = { x: k.x - 11, z: k.z - 10, y: k.y + 1, seated: true }; let dead = DEAD; for (const v of vs) dead = Math.min(dead, Math.hypot(v.x - k.x, v.z - k.z) - (v.R || 40) - 25); dead = Math.max(90, Math.round(dead));
       const relays = [], h = U.strHash('relay:' + k.id) >>> 0, rr = Math.max(34, Math.min(RR, dead * 0.55));
       for (let r = 0; r < 3; r++) { let got = null; for (let t = 0; t < 12 && !got; t++) { const b = (h % 628) / 100 + r * 2.094 + (t - 5.5) * 0.12, rx = Math.round(k.x + Math.sin(b) * rr), rz = Math.round(k.z + Math.cos(b) * rr), rc = dry(rx, rz); if (rc) got = { x: rx, z: rz, y: rc.h + 1 }; } if (got) relays.push(got); }
-      if (relays.length < 3) continue; sites.push({ id: 'mast_' + k.id, keep: k.id, name: k.name, x: m.x, z: m.z, y: m.y, seated: true, cx: k.x, cz: k.z, ky: k.y, relays, dead, warn: dead + 30, cells: [[4, 8], [8, 8], [6, 12]].map(([a, b]) => ({ x: k.x + a, z: k.z + b, y: k.y + 7 })) }); }
+      if (relays.length < 3) continue; sites.push({ id: 'mast_' + k.id, keep: k.id, name: k.name, x: m.x, z: m.z, y: m.y, seated: true, cx: k.x, cz: k.z, ky: k.y, relays, dead, warn: dead + 30, cells: [[4, 8], [8, 8], [6, 12]].map(([a, b]) => ({ x: k.x + a * ((Keeps.variant && Keeps.variant(k).mx) || 1), z: k.z + b, y: k.y + 7 })) }); }
     return sites; }
   const IRON = [0.2, 0.2, 0.26], IRON2 = [0.32, 0.31, 0.38], VIO = [0.72, 0.3, 1.0], RED = [1.0, 0.25, 0.2], DEADC = [0.16, 0.15, 0.18];
   function tower(mb, K, H, base, top, lit, broken) { const sides = [[-1, -1], [1, -1], [1, 1], [-1, 1]], h = broken ? H * 0.45 : H, legs = 10;

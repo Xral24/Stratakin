@@ -1647,3 +1647,9 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Fight on foot, all of it in the mast's dead ground: yard (floor 0) opens the hall door; great hall (1) opens the ladder hatch; upstairs (2) AND the heart's three battery cells (Masts.heartFor) open the roof hatch; the warlord on the roof is a Bound Captain ×3.2 hp, 1.35 size, with two collared Kin (Masts.collaredFoe); down him and the keep is taken (onBattle as before: crystal shard, film).
 - Larder loot, once per keep: two Smoked Haunches (bond +0.25), Keep Herbs ×2 (+0.12 and heals half), a Honey Cake (+0.18). Treats now carry their own bond amount.
 - Masts: the mast stands in the keep's yard, the dome centred on the keep, the battery cells up in the heart room; relays out past the walls. The core hold is left for the lava plant. Old keeps are rebuilt the next time you come near (v2 flag); Tam's cage moves with lostOf as before; steps() takes the gate distance.
+
+## v311 — every keep its own
+- Dude, 20 Dec: nothing castle-like smaller than the new keep; each keep's layout a bit different and unique.
+- keeps.js VARS (six, by keep order): square 35 across in fortstone with a well; chamfered 39 in grey masonry with a training yard; round 43 in brick with a smithy; bastioned 37 (arrowhead corners, bigger towers) with a herb garden; chamfered 41 in basalt, tallest walls, with stables; square 37 in slate with a shrine. Walls follow the outline (insideV), towers on the diagonals and mid-sides, stakes follow the wall. Half the keeps are mirrored (kitchen and ladders swap sides): blocks via atH, props mesh mirrored, loot, men, hatches and the heart cells follow. Flag v3_ rebuilds keeps seen before.
+- A mirrored chamfer keep played through to taken in t-keep3m. Moon Garrison widened from 31 to 37 across.
+- Not done: Stormspire is only 23 across (it looked huge in the screenshot); the Core hold (17) waits for the lava plant.
