@@ -1765,3 +1765,8 @@ Dude, from a new game: "the lips don't match the jaws at all ... the jaw doesn't
 Dude: "even that just looks weird... you literally drawn Chucky... forget the jaws on them."
 - The folk head (player and villagers) is back to the one soft shape and the small mouth that opens as they talk, exactly as before v319. The hair, horns option and three ears stay.
 - RULE: no built jaws on the folk. Built jaws are for creatures (Kin, legendaries), not for the people.
+
+## v328: the villain's side
+- (Dude: hero against Kinmaster, the villain evil and petty like Skeletor.) The Kinmaster comes on the speakers each time you take something off him, furious about the wrong thing and blaming whoever is nearest: first dead ground, first relay, a dome, the first, third, half-way and last mast, Stormspire, the lava plant, and each far mast (masts.js `KM`, `km(id)`, each once, state in `G.stats.masts.km`).
+- His own sting under each one (ui.js riff `doom`): the low E left hanging, the flat fifth, two sullen chugs, back down. The hero's riff climbs; his sulks.
+- Checked: t-masts and t-farmast still pass, no errors. The lines come 2.2 s after the event, so the tests' own message capture did not see them: not confirmed on screen or by ear.

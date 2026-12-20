@@ -71,6 +71,7 @@ const UI = (() => {
       pre.connect(sh); sh.connect(mid); mid.connect(cab); cab.connect(vol); vol.connect(ctx.destination);
       const E = 82.41, G2 = 98.0, A = 110.0, D = 73.42, Bb = 116.54;
       if (kind === 'surge') { /* chug chug chug, G, A, chug chug, then the big E left to ring */ [[0, E, 1], [0.13, E, 1], [0.26, E, 1], [0.39, G2, 0, 0.22], [0.62, A, 0, 0.22], [0.86, E, 1], [0.97, E, 1], [1.1, Bb, 0, 0.18], [1.3, A, 0, 0.2], [1.52, E, 0, 1.5]].forEach(([dt, f, palm, d]) => chord(ctx, pre, t + dt, f, d || 0.2, !!palm)); }
+      else if (kind === 'doom') { /* v328 his sting: the low E left hanging, the flat fifth over it, two sullen chugs, and back down. The hero's riff climbs; this one sulks */ vol.gain.value = 0.085; [[0, E, 0, 0.5], [0.5, Bb, 0, 0.45], [0.98, D, 1], [1.12, D, 1], [1.3, E, 0, 1.1]].forEach(([dt, f, palm, d]) => chord(ctx, pre, t + dt, f, d || 0.2, !!palm)); }
       else { const roots = [E, G2, A, D], f = roots[Math.floor(Math.random() * roots.length)]; chord(ctx, pre, t, f, 0.12, true); chord(ctx, pre, t + 0.1, f, 0.55, false); }
     } catch (e) { /* no sound is better than a stall */ } }
   function sfx(name) {
