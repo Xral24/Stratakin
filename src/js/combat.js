@@ -256,6 +256,7 @@ const Combat = (() => {
   }
   function hurt(f, dmg, opts = {}) {
     if (f.state === 'down') return;
+    if (f.immune) { f.hitT = 0.15; if (f.onImmune) f.onImmune(f); return; } /* v308 a relay under its own small dome while the lightning feeds it */
     const sh = shield(); void sh;
     let d = dmg; const facing = Math.cos(Math.atan2(G.player.x - f.x, G.player.z - f.z) - f.yaw) > 0.3;
     if (f.block && facing && f.state !== 'stun' && !opts.pierce) { const half = opts.halfPierce ? 0.5 : 1; d = Math.round(d * (1 - f.block * half)); }
