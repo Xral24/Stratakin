@@ -58,6 +58,21 @@ const UI = (() => {
     try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); const raw = atob(b64), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
       audioCtx.decodeAudioData(u8.buffer).then(buf => { rec.buf = buf; rec.state = 'ready'; }).catch(() => { rec.state = 'failed'; }); } catch (e) { rec.state = 'failed'; } }
   function preload(names) { for (const n of names) sampleLoad(n); }
+  /* v301: an electric guitar made in code for Power Up (Dude, 20 Dec: 'a guitar riff, something pretty cool'). Each string is a Karplus-Strong pluck
+     (a burst of noise fed round a delay the length of the note, softening every pass), three strings make a power chord (root, fifth, octave), and it all
+     goes through a hard clipper and a speaker-cabinet filter so it growls. 'surge' is the riff when you power up; 'hit' is one stab on every blow. */
+  const ksCache = new Map();
+  function ksString(ctx, f, dur) { const key = Math.round(f * 10) + ':' + dur; let b = ksCache.get(key); if (b) return b; const sr = ctx.sampleRate, n = Math.floor(sr * dur), P = Math.max(2, Math.round(sr / f)), line = new Float32Array(P); b = ctx.createBuffer(1, n, sr); const d = b.getChannelData(0);
+    for (let i = 0; i < P; i++) line[i] = Math.random() * 2 - 1; let k = 0; for (let i = 0; i < n; i++) { const a = line[k], c = line[(k + 1) % P]; line[k] = (a + c) * 0.5 * 0.997; d[i] = a; k = (k + 1) % P; } if (ksCache.size > 40) ksCache.clear(); ksCache.set(key, b); return b; }
+  let ampCurve = null; const amp = () => { if (ampCurve) return ampCurve; const N = 2048; ampCurve = new Float32Array(N); for (let i = 0; i < N; i++) { const x = i / (N - 1) * 2 - 1; ampCurve[i] = Math.tanh(x * 9) * 0.9; } return ampCurve; };
+  function chord(ctx, out, t, root, dur, palm) { const ring = palm ? 0.16 : dur; for (const [m, v] of [[1, 1], [1.4983, 0.8], [2, 0.6]]) { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = ksString(ctx, root * m, Math.min(1.6, ring + 0.1)); g.gain.setValueAtTime(v * 0.5, t); g.gain.setValueAtTime(v * 0.5, t + ring * 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + ring); src.connect(g); g.connect(out); src.start(t); src.stop(t + ring + 0.05); } }
+  function riff(kind) { if (!soundOn) return; const ctx = audio(); if (!ctx) return; try { const t = ctx.currentTime + 0.02, pre = ctx.createGain(), sh = ctx.createWaveShaper(), cab = ctx.createBiquadFilter(), mid = ctx.createBiquadFilter(), vol = ctx.createGain();
+      pre.gain.value = 1.6; sh.curve = amp(); sh.oversample = '2x'; cab.type = 'lowpass'; cab.frequency.value = 3400; cab.Q.value = 0.8; mid.type = 'peaking'; mid.frequency.value = 900; mid.gain.value = 4; vol.gain.value = kind === 'hit' ? 0.075 : 0.1;
+      pre.connect(sh); sh.connect(mid); mid.connect(cab); cab.connect(vol); vol.connect(ctx.destination);
+      const E = 82.41, G2 = 98.0, A = 110.0, D = 73.42, Bb = 116.54;
+      if (kind === 'surge') { /* chug chug chug, G, A, chug chug, then the big E left to ring */ [[0, E, 1], [0.13, E, 1], [0.26, E, 1], [0.39, G2, 0, 0.22], [0.62, A, 0, 0.22], [0.86, E, 1], [0.97, E, 1], [1.1, Bb, 0, 0.18], [1.3, A, 0, 0.2], [1.52, E, 0, 1.5]].forEach(([dt, f, palm, d]) => chord(ctx, pre, t + dt, f, d || 0.2, !!palm)); }
+      else { const roots = [E, G2, A, D], f = roots[Math.floor(Math.random() * roots.length)]; chord(ctx, pre, t, f, 0.12, true); chord(ctx, pre, t + 0.1, f, 0.55, false); }
+    } catch (e) { /* no sound is better than a stall */ } }
   function sfx(name) {
     if (!soundOn) return;
     try {
@@ -1113,5 +1128,5 @@ const UI = (() => {
   function lookLabel(t) { const e = document.getElementById('look'); if (e.textContent !== t) e.textContent = t; }
   function hideStart() { el.start.classList.add('hidden'); el.hud.classList.remove('hidden'); document.body.classList.toggle('desktop', !Controls.isTouch); }
   function loading(v) { el.loading.classList.toggle('hidden', !v); }
-  return { panelOpen: () => !!panelOpen, init, sfx, sample, sampleData, preload, audio, toast, explain, renderHud, renderMinimap, renderHotbar, openPanel, closePanel, showStart, hideStart, showTutorial, lookLabel, setButtons, renderSky, loading, floater, floatersTick, get panelOpen() { return panelOpen; }, get soundOn() { return soundOn; } };
+  return { panelOpen: () => !!panelOpen, init, sfx, riff, sample, sampleData, preload, audio, toast, explain, renderHud, renderMinimap, renderHotbar, openPanel, closePanel, showStart, hideStart, showTutorial, lookLabel, setButtons, renderSky, loading, floater, floatersTick, get panelOpen() { return panelOpen; }, get soundOn() { return soundOn; } };
 })();

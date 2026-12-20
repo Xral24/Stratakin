@@ -1590,3 +1590,9 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 
 ## v300 — Salvagor's awning poles seated on its body
 - The four awning poles started in the air above its shoulders and hips. Now each side has an iron rail laid along the body (found by probing the skin), held on with riveted brackets, and each pole stands in a bracket on that rail. At the top the poles meet the awning edge and cross-braces tie them to the ridge pole the searchlight stands on.
+
+## v301 — Power Up
+- (Dude, 20 Dec) A gauge in the Link fills one notch for every fight won. At 20 the Power Up button in a fight turns gold and breathes. Press it and you lift the Link to the light: a bead of light, a column of gold down out of the sky, a stream of it running to your Kin, a burst and a ring. For the rest of that fight your Kin is wrapped in tall gold flames with lightning crawling over it, everything it does is a fifth stronger (attack, toughness, dodging), and the first blow against it does nothing ("the gold swallows the blow whole"). Using it empties the gauge; once per fight.
+- Guitar made in code (ui.js riff): Karplus-Strong plucked strings as power chords through a hard clipper and a cabinet filter. The power-up plays a riff (chugs, G, A, chugs, B flat, A, a big E left ringing); every hit your powered Kin lands is a stab of its own in place of the usual hit sound.
+- Story tie: the Kinmaster forces power into his Kin; yours earns it. Once the Starwell on the Moon is lit, the doctor tunes the Link to it and the gauge fills in 10 wins instead of 20 (explained when it happens).
+- Test hooks: Battle.surge; t-surge.js, t-surge2.js.
