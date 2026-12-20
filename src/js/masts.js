@@ -16,7 +16,7 @@ const Masts = (() => {
      solid. Wreck Stormspire's cells: the lightning stops, the rings halve, the domes run on the lava alone and flicker. His couriers fly cells back up; left alone,
      about 3.5 hours of play and Stormspire is patched and it all goes solid again (a repair raid, not the Warden twice). Shoot a courier down: a day back on the clock. */
   const PW = () => (G.stats.power = G.stats.power || { storm: 1, lava: 1, rebuild: 0 }), REB = 12600, DR = 38;
-  const phase = () => { const w = PW(); return w.lava ? (w.storm ? 'sealed' : 'flicker') : 'open'; };
+  const phase = () => { const w = PW(); return w.lava && w.storm ? 'sealed' : (w.lava || w.storm) ? 'flicker' : 'open'; }; /* both feeds: solid. One: flicker. Neither: gone */
   const ring = (s) => phase() === 'sealed' ? s.dead : Math.max(60, Math.round(s.dead / 2));
   const domeDown = (s) => phase() === 'open' || !!(S()[s.id] && S()[s.id].domeDown);
   /* the flicker: on most of the time, a gap now and then that narrows as the rebuild nears done */
@@ -97,18 +97,39 @@ const Masts = (() => {
     UI.toast('The last cell goes. The red light on top dies, the hum stops and your Link clears. This one will not be lit again. +300 shards.', 'good');
     setTimeout(() => { if (sp) UI.toast('Something that had been waiting out the noise steps out of the long grass by the mast.', 'good'); }, 3500); }
   // ---- Stormspire's battery hall: four cells, each under its own lightning rod. No dome: he never thought anybody would get up there.
-  const SCELLS = [[-9, -9], [9, -9], [-9, 9], [9, 9]], SHOLD = 'stormcells';
-  let stormAt = null, rodT = [0, 0, 0, 0], rodHot = [0, 0, 0, 0], boltFx = [];
+  const SCELLS = [[-17, -15], [17, -15], [-17, 12], [17, 12], [-17, -2], [17, -2]], SHOLD = 'stormcells';
+  let stormAt = null, rodT = [0, 0, 0, 0, 0, 0], rodHot = [0, 0, 0, 0, 0, 0], boltFx = [];
   function fortSite() { try { return typeof Sky !== 'undefined' ? Sky.sites().find(k => k.kind === 'fort') : null; } catch (e) { return null; } }
-  function stormTick(dt, p) { const k = fortSite(); if (!k) return; const w = PW(), d = Math.hypot(p.x - k.x, p.z - k.z), near = d < 70 && Math.abs(p.y - k.y) < 24, n = Combat.forHold(SHOLD).length;
+  function stormTick(dt, p) { const k = fortSite(); if (!k) return; const w = PW(), d = Math.hypot(p.x - k.x, p.z - k.z), near = d < 80 && Math.abs(p.y - k.y) < 24, n = Combat.forHold(SHOLD).length;
     if (!w.storm) { if (n) Combat.clearHold(SHOLD); return; }
     if (near && !n) { stormAt = k; const rep = !!w.repairs; SCELLS.forEach(([dx, dz], i) => { if (rep && i % 2) return; const f = Combat.spawn('relay', k.x + dx + 0.5, k.y + 1, k.z + dz + 0.5, SHOLD, 7, { mesh: cellMesh(false, true), name: rep ? 'Patched storm cell' : 'Storm cell' }); f.scell = i; f.isStatue = true; });
-      if (!S().stormTold) { S().stormTold = true; G.explain && G.explain('The battery hall', 'So this is what Stormspire is for. Every lightning rod on its towers feeds a cell, and the cells feed every mast on Earth. Smash them with your sword or your arrows. Watch the rods: one that starts to glow is about to be struck, and you do not want to be touching it when it is.'); } else if (rep) UI.toast('His crews have been up here. Two cells, bolted back on to the rods. Smash them again.', 'bad'); }
+      if (!S().stormTold) { S().stormTold = true; G.explain && G.explain('The battery hall', 'So this is what Stormspire is for. Every lightning rod on its towers feeds a cell, and the cells feed every mast on Earth. Smash them with your sword or your arrows. Watch the rods: one that starts to glow is about to be struck, and you do not want to be touching it when it is.'); } else if (rep) UI.toast('His crews have been up here. Three cells, bolted back on to the rods. Smash them again.', 'bad'); }
     if (!near && n && d > 160) Combat.clearHold(SHOLD);
     for (const f of Combat.forHold(SHOLD)) { const i = f.scell; if (f.state === 'down') { if (!f.broke) { f.broke = true; f.mesh = cellMesh(true, true); f.hover = 0; UI.sfx('hurt'); try { Hazards.sparks(f.x, f.y + 2, f.z, 30, [0.7, 0.85, 1.0]); } catch (e) {} const left = Combat.forHold(SHOLD).filter(q => q.state !== 'down').length; if (left) UI.toast(`A storm cell bursts. ${left} left.`, 'good'); else stormDown(); } continue; }
       rodT[i] -= dt; if (rodT[i] <= 0) { if (!rodHot[i]) { rodHot[i] = 1; rodT[i] = 1.2; f.hitT = 1.2; } else { rodHot[i] = 0; rodT[i] = 2 + U.hash3(i, Math.floor(performance.now() / 997), 1, 3) * 4; boltFx.push({ x: f.x, y: f.y + 7.8, z: f.z, t: 0.18, n: (i * 7 + Math.floor(performance.now())) % 6 }); UI.sfx('zap'); if (Math.hypot(p.x - f.x, p.z - f.z) < 3 && Math.abs(p.y - f.y) < 4) { Combat.takeBlow(3, f.x, f.z, 'lightning'); UI.toast('The rod takes the strike and so do you.', 'bad'); } } } } }
   function stormDown() { const w = PW(); if (!w.storm) return; w.storm = 0; w.rebuild = 0; w.repairs = false; Combat.clearHold(SHOLD); UI.sfx('quest'); G.shards += 800;
     G.explain && G.explain('The lightning stops', 'Every rod on Stormspire goes cold, and all over Earth the masts stop taking strikes. The dead ground round each one has halved, and the domes are flickering: something else is still feeding them, but not enough to hold them steady. His couriers will try to fly cells back up here. Shoot them down when you see them. +800 shards.'); }
+  // ---- the lava plant (v312): the twelfth hold, down in the Core, out on the lava. He never thought anybody would find it, so there is no dome and no mast:
+  // four heat cores drinking the lava, his men in the yard, collared Kin by the cores. A core vents before you can blink if you stand at it too long. Smash all four and nothing feeds the domes.
+  const PHOLD = 'lavaplant', PCORES = [[-12, -12], [12, -12], [-12, 12], [12, 12]]; let ventT = [0, 0, 0, 0], ventHot = [0, 0, 0, 0];
+  function coreMesh(broken) { return R.entityMesh('lavacore1:' + (broken ? 1 : 0), (mb) => { const K = Sky.kit(mb), hot = [1.0, 0.5, 0.15];
+    K.drum(0, 0, 0, 0.5, 1.5, 1.4, IRON, { N: 12, course: 0.7, flat: true }); if (broken) { K.drum(0, 0, 0.5, 1.3, 1.1, 0.9, [0.14, 0.12, 0.12], { N: 10, course: 0.8 }); for (let k = 0; k < 5; k++) { const a = k * 1.26; mb.box(Math.cos(a) * 1.3 - 0.15, 0, Math.sin(a) * 1.3 - 0.4, Math.cos(a) * 1.3 + 0.15, 0.3, Math.sin(a) * 1.3 + 0.4, IRON); } return; }
+    K.drum(0, 0, 0.5, 3.2, 1.15, 1.15, IRON2, { N: 12, course: 1.1 }); for (const y of [1.0, 1.9, 2.8]) K.drum(0, 0, y - 0.14, y + 0.14, 1.2, 1.2, hot, { N: 12, course: 9, flat: true, em: true });
+    K.drum(0, 0, 3.2, 3.6, 1.35, 1.2, IRON, { N: 12, course: 0.7, flat: true }); K.drum(0, 0, 3.6, 5.2, 0.45, 0.4, IRON2, { N: 8, course: 2 }); for (let k = 0; k < 4; k++) { const a = k * 1.571; mb.box(Math.cos(a) * 1.25 - 0.12, 0.5, Math.sin(a) * 1.25 - 0.12, Math.cos(a) * 1.25 + 0.12, 3.2, Math.sin(a) * 1.25 + 0.12, IRON); } }); }
+  function plantSite() { try { return Keeps.sites().find(k => k.core) || null; } catch (e) { return null; } }
+  function plantTick(dt, p) { const k = plantSite(); if (!k) return; const w = PW(), d = Math.hypot(p.x - k.x, p.z - k.z), near = d < 70 && p.y < 16, n = Combat.forHold(PHOLD).length;
+    if (!w.lava) { if (n) Combat.clearHold(PHOLD); return; }
+    if (near && !n) { const best = Math.max(1, ...G.kin.map(q => q.level || 1)), lv = Math.min(8, 2 + Math.floor(best / 15)); PCORES.forEach(([dx, dz], i) => { const f = Combat.spawn('relay', k.x + dx + 0.5, k.y + 1, k.z + dz + 0.5, PHOLD, lv, { mesh: coreMesh(false), name: 'Heat core' }); f.pcore = i; f.isStatue = true; f.hp = f.max = Math.round(f.max * 1.3); collaredFoe(k.x + dx * 0.7 + 0.5, k.y + 1, k.z + dz * 0.7 + 0.5, PHOLD, lv, U.strHash('pc' + i), 0); });
+      if (!S().plantTold) { S().plantTold = true; G.explain && G.explain('The lava plant', 'So this is the other feed. Four heat cores sunk in the lava, and nobody on the surface knows it is here. No dome: he never thought anybody would come. Smash the cores. One that starts to glow white is about to vent, so step back from it.'); } }
+    if (!near && n && d > 160) Combat.clearHold(PHOLD);
+    for (const f of Combat.forHold(PHOLD)) { if (f.mastKin) { if (f.state === 'down' && !f.gone) guardDown(f); continue; } const i = f.pcore; if (i == null) continue;
+      if (f.state === 'down') { if (!f.broke) { f.broke = true; f.mesh = coreMesh(true); UI.sfx('hurt'); try { Hazards.sparks(f.x, f.y + 2, f.z, 34, [1, 0.6, 0.2]); } catch (e) {} const left = Combat.forHold(PHOLD).filter(q => q.pcore != null && q.state !== 'down').length; if (left) UI.toast(`The heat core splits and goes black. ${left} left.`, 'good'); else lavaDown(k); } continue; }
+      ventT[i] -= dt; if (ventT[i] <= 0) { if (!ventHot[i]) { ventHot[i] = 1; ventT[i] = 1.3; f.hitT = 1.3; } else { ventHot[i] = 0; ventT[i] = 3 + U.hash3(i, Math.floor(performance.now() / 991), 2, 5) * 4; try { Hazards.sparks(f.x, f.y + 1.5, f.z, 26, [1, 0.7, 0.3]); } catch (e) {} UI.sfx('hurt'); if (Math.hypot(p.x - f.x, p.z - f.z) < 3.6 && Math.abs(p.y - f.y) < 4) { Combat.takeBlow(3, f.x, f.z, 'vent'); UI.toast('The core vents a sheet of white heat and you are standing in it.', 'bad'); } } } } }
+  function lavaDown(k) { const w = PW(); if (!w.lava) return; w.lava = 0; Combat.clearHold(PHOLD); UI.sfx('quest'); G.shards += 1000;
+    G.explain && G.explain(w.storm ? 'The plant goes cold' : 'The domes are gone', w.storm ? 'The last core splits and the lava under the floor stops humming. Up on the surface the domes are running on the storm alone now, and flickering. Stormspire is the other feed. +1000 shards.' : 'The last core splits and the lava under the floor stops humming. Nothing is feeding the masts now. Up on the surface every dome has gone out, and his couriers have nothing left to rebuild. The keeps are open: all that stands in them is his men. +1000 shards.');
+    try { if (!Keeps.isTaken(k.id)) Keeps.onBattle(k.id, 'won'); } catch (e) {} }
+  /* the miners' tip: once the lightning is cut and the domes still flicker */
+  function minerTip() { const w = PW(); if (w.storm || !w.lava || S().tipTold) return null; S().tipTold = true; if (!G.player.has('deepchart')) G.player.add('deepchart', 1); return ['You are the one who put the lightning out. Then listen, because I have told nobody else.', 'The deep galleries have been warm for a year. Not lava-warm. Warm like a kettle somebody keeps on. And it hums, the same hum as those masts of his.', 'Something down there is drinking the lava. Bodie took a chart off a dead surveyor: it marks an island out on the lava sea with walls on it. Here. If his domes are still up with the storm gone, that is what is holding them.']; }
   // ---- couriers: a dark glider with a cell slung under it, crossing the sky towards Stormspire
   const CHOLD = 'couriers'; let courierT = 240;
   function courierMesh() { return R.entityMesh('mastcourier1', (mb) => { const K = Sky.kit(mb); mb.blob(-0.5, -0.3, -1.6, 0.5, 0.3, 1.6, 0.8, [0.18, 0.17, 0.22], { n: 3 }); for (const sd of [-1, 1]) K.q([[sd * 0.4, 0.05, -0.8], [sd * 3.6, 0.3, 0.4], [sd * 3.4, 0.25, 0.9], [sd * 0.4, 0.05, 0.9]], [0.26, 0.24, 0.32], false); mb.box(-0.06, -1.1, -0.06, 0.06, -0.3, 0.06, IRON); K.drum(0, 0, -2.2, -1.1, 0.4, 0.4, VIO, { N: 10, course: 9, flat: true, em: true }); mb.blob(-0.15, 0.1, 1.5, 0.15, 0.3, 1.8, 1, [1, 0.3, 0.2], { emis: true, n: 2 }); }); }
@@ -127,7 +148,7 @@ const Masts = (() => {
     else if (inside && was === false) UI.toast('Through the gap! The dome snaps shut behind you.', 'good'); }
   function update(dt, p) {
     if (!onEarth()) { if (mustered) { Combat.clearHold(mustered); mustered = null; } inDead = null; if (fx) fx.style.opacity = 0; return; }
-    rebuildTick(dt); stormTick(dt, p); courierTick(dt, p); for (const b of boltFx) b.t -= dt; boltFx = boltFx.filter(b => b.t > 0);
+    rebuildTick(dt); stormTick(dt, p); plantTick(dt, p); courierTick(dt, p); for (const b of boltFx) b.t -= dt; boltFx = boltFx.filter(b => b.t > 0);
     const n = nearest(p); const s = n && n.s, d = n ? n.d : 1e9;
     if (!s || off(s)) { if (inDead) { inDead = null; UI.toast('The static drops away. Your Link is clear.', 'good'); } if (fx) fx.style.opacity = 0; if (mustered && (!s || s.id !== mustered || off(s))) { Combat.clearHold(mustered); mustered = null; } return; }
     const R = ring(s), Wn = R + 30, ph = phase();
@@ -164,5 +185,5 @@ const Masts = (() => {
   function init(g) { G = g; sites = []; sitesW = null; mustered = null; inDead = null; warnedId = null; switching = false; boltFx = []; courierT = 240; }
     function heartFor(keepId) { const s = find().find(q => q.keep === keepId); if (!s) return true; if (off(s)) return true; const c = (S()[s.id] || {}).cells; return !!(c && c.every(Boolean)); }
   function collaredFoe(x, y, z, holdId, lv, seed, floor) { const pool = guardPool(), sp = pool[(seed >>> 0) % pool.length], best = Math.max(1, ...G.kin.map(k => k.level || 1)), c = collared(sp, Math.max(3, best), false); if (!c) return null; const f = Combat.spawn('mkin', x, y, z, holdId, lv, { model: c.model, mesh: c.mesh, name: 'Collared ' + c.name }); f.hp = f.max = Math.round(f.max * c.hpMul); f.mastKin = true; f.floor = floor; return f; }
-  return { init, update, entities, dead, deadAt, find, mapMarks, phase, power: () => PW(), heartFor, collaredFoe, DEAD, REB, _courier: () => { courierT = 0; } };
+  return { minerTip, init, update, entities, dead, deadAt, find, mapMarks, phase, power: () => PW(), heartFor, collaredFoe, DEAD, REB, _courier: () => { courierT = 0; } };
 })();

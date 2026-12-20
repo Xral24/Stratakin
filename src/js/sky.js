@@ -32,7 +32,7 @@ const Sky = (() => {
     // keep every sky place well clear of high ground: no peak to glide from, only wings get you up there
     const clear = (x, z, y) => { for (let dx = -96; dx <= 96; dx += 12) for (let dz = -96; dz <= 96; dz += 12) { if (dx * dx + dz * dz > 96 * 96) continue; const h = world.colInfo(x + dx, z + dz).h; if (h > y - 24) return false; } return true; };
     const fit = (a, d, y) => { for (let t = 0; t < 14; t++) { const D = d + t * 70, x = Math.round(sp.x + Math.cos(a) * D), z = Math.round(sp.z + Math.sin(a) * D); if (clear(x, z, y)) return { x, z }; } return { x: Math.round(sp.x + Math.cos(a) * d), z: Math.round(sp.z + Math.sin(a) * d) }; };
-    const out = [Object.assign({ id: 'highmere', kind: 'city', name: 'Highmere', y: 92, R: 26 }, fit(a0, skyD, 92)), Object.assign({ id: 'stormspire', kind: 'fort', name: 'Stormspire', y: 94, R: 17 }, fit(a0 + fortOff, 1350, 94))];
+    const out = [Object.assign({ id: 'highmere', kind: 'city', name: 'Highmere', y: 92, R: 26 }, fit(a0, skyD, 92)), Object.assign({ id: 'stormspire', kind: 'fort', name: 'Stormspire', y: 94, R: 35 }, fit(a0 + fortOff, 1350, 94))];
     for (let i = 0; i < 6; i++) { const a = a0 + 0.7 + i * 1.03 + U.hash3(i, 402, 1, s) * 0.4, d = 280 + i * 210 + U.hash3(i, 403, 2, s) * 90; const y = 88 + (i % 3) * 2; out.push(Object.assign({ id: 'isle' + i, kind: 'isle', name: ISLE_FOLK[i].name.split(' ').slice(-1)[0] + '\'s Cloud', folk: ISLE_FOLK[i], y, R: 9 + (i % 3) }, fit(a, d, y))); }
     // the Skyroot: a giant tree on low ground, with nothing high within reach of the cloud chain above it
     { let tree = null; for (let t = 0; t < 24 && !tree; t++) { const a = a0 + treeOff + t * 0.13, D = 360 + t * 35; const x = Math.round(sp.x + Math.cos(a) * D), z = Math.round(sp.z + Math.sin(a) * D); const h = world.colInfo(x, z).h; if (h <= SEA + 1 || h > 58) continue; let ok = true; for (let dx = -150; dx <= 150 && ok; dx += 15) for (let dz = -150; dz <= 150; dz += 15) if (world.colInfo(x + dx, z + dz).h > 64) { ok = false; break; } if (ok) tree = { x, z, h }; }
@@ -83,29 +83,24 @@ const Sky = (() => {
       // the rail round the edge, lamps at intervals, flowers in the grass
       for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2; const x = Math.round(X + Math.cos(a) * (R - 2)), z = Math.round(Z + Math.sin(a) * (R - 2)); if (Math.abs(x - X) < 3 && z > Z + R - 6) continue; put(x, Y + 1, z, i % 9 ? B.FENCE : B.LAMP); }
       for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) if (Math.hypot(dx, dz) < R - 4 && Math.hypot(dx, dz) > 8 && U.hash3(X + dx, 405, Z + dz, 3) < 0.06) put(X + dx, Y + 1, Z + dz, B.FLOWERS);
-    } else if (k.kind === 'fort') {
-      const F = B.FORTSTONE;
-      for (let d = -11; d <= 11; d++) for (let y = Y + 1; y <= Y + 6; y++) { const slit = y === Y + 4 && d % 3 === 0 && Math.abs(d) < 10; put(X + d, y, Z - 11, slit ? B.SLIT : F); put(X + d, y, Z + 11, slit ? B.SLIT : F); put(X - 11, y, Z + d, slit ? B.SLIT : F); put(X + 11, y, Z + d, slit ? B.SLIT : F); if (y === Y + 6 && d % 2 === 0) { put(X + d, Y + 7, Z - 11, F); put(X + d, Y + 7, Z + 11, F); put(X - 11, Y + 7, Z + d, F); put(X + 11, Y + 7, Z + d, F); } }
-      for (const [a, b] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let y = Y + 1; y <= Y + 8; y++) put(X + a + i, y, Z + b + j, F); put(X + a, Y + 9, Z + b, B.VOID); put(X + a - Math.sign(a) * 2, Y + 6, Z + b, B.BANNER); }
-      for (let d = -1; d <= 1; d++) for (let y = Y + 1; y <= Y + 3; y++) put(X + d, y, Z - 11, B.AIR);
+    } else if (k.kind === 'fort') { /* v312 Stormspire at twice the size (Dude, 20 Dec: nothing castle-wise smaller than a keep): walls 45 across, a tower half way along each side,
+         barricades in the yard, the storm cells in its corners and along its sides. The sky has a ceiling nine blocks over this floor, so it is broad and stepped, not tall. */
+      const F = B.FORTSTONE, W = 22;
+      for (let d = -W; d <= W; d++) for (let y = Y + 1; y <= Y + 6; y++) { const slit = y === Y + 4 && d % 3 === 0 && Math.abs(d) < W - 2, foot = y === Y + 1; for (const [x, z] of [[X + d, Z - W], [X + d, Z + W], [X - W, Z + d], [X + W, Z + d]]) { if (z === Z - W && Math.abs(d) <= 1 && y <= Y + 3) continue; put(x, y, z, foot ? B.BASALT : slit ? B.EMBERLIGHT : F); if (y === Y + 6 && d % 2 === 0) put(x, Y + 7, z, F); } }
+      for (const [a, b] of [[-W, -W], [W, -W], [-W, W], [W, W]]) { for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { for (let y = Y + 1; y <= Y + 8; y++) put(X + a + i, y, Z + b + j, y === Y + 1 ? B.BASALT : F); if ((Math.abs(i) === 2 || Math.abs(j) === 2) && (i + j) % 2 === 0) put(X + a + i, Y + 9, Z + b + j, F); } put(X + a, Y + 9, Z + b, B.VOID); put(X + a - Math.sign(a) * 3, Y + 6, Z + b, B.BANNER); put(X + a, Y + 6, Z + b - Math.sign(b) * 3, B.BANNER); put(X + a - Math.sign(a) * 3, Y + 4, Z + b - Math.sign(b) * 3, B.EMBER); }
+      for (const [a, b] of [[-W, 0], [W, 0], [0, W]]) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let y = Y + 1; y <= Y + 8; y++) put(X + a + i, y, Z + b + j, y === Y + 1 ? B.BASALT : F); put(X + a, Y + 9, Z + b, B.VOID); }
+      for (const sx of [-1, 1]) { for (let i = 2; i <= 4; i++) for (let j = -W - 2; j <= -W; j++) for (let y = Y + 1; y <= Y + 8; y++) put(X + sx * i, y, Z + j, y === Y + 1 ? B.BASALT : F); put(X + sx * 3, Y + 9, Z - W - 1, B.VOID); put(X + sx * 3, Y + 4, Z - W - 3, B.EMBER); put(X + sx * 2, Y + 6, Z - W - 3, B.BANNER); }
+      for (let d = -1; d <= 1; d++) { for (let j = -W - 2; j <= -W; j++) { for (let y = Y + 1; y <= Y + 3; y++) put(X + d, y, Z + j, B.AIR); for (let y = Y + 5; y <= Y + 7; y++) put(X + d, y, Z + j, F); put(X + d, Y, Z + j, B.BASALT); } put(X + d, Y + 4, Z - W - 1, B.IRONWALL); put(X + d, Y + 4, Z - W - 2, F); put(X + d, Y + 4, Z - W, F); }
+      for (let z = Z - W + 1; z <= Z + 2; z++) put(X, Y, z, B.CORAL_R);
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) put(X + i, Y + 1, Z + 4 + j, F); put(X, Y + 2, Z + 4, B.VOID);
-      for (let z = Z - 10; z <= Z + 2; z++) put(X, Y, z, B.CORAL_R);
-      for (const [a, b] of [[-9, -5], [9, -5], [-9, 5], [9, 5]]) put(X + a, Y + 1, Z + b, B.FIREPIT);
-      // dressed as the Storm Warden's stronghold: dark footings and ember slots in place of pale ones, corner towers under spires, a
-      // twin-turreted gatehouse, and the spire itself: a tower behind the dais that climbs in three stages to a storm light
-      for (let d = -11; d <= 11; d++) for (const [x, z] of [[X + d, Z - 11], [X + d, Z + 11], [X - 11, Z + d], [X + 11, Z + d]]) { if (Math.abs(d) <= 1 && z === Z - 11) continue; put(x, Y + 1, z, B.BASALT); if (d % 3 === 0 && Math.abs(d) < 10) put(x, Y + 4, z, B.EMBERLIGHT); }
-      // (the sky has a ceiling nine blocks over this floor, so nothing here climbs past it: the spire is broad and stepped, not tall)
-      for (const [a, b] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) { put(X + a, Y + 6, Z + b + Math.sign(b), B.EMBER); put(X + a + Math.sign(a), Y + 6, Z + b, B.EMBER); put(X + a, Y + 5, Z + b + Math.sign(b) * 2, B.BANNER); for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(X + a + i, Y + 9, Z + b + j, F); }
-      for (const sx of [-1, 1]) { for (let i = 2; i <= 3; i++) for (let j = -13; j <= -11; j++) for (let y = Y + 1; y <= Y + 8; y++) put(X + sx * i, y, Z + j, y === Y + 1 ? B.BASALT : F);
-        put(X + sx * 2, Y + 9, Z - 12, B.VOID); put(X + sx * 3, Y + 9, Z - 13, F); put(X + sx * 3, Y + 9, Z - 11, F); put(X + sx * 3, Y + 4, Z - 14, B.EMBER); put(X + sx * 2, Y + 6, Z - 14, B.BANNER); }
-      for (let d = -1; d <= 1; d++) { for (let j = -13; j <= -11; j++) { for (let y = Y + 1; y <= Y + 3; y++) put(X + d, y, Z + j, B.AIR); for (let y = Y + 5; y <= Y + 7; y++) put(X + d, y, Z + j, F); put(X + d, Y, Z + j, B.BASALT); } put(X + d, Y + 4, Z - 12, B.IRONWALL); put(X + d, Y + 4, Z - 13, F); put(X + d, Y + 4, Z - 11, F); }
-      put(X, Y + 6, Z - 13, B.EMBER); put(-1 + X, Y + 8, Z - 13, F); put(1 + X, Y + 8, Z - 13, F);
-      { for (let a = -4; a <= 4; a++) for (let b = -3; b <= 2; b++) for (let y = Y + 1; y <= Y + 5; y++) put(X + a, y, Z + 8 + b, y === Y + 1 ? B.BASALT : F); // the keep: a broad base against the back wall
-        for (let a = -5; a <= 5; a++) for (let b = -4; b <= 2; b++) if (Math.abs(a) === 5 || b === -4) { put(X + a, Y + 5, Z + 8 + b, F); if ((a + b) % 2 === 0) put(X + a, Y + 6, Z + 8 + b, F); }
-        for (let a = -2; a <= 2; a++) for (let b = -2; b <= 1; b++) for (let y = Y + 6; y <= Y + 8; y++) put(X + a, y, Z + 8 + b, F); // and the spire's stump on it
-        for (let a = -2; a <= 2; a++) for (let b = -2; b <= 1; b++) put(X + a, Y + 9, Z + 8 + b, (Math.abs(a) === 2 || b === -2 || b === 1) ? ((a + b) % 2 === 0 ? F : B.AIR) : B.VOID);
-        for (const a of [-3, 0, 3]) put(X + a, Y + 4, Z + 5, B.EMBER); for (const a of [-1, 1]) put(X + a, Y + 7, Z + 6, B.EMBER);
-        for (let yy = Y + 1; yy <= Y + 3; yy++) put(X, yy, Z + 5, yy === Y + 3 ? B.EMBER : B.BASALT); for (const a of [-2, 2]) put(X + a, Y + 3, Z + 4, B.BANNER); }
+      for (const [a, b] of [[-12, -8], [12, -8], [-12, 6], [12, 6]]) put(X + a, Y + 1, Z + b, B.FIREPIT);
+      for (const [a, b, la, lb] of [[-10, -13, 4, 0], [7, -13, 4, 0], [-14, -5, 0, 4], [14, -5, 0, 4], [-8, 2, 3, 0], [6, 2, 3, 0], [-14, 6, 0, 3], [14, 6, 0, 3]]) for (let i = 0; i < Math.max(1, la); i++) for (let j = 0; j < Math.max(1, lb); j++) { put(X + a + i, Y + 1, Z + b + j, B.BASALT); put(X + a + i, Y + 2, Z + b + j, F); } /* low walls to put between you and the archers, and the lightning */
+      { const K0 = W - 9; for (let a = -7; a <= 7; a++) for (let b = 0; b <= 8; b++) for (let y = Y + 1; y <= Y + 5; y++) put(X + a, y, Z + K0 + b, y === Y + 1 ? B.BASALT : F); // the keep: a broad base against the back wall
+        for (let a = -8; a <= 8; a++) for (let b = -1; b <= 8; b++) if (Math.abs(a) === 8 || b === -1) { put(X + a, Y + 5, Z + K0 + b, F); if ((a + b) % 2 === 0) put(X + a, Y + 6, Z + K0 + b, F); }
+        for (let a = -4; a <= 4; a++) for (let b = 2; b <= 7; b++) for (let y = Y + 6; y <= Y + 8; y++) put(X + a, y, Z + K0 + b, F);
+        for (let a = -4; a <= 4; a++) for (let b = 2; b <= 7; b++) put(X + a, Y + 9, Z + K0 + b, (Math.abs(a) === 4 || b === 2 || b === 7) ? ((a + b) % 2 === 0 ? F : B.AIR) : B.VOID);
+        for (const a of [-6, -3, 0, 3, 6]) put(X + a, Y + 4, Z + K0 - 1, B.EMBER); for (const a of [-2, 2]) put(X + a, Y + 7, Z + K0 + 1, B.EMBER);
+        for (let yy = Y + 1; yy <= Y + 3; yy++) put(X, yy, Z + K0 - 1, yy === Y + 3 ? B.EMBER : B.BASALT); for (const a of [-4, 4]) put(X + a, Y + 3, Z + K0 - 1, B.BANNER); }
     } else if (k.kind === 'tree') {
       const H = k.h, T = Y, s = world.seed || 1;
       // the trunk, five wide with the corners off, and roots spreading at the foot
@@ -220,7 +215,7 @@ const Sky = (() => {
     if (result !== 'won' && result !== 'caught') return; const s = st(); s.fortTaken = true; boss = null; G.shards += 3000; G.addTrainerXp(600); G.player.add('feather', 10); UI.sfx('quest');
     G.explain('Stormspire falls', 'The Storm Warden\'s Kin goes down and the storm over Stormspire tears open. His sky-guards blink at the sun like men waking up. 3000 shards, and the sky over it is clear for good.');
   }
-  function inFort(p) { const k = sites().find(x => x.kind === 'fort'); return !!(k && !st().fortTaken && dist(k, p) < 16 && Math.abs(p.y - k.y) < 10); }
+  function inFort(p) { const k = sites().find(x => x.kind === 'fort'); return !!(k && !st().fortTaken && dist(k, p) < 26 && Math.abs(p.y - k.y) < 10); }
   function gloom(px, pz) { if (!onEarth()) return 0; const k = sites().find(x => x.kind === 'fort'); if (!k || st().fortTaken) return 0; const d = Math.hypot(k.x - px, k.z - pz); return d > 220 ? 0 : Math.min(1, (220 - d) / 140); }
   // ---------- talk ----------
   function talk(n, say) {

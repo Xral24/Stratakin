@@ -123,6 +123,20 @@ const Keeps = (() => {
     else if (v.yard === 'stables') { for (let a = 4; a <= 10; a++) for (let b = -8; b <= -3; b++) { const edge = a === 4 || a === 10 || b === -8 || b === -3; if (edge && !(b === -3 && (a === 7 || a === 8))) at(a, 1, b, B.FENCE); at(a, 0, b, B.DIRT); } for (const [a, b] of [[4, -8], [10, -8], [4, -6], [10, -6]]) for (let y = 2; y <= 3; y++) at(a, y, b, B.BEAM); for (let a = 4; a <= 10; a++) for (let b = -8; b <= -6; b++) at(a, 4, b, B.THATCH); at(6, 1, -8, B.BARREL); at(9, 1, -8, B.CART); }
     else { for (let a = 5; a <= 9; a++) for (let b = -8; b <= -4; b++) at(a, 0, b, B.MASONRY); at(7, 1, -7, B.MASONRY); at(7, 2, -7, B.STATUE); for (const [a, b] of [[5, -4], [9, -4]]) { at(a, 1, b, B.MASONRY); at(a, 2, b, B.LAMP); } at(7, 1, -4, B.FLOWERS); }
   }
+  /* v312 the Core hold rebuilt as the lava plant: a basalt island 45 across in the lava sea, walled, channels of lava across the yard with bridges over them, a stack against the back wall and pipes out to where the four heat cores stand */
+  function buildPlant(k) { const w = W(), y0 = k.y, X = k.x, Z = k.z, F = B.FORTSTONE, D = B.BASALT, set = (x, y, z, b) => w.setBlock(x, y, z, b), at = (a, y, b, bl) => set(X + a, y0 + y, Z + b, bl);
+    w.ensureAround(Math.floor(X / CH), Math.floor(Z / CH), 2, 99);
+    for (let dx = -26; dx <= 26; dx++) for (let dz = -26; dz <= 26; dz++) { const r = Math.max(Math.abs(dx), Math.abs(dz)); for (let y = 1; y <= y0 - 1; y++) set(X + dx, y, Z + dz, r <= 22 ? D : B.LAVA); set(X + dx, y0, Z + dz, r <= 22 ? D : B.AIR); for (let y = y0 + 1; y <= 12; y++) set(X + dx, y, Z + dz, B.AIR); set(X + dx, 13, Z + dz, D); }
+    for (let d = -19; d <= 19; d++) for (let y = 1; y <= 7; y++) for (const [a, b] of [[d, -19], [d, 19], [-19, d], [19, d]]) { if (b === -19 && Math.abs(d) <= 1 && y <= 3) continue; at(a, y, b, y === 1 ? D : y === 4 && Math.abs(d) % 4 === 2 ? B.EMBERLIGHT : F); }
+    for (const [ca, cb] of [[-19, -19], [19, -19], [-19, 19], [19, 19]]) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (let y = 1; y <= 7; y++) at(ca + i, y, cb + j, y === 1 ? D : F);
+    for (const sx of [-1, 1]) for (let i = 2; i <= 3; i++) for (let j = -21; j <= -19; j++) for (let y = 1; y <= 7; y++) at(sx * i, y, j, y === 1 ? D : F);
+    for (let a = -18; a <= 18; a++) for (const b of [-7, 7]) { const bridge = Math.abs(a) <= 1 || Math.abs(Math.abs(a) - 12) <= 1; at(a, 0, b, bridge ? B.IRONWALL : B.LAVA); } /* two channels of lava across the yard, iron bridges over them */
+    for (let a = -3; a <= 3; a++) for (let b = 15; b <= 18; b++) for (let y = 1; y <= 7; y++) at(a, y, b, y === 3 && b === 15 && a % 2 === 0 ? B.EMBERLIGHT : B.IRONWALL); /* the stack */
+    for (let a = -12; a <= 12; a++) at(a, 6, 14, B.IRONWALL); for (const a of [-12, 12]) for (let b = -12; b <= 14; b++) at(a, 6, b, B.IRONWALL); for (const [a, b] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) at(a, 5, b, B.IRONWALL); /* pipes under the roof, out to each core */
+    for (let i = -1; i <= 1; i++) for (let j = 10; j <= 12; j++) at(i, 1, j, F); at(0, 2, 11, B.DARKTABLE); for (let b = -18; b <= 9; b++) if (Math.abs(b) !== 7) at(0, 0, b, B.CORAL_R);
+    for (const [a, b] of [[-17, -10], [17, -10], [-17, 3], [17, 3], [-6, 17], [6, 17]]) at(a, 1, b, B.BARREL); for (const [a, b] of [[-16, -16], [16, -16], [-9, 0], [9, 0]]) at(a, 3, b - (b === 0 ? 0 : 0), a * a === 81 ? B.AIR : B.TORCH);
+    for (let d = 23; d <= 52; d++) for (let w2 = -1; w2 <= 1; w2++) { set(X + w2, y0, Z - d, D); for (let y = 1; y < y0; y++) set(X + w2, y, Z - d, D); for (let y = y0 + 1; y <= 9; y++) if (w.getBlock(X + w2, y, Z - d) !== B.AIR) set(X + w2, y, Z - d, B.AIR); } /* the causeway out across the lava */
+    G.meshPass(99); }
   /* the hatches and the door, as the fight goes: 0 nothing open, 1 the hall door, 2 the ladder up, 3 the ladder to the roof */
   function gates2(k) { const w = W(), y0 = k.y, X = k.x, Z = k.z, g = taken(k.id) ? 4 : (st()['gate_' + k.id] || 0), at = (a, y, b, bl) => w.setBlock(X + a, y0 + y, Z + b, bl);
     for (let y = 1; y <= 3; y++) for (let d = -1; d <= 1; d++) at(d, y, 1, g >= 1 ? B.AIR : B.IRONWALL); const mx = variant(k).mx; at(7 * mx, 6, 3, g >= 2 ? B.LADDER : B.IRONWALL); at(-12 * mx, 12, 3, g >= 3 ? B.LADDER : B.IRONWALL); G.meshPass(99); }
@@ -293,6 +307,8 @@ const Keeps = (() => {
     for (const k of near(p.x, p.z, 130)) {
       if (k.core && p.y > CORE_TOP + 8) continue; // the Core hold only wakes when you are down there
       const s = st();
+      if (k.core) { const dc = Math.hypot(k.x - p.x, k.z - p.z); if (!s['v3_' + k.id] && dc < 110) { s['v3_' + k.id] = s['stamped_' + k.id] = s['dressed_' + k.id] = true; Combat.clearHold(k.id); try { buildPlant(k); } catch (e) { console.warn('plant:', e.message); } }
+        if (s['v3_' + k.id]) { if (taken(k.id)) continue; if (dc < 75 && !Combat.forHold(k.id).length) muster(k); if (dc > 150 && Combat.forHold(k.id).length) Combat.clearHold(k.id); if (!s['seen_' + k.id] && dc < 50) { s['seen_' + k.id] = true; UI.toast('An island on the lava with walls on it, and pipes running out of the rock. This is what has been drinking the heat.', 'bad'); } continue; } }
       if (!k.core && !s['v3_' + k.id] && Math.hypot(k.x - p.x, k.z - p.z) < 110) { s['v3_' + k.id] = s['v2_' + k.id] = s['stamped_' + k.id] = s['dressed_' + k.id] = s['tower_' + k.id] = s['steps_' + k.id] = true; if (!taken(k.id)) s['gate_' + k.id] = 0; Combat.clearHold(k.id); try { build2(k); W().ensureAround(Math.floor(k.x / CH), Math.floor((k.z - 40) / CH), 2, 99); steps(k, variant(k).R + 3); gates2(k); G.meshPass(99); } catch (e) { console.warn('keep v2:', e.message); } }
       if (s['v3_' + k.id]) { const d2 = Math.hypot(k.x - p.x, k.z - p.z); lootTick(k, p);
         if (taken(k.id)) { if (d2 < 80) warriors(k); continue; }

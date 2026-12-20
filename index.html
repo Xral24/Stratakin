@@ -24205,6 +24205,7 @@ const Campaign = (() => {
     G.talkNpc = n; const c = C(); const P = G.player; const say = (lines, then) => Dialogue.show(n.name, lines, then); const S = sites(); /* v153: the snow camp's lines asked about a place the talk never looked up, so tapping Ysolde or her brother threw an error and nothing was said */
     const relic = (seller) => () => { if (!(seller === 'turncoat' || Relics.forSeller(seller).some(r => r.need(G, c)))) return; const no = Relics.gate(seller); if (no) { setTimeout(() => Dialogue.show(n.name, [no]), 50); return; } UI.openPanel('relics', { seller, who: n.name }); };
     if (n.job === 'foreman') {
+      { const tip = c.pick && typeof Masts !== 'undefined' && Masts.minerTip && Masts.minerTip(); if (tip) return say(tip, () => UI.toast('The Deep Chart: the island on the lava sea is marked on your map.', 'good')); } /* v312 */
       if (!c.pick) return say(['Another one who wants to dig with their fingernails. I can see it on you.', 'Here. A stone pick. Stone gives way to it, copper and iron will, slowly. Do not lose it.', 'Go down the shaft. Ladder\'s on the side. The gallery at the bottom has ore in every wall.'], () => { c.pick = 1; give('pick_stone'); });
       if (c.pick === 1) { const ok = P.count('copper') >= 6 && P.count('iron') >= 4; if (!ok) return say(['Bring me six copper and four iron and I will make you a proper pick.', 'Copper is the orange-brown ore, a bit like a rusty penny. Iron is the pale pinky-grey one. The bright red-orange stuff is ember, that is not copper. You find them in the stone below the Mines floor: dig down and look along the walls. Hold the pick on it, the stone pick takes a few seconds.', `You have ${P.count('copper')} copper and ${P.count('iron')} iron.`]); return say(['That is good ore. Give me a minute.', 'An iron pick. Void crystal, gold, diamond: all of it is yours to break now. And take this axe, it is wasted on me.'], () => { P.take('copper', 6); P.take('iron', 4); c.pick = 2; give('pick_iron'); G.player.add('axe_iron', 1); C().got_axe_iron = true; setTimeout(() => UI.toast('Garrick throws in an iron axe too: wood comes down twice as fast.', 'good'), 1500); }); }
       if (c.lava !== 2 && G.stats.reachedMines && (Quests.isActive('lavasuit') || c.lava === 1)) {
@@ -24214,6 +24215,7 @@ const Campaign = (() => {
       }
       return say(['Mind the shaft.', c.pick >= 2 ? 'Gold and diamond deeper down. And if you ever get rich, I have something of my father\'s I might part with.' : ''], relic('foreman'));
     }
+    if (n.job === 'miner' && typeof Masts !== 'undefined' && Masts.power && !Masts.power().storm && Masts.power().lava) return say(['You feel it through your boots down there now. Warm, and humming. Talk to Garrick. He has been wanting to tell somebody.']);
     if (n.job === 'miner') return say([['Tunnels go on forever down there. Take torches.', 'Copper is the green-flecked stone. Iron is the pale one.', 'Void crystal glows purple, way down. Garrick will want to see it.', 'If the ladder creaks, keep climbing.'][Math.floor(Math.random() * 4)]]);
     if (n.job === 'diver') {
       if (!c.bulb) { const ok = P.count('glass') >= 2 && P.count('iron') >= 2 && P.count('frond') >= 4; if (!c.diverMet) return say(['Nobody goes under without a bulb. Not even on the back of a fish: they come up, you do not.', 'Bring me two glass, two iron and four fronds and I will blow you a Breathing Bulb.'], () => { c.diverMet = true; }); if (!ok) return say(['Two glass, two iron, four fronds.', `You have ${P.count('glass')}, ${P.count('iron')} and ${P.count('frond')}.`]); return say(['Hold still while it seals.', 'A Breathing Bulb: two minutes under, and more with practice. Now, a favour.', 'My chest went over the side years ago, out past the end of the pier where it gets deep. Fetch what is in it. Keep half.'], () => { P.take('glass', 2); P.take('iron', 2); P.take('frond', 4); c.bulb = 1; c.bulbStep = 1; give('bulb'); }); }
@@ -28276,6 +28278,20 @@ const Keeps = (() => {
     else if (v.yard === 'stables') { for (let a = 4; a <= 10; a++) for (let b = -8; b <= -3; b++) { const edge = a === 4 || a === 10 || b === -8 || b === -3; if (edge && !(b === -3 && (a === 7 || a === 8))) at(a, 1, b, B.FENCE); at(a, 0, b, B.DIRT); } for (const [a, b] of [[4, -8], [10, -8], [4, -6], [10, -6]]) for (let y = 2; y <= 3; y++) at(a, y, b, B.BEAM); for (let a = 4; a <= 10; a++) for (let b = -8; b <= -6; b++) at(a, 4, b, B.THATCH); at(6, 1, -8, B.BARREL); at(9, 1, -8, B.CART); }
     else { for (let a = 5; a <= 9; a++) for (let b = -8; b <= -4; b++) at(a, 0, b, B.MASONRY); at(7, 1, -7, B.MASONRY); at(7, 2, -7, B.STATUE); for (const [a, b] of [[5, -4], [9, -4]]) { at(a, 1, b, B.MASONRY); at(a, 2, b, B.LAMP); } at(7, 1, -4, B.FLOWERS); }
   }
+  /* v312 the Core hold rebuilt as the lava plant: a basalt island 45 across in the lava sea, walled, channels of lava across the yard with bridges over them, a stack against the back wall and pipes out to where the four heat cores stand */
+  function buildPlant(k) { const w = W(), y0 = k.y, X = k.x, Z = k.z, F = B.FORTSTONE, D = B.BASALT, set = (x, y, z, b) => w.setBlock(x, y, z, b), at = (a, y, b, bl) => set(X + a, y0 + y, Z + b, bl);
+    w.ensureAround(Math.floor(X / CH), Math.floor(Z / CH), 2, 99);
+    for (let dx = -26; dx <= 26; dx++) for (let dz = -26; dz <= 26; dz++) { const r = Math.max(Math.abs(dx), Math.abs(dz)); for (let y = 1; y <= y0 - 1; y++) set(X + dx, y, Z + dz, r <= 22 ? D : B.LAVA); set(X + dx, y0, Z + dz, r <= 22 ? D : B.AIR); for (let y = y0 + 1; y <= 12; y++) set(X + dx, y, Z + dz, B.AIR); set(X + dx, 13, Z + dz, D); }
+    for (let d = -19; d <= 19; d++) for (let y = 1; y <= 7; y++) for (const [a, b] of [[d, -19], [d, 19], [-19, d], [19, d]]) { if (b === -19 && Math.abs(d) <= 1 && y <= 3) continue; at(a, y, b, y === 1 ? D : y === 4 && Math.abs(d) % 4 === 2 ? B.EMBERLIGHT : F); }
+    for (const [ca, cb] of [[-19, -19], [19, -19], [-19, 19], [19, 19]]) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (let y = 1; y <= 7; y++) at(ca + i, y, cb + j, y === 1 ? D : F);
+    for (const sx of [-1, 1]) for (let i = 2; i <= 3; i++) for (let j = -21; j <= -19; j++) for (let y = 1; y <= 7; y++) at(sx * i, y, j, y === 1 ? D : F);
+    for (let a = -18; a <= 18; a++) for (const b of [-7, 7]) { const bridge = Math.abs(a) <= 1 || Math.abs(Math.abs(a) - 12) <= 1; at(a, 0, b, bridge ? B.IRONWALL : B.LAVA); } /* two channels of lava across the yard, iron bridges over them */
+    for (let a = -3; a <= 3; a++) for (let b = 15; b <= 18; b++) for (let y = 1; y <= 7; y++) at(a, y, b, y === 3 && b === 15 && a % 2 === 0 ? B.EMBERLIGHT : B.IRONWALL); /* the stack */
+    for (let a = -12; a <= 12; a++) at(a, 6, 14, B.IRONWALL); for (const a of [-12, 12]) for (let b = -12; b <= 14; b++) at(a, 6, b, B.IRONWALL); for (const [a, b] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) at(a, 5, b, B.IRONWALL); /* pipes under the roof, out to each core */
+    for (let i = -1; i <= 1; i++) for (let j = 10; j <= 12; j++) at(i, 1, j, F); at(0, 2, 11, B.DARKTABLE); for (let b = -18; b <= 9; b++) if (Math.abs(b) !== 7) at(0, 0, b, B.CORAL_R);
+    for (const [a, b] of [[-17, -10], [17, -10], [-17, 3], [17, 3], [-6, 17], [6, 17]]) at(a, 1, b, B.BARREL); for (const [a, b] of [[-16, -16], [16, -16], [-9, 0], [9, 0]]) at(a, 3, b - (b === 0 ? 0 : 0), a * a === 81 ? B.AIR : B.TORCH);
+    for (let d = 23; d <= 52; d++) for (let w2 = -1; w2 <= 1; w2++) { set(X + w2, y0, Z - d, D); for (let y = 1; y < y0; y++) set(X + w2, y, Z - d, D); for (let y = y0 + 1; y <= 9; y++) if (w.getBlock(X + w2, y, Z - d) !== B.AIR) set(X + w2, y, Z - d, B.AIR); } /* the causeway out across the lava */
+    G.meshPass(99); }
   /* the hatches and the door, as the fight goes: 0 nothing open, 1 the hall door, 2 the ladder up, 3 the ladder to the roof */
   function gates2(k) { const w = W(), y0 = k.y, X = k.x, Z = k.z, g = taken(k.id) ? 4 : (st()['gate_' + k.id] || 0), at = (a, y, b, bl) => w.setBlock(X + a, y0 + y, Z + b, bl);
     for (let y = 1; y <= 3; y++) for (let d = -1; d <= 1; d++) at(d, y, 1, g >= 1 ? B.AIR : B.IRONWALL); const mx = variant(k).mx; at(7 * mx, 6, 3, g >= 2 ? B.LADDER : B.IRONWALL); at(-12 * mx, 12, 3, g >= 3 ? B.LADDER : B.IRONWALL); G.meshPass(99); }
@@ -28446,6 +28462,8 @@ const Keeps = (() => {
     for (const k of near(p.x, p.z, 130)) {
       if (k.core && p.y > CORE_TOP + 8) continue; // the Core hold only wakes when you are down there
       const s = st();
+      if (k.core) { const dc = Math.hypot(k.x - p.x, k.z - p.z); if (!s['v3_' + k.id] && dc < 110) { s['v3_' + k.id] = s['stamped_' + k.id] = s['dressed_' + k.id] = true; Combat.clearHold(k.id); try { buildPlant(k); } catch (e) { console.warn('plant:', e.message); } }
+        if (s['v3_' + k.id]) { if (taken(k.id)) continue; if (dc < 75 && !Combat.forHold(k.id).length) muster(k); if (dc > 150 && Combat.forHold(k.id).length) Combat.clearHold(k.id); if (!s['seen_' + k.id] && dc < 50) { s['seen_' + k.id] = true; UI.toast('An island on the lava with walls on it, and pipes running out of the rock. This is what has been drinking the heat.', 'bad'); } continue; } }
       if (!k.core && !s['v3_' + k.id] && Math.hypot(k.x - p.x, k.z - p.z) < 110) { s['v3_' + k.id] = s['v2_' + k.id] = s['stamped_' + k.id] = s['dressed_' + k.id] = s['tower_' + k.id] = s['steps_' + k.id] = true; if (!taken(k.id)) s['gate_' + k.id] = 0; Combat.clearHold(k.id); try { build2(k); W().ensureAround(Math.floor(k.x / CH), Math.floor((k.z - 40) / CH), 2, 99); steps(k, variant(k).R + 3); gates2(k); G.meshPass(99); } catch (e) { console.warn('keep v2:', e.message); } }
       if (s['v3_' + k.id]) { const d2 = Math.hypot(k.x - p.x, k.z - p.z); lootTick(k, p);
         if (taken(k.id)) { if (d2 < 80) warriors(k); continue; }
@@ -28857,7 +28875,7 @@ const Sky = (() => {
     // keep every sky place well clear of high ground: no peak to glide from, only wings get you up there
     const clear = (x, z, y) => { for (let dx = -96; dx <= 96; dx += 12) for (let dz = -96; dz <= 96; dz += 12) { if (dx * dx + dz * dz > 96 * 96) continue; const h = world.colInfo(x + dx, z + dz).h; if (h > y - 24) return false; } return true; };
     const fit = (a, d, y) => { for (let t = 0; t < 14; t++) { const D = d + t * 70, x = Math.round(sp.x + Math.cos(a) * D), z = Math.round(sp.z + Math.sin(a) * D); if (clear(x, z, y)) return { x, z }; } return { x: Math.round(sp.x + Math.cos(a) * d), z: Math.round(sp.z + Math.sin(a) * d) }; };
-    const out = [Object.assign({ id: 'highmere', kind: 'city', name: 'Highmere', y: 92, R: 26 }, fit(a0, skyD, 92)), Object.assign({ id: 'stormspire', kind: 'fort', name: 'Stormspire', y: 94, R: 17 }, fit(a0 + fortOff, 1350, 94))];
+    const out = [Object.assign({ id: 'highmere', kind: 'city', name: 'Highmere', y: 92, R: 26 }, fit(a0, skyD, 92)), Object.assign({ id: 'stormspire', kind: 'fort', name: 'Stormspire', y: 94, R: 35 }, fit(a0 + fortOff, 1350, 94))];
     for (let i = 0; i < 6; i++) { const a = a0 + 0.7 + i * 1.03 + U.hash3(i, 402, 1, s) * 0.4, d = 280 + i * 210 + U.hash3(i, 403, 2, s) * 90; const y = 88 + (i % 3) * 2; out.push(Object.assign({ id: 'isle' + i, kind: 'isle', name: ISLE_FOLK[i].name.split(' ').slice(-1)[0] + '\'s Cloud', folk: ISLE_FOLK[i], y, R: 9 + (i % 3) }, fit(a, d, y))); }
     // the Skyroot: a giant tree on low ground, with nothing high within reach of the cloud chain above it
     { let tree = null; for (let t = 0; t < 24 && !tree; t++) { const a = a0 + treeOff + t * 0.13, D = 360 + t * 35; const x = Math.round(sp.x + Math.cos(a) * D), z = Math.round(sp.z + Math.sin(a) * D); const h = world.colInfo(x, z).h; if (h <= SEA + 1 || h > 58) continue; let ok = true; for (let dx = -150; dx <= 150 && ok; dx += 15) for (let dz = -150; dz <= 150; dz += 15) if (world.colInfo(x + dx, z + dz).h > 64) { ok = false; break; } if (ok) tree = { x, z, h }; }
@@ -28908,29 +28926,24 @@ const Sky = (() => {
       // the rail round the edge, lamps at intervals, flowers in the grass
       for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2; const x = Math.round(X + Math.cos(a) * (R - 2)), z = Math.round(Z + Math.sin(a) * (R - 2)); if (Math.abs(x - X) < 3 && z > Z + R - 6) continue; put(x, Y + 1, z, i % 9 ? B.FENCE : B.LAMP); }
       for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) if (Math.hypot(dx, dz) < R - 4 && Math.hypot(dx, dz) > 8 && U.hash3(X + dx, 405, Z + dz, 3) < 0.06) put(X + dx, Y + 1, Z + dz, B.FLOWERS);
-    } else if (k.kind === 'fort') {
-      const F = B.FORTSTONE;
-      for (let d = -11; d <= 11; d++) for (let y = Y + 1; y <= Y + 6; y++) { const slit = y === Y + 4 && d % 3 === 0 && Math.abs(d) < 10; put(X + d, y, Z - 11, slit ? B.SLIT : F); put(X + d, y, Z + 11, slit ? B.SLIT : F); put(X - 11, y, Z + d, slit ? B.SLIT : F); put(X + 11, y, Z + d, slit ? B.SLIT : F); if (y === Y + 6 && d % 2 === 0) { put(X + d, Y + 7, Z - 11, F); put(X + d, Y + 7, Z + 11, F); put(X - 11, Y + 7, Z + d, F); put(X + 11, Y + 7, Z + d, F); } }
-      for (const [a, b] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let y = Y + 1; y <= Y + 8; y++) put(X + a + i, y, Z + b + j, F); put(X + a, Y + 9, Z + b, B.VOID); put(X + a - Math.sign(a) * 2, Y + 6, Z + b, B.BANNER); }
-      for (let d = -1; d <= 1; d++) for (let y = Y + 1; y <= Y + 3; y++) put(X + d, y, Z - 11, B.AIR);
+    } else if (k.kind === 'fort') { /* v312 Stormspire at twice the size (Dude, 20 Dec: nothing castle-wise smaller than a keep): walls 45 across, a tower half way along each side,
+         barricades in the yard, the storm cells in its corners and along its sides. The sky has a ceiling nine blocks over this floor, so it is broad and stepped, not tall. */
+      const F = B.FORTSTONE, W = 22;
+      for (let d = -W; d <= W; d++) for (let y = Y + 1; y <= Y + 6; y++) { const slit = y === Y + 4 && d % 3 === 0 && Math.abs(d) < W - 2, foot = y === Y + 1; for (const [x, z] of [[X + d, Z - W], [X + d, Z + W], [X - W, Z + d], [X + W, Z + d]]) { if (z === Z - W && Math.abs(d) <= 1 && y <= Y + 3) continue; put(x, y, z, foot ? B.BASALT : slit ? B.EMBERLIGHT : F); if (y === Y + 6 && d % 2 === 0) put(x, Y + 7, z, F); } }
+      for (const [a, b] of [[-W, -W], [W, -W], [-W, W], [W, W]]) { for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { for (let y = Y + 1; y <= Y + 8; y++) put(X + a + i, y, Z + b + j, y === Y + 1 ? B.BASALT : F); if ((Math.abs(i) === 2 || Math.abs(j) === 2) && (i + j) % 2 === 0) put(X + a + i, Y + 9, Z + b + j, F); } put(X + a, Y + 9, Z + b, B.VOID); put(X + a - Math.sign(a) * 3, Y + 6, Z + b, B.BANNER); put(X + a, Y + 6, Z + b - Math.sign(b) * 3, B.BANNER); put(X + a - Math.sign(a) * 3, Y + 4, Z + b - Math.sign(b) * 3, B.EMBER); }
+      for (const [a, b] of [[-W, 0], [W, 0], [0, W]]) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let y = Y + 1; y <= Y + 8; y++) put(X + a + i, y, Z + b + j, y === Y + 1 ? B.BASALT : F); put(X + a, Y + 9, Z + b, B.VOID); }
+      for (const sx of [-1, 1]) { for (let i = 2; i <= 4; i++) for (let j = -W - 2; j <= -W; j++) for (let y = Y + 1; y <= Y + 8; y++) put(X + sx * i, y, Z + j, y === Y + 1 ? B.BASALT : F); put(X + sx * 3, Y + 9, Z - W - 1, B.VOID); put(X + sx * 3, Y + 4, Z - W - 3, B.EMBER); put(X + sx * 2, Y + 6, Z - W - 3, B.BANNER); }
+      for (let d = -1; d <= 1; d++) { for (let j = -W - 2; j <= -W; j++) { for (let y = Y + 1; y <= Y + 3; y++) put(X + d, y, Z + j, B.AIR); for (let y = Y + 5; y <= Y + 7; y++) put(X + d, y, Z + j, F); put(X + d, Y, Z + j, B.BASALT); } put(X + d, Y + 4, Z - W - 1, B.IRONWALL); put(X + d, Y + 4, Z - W - 2, F); put(X + d, Y + 4, Z - W, F); }
+      for (let z = Z - W + 1; z <= Z + 2; z++) put(X, Y, z, B.CORAL_R);
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) put(X + i, Y + 1, Z + 4 + j, F); put(X, Y + 2, Z + 4, B.VOID);
-      for (let z = Z - 10; z <= Z + 2; z++) put(X, Y, z, B.CORAL_R);
-      for (const [a, b] of [[-9, -5], [9, -5], [-9, 5], [9, 5]]) put(X + a, Y + 1, Z + b, B.FIREPIT);
-      // dressed as the Storm Warden's stronghold: dark footings and ember slots in place of pale ones, corner towers under spires, a
-      // twin-turreted gatehouse, and the spire itself: a tower behind the dais that climbs in three stages to a storm light
-      for (let d = -11; d <= 11; d++) for (const [x, z] of [[X + d, Z - 11], [X + d, Z + 11], [X - 11, Z + d], [X + 11, Z + d]]) { if (Math.abs(d) <= 1 && z === Z - 11) continue; put(x, Y + 1, z, B.BASALT); if (d % 3 === 0 && Math.abs(d) < 10) put(x, Y + 4, z, B.EMBERLIGHT); }
-      // (the sky has a ceiling nine blocks over this floor, so nothing here climbs past it: the spire is broad and stepped, not tall)
-      for (const [a, b] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) { put(X + a, Y + 6, Z + b + Math.sign(b), B.EMBER); put(X + a + Math.sign(a), Y + 6, Z + b, B.EMBER); put(X + a, Y + 5, Z + b + Math.sign(b) * 2, B.BANNER); for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(X + a + i, Y + 9, Z + b + j, F); }
-      for (const sx of [-1, 1]) { for (let i = 2; i <= 3; i++) for (let j = -13; j <= -11; j++) for (let y = Y + 1; y <= Y + 8; y++) put(X + sx * i, y, Z + j, y === Y + 1 ? B.BASALT : F);
-        put(X + sx * 2, Y + 9, Z - 12, B.VOID); put(X + sx * 3, Y + 9, Z - 13, F); put(X + sx * 3, Y + 9, Z - 11, F); put(X + sx * 3, Y + 4, Z - 14, B.EMBER); put(X + sx * 2, Y + 6, Z - 14, B.BANNER); }
-      for (let d = -1; d <= 1; d++) { for (let j = -13; j <= -11; j++) { for (let y = Y + 1; y <= Y + 3; y++) put(X + d, y, Z + j, B.AIR); for (let y = Y + 5; y <= Y + 7; y++) put(X + d, y, Z + j, F); put(X + d, Y, Z + j, B.BASALT); } put(X + d, Y + 4, Z - 12, B.IRONWALL); put(X + d, Y + 4, Z - 13, F); put(X + d, Y + 4, Z - 11, F); }
-      put(X, Y + 6, Z - 13, B.EMBER); put(-1 + X, Y + 8, Z - 13, F); put(1 + X, Y + 8, Z - 13, F);
-      { for (let a = -4; a <= 4; a++) for (let b = -3; b <= 2; b++) for (let y = Y + 1; y <= Y + 5; y++) put(X + a, y, Z + 8 + b, y === Y + 1 ? B.BASALT : F); // the keep: a broad base against the back wall
-        for (let a = -5; a <= 5; a++) for (let b = -4; b <= 2; b++) if (Math.abs(a) === 5 || b === -4) { put(X + a, Y + 5, Z + 8 + b, F); if ((a + b) % 2 === 0) put(X + a, Y + 6, Z + 8 + b, F); }
-        for (let a = -2; a <= 2; a++) for (let b = -2; b <= 1; b++) for (let y = Y + 6; y <= Y + 8; y++) put(X + a, y, Z + 8 + b, F); // and the spire's stump on it
-        for (let a = -2; a <= 2; a++) for (let b = -2; b <= 1; b++) put(X + a, Y + 9, Z + 8 + b, (Math.abs(a) === 2 || b === -2 || b === 1) ? ((a + b) % 2 === 0 ? F : B.AIR) : B.VOID);
-        for (const a of [-3, 0, 3]) put(X + a, Y + 4, Z + 5, B.EMBER); for (const a of [-1, 1]) put(X + a, Y + 7, Z + 6, B.EMBER);
-        for (let yy = Y + 1; yy <= Y + 3; yy++) put(X, yy, Z + 5, yy === Y + 3 ? B.EMBER : B.BASALT); for (const a of [-2, 2]) put(X + a, Y + 3, Z + 4, B.BANNER); }
+      for (const [a, b] of [[-12, -8], [12, -8], [-12, 6], [12, 6]]) put(X + a, Y + 1, Z + b, B.FIREPIT);
+      for (const [a, b, la, lb] of [[-10, -13, 4, 0], [7, -13, 4, 0], [-14, -5, 0, 4], [14, -5, 0, 4], [-8, 2, 3, 0], [6, 2, 3, 0], [-14, 6, 0, 3], [14, 6, 0, 3]]) for (let i = 0; i < Math.max(1, la); i++) for (let j = 0; j < Math.max(1, lb); j++) { put(X + a + i, Y + 1, Z + b + j, B.BASALT); put(X + a + i, Y + 2, Z + b + j, F); } /* low walls to put between you and the archers, and the lightning */
+      { const K0 = W - 9; for (let a = -7; a <= 7; a++) for (let b = 0; b <= 8; b++) for (let y = Y + 1; y <= Y + 5; y++) put(X + a, y, Z + K0 + b, y === Y + 1 ? B.BASALT : F); // the keep: a broad base against the back wall
+        for (let a = -8; a <= 8; a++) for (let b = -1; b <= 8; b++) if (Math.abs(a) === 8 || b === -1) { put(X + a, Y + 5, Z + K0 + b, F); if ((a + b) % 2 === 0) put(X + a, Y + 6, Z + K0 + b, F); }
+        for (let a = -4; a <= 4; a++) for (let b = 2; b <= 7; b++) for (let y = Y + 6; y <= Y + 8; y++) put(X + a, y, Z + K0 + b, F);
+        for (let a = -4; a <= 4; a++) for (let b = 2; b <= 7; b++) put(X + a, Y + 9, Z + K0 + b, (Math.abs(a) === 4 || b === 2 || b === 7) ? ((a + b) % 2 === 0 ? F : B.AIR) : B.VOID);
+        for (const a of [-6, -3, 0, 3, 6]) put(X + a, Y + 4, Z + K0 - 1, B.EMBER); for (const a of [-2, 2]) put(X + a, Y + 7, Z + K0 + 1, B.EMBER);
+        for (let yy = Y + 1; yy <= Y + 3; yy++) put(X, yy, Z + K0 - 1, yy === Y + 3 ? B.EMBER : B.BASALT); for (const a of [-4, 4]) put(X + a, Y + 3, Z + K0 - 1, B.BANNER); }
     } else if (k.kind === 'tree') {
       const H = k.h, T = Y, s = world.seed || 1;
       // the trunk, five wide with the corners off, and roots spreading at the foot
@@ -29045,7 +29058,7 @@ const Sky = (() => {
     if (result !== 'won' && result !== 'caught') return; const s = st(); s.fortTaken = true; boss = null; G.shards += 3000; G.addTrainerXp(600); G.player.add('feather', 10); UI.sfx('quest');
     G.explain('Stormspire falls', 'The Storm Warden\'s Kin goes down and the storm over Stormspire tears open. His sky-guards blink at the sun like men waking up. 3000 shards, and the sky over it is clear for good.');
   }
-  function inFort(p) { const k = sites().find(x => x.kind === 'fort'); return !!(k && !st().fortTaken && dist(k, p) < 16 && Math.abs(p.y - k.y) < 10); }
+  function inFort(p) { const k = sites().find(x => x.kind === 'fort'); return !!(k && !st().fortTaken && dist(k, p) < 26 && Math.abs(p.y - k.y) < 10); }
   function gloom(px, pz) { if (!onEarth()) return 0; const k = sites().find(x => x.kind === 'fort'); if (!k || st().fortTaken) return 0; const d = Math.hypot(k.x - px, k.z - pz); return d > 220 ? 0 : Math.min(1, (220 - d) / 140); }
   // ---------- talk ----------
   function talk(n, say) {
@@ -30237,7 +30250,7 @@ const Masts = (() => {
      solid. Wreck Stormspire's cells: the lightning stops, the rings halve, the domes run on the lava alone and flicker. His couriers fly cells back up; left alone,
      about 3.5 hours of play and Stormspire is patched and it all goes solid again (a repair raid, not the Warden twice). Shoot a courier down: a day back on the clock. */
   const PW = () => (G.stats.power = G.stats.power || { storm: 1, lava: 1, rebuild: 0 }), REB = 12600, DR = 38;
-  const phase = () => { const w = PW(); return w.lava ? (w.storm ? 'sealed' : 'flicker') : 'open'; };
+  const phase = () => { const w = PW(); return w.lava && w.storm ? 'sealed' : (w.lava || w.storm) ? 'flicker' : 'open'; }; /* both feeds: solid. One: flicker. Neither: gone */
   const ring = (s) => phase() === 'sealed' ? s.dead : Math.max(60, Math.round(s.dead / 2));
   const domeDown = (s) => phase() === 'open' || !!(S()[s.id] && S()[s.id].domeDown);
   /* the flicker: on most of the time, a gap now and then that narrows as the rebuild nears done */
@@ -30318,18 +30331,39 @@ const Masts = (() => {
     UI.toast('The last cell goes. The red light on top dies, the hum stops and your Link clears. This one will not be lit again. +300 shards.', 'good');
     setTimeout(() => { if (sp) UI.toast('Something that had been waiting out the noise steps out of the long grass by the mast.', 'good'); }, 3500); }
   // ---- Stormspire's battery hall: four cells, each under its own lightning rod. No dome: he never thought anybody would get up there.
-  const SCELLS = [[-9, -9], [9, -9], [-9, 9], [9, 9]], SHOLD = 'stormcells';
-  let stormAt = null, rodT = [0, 0, 0, 0], rodHot = [0, 0, 0, 0], boltFx = [];
+  const SCELLS = [[-17, -15], [17, -15], [-17, 12], [17, 12], [-17, -2], [17, -2]], SHOLD = 'stormcells';
+  let stormAt = null, rodT = [0, 0, 0, 0, 0, 0], rodHot = [0, 0, 0, 0, 0, 0], boltFx = [];
   function fortSite() { try { return typeof Sky !== 'undefined' ? Sky.sites().find(k => k.kind === 'fort') : null; } catch (e) { return null; } }
-  function stormTick(dt, p) { const k = fortSite(); if (!k) return; const w = PW(), d = Math.hypot(p.x - k.x, p.z - k.z), near = d < 70 && Math.abs(p.y - k.y) < 24, n = Combat.forHold(SHOLD).length;
+  function stormTick(dt, p) { const k = fortSite(); if (!k) return; const w = PW(), d = Math.hypot(p.x - k.x, p.z - k.z), near = d < 80 && Math.abs(p.y - k.y) < 24, n = Combat.forHold(SHOLD).length;
     if (!w.storm) { if (n) Combat.clearHold(SHOLD); return; }
     if (near && !n) { stormAt = k; const rep = !!w.repairs; SCELLS.forEach(([dx, dz], i) => { if (rep && i % 2) return; const f = Combat.spawn('relay', k.x + dx + 0.5, k.y + 1, k.z + dz + 0.5, SHOLD, 7, { mesh: cellMesh(false, true), name: rep ? 'Patched storm cell' : 'Storm cell' }); f.scell = i; f.isStatue = true; });
-      if (!S().stormTold) { S().stormTold = true; G.explain && G.explain('The battery hall', 'So this is what Stormspire is for. Every lightning rod on its towers feeds a cell, and the cells feed every mast on Earth. Smash them with your sword or your arrows. Watch the rods: one that starts to glow is about to be struck, and you do not want to be touching it when it is.'); } else if (rep) UI.toast('His crews have been up here. Two cells, bolted back on to the rods. Smash them again.', 'bad'); }
+      if (!S().stormTold) { S().stormTold = true; G.explain && G.explain('The battery hall', 'So this is what Stormspire is for. Every lightning rod on its towers feeds a cell, and the cells feed every mast on Earth. Smash them with your sword or your arrows. Watch the rods: one that starts to glow is about to be struck, and you do not want to be touching it when it is.'); } else if (rep) UI.toast('His crews have been up here. Three cells, bolted back on to the rods. Smash them again.', 'bad'); }
     if (!near && n && d > 160) Combat.clearHold(SHOLD);
     for (const f of Combat.forHold(SHOLD)) { const i = f.scell; if (f.state === 'down') { if (!f.broke) { f.broke = true; f.mesh = cellMesh(true, true); f.hover = 0; UI.sfx('hurt'); try { Hazards.sparks(f.x, f.y + 2, f.z, 30, [0.7, 0.85, 1.0]); } catch (e) {} const left = Combat.forHold(SHOLD).filter(q => q.state !== 'down').length; if (left) UI.toast(`A storm cell bursts. ${left} left.`, 'good'); else stormDown(); } continue; }
       rodT[i] -= dt; if (rodT[i] <= 0) { if (!rodHot[i]) { rodHot[i] = 1; rodT[i] = 1.2; f.hitT = 1.2; } else { rodHot[i] = 0; rodT[i] = 2 + U.hash3(i, Math.floor(performance.now() / 997), 1, 3) * 4; boltFx.push({ x: f.x, y: f.y + 7.8, z: f.z, t: 0.18, n: (i * 7 + Math.floor(performance.now())) % 6 }); UI.sfx('zap'); if (Math.hypot(p.x - f.x, p.z - f.z) < 3 && Math.abs(p.y - f.y) < 4) { Combat.takeBlow(3, f.x, f.z, 'lightning'); UI.toast('The rod takes the strike and so do you.', 'bad'); } } } } }
   function stormDown() { const w = PW(); if (!w.storm) return; w.storm = 0; w.rebuild = 0; w.repairs = false; Combat.clearHold(SHOLD); UI.sfx('quest'); G.shards += 800;
     G.explain && G.explain('The lightning stops', 'Every rod on Stormspire goes cold, and all over Earth the masts stop taking strikes. The dead ground round each one has halved, and the domes are flickering: something else is still feeding them, but not enough to hold them steady. His couriers will try to fly cells back up here. Shoot them down when you see them. +800 shards.'); }
+  // ---- the lava plant (v312): the twelfth hold, down in the Core, out on the lava. He never thought anybody would find it, so there is no dome and no mast:
+  // four heat cores drinking the lava, his men in the yard, collared Kin by the cores. A core vents before you can blink if you stand at it too long. Smash all four and nothing feeds the domes.
+  const PHOLD = 'lavaplant', PCORES = [[-12, -12], [12, -12], [-12, 12], [12, 12]]; let ventT = [0, 0, 0, 0], ventHot = [0, 0, 0, 0];
+  function coreMesh(broken) { return R.entityMesh('lavacore1:' + (broken ? 1 : 0), (mb) => { const K = Sky.kit(mb), hot = [1.0, 0.5, 0.15];
+    K.drum(0, 0, 0, 0.5, 1.5, 1.4, IRON, { N: 12, course: 0.7, flat: true }); if (broken) { K.drum(0, 0, 0.5, 1.3, 1.1, 0.9, [0.14, 0.12, 0.12], { N: 10, course: 0.8 }); for (let k = 0; k < 5; k++) { const a = k * 1.26; mb.box(Math.cos(a) * 1.3 - 0.15, 0, Math.sin(a) * 1.3 - 0.4, Math.cos(a) * 1.3 + 0.15, 0.3, Math.sin(a) * 1.3 + 0.4, IRON); } return; }
+    K.drum(0, 0, 0.5, 3.2, 1.15, 1.15, IRON2, { N: 12, course: 1.1 }); for (const y of [1.0, 1.9, 2.8]) K.drum(0, 0, y - 0.14, y + 0.14, 1.2, 1.2, hot, { N: 12, course: 9, flat: true, em: true });
+    K.drum(0, 0, 3.2, 3.6, 1.35, 1.2, IRON, { N: 12, course: 0.7, flat: true }); K.drum(0, 0, 3.6, 5.2, 0.45, 0.4, IRON2, { N: 8, course: 2 }); for (let k = 0; k < 4; k++) { const a = k * 1.571; mb.box(Math.cos(a) * 1.25 - 0.12, 0.5, Math.sin(a) * 1.25 - 0.12, Math.cos(a) * 1.25 + 0.12, 3.2, Math.sin(a) * 1.25 + 0.12, IRON); } }); }
+  function plantSite() { try { return Keeps.sites().find(k => k.core) || null; } catch (e) { return null; } }
+  function plantTick(dt, p) { const k = plantSite(); if (!k) return; const w = PW(), d = Math.hypot(p.x - k.x, p.z - k.z), near = d < 70 && p.y < 16, n = Combat.forHold(PHOLD).length;
+    if (!w.lava) { if (n) Combat.clearHold(PHOLD); return; }
+    if (near && !n) { const best = Math.max(1, ...G.kin.map(q => q.level || 1)), lv = Math.min(8, 2 + Math.floor(best / 15)); PCORES.forEach(([dx, dz], i) => { const f = Combat.spawn('relay', k.x + dx + 0.5, k.y + 1, k.z + dz + 0.5, PHOLD, lv, { mesh: coreMesh(false), name: 'Heat core' }); f.pcore = i; f.isStatue = true; f.hp = f.max = Math.round(f.max * 1.3); collaredFoe(k.x + dx * 0.7 + 0.5, k.y + 1, k.z + dz * 0.7 + 0.5, PHOLD, lv, U.strHash('pc' + i), 0); });
+      if (!S().plantTold) { S().plantTold = true; G.explain && G.explain('The lava plant', 'So this is the other feed. Four heat cores sunk in the lava, and nobody on the surface knows it is here. No dome: he never thought anybody would come. Smash the cores. One that starts to glow white is about to vent, so step back from it.'); } }
+    if (!near && n && d > 160) Combat.clearHold(PHOLD);
+    for (const f of Combat.forHold(PHOLD)) { if (f.mastKin) { if (f.state === 'down' && !f.gone) guardDown(f); continue; } const i = f.pcore; if (i == null) continue;
+      if (f.state === 'down') { if (!f.broke) { f.broke = true; f.mesh = coreMesh(true); UI.sfx('hurt'); try { Hazards.sparks(f.x, f.y + 2, f.z, 34, [1, 0.6, 0.2]); } catch (e) {} const left = Combat.forHold(PHOLD).filter(q => q.pcore != null && q.state !== 'down').length; if (left) UI.toast(`The heat core splits and goes black. ${left} left.`, 'good'); else lavaDown(k); } continue; }
+      ventT[i] -= dt; if (ventT[i] <= 0) { if (!ventHot[i]) { ventHot[i] = 1; ventT[i] = 1.3; f.hitT = 1.3; } else { ventHot[i] = 0; ventT[i] = 3 + U.hash3(i, Math.floor(performance.now() / 991), 2, 5) * 4; try { Hazards.sparks(f.x, f.y + 1.5, f.z, 26, [1, 0.7, 0.3]); } catch (e) {} UI.sfx('hurt'); if (Math.hypot(p.x - f.x, p.z - f.z) < 3.6 && Math.abs(p.y - f.y) < 4) { Combat.takeBlow(3, f.x, f.z, 'vent'); UI.toast('The core vents a sheet of white heat and you are standing in it.', 'bad'); } } } } }
+  function lavaDown(k) { const w = PW(); if (!w.lava) return; w.lava = 0; Combat.clearHold(PHOLD); UI.sfx('quest'); G.shards += 1000;
+    G.explain && G.explain(w.storm ? 'The plant goes cold' : 'The domes are gone', w.storm ? 'The last core splits and the lava under the floor stops humming. Up on the surface the domes are running on the storm alone now, and flickering. Stormspire is the other feed. +1000 shards.' : 'The last core splits and the lava under the floor stops humming. Nothing is feeding the masts now. Up on the surface every dome has gone out, and his couriers have nothing left to rebuild. The keeps are open: all that stands in them is his men. +1000 shards.');
+    try { if (!Keeps.isTaken(k.id)) Keeps.onBattle(k.id, 'won'); } catch (e) {} }
+  /* the miners' tip: once the lightning is cut and the domes still flicker */
+  function minerTip() { const w = PW(); if (w.storm || !w.lava || S().tipTold) return null; S().tipTold = true; if (!G.player.has('deepchart')) G.player.add('deepchart', 1); return ['You are the one who put the lightning out. Then listen, because I have told nobody else.', 'The deep galleries have been warm for a year. Not lava-warm. Warm like a kettle somebody keeps on. And it hums, the same hum as those masts of his.', 'Something down there is drinking the lava. Bodie took a chart off a dead surveyor: it marks an island out on the lava sea with walls on it. Here. If his domes are still up with the storm gone, that is what is holding them.']; }
   // ---- couriers: a dark glider with a cell slung under it, crossing the sky towards Stormspire
   const CHOLD = 'couriers'; let courierT = 240;
   function courierMesh() { return R.entityMesh('mastcourier1', (mb) => { const K = Sky.kit(mb); mb.blob(-0.5, -0.3, -1.6, 0.5, 0.3, 1.6, 0.8, [0.18, 0.17, 0.22], { n: 3 }); for (const sd of [-1, 1]) K.q([[sd * 0.4, 0.05, -0.8], [sd * 3.6, 0.3, 0.4], [sd * 3.4, 0.25, 0.9], [sd * 0.4, 0.05, 0.9]], [0.26, 0.24, 0.32], false); mb.box(-0.06, -1.1, -0.06, 0.06, -0.3, 0.06, IRON); K.drum(0, 0, -2.2, -1.1, 0.4, 0.4, VIO, { N: 10, course: 9, flat: true, em: true }); mb.blob(-0.15, 0.1, 1.5, 0.15, 0.3, 1.8, 1, [1, 0.3, 0.2], { emis: true, n: 2 }); }); }
@@ -30348,7 +30382,7 @@ const Masts = (() => {
     else if (inside && was === false) UI.toast('Through the gap! The dome snaps shut behind you.', 'good'); }
   function update(dt, p) {
     if (!onEarth()) { if (mustered) { Combat.clearHold(mustered); mustered = null; } inDead = null; if (fx) fx.style.opacity = 0; return; }
-    rebuildTick(dt); stormTick(dt, p); courierTick(dt, p); for (const b of boltFx) b.t -= dt; boltFx = boltFx.filter(b => b.t > 0);
+    rebuildTick(dt); stormTick(dt, p); plantTick(dt, p); courierTick(dt, p); for (const b of boltFx) b.t -= dt; boltFx = boltFx.filter(b => b.t > 0);
     const n = nearest(p); const s = n && n.s, d = n ? n.d : 1e9;
     if (!s || off(s)) { if (inDead) { inDead = null; UI.toast('The static drops away. Your Link is clear.', 'good'); } if (fx) fx.style.opacity = 0; if (mustered && (!s || s.id !== mustered || off(s))) { Combat.clearHold(mustered); mustered = null; } return; }
     const R = ring(s), Wn = R + 30, ph = phase();
@@ -30385,7 +30419,7 @@ const Masts = (() => {
   function init(g) { G = g; sites = []; sitesW = null; mustered = null; inDead = null; warnedId = null; switching = false; boltFx = []; courierT = 240; }
     function heartFor(keepId) { const s = find().find(q => q.keep === keepId); if (!s) return true; if (off(s)) return true; const c = (S()[s.id] || {}).cells; return !!(c && c.every(Boolean)); }
   function collaredFoe(x, y, z, holdId, lv, seed, floor) { const pool = guardPool(), sp = pool[(seed >>> 0) % pool.length], best = Math.max(1, ...G.kin.map(k => k.level || 1)), c = collared(sp, Math.max(3, best), false); if (!c) return null; const f = Combat.spawn('mkin', x, y, z, holdId, lv, { model: c.model, mesh: c.mesh, name: 'Collared ' + c.name }); f.hp = f.max = Math.round(f.max * c.hpMul); f.mastKin = true; f.floor = floor; return f; }
-  return { init, update, entities, dead, deadAt, find, mapMarks, phase, power: () => PW(), heartFor, collaredFoe, DEAD, REB, _courier: () => { courierT = 0; } };
+  return { minerTip, init, update, entities, dead, deadAt, find, mapMarks, phase, power: () => PW(), heartFor, collaredFoe, DEAD, REB, _courier: () => { courierT = 0; } };
 })();
 
 </script>
