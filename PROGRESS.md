@@ -1728,3 +1728,9 @@ Dude, 20 Dec, on the Halo mast still: "I can still see that line... the Ring of 
 - The ring was a flat stripe in the star overlay (ui.js `.skyband`), laid over the picture, so it crossed in front of the mast and never curved. Removed.
 - It is drawn by the sky shader now (render.js SFS, `RK > 2.5`): each sight line is carried to the ring's plane (observer at radius 1, about thirty degrees north; ring from 1.5 to 2.5 radii), banded, with two gaps. A bow across the southern sky from horizon to horizon, behind the mesas and everything on the ground, brighter at night.
 - Seen in stills: south and east by day, straight up (none overhead, as it should be), south at night.
+
+## v323: two Halo legendaries in clay
+- lh_core and lh_sky rebuilt in the v295 COMMON branch (old ones renamed *_old; both added to COMMON_P).
+- **Searkemon** (Core, Flame): a fire salamander, black with lit yellow blotches, risen on its own coil out of a brass ring set with coals. Trunk and tail one line, belly plates, arms with four clawed fingers, two ringed horns swept back, tongues of flame down head and spine and standing in the ring (three flicker bones). Head built by hand, not from the common head: skull, upper jaw with a row of teeth and two fangs, dark mouth, lower jaw its own piece on a `jaw` bone (10) with teeth and tongue, jaw muscle at the hinge.
+- **Volmogar** (Sky, Spark): a mountain ram on its hind legs holding the storm over its head in a brass hoop. Hip, stifle, hock and cloven hooves; fleece in clumps over shoulders and back, wool breeches and cuffs; horns in a full ridged curl; beard; long face with an open mouth; arms locked up with fingers shut round the hoop; the cloud turning slowly and six bolts pulsing inside.
+- Seen front, back, side and head close up. Halcyre (k_halcyre) not rebuilt: still the older angular build with no jaw.
