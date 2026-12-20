@@ -79,6 +79,7 @@ const Avatar = (() => {
     if (L.cape) D.cloak = L.cape;
     if (woman) { if (!HAIRMAP[L.hair]) D.hairStyle = 'pony'; }
     if (D.hat && (D.hairStyle === 'bun' || D.hairStyle === 'messy')) D.hairStyle = 'short';
+    /* v318 the bold look */ D.bold = true; D.mood = 'grin'; D.plaster = !woman; D.toe = D.toe || '#e0d6c0'; if (D.jacket) { D.collarBig = true; if (!L.trim && !dec.includes('hat')) D.sash = '#a83a2a'; } if (!HAIRMAP[L.hair] && !D.hat) D.hairStyle = woman ? 'mane' : 'spikes'; if (s.id === 'ranger' && !L.outfit && !woman) D.jacket = '#5f7a34'; if (!L.hairCol) D.hair = woman ? '#3a2418' : '#6e4426';
     return D;
   }
   function model(s) {
