@@ -9,6 +9,8 @@ const Battle = (() => {
   /* (Dude, 20 Dec) and it is part of the story a little: the Kinmaster forces power into his Kin; yours earns it. Once the Starwell on the Moon is lit, the doctor tunes
      your Link to it, and from then on the gauge fills in ten wins instead of twenty. */
   const surgeFull = () => (G && G.stats && G.stats.hub && G.stats.hub.lit) ? 10 : 20; let SURGE_N = 20; let surgeK = null, surgeShield = false, auraT = 0;
+  /* (Dude, 20 Dec) you do not start with it: the first time you win a real game of Strata, the table fits a Surge Cell to your Link. So it pulls you to the card table, and the card table pulls you to catch more Kin */
+  const surgeHas = () => !!(G && G.stats && (G.stats.surgeOwned || ((G.stats.linkdown || {}).won > 0)));
   const surgeN = () => { SURGE_N = surgeFull(); return (G && G.stats && G.stats.surgeN) || 0; }, surged = (k) => !!(k && surgeK === k);
   const el = {};
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -171,7 +173,7 @@ const Battle = (() => {
       const rest = m.sig ? sigWait('m') : cdWait(mine, m, false), restWord = m.sig ? 'Gathering' : 'Resting'; /* the turn counter moves on before the next choice, so this is how many more turns */
       html += `<button class="act move ${m.sig ? 'sig' : m.tech ? 'tech' : ''}" data-i="${i}" style="--c:${col}" ${rest ? 'disabled' : ''}><b>${m.name}${m.sig ? ' ★' : m.tech ? ' ✦' : ''}</b><small>${rest ? restWord + ': ' + rest + (rest === 1 ? ' more turn' : ' more turns') : m.kind === 'util' ? m.desc : m.kind + ' · ' + m.power + (m.desc ? ' · ' + m.desc : '')}</small>${rest ? '' : tag}</button>`;
     });
-    { const n = surgeN(), on = surged(mine), full = n >= SURGE_N; html += `<button class="act surge${full && !on ? ' ready' : ''}${on ? ' on' : ''}" data-a="surge" style="--c:#ffcc33" ${full && !on && !surgeK ? '' : 'disabled'}><b>${on ? 'Powered up' : 'Power Up'}</b><small>${on ? 'gold for the rest of this fight' : full ? (surgeK ? 'already used this fight' : 'gauge full · lift it to the light') : n + ' / ' + SURGE_N + ' wins'}</small><i class="surgebar"><i style="width:${Math.min(100, n / SURGE_N * 100)}%"></i></i></button>`; }
+    if (surgeHas()) { const n = surgeN(), on = surged(mine), full = n >= SURGE_N; html += `<button class="act surge${full && !on ? ' ready' : ''}${on ? ' on' : ''}" data-a="surge" style="--c:#ffcc33" ${full && !on && !surgeK ? '' : 'disabled'}><b>${on ? 'Powered up' : 'Power Up'}</b><small>${on ? 'gold for the rest of this fight' : full ? (surgeK ? 'already used this fight' : 'gauge full · lift it to the light') : n + ' / ' + SURGE_N + ' wins'}</small><i class="surgebar"><i style="width:${Math.min(100, n / SURGE_N * 100)}%"></i></i></button>`; }
     const snareLabel = snares.length ? `${ITEMS[snares[0]].name} ×${G.player.count(snares[0])}` : rule.why;
     html += `<button class="act snare" data-a="snare" ${(!snares.length || bagFull) ? 'disabled' : ''}><b>Link</b><small>${bagFull ? 'Bag full (20). Fuse first.' : snareLabel}</small></button>`;
     const th = G.player.count('tonic_heal');
@@ -252,7 +254,7 @@ const Battle = (() => {
   }
   function goldBurst(e) { const C = ctr(e, 0.5); burst(C, GOLD, 22, 1.8, 0, 'shard', 0.16); ringOut(C, GOLD2, 18, 1.6, 0, 0.45, 0.15); }
   async function powerUp() {
-    if (busy || !active || surgeK || surgeN() < SURGE_N || !mine) return; busy = true; G.stats.surgeN = 0; surgeK = mine; surgeShield = true; auraT = 0; renderActions();
+    if (busy || !active || surgeK || !surgeHas() || surgeN() < SURGE_N || !mine) return; busy = true; G.stats.surgeN = 0; surgeK = mine; surgeShield = true; auraT = 0; renderActions();
     const P = G.player, top = [P.x, P.y + 2.3, P.z];
     if (typeof UI !== 'undefined' && UI.riff) UI.riff('surge');
     /* you lift the Link: a bead of light on top of your hand, then a column of gold comes down out of the sky onto it */
@@ -614,7 +616,7 @@ const Battle = (() => {
     active = false; busy = false; snareState = null; camState = null; fx.length = 0; spr.length = 0;
     el.root.classList.add('hidden'); el.root.classList.remove('snaring');
     if (mine && mine.equip && mine.equip.charm && ITEMS[mine.equip.charm] && ITEMS[mine.equip.charm].relic) Relics.wear(mine.equip.charm, 0.01);
-    if (result === 'won' && G.stats) { const was = surgeN(); G.stats.surgeN = Math.min(SURGE_N, was + 1); if (was < SURGE_N && G.stats.surgeN >= SURGE_N) setTimeout(() => { UI.sfx('gemBig'); UI.toast('Your Link is full of light. Power Up is ready for your next fight.', 'good'); }, 1600); }
+    if (result === 'won' && G.stats && surgeHas()) { const was = surgeN(); G.stats.surgeN = Math.min(SURGE_N, was + 1); if (was < SURGE_N && G.stats.surgeN >= SURGE_N) setTimeout(() => { UI.sfx('gemBig'); UI.toast('Your Link is full of light. Power Up is ready for your next fight.', 'good'); }, 1600); }
     surgeK = null; surgeShield = false;
     if (result === 'won' && wildE && wildE.high) { G.player.add('feather', 2); UI.toast('Two Sky Feathers drift down.', 'good'); }
     G.onBattleEnd(result, wildE, wild, (mine && mine.ghost ? null : mine), ambush); G.battleEndT = performance.now(); if (G.kinFocus === wildE) { G.kinFocus = null; G.kinFocusT = 0; } /* the fight's over: its name bar goes */
