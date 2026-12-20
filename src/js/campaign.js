@@ -84,7 +84,7 @@ const Campaign = (() => {
   }
   function person(id, name, role, x, z, colors, decos, walk) {
     world.ensureAround(Math.floor(x / CH), Math.floor(z / CH), 0, 99);
-    const gy = world.groundY(Math.floor(x), Math.floor(z)) + 1; const m = personModel(colors, decos);
+    const gy = world.groundY(Math.floor(x), Math.floor(z)) + 1; const m = (KIN.castModel && KIN.castModel(name)) || personModel(colors, decos);
     const n = { id, name, role: 'camp', job: role, x: x + 0.5, y: gy, z: z + 0.5, yaw: 0, model: m, mesh: R.entityMesh('camp:' + id + (name === 'Pip' ? ':pip' : ''), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: 0, skyMul: 1, walk: walk || null, t: Math.random() * 10 };
     people.push(n); return n;
   }
