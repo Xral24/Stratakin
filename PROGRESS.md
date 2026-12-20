@@ -1746,3 +1746,12 @@ Dude, 20 Dec, on the Halo mast still: "I can still see that line... the Ring of 
 - Affects the Ionit line (3 forms), Ionfly and Ionlamp, the sickle line (3 forms) and Solvubo. The Glintlet line's later forms fly without wing bones and are untouched.
 - The Moon's Gale prefix was "Aero": now "Drift" (Driftslice, Driftsickle, Driftscythe, Drifthop, Driftjerb, Driftvault...). Names are derived, so saves follow.
 - Seen as stills only. The slow trim has not been watched moving. The shapes are still wing shapes: this changes what they are made of and how they move, not their outline.
+
+## Where things stand after v325 (20 Dec, evening) — read this first next session
+Game artifact is at v325 (commit 6eb897a, artifact version 1797789887-89df).
+**Next, in order:**
+1. Hero vs Kinmaster theme (Masters of the Universe feel; villains evil and petty like Skeletor). Power Up, the gauge and the guitar are in; the villain side is not started.
+2. See on screen what has only been tested in code: lightning on Stormspire (flash now 0.32 s; `Masts._bolt(t)` holds one for a still), the Rustcoat camp and the cage, Rook's walk-in and the wish glow in the opening, the arrowhead keep, the Garrison at its new size, the lava plant portal, a villager's jaw moving in a real talk, Finch's and Rook's v320 talks (never triggered), the T-Rex ride-in with the player hidden, the three Halo legendaries and the Moon sails moving.
+3. Leftovers: the ringed planet seen from Earth and the Moon is still a flat overlay (ui.js PLANETS); the rider on the T-Rex is in a standing pose; Shinewing and Haloquill fly with no wing bones, so the Moon sail change missed them; the Moon swift line still reads as wings in outline.
+**Rules he set today:** player and all ordinary villagers are the three-eared folk with built jaws; only the cast (CAST_ID, not Maren) and the Rustcoats have figures of their own. Humanlike figures look cheap here: lean into the folk look. He said keep the folk body as it is.
+**Test notes:** headless frames are slow; drive films on the game clock (battle.js `filmClock`, `window.__filmSlow`), and expect about 30 s per screenshot. `Masts.update(dt, G.player)` needs the player passed.
