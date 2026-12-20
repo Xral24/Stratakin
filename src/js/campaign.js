@@ -221,12 +221,12 @@ const Campaign = (() => {
   // a dark hold near the snow camp: if there is one, that is where the Bound took Tam
   function tamHold(s) { if (!s || typeof Keeps === 'undefined') return null; let best = null, bd = 1e9; for (const k of Keeps.sites()) { if (k.core || (k.i || 0) > 2) continue; const d = Math.hypot(k.x - s.x, k.z - s.z); if (d < bd) { bd = d; best = k; } } if (C().sites && C().sites.regions && bd > 320) return null; /* v167: in a game laid out by region, a keep more than a few minutes from the snow camp is not Tam's prison. He is found in the snow instead, as the story first had it, and the keeps wait for their own chapter */ return best; } /* always one of the first three holds you meet: whichever of them is nearest the snow camp */
   const holdStamped = (k) => world.getBlock(k.x + 8, k.y + 2, k.z) === B.FORTSTONE;
-  // his cell: iron bars in the back corner of the courtyard, and a roof
+  // his cell: iron bars in the front corner of the courtyard, and a roof
   function cellBlocks(L, fn) { for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { for (let y = L.y + 1; y <= L.y + 2; y++) if (dx || dz) fn(L.x + dx, y, L.z + dz); fn(L.x + dx, L.y + 3, L.z + dz); } }
   function cellOpen(L) { if (!L.hold) return true; return world.getBlock(L.x + 1, L.y + 1, L.z) !== B.IRONWALL; }
   function lostOf(s) {
-    if (!s) return null; if (s.lost && s.lost.v === 5) return s.lost;
-    { const k = tamHold(s); if (k) { const was = s.lost; s.lost = { x: k.x + 6, z: k.z + 6, y: k.y, hold: k.id, holdName: k.name, v: 5, moved: !!was && (was.x !== k.x + 6 || was.z !== k.z + 6) }; /* the cage stands in the yard's back corner, clear of the keep's wall */ return s.lost; } }
+    if (!s) return null; if (s.lost && s.lost.v === 6) return s.lost;
+    { const k = tamHold(s); if (k) { const was = s.lost; s.lost = { x: k.x + 12, z: k.z - 10, y: k.y, hold: k.id, holdName: k.name, v: 6, moved: !!was && (was.x !== k.x + 12 || was.z !== k.z - 10) }; /* v310 the keep is bigger: the cage stands in the yard's front corner, clear of the hall */ /* the cage stands in the yard's back corner, clear of the keep's wall */ return s.lost; } }
     const was = s.lost; const r = U.rng(U.combine(s.x, s.z, 0x5A)); let fallback = null;
     // the real ground, not the map's guess: no water on it, above the sea
     const dry = (x, z) => { world.ensureAround(Math.floor(x / CH), Math.floor(z / CH), 0, 4); const gy = world.groundY(x, z); if (!(gy > SEA + 1)) return false; const top = world.getBlock(x, gy, z), up = world.getBlock(x, gy + 1, z); return top !== B.WATER && up !== B.WATER; };
@@ -352,7 +352,7 @@ const Campaign = (() => {
       if (S.snow && near(S.snow, p, 90) && !c.st_snow) { c.st_snow = true; stampSnow(S.snow); G.meshPass(99); }
       if (S.snow && c.frost === 1 && lostOf(S.snow) && near(lostOf(S.snow), p, 70)) { const L = lostOf(S.snow), at = L.x + ',' + L.z; if (L.hold) { const k = Keeps.sites().find(x => x.id === L.hold); if (k && holdStamped(k) && c.cellAt !== at) { c.cellAt = at; c.st_shelter = true; c.shelterAt = at; cellBlocks(L, (x, y, z) => set(x, y, z, B.IRONWALL)); G.meshPass(99); }
           // the cell door gives once his warriors are down (or the hold is yours)
-          if (k && c.cellAt === at && !c.cellOpen && ((Combat.forHold(k.id).length && Combat.standingIn(k.id) === 0) || Keeps.gates(k.id) >= 4 || Keeps.isTaken(k.id))) { c.cellOpen = true; cellBlocks(L, (x, y, z) => set(x, y, z, B.AIR)); G.meshPass(99); UI.sfx('quest'); UI.toast('Every warrior in the hold is down. Out in the yard the lock on the cage drops open: Tam is in there, in the back corner.', 'good'); } }
+          if (k && c.cellAt === at && !c.cellOpen && ((Combat.forHold(k.id).length && Combat.standingIn(k.id) === 0) || Keeps.gates(k.id) >= 4 || Keeps.isTaken(k.id))) { c.cellOpen = true; cellBlocks(L, (x, y, z) => set(x, y, z, B.AIR)); G.meshPass(99); UI.sfx('quest'); UI.toast('Every warrior in the hold is down. Out in the yard the lock on the cage drops open: Tam is in there, in the front corner by the wall.', 'good'); } }
         else if (!c.st_shelter || (c.shelterAt ? c.shelterAt !== at : L.moved)) { c.st_shelter = true; c.shelterAt = at; stampShelter(S.snow); G.meshPass(99); } else if (!c.shelterAt) c.shelterAt = at; }
       if (S.peak && near(S.peak, p, 110) && !c.st_peak) { c.st_peak = true; stampPeak(S.peak); G.meshPass(99); }
       if (S.peak && c.st_peak && !c.peakStair && near(S.peak, p, 100)) { c.peakStair = true; try { peakStair(S.peak); G.meshPass(99); } catch (e) { console.warn('peak stair off:', e.message); } }
