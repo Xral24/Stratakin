@@ -84,7 +84,7 @@ const Campaign = (() => {
   }
   function person(id, name, role, x, z, colors, decos, walk) {
     world.ensureAround(Math.floor(x / CH), Math.floor(z / CH), 0, 99);
-    const gy = world.groundY(Math.floor(x), Math.floor(z)) + 1; const m = (KIN.castModel && KIN.castModel(name)) || personModel(colors, decos);
+    const gy = world.groundY(Math.floor(x), Math.floor(z)) + 1; const m = (KIN.folkFor && KIN.folkFor({ name, role: { miner: 'villager', snow: 'traveller', lost: 'traveller', hermit: 'hermit', keeper: 'keeper', merchant: 'banker', runesmith: 'keeper', rancher: 'villager', hand: 'villager', halfA: 'traveller', halfB: 'hermit', diver: 'villager' }[role] || 'villager', style: 'land', vid: 'camp', i: U.strHash(id) % 997, sp: { colors: colors || {} } })) || (KIN.castModel && KIN.castModel(name)) || personModel(colors, decos);
     const n = { id, name, role: 'camp', job: role, x: x + 0.5, y: gy, z: z + 0.5, yaw: 0, model: m, mesh: R.entityMesh('camp:' + id + (name === 'Pip' ? ':pip' : ''), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: 0, skyMul: 1, walk: walk || null, t: Math.random() * 10 };
     people.push(n); return n;
   }

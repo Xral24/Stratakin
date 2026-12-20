@@ -1779,8 +1779,8 @@ const Village = (() => {
     if (child) KIN.childify(m, 1.32);
     const v = vid ? villages.get(vid) : null;
     garbAfter();
-    { const cm = KIN.castModel && KIN.castModel(name); if (cm) { m = cm; } } /* v305: the main cast are drawn as their own figures */
-    return { id: i, role, name, shop, shopTitle: shop ? shopDef(shop, v).title : null, x: x + 0.5, y, z: z + 0.5, yaw: Math.random() * 6.28, tx: x + 0.5, tz: z + 0.5, wait: 2 + Math.random() * 4, model: m, child, scale: child ? 0.64 : role === 'elder' ? 1 : 0.93 + (U.strHash((vid || 's') + ':' + i) % 100) / 100 * 0.14, hover: 0, mesh: R.entityMesh('npc4:' + (vid || '') + ':' + i + ':' + (name || '') + ':' + role + ':' + style + (child ? ':k' : '') + (role === 'banker' ? ':' + world.preset.id : ''), (mb) => KIN.buildMesh(mb, m)), skyMul: 1, hidden: false, home: { x: x + 0.5, z: z + 0.5 } };
+    { const cm = KIN.folkFor ? KIN.folkFor({ name, role, style, shop, vid, i, child, sp }) : (KIN.castModel && KIN.castModel(name)); if (cm) { m = cm; } } /* v305 the cast, v306 everybody: drawn as figures of their own */
+    return { id: i, role, name, shop, shopTitle: shop ? shopDef(shop, v).title : null, x: x + 0.5, y, z: z + 0.5, yaw: Math.random() * 6.28, tx: x + 0.5, tz: z + 0.5, wait: 2 + Math.random() * 4, model: m, child, scale: child ? 0.64 : role === 'elder' ? 1 : 0.93 + (U.strHash((vid || 's') + ':' + i) % 100) / 100 * 0.14, hover: 0, mesh: R.entityMesh('npc5:' + (vid || '') + ':' + i + ':' + (name || '') + ':' + role + ':' + style + (child ? ':k' : '') + (role === 'banker' ? ':' + world.preset.id : ''), (mb) => KIN.buildMesh(mb, m)), skyMul: 1, hidden: false, home: { x: x + 0.5, z: z + 0.5 } };
   }
   // ---- inside a town: shops with their own troubles. Freeing the town opens the gates; some of the shops still need you ----
   const PROBLEMS = {

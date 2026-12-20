@@ -51,7 +51,42 @@ const Avatar = (() => {
     tribal: (H, c) => { H.plate([[-0.025, 1.3, H.faceZ(-0.025, 1.3) + 0.006], [0.025, 1.3, H.faceZ(0.025, 1.3) + 0.006], [0.02, 1.47, H.faceZ(0.02, 1.47) + 0.006], [-0.02, 1.47, H.faceZ(-0.02, 1.47) + 0.006]], 0.004, c); for (const sd of [-1, 1]) H.plate([[sd * 0.1, 1.5, H.faceZ(sd * 0.1, 1.5) + 0.006], [sd * 0.25, 1.46, H.faceZ(sd * 0.25, 1.46) + 0.006], [sd * 0.25, 1.42, H.faceZ(sd * 0.25, 1.42) + 0.006], [sd * 0.1, 1.46, H.faceZ(sd * 0.1, 1.46) + 0.006]], 0.004, c); },
     star: (H, c) => { const x0 = 0.16, y0 = 1.44; const pts = []; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 - 1.57; const r = i % 2 ? 0.03 : 0.07; const x = x0 + Math.cos(a) * r, y = y0 + Math.sin(a) * r; pts.push([x, y, H.faceZ(x, y) + 0.006]); } H.plate(pts, 0.004, c); },
   };
+  /* v306 you, drawn the same way as the cast and the folk (Dude, 20 Dec: "also our own character, we need to do ourselves"): a young adventurer, green travel jacket
+     over a cream shirt, a satchel, the Link clipped to the belt and the glider rolled on the back (art/folkref/player_m.png, player_f.png). Each skin dresses
+     that figure; the barber, the mirror hall and the designer still set the hair, the skin, the build, the outfit, the trim, face paint, a cape and the bandana. */
+  const HAIRMAP = { short: 'short', long: 'long', mohawk: 'messy', bun: 'bun', spiky: 'messy', braids: 'braids', curls: 'curly', laurel: 'short', plume: 'slick', topknot: 'bun', crownbraid: 'braids' };
+  function spec(s, L) {
+    const C = s.colors, woman = L.build === 'woman', D = { build: L.build || 'man', skin: L.tone || '#eac4a2', eye: '#5a3a24', hair: L.hairCol || (woman ? '#2a1a12' : '#6a4428'), hairStyle: HAIRMAP[L.hair] || (woman ? 'pony' : 'messy'), shirt: '#e8dcc4', jacket: L.outfit || C.body, trou: C.dark && C.dark !== '#05050f' ? C.dark : '#5a4634', boot: '#4a3426', satchel: '#8a5a36', device: true, glider: '#c8b890', mood: 'warm' };
+    if (!L.tone && !s.neon && C.belly && /^#/.test(C.belly) && C.belly !== C.body) D.skin = C.belly; D.player = true;
+    const set = (x) => Object.assign(D, x), dec = s.deco || [];
+    if (s.id === 'ranger' && !L.outfit) D.jacket = woman ? '#3a5a8a' : '#4f7a3a';
+    if (dec.includes('lamp')) set({ hat: 'helmet', hatC: '#c8a040', sleeves: 'rolled', jacket: undefined, shirt: L.outfit || C.body, glider: undefined });
+    if (dec.includes('mask') && s.id === 'diver') set({ jacket: undefined, shirt: L.outfit || C.body, trou: L.outfit || C.body, boot: C.dark, bootTall: 0.06, goggles2: true, satchel: undefined });
+    if (dec.includes('mask') && s.id === 'duelist') set({ jacket: undefined, coat: L.outfit || C.body, coat2: C.accent, coatLen: 0.15, mask: '#15151a', hat: 'brim', hatC: '#15151a', band: C.accent });
+    if (dec.includes('hat') && s.id === 'frontier') set({ hat: 'brim', hatC: '#7a5030', band: '#3a2418', vest: L.outfit || C.body, jacket: undefined, shirt: '#b8484a', scarf: L.trim || C.accent, trou: '#3a4a6a', bootTall: 0.3 });
+    if (dec.includes('hat') && s.id === 'corsair') set({ hat: 'floppy', hatC: '#1a1a24', feather: '#e0302a', coat: L.outfit || C.body, coat2: '#c8a040', coatLen: 0.2, jacket: undefined, scarf: C.accent, bootTall: 0.3, boot: '#1a1a20' });
+    if (dec.includes('voodoo')) set({ shawl: L.trim || C.accent, feathers: s.id === 'voodoo', charms: true, jacket: undefined, coat: L.outfit || C.body, coat2: C.dark, coatLen: 0.15, glider: undefined });
+    if (dec.includes('visor') && s.id === 'spacer') set({ hat: 'hood', hatC: '#e8f0ff', goggles2: true, breather: true, jacket: undefined, coat: L.outfit || C.body, coat2: C.accent, coatLen: 0.35, boot: '#b8c4d8' });
+    if (dec.includes('visor') && s.id === 'knight') set({ hat: 'iron', hatC: '#c8c8d0', armour: L.outfit || C.body, jacket: undefined, boot: '#6a6a72', bootTall: 0.3, scarf: C.accent, glider: undefined });
+    if (dec.includes('alien')) set({ hat: 'hood', hatC: L.outfit || C.body, goggles2: true, breather: true, jacket: undefined, coat: L.outfit || C.body, coat2: C.belly, coatLen: 0.35, eye: '#39ff14' });
+    if (dec.includes('veil')) set({ scarf: '#a84a2a', goggles2: true, plate: '#8a8478', jacket: undefined, coat: L.outfit || C.body, coat2: C.dark, coatLen: 0.35, bootTall: 0.26 });
+    if (dec.includes('warrior')) set({ paint: L.paint || 'stripes', paintC: L.paintCol || '#e0302a', jacket: undefined, vest: '#8a5a3a', shirt: '#c8a070', hairStyle: woman ? 'braids' : 'long', hair: L.hairCol || '#1a1418', bare: true });
+    if (dec.includes('crown')) set({ crown: true, crownC: s.id === 'legend' ? '#e0b84a' : '#d8b048', core: C.accent, coat: L.outfit || C.body, coat2: C.accent, coatLen: s.id === 'royal' ? 0.1 : 0.2, jacket: undefined, vest: C.belly && C.belly !== D.skin ? C.belly : undefined });
+    if (L.paint && !D.paint) set({ paint: L.paint, paintC: L.paintCol || '#e0302a' });
+    if (L.wearing === 'bandana') D.mask = '#1c1c22';
+    if (L.wearing === 'warmask') D.paint = 'warmask';
+    if (L.trim && !D.scarf && !dec.includes('crown')) D.scarf = L.trim;
+    if (L.cape) D.cloak = L.cape;
+    if (woman) { if (!HAIRMAP[L.hair]) D.hairStyle = 'pony'; }
+    if (D.hat && (D.hairStyle === 'bun' || D.hairStyle === 'messy')) D.hairStyle = 'short';
+    return D;
+  }
   function model(s) {
+    const L = look();
+    if (KIN.folkModel && !(G && G.stats && G.stats.boxLook)) { try { const m = KIN.folkModel(spec(s, L)); if (m) { m.player = true; return m; } } catch (e) {} }
+    return boxModel(s);
+  }
+  function boxModel(s) {
     const L = look(); const sp = species(s); sp.colors = Object.assign({}, sp.colors); if (L.tone) sp.colors.belly = L.tone; if (L.outfit) sp.colors.body = L.outfit; if (L.trim) sp.colors.accent = L.trim;
     const styled = L.hair && HAIR[L.hair] && !s.deco.some(d => d === 'crown' || d === 'visor' || d === 'hat');
     if (L.build) sp.build = L.build;
@@ -97,15 +132,18 @@ const Avatar = (() => {
     return { off: [0, 0.02, 0.1], rot: [0.4, -0.4, 0] };
   }
   // the figure faces +z, so its right hand is the -x one (bone 2) and its left the +x one (bone 3)
-  function addHeld(mb, main, off) {
-    const S = 0.95;
+  function addHeld(mb, main, off, fig) {
+    const S = 0.95; if (fig) { /* the new figure's hands hang lower and closer in */
+      if (main && ITEMS[main]) { const g = gripOut(main, ITEMS[main]); mb.setBone(2); mb.push(); mb.translate(-0.3, 0.78, 0.07); mb.scale(S, S, S); mb.translate(g.off[0], g.off[1], g.off[2]); mb.rotate(g.rot[0], g.rot[1], g.rot[2]); Held.build(mb, main, ITEMS[main]); mb.pop(); mb.setBone(0); }
+      if (off && ITEMS[off]) { mb.setBone(3); mb.push(); mb.translate(0.36, 0.86, 0.12); mb.scale(S, S, S); mb.rotate(0.1, -0.2, -0.1); Held.build(mb, off, ITEMS[off]); mb.pop(); mb.setBone(0); }
+      return; }
     if (main && ITEMS[main]) { const g = gripOut(main, ITEMS[main]); mb.setBone(2); mb.push(); mb.translate(-0.45, 0.55, 0.06); mb.scale(S, S, S); mb.translate(g.off[0], g.off[1], g.off[2]); mb.rotate(g.rot[0], g.rot[1], g.rot[2]); Held.build(mb, main, ITEMS[main]); mb.pop(); mb.setBone(0); }
     if (off && ITEMS[off]) { mb.setBone(3); mb.push(); mb.translate(0.5, 0.68, 0.14); mb.scale(S, S, S); mb.rotate(0.1, -0.2, -0.1); Held.build(mb, off, ITEMS[off]); mb.pop(); mb.setBone(0); }
   }
   function mesh(s, held) {
     const key = s.id + ':' + JSON.stringify(look()) + ':' + (held ? (held.main || '') + '/' + (held.off || '') : '');
     let m = meshes.get(key);
-    if (!m) { const mdl = model(s); m = { model: mdl, mesh: R.entityMesh('avatar:' + key, (mb) => { KIN.buildMesh(mb, mdl); if (held) addHeld(mb, held.main, held.off); }) }; meshes.set(key, m); }
+    if (!m) { const mdl = model(s); m = { model: mdl, mesh: R.entityMesh('avatar:' + key, (mb) => { KIN.buildMesh(mb, mdl); if (held) addHeld(mb, held.main, held.off, !!mdl.cast); }) }; meshes.set(key, m); }
     return m;
   }
   // the entity for the render list: standing where you stand, facing where you face, bobbing when you walk, seated on a mount
