@@ -1637,3 +1637,6 @@ Dude: v256's hands did not hold anything, the bar sat under the fingertips. Now 
 - Couriers: every 5–8 min of play while the storm is cut, a dark glider with a cell crosses the sky towards Stormspire, 22 up. Shot down: rebuild clock back 1200 s, +60. Gets away: +600. Clock 12600 s of play; full: lightning back, domes solid, a repair raid of two patched cells at Stormspire.
 - Each mast: relays break (flicker phase) to drop its dome for good; three battery cells at the mast foot replace the switch; smash them: the mast is dead for good, +300, a new Kin steps out.
 - Masts seat on the real ground (not the keeps' storm cloud layer), pick the flattest dry spot near the keep, a solid core and big red light, and farFog so they read from far off.
+
+## v309 — the Rustcoats as figures of their own
+- Dude, 20 Dec: wanted to see the Team Rocket-style pair. They are Sump and Brindle, the Rustcoats (rust.js), who were still the old box figures (rust.js coat() overrode the folk model). Two Higgsfield refs (2 credits, art/folkref/sump.png, brindle.png). Sump: tall, slicked quiff, long rust duster, teal rag at the neck, the wired-up Black Link in hand. Brindle: stocky, copper hair, goggles, cropped rust jacket, satchel, crowbar. New props blacklink, crowbar. FOLK_NAMED keys 'Sump of the Rustcoats', 'Brindle of the Rustcoats'; coat() now uses KIN.folkFor.
