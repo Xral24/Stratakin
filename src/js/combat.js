@@ -165,6 +165,9 @@ const Combat = (() => {
     hexer: { name: 'Bound Hexer', hp: 36, dmg: 2, speed: 2.0, reach: 12, wind: 1.3, rest: 2.2, deco: 'staff', archer: true, hex: true, cols: { body: '#2a1640', belly: '#c9b48a', accent: '#b026ff' } },
     trooper: { name: 'Garrison Trooper', hp: 36, dmg: 1, speed: 2.6, reach: 15, wind: 0.85, rest: 1.5, deco: 'raygun', archer: true, ray: true, glow: '#7df0ff', cols: { body: '#c9d0dc', belly: '#8a93a6', accent: '#2a3348' } },
     tshield: { name: 'Garrison Shield', hp: 64, dmg: 1, speed: 2.1, reach: 1.8, wind: 0.7, rest: 1.2, deco: 'shield', block: 0.7, glow: '#7df0ff', cols: { body: '#aab2c2', belly: '#8a93a6', accent: '#2a3348' } },
+    relay: { name: 'Relay mast', hp: 150, dmg: 0, speed: 0, reach: 0, wind: 1, rest: 9, cols: { body: '#333', belly: '#333', accent: '#b026ff' } }, /* v307 the masts: a relay is broken, not fought */
+    mkin: { name: 'Collared Kin', hp: 46, dmg: 1, speed: 3.1, reach: 2.2, wind: 0.6, rest: 1.2, cols: { body: '#333', belly: '#333', accent: '#b026ff' } },
+    mkinbig: { name: 'Collared Kin', hp: 110, dmg: 2, speed: 2.3, reach: 2.7, wind: 0.85, rest: 1.5, big: 1.15, cols: { body: '#333', belly: '#333', accent: '#b026ff' } },
     captain: { name: 'Bound Captain', hp: 90, dmg: 2, speed: 2.5, reach: 2.2, wind: 0.65, rest: 1.0, deco: 'captain', block: 0.5, cols: { body: '#241c30', belly: '#c9b48a', accent: '#b026ff' } },
   };
   /* The Kinmaster's bound warriors, drawn as soldiers and not as boxes: a helm for each trade, plate at the chest and shoulders, a violet light in the
@@ -208,9 +211,9 @@ const Combat = (() => {
     if (K.deco === 'staff') { ball(-0.5, 0.52, 0.2, 0.07, glow, G1); for (let i = 0; i < 3; i++) cone([-0.5 + Math.cos(i * 2.1) * 0.14, 0.52 + Math.sin(i * 2.1) * 0.14, 0.2], [Math.cos(i * 2.1), Math.sin(i * 2.1), 0], 0.08, 0.02, glow, G1); }
     H.bone = 0; return H.done();
   }
-  function spawn(kind, x, y, z, holdId, level) {
-    const K = KINDS[kind]; const m = warriorModel(kind, false); const lv = level || 0;
-    const f = { kind, name: K.name, x, y, z, yaw: 0, hx: x, hz: z, model: m, mesh: R.entityMesh('foe3:' + kind, (mb) => KIN.buildMesh(mb, m)), scale: K.big || 1, hover: 0, hex: !!K.hex, skyMul: 1,
+  function spawn(kind, x, y, z, holdId, level, opt) {
+    const K = KINDS[kind]; const m = opt ? opt.model : warriorModel(kind, false); const lv = level || 0;
+    const f = { kind, name: (opt && opt.name) || K.name, custom: !!opt, fixed: kind === 'relay', x, y, z, yaw: 0, hx: x, hz: z, model: m, mesh: opt ? opt.mesh : R.entityMesh('foe3:' + kind, (mb) => KIN.buildMesh(mb, m)), scale: K.big || 1, hover: 0, hex: !!K.hex, skyMul: 1,
       hp: Math.round(K.hp * (1 + lv * 0.45)), max: Math.round(K.hp * (1 + lv * 0.45)), dmg: K.dmg + Math.floor(lv / 2), speed: K.speed, reach: K.reach, wind: K.wind, rest: K.rest, block: K.block || 0, archer: !!K.archer, ray: !!K.ray,
       state: 'idle', t: 0, aware: false, holdId, lv, burn: 0, bleed: 0, slowT: 0, stun: 0, hitT: 0, isFoe: true };
     foes.push(f); return f;
@@ -231,6 +234,7 @@ const Combat = (() => {
     }
     if (UI.renderHotbar) UI.renderHotbar(); return msg; }
   function down(f, how) {
+    if (f.custom) { f.state = 'down'; f.hp = 0; f.t = 0; return; } /* v307 a mast's relay or a collared Kin: the masts module says what happens */
     f.state = 'down'; f.hp = 0; f.t = 0; f.hover = -0.55; UI.sfx('win'); G.knockout(f.x, f.y, f.z);
     /* v161: what a downed warrior is, said once in a bubble you tap away (Dude, 11 Dec: 'are they dead? Are they just not working?') */ try { if (!G.stats.downTold) { G.stats.downTold = true; G.explain('Down, not dead', 'The Bound are ordinary people held by the Kinmaster\'s crystal. Knocked down they stay on their knees, dazed, and do not get up again: you have nothing more to do to them. Your Kin fights beside you, so it will often drop them before you swing. When every warrior on a floor is down, the way on opens by itself.'); } } catch (e) {}
     const P = G.player; const gold = weapon() && weapon().fx === 'loot' ? 2 : 1; const sh = Math.round((8 + f.lv * 6) * gold * (f.kind === 'captain' ? 3 : 1)); G.shards += sh;
@@ -401,6 +405,7 @@ const Combat = (() => {
       if (f.slowT > 0) f.slowT -= dt;
       const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz) || 0.001; /* never exactly on top of him: a zero here used to send him to nowhere */
       const sneakR = p.wingsOn && p.y - f.y > 2.5 ? 1.5 : p.sneak ? 5 : 11; if (!f.aware && d < sneakR && Math.abs(p.y - f.y) < 4) f.aware = true;
+      if (f.fixed) continue; /* a relay mast does not turn or walk */
       if (f.state === 'stun') { if (f.t <= 0) f.state = 'idle'; continue; }
       if (Battle.active) { continue; } // a Kin duel is on: his men stand back
       if (!f.aware || p.dead) { f.yaw += Math.sin(performance.now() / 2000 + f.hx) * dt * 0.3; continue; }

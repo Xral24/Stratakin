@@ -25,7 +25,7 @@ const Battle = (() => {
     cancel.addEventListener('click', stop); cancel.addEventListener('touchstart', stop, { passive: false });
   }
   function buffs() { return { guard: false, focus: false, coil: false, dash: false, ail: null }; }
-  function start(e, isAmbush, opts = {}) { if (typeof Veil !== 'undefined') Veil.breakOff();
+  function start(e, isAmbush, opts = {}) { if (typeof Masts !== 'undefined' && Masts.dead()) { if (!(performance.now() < (start._mt || 0))) { start._mt = performance.now() + 5000; UI.toast('Static. The Link will not open here: the mast is jamming it. Find the switch.', 'bad'); } return; } if (typeof Veil !== 'undefined') Veil.breakOff();
     if (e && e.isBoss && typeof First !== 'undefined' && First.gate && First.gate(e)) return; /* Keychain does not get up for one Kin */
     if (active) return;
     if (e && (e.thief || e.raider) && G.stats && !G.stats.truceTold && typeof G.explain === 'function') { G.stats.truceTold = true; G._afterBattle = () => G.explain('The Hearth Truce', "After the tyrants used Kin to flatten whole towns, every village swore no Kin would ever fight for real inside its walls again. Grudges, bets and who's the best Link in town all get settled on the Strata table instead, where only the echo on the cartridge can break. There's one exception, and everyone agrees on it: a Kin may fight in town to protect it. A thief in the flour store, raiders at the wall, a guard on the gate. That's a noble cause, and nobody will say a word."); }

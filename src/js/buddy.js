@@ -74,6 +74,7 @@ const Buddy = (() => {
   function lead() { const k = G.activeKin ? G.activeKin() : (G.kin && G.kin[G.activeIdx]); return k && k.hp > 0 ? k : null; } // the same Kin the rest of the game calls the lead (the next healthy one when the chosen one is down)
   function hidden(p) {
     if (Battle.active || p.flying || p.mount || (G.stats && G.stats.buddyOff)) return true;
+    if (typeof Masts !== 'undefined' && Masts.dead()) return true; /* v307 dead ground: back on its cartridge */
     return false;
   }
   function make(k, p) {
