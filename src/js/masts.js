@@ -17,16 +17,28 @@ const Masts = (() => {
      about 3.5 hours of play and Stormspire is patched and it all goes solid again (a repair raid, not the Warden twice). Shoot a courier down: a day back on the clock. */
   const PW = () => (G.stats.power = G.stats.power || { storm: 1, lava: 1, rebuild: 0 }), REB = 12600, DR = 38;
   const phase = () => { const w = PW(); return w.lava && w.storm ? 'sealed' : (w.lava || w.storm) ? 'flicker' : 'open'; }; /* both feeds: solid. One: flicker. Neither: gone */
-  const ring = (s) => Math.round((phase() === 'sealed' ? s.dead : Math.max(60, Math.round(s.dead / 2))) * (G && G.stats && G.stats.finchLink ? 0.8 : 1)); /* v320 Finch's retuned Link holds a fifth further in */
-  const domeDown = (s) => phase() === 'open' || !!(S()[s.id] && S()[s.id].domeDown);
+  const ring = (s) => Math.round((s.far || phase() === 'sealed' ? s.dead : Math.max(60, Math.round(s.dead / 2))) * (G && G.stats && G.stats.finchLink ? 0.8 : 1)); /* v320 Finch's retuned Link holds a fifth further in */
+  const domeDown = (s) => (!s.far && phase() === 'open') || !!(S()[s.id] && S()[s.id].domeDown); /* v321 a mast on another world runs on its own cells: Earth's power has nothing to do with it */
   /* the flicker: on most of the time, a gap now and then that narrows as the rebuild nears done */
-  function domeOn(s) { if (domeDown(s)) return false; if (phase() === 'sealed') return true; const k = PW().rebuild / REB, per = 2.4 - k * 0.9, gap = Math.max(0.1, 0.55 - k * 0.42) + (tipped(s) ? 0.3 : 0), t = (performance.now() / 1000 + (U.strHash(s.id) % 97) * 0.13) % per; return t > gap; }
+  function domeOn(s) { if (domeDown(s)) return false; if (!s.far && phase() === 'sealed') return true; const k = s.far ? 0 : PW().rebuild / REB, per = 2.4 - k * 0.9, gap = Math.max(0.1, 0.55 - k * 0.42) + (tipped(s) ? 0.3 : 0), t = (performance.now() / 1000 + (U.strHash(s.id) % 97) * 0.13) % per; return t > gap; }
   const off = (s) => !!(S()[s.id] && S()[s.id].off) || !!(s.keep && typeof Keeps !== 'undefined' && Keeps.isTaken(s.keep));
   const onEarth = () => G && G.world && G.world.preset && G.world.preset.id === 'earth';
   /* v307b (Dude, 20 Dec: "the antenna should be like in his castles ... 3 times the radius"): one mast beside every one of his keeps, on the side you come from,
      and the dead ground round it three times as wide as first built (216 blocks), drawn in where a village would fall inside it: towns keep their Kin */
+  /* v321 (Dude: yes to antennas on the Moon and Halo). He took the design with him: one mast on each of those worlds, out in open country well clear of every settlement and the landing ground,
+     three relays round it, three cells at its foot, and a dome that flickers on its own cells. No lightning feeds it (there is no weather to steal on the Moon), so the relays can always be hit. */
+  const FAR = { moon: { name: 'the Stillfield', say: 'He built one here too. Out on the dust a mast is humming, and every Kin on this side of the Moon has gone quiet under it. It runs on cells he shipped up from Earth, so nothing shields its relays: break the three, then the cells at its foot.' },
+    halo: { name: 'the Hushworks', say: 'Another one. He raised a mast out in the wastes the week he landed, and the scrap crews say their Kin will not go near it. Same build as the ones at home, with no lightning behind it: relays first, then the cells at its foot.' } };
+  function farSite() { const w = G.world, id = w.preset && w.preset.id, F = FAR[id]; if (!F) return null; const sp0 = w.spawn || { x: 0, z: 0 }, vs = Village.planned ? Village.planned() : [], dead = 150, h0 = U.strHash('farmast:' + id) >>> 0;
+    const ok = (x, z) => { let ci = null; try { ci = w.colInfo(x, z); } catch (e) {} if (!ci || ci.lost || ci.lostRim || !(ci.h > 2)) return null; return ci; };
+    for (let t = 0; t < 40; t++) { const a = (h0 % 628) / 100 + t * 0.77, D = 400 + (t % 4) * 70, x = Math.round(sp0.x + Math.sin(a) * D), z = Math.round(sp0.z + Math.cos(a) * D), ci = ok(x, z); if (!ci) continue;
+      if (vs.some(v => Math.hypot(v.x - x, v.z - z) < (v.R || 40) + dead + 40)) continue;
+      const relays = []; for (let r = 0; r < 3; r++) { let got = null; for (let q = 0; q < 10 && !got; q++) { const b = a + r * 2.094 + (q - 4.5) * 0.14, rx = Math.round(x + Math.sin(b) * 70), rz = Math.round(z + Math.cos(b) * 70), rc = ok(rx, rz); if (rc) got = { x: rx, z: rz, y: rc.h + 1 }; } if (got) relays.push(got); } if (relays.length < 3) continue;
+      const cells = [[5, 0], [-3, 4], [-3, -4]].map(([cx, cz]) => { const cc = ok(x + cx, z + cz); return { x: x + cx, z: z + cz, y: (cc ? cc.h : ci.h) + 1 }; });
+      return { id: 'mast_far_' + id, far: id, name: F.name, x, z, y: ci.h + 1, cx: x, cz: z, ky: ci.h, relays, dead, warn: dead + 30, cells }; }
+    return null; }
   function find() {
-    if (!G || !G.world) return []; if (sitesW === G.world && sites.length) return sites; sitesW = G.world; sites = []; if (!onEarth() || typeof Keeps === 'undefined') return sites;
+    if (!G || !G.world) return []; if (sitesW === G.world && sites.length) return sites; sitesW = G.world; sites = []; if (!onEarth()) { const fs = farSite(); if (fs) sites.push(fs); return sites; } if (typeof Keeps === 'undefined') return sites;
     const w = G.world, vs = Village.planned ? Village.planned().filter(v => v.type === 'land') : [], sp0 = w.spawn || { x: 0, z: 0 }, dry = (x, z) => { const ci = w.colInfo(x, z); return ci && !ci.lost && !ci.lostRim && ci.h > SEA + 1 && ci.h <= 76 ? ci : null; };
     for (const k of Keeps.sites()) { if (k.core) continue; /* v310 the mast stands in the keep's own yard, the battery heart up in the hall, the dome over the lot */
       const m = { x: k.x - 11, z: k.z - 10, y: k.y + 1, seated: true }; let dead = DEAD; for (const v of vs) dead = Math.min(dead, Math.hypot(v.x - k.x, v.z - k.z) - (v.R || 40) - 25); dead = Math.max(90, Math.round(dead));
@@ -48,7 +60,7 @@ const Masts = (() => {
     const y = m.height * 0.62, r = Math.max(0.25, (m.radius || 0.5) * 0.7);
     const mesh = R.entityMesh('mastkin:' + KIN.meshKey(sp, stage), (mb) => { KIN.buildMesh(mb, m); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832, x = Math.cos(a) * r, z = Math.sin(a) * r; mb.blob(x - 0.07, y - 0.06, z - 0.07, x + 0.07, y + 0.06, z + 0.07, 1, i % 2 ? [0.75, 0.3, 1] : [0.3, 0.3, 0.36], { emis: i % 2 === 1, n: 2 }); } });
     return { model: m, mesh, name: KIN.name(k), hpMul: Math.max(0.7, (m.height || 1) / 1.4) }; }
-  function guardPool() { const d = KIN.dex('earth').filter(sp => sp.shape !== 'fish' && sp.shape !== 'serpent' && !sp.legend && !sp.mythic && !sp.dino && !sp.boss && !sp.wish && !sp.fusion && (sp.rarity || 0) <= 2); return d.length ? d : KIN.dex('earth'); }
+  function guardPool() { const wid = (G.world && G.world.preset && G.world.preset.id) || 'earth'; let d0 = []; try { d0 = KIN.dex(wid) || []; } catch (e) {} if (!d0.length) d0 = KIN.dex('earth'); const d = d0.filter(sp => sp.shape !== 'fish' && sp.shape !== 'serpent' && !sp.legend && !sp.mythic && !sp.dino && !sp.boss && !sp.wish && !sp.fusion && (sp.rarity || 0) <= 2); return d.length ? d : d0; }
   // ---- the haze: static over the screen, thicker the deeper you go
   function ensureFx() { if (fx || typeof document === 'undefined') return fx; fx = document.createElement('div'); fx.id = 'mastfx'; fx.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .6s;mix-blend-mode:screen;background:repeating-linear-gradient(0deg,rgba(176,38,255,.10) 0 2px,rgba(0,0,0,0) 2px 5px),radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(120,30,180,.45) 100%);animation:mastjit .18s steps(2) infinite';
     const css = document.createElement('style'); css.textContent = '@keyframes mastjit{0%{background-position:0 0,0 0}50%{background-position:0 3px,0 0}100%{background-position:0 1px,0 0}}'; document.head.appendChild(css); document.body.appendChild(fx); return fx; }
@@ -88,16 +100,16 @@ const Masts = (() => {
   const CELLS = [[-2.9, 0], [2.9, 0], [0, 2.9]];
   const cellsAt = (s) => s.cells || CELLS.map(([dx, dz]) => ({ x: s.x + dx, z: s.z + dz, y: gy0(s.x + dx, s.z + dz, s.y) }));
   function relayDown(f) { const s = find().find(q => q.id === f.holdId); if (!s) return; const st = S()[s.id] = S()[s.id] || {}; st.relays = st.relays || [false, false, false]; st.relays[f.relay] = true; f.mesh = relayMesh(true); f.hover = 0; UI.sfx('hurt'); try { Hazards.sparks(f.x, f.y + 8, f.z, 24, [0.8, 0.4, 1.0]); } catch (e) {}
-    const left = relaysUp(s); if (left) UI.toast(`The relay mast buckles and goes dark. ${left} still holding the dome up.`, 'good'); else { st.domeDown = true; UI.toast('The last relay falls. Over by the keep, the dome stutters and goes out.', 'good'); } }
+    const left = relaysUp(s); if (left) UI.toast(`The relay mast buckles and goes dark. ${left} still holding the dome up.`, 'good'); else { st.domeDown = true; UI.toast(`The last relay falls. ${s.far ? 'Over the mast' : 'Over by the keep'}, the dome stutters and goes out.`, 'good'); } }
   function cellDown(f) { const s = find().find(q => q.id === f.holdId); if (!s) return; const st = S()[s.id] = S()[s.id] || {}; st.cells = st.cells || [false, false, false]; st.cells[f.cell] = true; f.mesh = cellMesh(true); f.hover = 0; UI.sfx('hurt'); try { Hazards.sparks(f.x, f.y + 1.5, f.z, 30, [0.8, 0.4, 1.0]); } catch (e) {}
     if (st.cells.every(Boolean)) mastDies(s); else UI.toast(`The cell bursts in a flash of violet. ${st.cells.filter(c => !c).length} left on the bank.`, 'good'); }
   function guardDown(f) { UI.sfx('win'); try { Hazards.puff(f.x, f.y + 0.5, f.z, 10, [0.8, 0.6, 1.0]); } catch (e) {} const sh = 10 + f.lv * 5; G.shards += sh; UI.toast(`The collar on ${f.name.replace(/^Collared /, 'the ')} cracks and it bolts out of the haze. +${sh} shards.`, 'good'); f.gone = true; const L = Combat.foeList(), i = L.indexOf(f); if (i >= 0) L.splice(i, 1); }
   function mastDies(s) { const st = S()[s.id] = S()[s.id] || {}; st.off = true; Combat.clearHold(s.id); mustered = null; inDead = null; G.shards += 300; UI.sfx('quest');
     try { Hazards.sparks(s.x, s.y + MH, s.z, 40, [1, 0.5, 0.4]); } catch (e) {}
-    const pool = KIN.dex('earth').filter(sp => !sp.legend && !sp.mythic && !sp.dino && !sp.boss && (sp.rarity || 0) >= 2 && (sp.rarity || 0) <= 3), sp = pool.length ? pool[(U.strHash(s.id + ':born') >>> 0) % pool.length] : null;
+    let dx0 = []; try { dx0 = KIN.dex(s.far || 'earth') || []; } catch (e) {} if (!dx0.length) dx0 = KIN.dex('earth'); const pool = dx0.filter(sp => !sp.legend && !sp.mythic && !sp.dino && !sp.boss && (sp.rarity || 0) >= 2 && (sp.rarity || 0) <= 3), sp = pool.length ? pool[(U.strHash(s.id + ':born') >>> 0) % pool.length] : null;
     if (sp) try { const best = Math.max(1, ...G.kin.map(k => k.level || 1)), a = U.strHash(s.id) % 6, x = s.x + 0.5 + Math.sin(a) * 7, z = s.z + 0.5 + Math.cos(a) * 7, gy = gy0(x, z, s.y); const e = Wild.makeEntity(sp, Math.max(3, best), x, gy, z, { plain: true }); e.mastBorn = true; Wild.list.push(e); } catch (e) {}
     UI.toast('The last cell goes. The red light on top dies, the hum stops and your Link clears. This one will not be lit again. +300 shards.', 'good');
-    setTimeout(() => { if (sp) UI.toast('Something that had been waiting out the noise steps out of the long grass by the mast.', 'good'); }, 3500); }
+    setTimeout(() => { if (sp) UI.toast(s.far ? 'Something that had been waiting out the noise comes in across the open ground to the foot of the mast.' : 'Something that had been waiting out the noise steps out of the long grass by the mast.', 'good'); }, 3500); if (s.far) { G.shards += 500; setTimeout(() => UI.toast(s.far === 'moon' ? 'All the way to the crater rim, the Moon\'s Kin lift their heads. +500 shards.' : 'Out in the wastes the scrap crews\' Kin start calling to each other again. +500 shards.', 'good'), 6500); } }
   // ---- Stormspire's battery hall: four cells, each under its own lightning rod. No dome: he never thought anybody would get up there.
   const SCELLS = [[-17, -15], [17, -15], [-17, 12], [17, 12], [-17, -2], [17, -2]], SHOLD = 'stormcells';
   let stormAt = null, rodT = [0, 0, 0, 0, 0, 0], rodHot = [0, 0, 0, 0, 0, 0], boltFx = [];
@@ -150,14 +162,14 @@ const Masts = (() => {
     else if (inside && was === false) UI.toast('Through the gap! The dome snaps shut behind you.', 'good'); }
   function update(dt, p) { update0(dt, p); if (citJam()) { const el = ensureFx(); if (el) el.style.opacity = '0.6'; Wild.noSpawn = { x: p.x, z: p.z, r: 120 }; } } /* the Citadel's master mast: the same haze */
   function update0(dt, p) {
-    if (!onEarth()) { if (mustered) { Combat.clearHold(mustered); mustered = null; } inDead = null; if (fx) fx.style.opacity = 0; return; }
-    rebuildTick(dt); stormTick(dt, p); plantTick(dt, p); courierTick(dt, p); for (const b of boltFx) b.t -= dt; boltFx = boltFx.filter(b => b.t > 0);
+    if (!find().length) { if (mustered) { Combat.clearHold(mustered); mustered = null; } inDead = null; if (fx) fx.style.opacity = 0; return; }
+    if (onEarth()) { rebuildTick(dt); stormTick(dt, p); plantTick(dt, p); courierTick(dt, p); } for (const b of boltFx) b.t -= dt; boltFx = boltFx.filter(b => b.t > 0);
     const n = nearest(p); const s = n && n.s, d = n ? n.d : 1e9;
     if (!s || off(s)) { if (inDead) { inDead = null; UI.toast('The static drops away. Your Link is clear.', 'good'); } if (fx) fx.style.opacity = 0; if (mustered && (!s || s.id !== mustered || off(s))) { Combat.clearHold(mustered); mustered = null; } return; }
-    const R = ring(s), Wn = R + 30, ph = phase();
+    const R = ring(s), Wn = R + 30, ph = s.far ? 'flicker' : phase();
     if (mustered && mustered !== s.id) { Combat.clearHold(mustered); mustered = null; }
     if (d < Wn + 20 && !mustered) muster(s); if (d > Wn + 160 && mustered) { Combat.clearHold(mustered); mustered = null; }
-    if (d < Wn && d >= R && warnedId !== s.id) { warnedId = s.id; UI.sfx('zap'); UI.toast(`Your Link crackles. Over the trees, a mast by ${s.name || 'his keep'} hums: past this, your Kin cannot reach you.`, 'bad');
+    if (d < Wn && d >= R && warnedId !== s.id) { warnedId = s.id; UI.sfx('zap'); UI.toast(s.far ? `Your Link crackles. Out on ${s.name} a mast hums: past this, your Kin cannot reach you.` : `Your Link crackles. Over the trees, a mast by ${s.name || 'his keep'} hums: past this, your Kin cannot reach you.`, 'bad'); if (s.far && !S()['farTold_' + s.far]) { S()['farTold_' + s.far] = true; G.explain && G.explain('He built one here too', FAR[s.far].say); }
       if (!S().told) { S().told = true; G.explain && G.explain('Dead ground', 'The Kinmaster\'s masts jam the Link. Inside the ring your Kin stays on its cartridge: no deploying, no riding, no catching, and no wild Kin. Only his collared Kin can stand it, and a collared Kin cannot be linked. It is your sword and your bow in there. Over the mast and his keep there is a dome, and something is feeding it.'); } }
     if (d > Wn + 30 && warnedId === s.id) warnedId = null;
     const was = inDead; inDead = d < R ? s : null;
@@ -174,13 +186,13 @@ const Masts = (() => {
       if (f.state === 'down' && f.cell != null && !f.broke) { f.broke = true; cellDown(f); }
       if (f.state === 'down' && f.mastKin && !f.gone) guardDown(f); }
   }
-  function entities() { if (!onEarth() || !G) return []; const p = G.player, out = [], now = performance.now() / 1000, w = PW();
+  function entities() { if (!G || !find().length) return []; const p = G.player, out = [], now = performance.now() / 1000, w = PW();
     for (const s of find()) { const dd = Math.hypot(p.x - s.x, p.z - s.z); if (dd > 360) continue; if (dd < 200) { seat(s); s.relays.forEach(seat); } const dead = off(s), st = S()[s.id] || {};
       out.push({ x: s.x + 0.5, y: s.y, z: s.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, farFog: 140, wide: 160, mesh: mastMesh(s) }); /* seen from a long way off, like the village smoke */
       if (mustered !== s.id) { s.relays.forEach((r, i) => out.push({ x: r.x + 0.5, y: r.y, z: r.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh: relayMesh(dead || (st.relays && st.relays[i])) }));
         cellsAt(s).forEach((c, i) => out.push({ x: c.x + 0.5, y: c.y, z: c.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh: cellMesh(dead || (st.cells && st.cells[i])) })); }
       if (!dead && !domeDown(s) && domeOn(s)) out.push({ x: (s.cx != null ? s.cx : s.x) + 0.5, y: (s.ky != null ? s.ky : s.y - 1), z: (s.cz != null ? s.cz : s.z) + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, alpha: phase() === 'sealed' ? 0.3 : 0.22, farFog: 60, wide: 60, mesh: domeMesh() });
-      const live = !dead && (w.storm || (w.rebuild / REB > 0.8 && Math.sin(now * 0.7 + s.x) > 0.6)); /* live lightning on the tip; faint now and then as a rebuild nears done */
+      const live = !dead && !s.far && (w.storm || (w.rebuild / REB > 0.8 && Math.sin(now * 0.7 + s.x) > 0.6)); /* live lightning on the tip; faint now and then as a rebuild nears done */
       if (live) { const per = 1.3, t = (now + (s.x % 7) * 0.31) % per; if (t < 0.16) out.push({ x: s.x + 0.5, y: s.y + MH + 2.8, z: s.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, farFog: 160, wide: 180, mesh: boltMesh(Math.floor((now + s.x) / per) % 6, 70) }); } }
     for (const b of boltFx) out.push({ x: b.x, y: b.y, z: b.z, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, mesh: boltMesh(b.n, 50) });
     return out; }

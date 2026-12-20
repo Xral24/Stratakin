@@ -29929,7 +29929,7 @@ const Cine = (() => {
   /* a camera spot that is never inside a wall: walk from what is being looked at toward the wished spot and stop short of anything solid */
   function clear(lx, ly, lz, tx, ty, tz) { const w = G.world; let k = 1; for (let i = 2; i <= 14; i++) { const u = i / 14, b = w.getBlock(Math.floor(lx + (tx - lx) * u), Math.floor(ly + (ty - ly) * u), Math.floor(lz + (tz - lz) * u)); if (b !== B.AIR && typeof isSolid === 'function' && isSolid(b)) { k = Math.max(0.2, (i - 1.5) / 14); break; } } return [lx + (tx - lx) * k, ly + (ty - ly) * k, lz + (tz - lz) * k]; }
   /* somebody in the film who is not really there: a creature walking through a memory. at(t) says where it is, t in seconds */
-  function mkActor(a) { try { const p = a.at(0), e = Wild.makeEntity(a.sp, a.lvl || 40, p.x, p.y, p.z, { plain: true }); e.cineAt = a.at; e.yaw = p.yaw || 0; e.sleep = false; e.alert = 0; if (a.scale) e.scale = a.scale; return e; } catch (err) { console.warn('cine actor:', err.message); return null; } }
+  function mkActor(a) { try { if (a.make) { const e0 = a.make(); if (e0) e0.cineAt = a.at; return e0 || null; } /* v321 an actor that is not a Kin: a rider, a prop */ const p = a.at(0), e = Wild.makeEntity(a.sp, a.lvl || 40, p.x, p.y, p.z, { plain: true }); e.cineAt = a.at; e.yaw = p.yaw || 0; e.sleep = false; e.alert = 0; if (a.scale) e.scale = a.scale; return e; } catch (err) { console.warn('cine actor:', err.message); return null; } }
   function entities() { if (!cur || !cur.actors) return []; for (const e of cur.actors) { const p = e.cineAt(cur.t); e.moving = Math.hypot(p.x - e.x, p.z - e.z) > 0.002; e.x = p.x; e.y = p.y; e.z = p.z; if (p.yaw != null) e.yaw = p.yaw; } return cur.actors; }
   /* a telling: somebody speaks line by line with the view on them, and between two lines the film shows what they are talking about. inserts: { 2: [beat, beat] } plays those after line 2 */
   function tell(who, at, inserts, lines, done) { if (!G) return; const a = { x: at.x, y: at.y, z: at.z, h: at.faceY || 1.5, d: at.faceD || 3.6 }, beats = []; lines.forEach((l, i) => { beats.push({ say: [who, l], at: a, secs: 30, mood: i === 0 ? null : undefined }); for (const b of (inserts[i] || [])) beats.push(b); }); if (!play(beats, done)) { if (typeof Dialogue !== 'undefined') Dialogue.show(who, lines, done); } }
@@ -30255,6 +30255,13 @@ const Arena = (() => {
       try { const e = Wild.makeEntity(pick(i), 146 + i * 3, x, s.y + 1, z, { plain: true }); e.scale = (e.scale || 1) * (st.out ? BOUTS[i].size * 0.8 : Math.min(1.35, BOUTS[i].size * 0.6)); e.yaw = yaw; e.sleep = false; e.alert = 0; e.moving = false; list.push(e); } catch (er) { /* a beast that cannot be drawn is simply not shown */ } }
     pens = { key, list }; return list; }
   /* the last day: the five come out of the pens and take their places at your back */
+  /* v321 (Dude: the T-Rex ride into the arena). Before he says a word: the gate, and you coming through it on the Tyrannorex's back, the whole ring on its feet. */
+  function rexBeat(s, rex) { const g0 = Math.PI / 2 - s.ga, cx = s.x + 0.5, cz = s.z + 0.5, y = s.y + 1, x0 = cx + Math.cos(g0) * 21, z0 = cz + Math.sin(g0) * 21, x1 = cx + Math.cos(g0) * 5, z1 = cz + Math.sin(g0) * 5; let h = 4, sc; try { const pr = Wild.makeEntity(rex.sp, rex.level || 170, 0, 0, 0, { plain: true }); sc = pr.scale || 1; h = (pr.model.height || 3) * sc; } catch (e) {}
+    const yaw = Math.atan2(x1 - x0, z1 - z0), at = (t) => { const u = U.clamp((t - 0.4) / 5.2, 0, 1); return { x: x0 + (x1 - x0) * u, y: y + Math.abs(Math.sin(t * 3.4)) * 0.12 * (u < 1 ? 1 : 0), z: z0 + (z1 - z0) * u, yaw }; };
+    const rider = () => { const sk = Avatar.skin(); return { x: x0, y: y + h * 0.78, z: z0, yaw, scale: 1, hover: 0, skyMul: 1, model: Avatar.model(sk), mesh: Avatar.mesh(sk, []), anim: null }; };
+    for (const n of crowd) n.cheer = performance.now() + 9000;
+    return { title: 'THE TYRANNOREX', plain: true, secs: 6.4, sfx: 'rumble', shake: 0.6, orbit: { x: (x0 + x1) / 2, y: s.y + 1, z: (z0 + z1) / 2, r: [19, 11], h: [2.0, 4.5], a: [Math.PI / 2 - g0 + 2.5, Math.PI / 2 - g0 + 3.3], ly: h * 0.6 },
+      flash: ['The gate goes up. Every row in the Pit stands.', 'You come in on its back.'], actors: [{ sp: rex.sp, lvl: rex.level || 170, scale: sc, at }, { make: rider, at: (t) => { const q = at(t); return { x: q.x, y: q.y + h * 0.78, z: q.z, yaw }; } }] }; }
   function outBeat(s) { const st = S(), g0 = Math.PI / 2 - s.ga, n = Math.min(5, st.won), actors = []; for (let i = 0; i < n; i++) { const a0 = penAng(s, i), a1 = g0 + (i - 2) * 0.5, x0 = s.x + 0.5 + Math.cos(a0) * 17, z0 = s.z + 0.5 + Math.sin(a0) * 17, x1 = s.x + 0.5 + Math.cos(a1) * 6.5, z1 = s.z + 0.5 + Math.sin(a1) * 6.5, y = s.y + 1, d = 0.25 * i;
       let sc = 1; try { sc = (Wild.makeEntity(pick(i), 146 + i * 3, 0, 0, 0, { plain: true }).scale || 1) * BOUTS[i].size * 0.8; } catch (er) { sc = 0; }
       actors.push({ sp: pick(i), lvl: 146 + i * 3, scale: sc || undefined, at: (t) => { const u = U.clamp((t - 0.6 - d) / 2.6, 0, 1), e = u * u * (3 - 2 * u); return { x: x0 + (x1 - x0) * e, y, z: z0 + (z1 - z0) * e, yaw: u < 1 ? Math.atan2(x1 - x0, z1 - z0) : Math.atan2(s.x + 0.5 - x1, s.z + 0.5 - z1) }; } }); }
@@ -30286,7 +30293,8 @@ const Arena = (() => {
     const lines = S().sawKM ? ['He is half way down the steps before he sees what is standing behind you. He stops.', 'You went and fetched it. Out of my own valley. I could not link that animal in ten years of trying.', 'I watched you the whole way. I kept waiting for one of yours to turn on you. That is what they do. That is what I know about them.', 'And those five. You would not feed them to it, so now they stand at your back. I never once had that. Very well. Umbrarch. Let us see which of us was right.'] : ['He comes down the steps between the rows. Nobody chants. Varga takes his hat off.', 'Three skies. I gave you three skies to turn back in. And you bring that. Out of my own valley.', 'I watched you the whole way. I kept waiting for one of yours to turn on you. That is what they do. That is what I know about them.', 'This is Umbrarch. It is the first one I ever bound and the last one I have. And those five you would not feed to it stand at your back. I never once had that. Let us see which of us was right.'];
     let ins = { 0: [open] }; try { if (!S().out) ins[2] = outBeat(s); } catch (e) { S().out = true; } /* before his last line the pens open */
     const first2 = !S().sawKM; S().sawKM = true; const go2 = () => { if (first2 && typeof Unweave !== 'undefined') Unweave.scene(go); else go(); }; /* if you never came without the Tyrannorex, the night you lose one is this one, before the fight */
-    try { Cine.tell('The Kinmaster', at, ins, lines, go2); } catch (e) { S().out = true; go2(); } }
+    const tell = () => { try { Cine.tell('The Kinmaster', at, ins, lines, go2); } catch (e) { S().out = true; go2(); } }; let rb = null; try { rb = rexBeat(s, rex); } catch (e) { rb = null; }
+    if (rb) { const back = () => { G.hideMe = false; tell(); }; try { if (!Cine.play([{ run: () => { G.hideMe = true; } }, rb], back)) back(); } catch (e) { back(); } } else tell(); } /* you are on its back in the film, so your own figure on the sand is put away for it */
   function lastEnd(won) { const st = S(), s = site; beast = null; told = performance.now() + 20000; if (!won) { unstage(); UI.toast('Umbrarch stands over you. He does not finish it. "Get up," he says. "Come back when you mean it."', 'bad'); return; }
     st.last = true; G.stats.kmEnded = true; G.shards += 3000; UI.sfx('quest'); if (stage) stage.umb = umbFig(s, stage.km.x - Math.sin(stage.a) * 0.5 - Math.cos(stage.a) * 3.4, stage.km.z - Math.cos(stage.a) * 0.5 + Math.sin(stage.a) * 3.4, stage.a + 0.5); const at = stage ? { x: stage.km.x, y: s.y + 1, z: stage.km.z, faceY: 1.5, faceD: 5 } : { x: s.x + 0.5, y: s.y + 1, z: s.z + 0.5, faceY: 1.2, faceD: 4 };
     const lines = ['Umbrarch goes down in the sand, and gets up. It does not go to him. It stands where it rose and looks at him. Behind you the five are already dragging the chains across the Maw.', 'It did not turn on me. Not once, in all that time. I kept waiting for it.', 'Take the crystal off my neck. I am tired of holding all of them still. She is gone. I have known it a long while. Let it be over.', 'Umbrarch hears that. You watch it hear it. It grew up beside her too.', 'It turns its back on him, for the first time in its life, and walks to the far gate. It is not leaving him for you. It is going to fetch her itself.', 'All round the Pit the tyrants in the rows get up without a word, and follow it out.'];
@@ -30310,7 +30318,7 @@ const Arena = (() => {
     if (offMark && d < 1.7 && Math.abs(p.y - (s.y + 1)) < 2 && now > (start.cool || 0)) { start.cool = now + 6000; offMark = false; start(s); } }
   function entities() { if (!onHalo() || !G) return []; const s = find(); if (!s || Math.hypot(G.player.x - s.x, G.player.z - s.z) > 240) return []; const out = [{ x: s.x + 0.5, y: s.y + 1, z: s.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, wide: RO + 4, mesh: mesh(s) }]; if (stage && stage.umb) out.push(stage.umb); if (Math.hypot(G.player.x - s.x, G.player.z - s.z) < 90) for (const e of penFigs(s)) out.push(e); return out; }
   function init(g) { G = g; stage = null; offMark = true; pens = null; banT = 0; site = null; siteW = null; crowd = []; boss = null; beast = null; told = 0; }
-  return { init, update, entities, overlay, hideFor, boutEnd, site: () => find(), BOUTS, banners, R: RO, get beast() { return beast; }, _start: () => start(find()) };
+  return { _rexBeat: (rex) => rexBeat(find(), rex), init, update, entities, overlay, hideFor, boutEnd, site: () => find(), BOUTS, banners, R: RO, get beast() { return beast; }, _start: () => start(find()) };
 })();
 
 </script>
@@ -30405,16 +30413,28 @@ const Masts = (() => {
      about 3.5 hours of play and Stormspire is patched and it all goes solid again (a repair raid, not the Warden twice). Shoot a courier down: a day back on the clock. */
   const PW = () => (G.stats.power = G.stats.power || { storm: 1, lava: 1, rebuild: 0 }), REB = 12600, DR = 38;
   const phase = () => { const w = PW(); return w.lava && w.storm ? 'sealed' : (w.lava || w.storm) ? 'flicker' : 'open'; }; /* both feeds: solid. One: flicker. Neither: gone */
-  const ring = (s) => Math.round((phase() === 'sealed' ? s.dead : Math.max(60, Math.round(s.dead / 2))) * (G && G.stats && G.stats.finchLink ? 0.8 : 1)); /* v320 Finch's retuned Link holds a fifth further in */
-  const domeDown = (s) => phase() === 'open' || !!(S()[s.id] && S()[s.id].domeDown);
+  const ring = (s) => Math.round((s.far || phase() === 'sealed' ? s.dead : Math.max(60, Math.round(s.dead / 2))) * (G && G.stats && G.stats.finchLink ? 0.8 : 1)); /* v320 Finch's retuned Link holds a fifth further in */
+  const domeDown = (s) => (!s.far && phase() === 'open') || !!(S()[s.id] && S()[s.id].domeDown); /* v321 a mast on another world runs on its own cells: Earth's power has nothing to do with it */
   /* the flicker: on most of the time, a gap now and then that narrows as the rebuild nears done */
-  function domeOn(s) { if (domeDown(s)) return false; if (phase() === 'sealed') return true; const k = PW().rebuild / REB, per = 2.4 - k * 0.9, gap = Math.max(0.1, 0.55 - k * 0.42) + (tipped(s) ? 0.3 : 0), t = (performance.now() / 1000 + (U.strHash(s.id) % 97) * 0.13) % per; return t > gap; }
+  function domeOn(s) { if (domeDown(s)) return false; if (!s.far && phase() === 'sealed') return true; const k = s.far ? 0 : PW().rebuild / REB, per = 2.4 - k * 0.9, gap = Math.max(0.1, 0.55 - k * 0.42) + (tipped(s) ? 0.3 : 0), t = (performance.now() / 1000 + (U.strHash(s.id) % 97) * 0.13) % per; return t > gap; }
   const off = (s) => !!(S()[s.id] && S()[s.id].off) || !!(s.keep && typeof Keeps !== 'undefined' && Keeps.isTaken(s.keep));
   const onEarth = () => G && G.world && G.world.preset && G.world.preset.id === 'earth';
   /* v307b (Dude, 20 Dec: "the antenna should be like in his castles ... 3 times the radius"): one mast beside every one of his keeps, on the side you come from,
      and the dead ground round it three times as wide as first built (216 blocks), drawn in where a village would fall inside it: towns keep their Kin */
+  /* v321 (Dude: yes to antennas on the Moon and Halo). He took the design with him: one mast on each of those worlds, out in open country well clear of every settlement and the landing ground,
+     three relays round it, three cells at its foot, and a dome that flickers on its own cells. No lightning feeds it (there is no weather to steal on the Moon), so the relays can always be hit. */
+  const FAR = { moon: { name: 'the Stillfield', say: 'He built one here too. Out on the dust a mast is humming, and every Kin on this side of the Moon has gone quiet under it. It runs on cells he shipped up from Earth, so nothing shields its relays: break the three, then the cells at its foot.' },
+    halo: { name: 'the Hushworks', say: 'Another one. He raised a mast out in the wastes the week he landed, and the scrap crews say their Kin will not go near it. Same build as the ones at home, with no lightning behind it: relays first, then the cells at its foot.' } };
+  function farSite() { const w = G.world, id = w.preset && w.preset.id, F = FAR[id]; if (!F) return null; const sp0 = w.spawn || { x: 0, z: 0 }, vs = Village.planned ? Village.planned() : [], dead = 150, h0 = U.strHash('farmast:' + id) >>> 0;
+    const ok = (x, z) => { let ci = null; try { ci = w.colInfo(x, z); } catch (e) {} if (!ci || ci.lost || ci.lostRim || !(ci.h > 2)) return null; return ci; };
+    for (let t = 0; t < 40; t++) { const a = (h0 % 628) / 100 + t * 0.77, D = 400 + (t % 4) * 70, x = Math.round(sp0.x + Math.sin(a) * D), z = Math.round(sp0.z + Math.cos(a) * D), ci = ok(x, z); if (!ci) continue;
+      if (vs.some(v => Math.hypot(v.x - x, v.z - z) < (v.R || 40) + dead + 40)) continue;
+      const relays = []; for (let r = 0; r < 3; r++) { let got = null; for (let q = 0; q < 10 && !got; q++) { const b = a + r * 2.094 + (q - 4.5) * 0.14, rx = Math.round(x + Math.sin(b) * 70), rz = Math.round(z + Math.cos(b) * 70), rc = ok(rx, rz); if (rc) got = { x: rx, z: rz, y: rc.h + 1 }; } if (got) relays.push(got); } if (relays.length < 3) continue;
+      const cells = [[5, 0], [-3, 4], [-3, -4]].map(([cx, cz]) => { const cc = ok(x + cx, z + cz); return { x: x + cx, z: z + cz, y: (cc ? cc.h : ci.h) + 1 }; });
+      return { id: 'mast_far_' + id, far: id, name: F.name, x, z, y: ci.h + 1, cx: x, cz: z, ky: ci.h, relays, dead, warn: dead + 30, cells }; }
+    return null; }
   function find() {
-    if (!G || !G.world) return []; if (sitesW === G.world && sites.length) return sites; sitesW = G.world; sites = []; if (!onEarth() || typeof Keeps === 'undefined') return sites;
+    if (!G || !G.world) return []; if (sitesW === G.world && sites.length) return sites; sitesW = G.world; sites = []; if (!onEarth()) { const fs = farSite(); if (fs) sites.push(fs); return sites; } if (typeof Keeps === 'undefined') return sites;
     const w = G.world, vs = Village.planned ? Village.planned().filter(v => v.type === 'land') : [], sp0 = w.spawn || { x: 0, z: 0 }, dry = (x, z) => { const ci = w.colInfo(x, z); return ci && !ci.lost && !ci.lostRim && ci.h > SEA + 1 && ci.h <= 76 ? ci : null; };
     for (const k of Keeps.sites()) { if (k.core) continue; /* v310 the mast stands in the keep's own yard, the battery heart up in the hall, the dome over the lot */
       const m = { x: k.x - 11, z: k.z - 10, y: k.y + 1, seated: true }; let dead = DEAD; for (const v of vs) dead = Math.min(dead, Math.hypot(v.x - k.x, v.z - k.z) - (v.R || 40) - 25); dead = Math.max(90, Math.round(dead));
@@ -30436,7 +30456,7 @@ const Masts = (() => {
     const y = m.height * 0.62, r = Math.max(0.25, (m.radius || 0.5) * 0.7);
     const mesh = R.entityMesh('mastkin:' + KIN.meshKey(sp, stage), (mb) => { KIN.buildMesh(mb, m); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832, x = Math.cos(a) * r, z = Math.sin(a) * r; mb.blob(x - 0.07, y - 0.06, z - 0.07, x + 0.07, y + 0.06, z + 0.07, 1, i % 2 ? [0.75, 0.3, 1] : [0.3, 0.3, 0.36], { emis: i % 2 === 1, n: 2 }); } });
     return { model: m, mesh, name: KIN.name(k), hpMul: Math.max(0.7, (m.height || 1) / 1.4) }; }
-  function guardPool() { const d = KIN.dex('earth').filter(sp => sp.shape !== 'fish' && sp.shape !== 'serpent' && !sp.legend && !sp.mythic && !sp.dino && !sp.boss && !sp.wish && !sp.fusion && (sp.rarity || 0) <= 2); return d.length ? d : KIN.dex('earth'); }
+  function guardPool() { const wid = (G.world && G.world.preset && G.world.preset.id) || 'earth'; let d0 = []; try { d0 = KIN.dex(wid) || []; } catch (e) {} if (!d0.length) d0 = KIN.dex('earth'); const d = d0.filter(sp => sp.shape !== 'fish' && sp.shape !== 'serpent' && !sp.legend && !sp.mythic && !sp.dino && !sp.boss && !sp.wish && !sp.fusion && (sp.rarity || 0) <= 2); return d.length ? d : d0; }
   // ---- the haze: static over the screen, thicker the deeper you go
   function ensureFx() { if (fx || typeof document === 'undefined') return fx; fx = document.createElement('div'); fx.id = 'mastfx'; fx.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .6s;mix-blend-mode:screen;background:repeating-linear-gradient(0deg,rgba(176,38,255,.10) 0 2px,rgba(0,0,0,0) 2px 5px),radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(120,30,180,.45) 100%);animation:mastjit .18s steps(2) infinite';
     const css = document.createElement('style'); css.textContent = '@keyframes mastjit{0%{background-position:0 0,0 0}50%{background-position:0 3px,0 0}100%{background-position:0 1px,0 0}}'; document.head.appendChild(css); document.body.appendChild(fx); return fx; }
@@ -30476,16 +30496,16 @@ const Masts = (() => {
   const CELLS = [[-2.9, 0], [2.9, 0], [0, 2.9]];
   const cellsAt = (s) => s.cells || CELLS.map(([dx, dz]) => ({ x: s.x + dx, z: s.z + dz, y: gy0(s.x + dx, s.z + dz, s.y) }));
   function relayDown(f) { const s = find().find(q => q.id === f.holdId); if (!s) return; const st = S()[s.id] = S()[s.id] || {}; st.relays = st.relays || [false, false, false]; st.relays[f.relay] = true; f.mesh = relayMesh(true); f.hover = 0; UI.sfx('hurt'); try { Hazards.sparks(f.x, f.y + 8, f.z, 24, [0.8, 0.4, 1.0]); } catch (e) {}
-    const left = relaysUp(s); if (left) UI.toast(`The relay mast buckles and goes dark. ${left} still holding the dome up.`, 'good'); else { st.domeDown = true; UI.toast('The last relay falls. Over by the keep, the dome stutters and goes out.', 'good'); } }
+    const left = relaysUp(s); if (left) UI.toast(`The relay mast buckles and goes dark. ${left} still holding the dome up.`, 'good'); else { st.domeDown = true; UI.toast(`The last relay falls. ${s.far ? 'Over the mast' : 'Over by the keep'}, the dome stutters and goes out.`, 'good'); } }
   function cellDown(f) { const s = find().find(q => q.id === f.holdId); if (!s) return; const st = S()[s.id] = S()[s.id] || {}; st.cells = st.cells || [false, false, false]; st.cells[f.cell] = true; f.mesh = cellMesh(true); f.hover = 0; UI.sfx('hurt'); try { Hazards.sparks(f.x, f.y + 1.5, f.z, 30, [0.8, 0.4, 1.0]); } catch (e) {}
     if (st.cells.every(Boolean)) mastDies(s); else UI.toast(`The cell bursts in a flash of violet. ${st.cells.filter(c => !c).length} left on the bank.`, 'good'); }
   function guardDown(f) { UI.sfx('win'); try { Hazards.puff(f.x, f.y + 0.5, f.z, 10, [0.8, 0.6, 1.0]); } catch (e) {} const sh = 10 + f.lv * 5; G.shards += sh; UI.toast(`The collar on ${f.name.replace(/^Collared /, 'the ')} cracks and it bolts out of the haze. +${sh} shards.`, 'good'); f.gone = true; const L = Combat.foeList(), i = L.indexOf(f); if (i >= 0) L.splice(i, 1); }
   function mastDies(s) { const st = S()[s.id] = S()[s.id] || {}; st.off = true; Combat.clearHold(s.id); mustered = null; inDead = null; G.shards += 300; UI.sfx('quest');
     try { Hazards.sparks(s.x, s.y + MH, s.z, 40, [1, 0.5, 0.4]); } catch (e) {}
-    const pool = KIN.dex('earth').filter(sp => !sp.legend && !sp.mythic && !sp.dino && !sp.boss && (sp.rarity || 0) >= 2 && (sp.rarity || 0) <= 3), sp = pool.length ? pool[(U.strHash(s.id + ':born') >>> 0) % pool.length] : null;
+    let dx0 = []; try { dx0 = KIN.dex(s.far || 'earth') || []; } catch (e) {} if (!dx0.length) dx0 = KIN.dex('earth'); const pool = dx0.filter(sp => !sp.legend && !sp.mythic && !sp.dino && !sp.boss && (sp.rarity || 0) >= 2 && (sp.rarity || 0) <= 3), sp = pool.length ? pool[(U.strHash(s.id + ':born') >>> 0) % pool.length] : null;
     if (sp) try { const best = Math.max(1, ...G.kin.map(k => k.level || 1)), a = U.strHash(s.id) % 6, x = s.x + 0.5 + Math.sin(a) * 7, z = s.z + 0.5 + Math.cos(a) * 7, gy = gy0(x, z, s.y); const e = Wild.makeEntity(sp, Math.max(3, best), x, gy, z, { plain: true }); e.mastBorn = true; Wild.list.push(e); } catch (e) {}
     UI.toast('The last cell goes. The red light on top dies, the hum stops and your Link clears. This one will not be lit again. +300 shards.', 'good');
-    setTimeout(() => { if (sp) UI.toast('Something that had been waiting out the noise steps out of the long grass by the mast.', 'good'); }, 3500); }
+    setTimeout(() => { if (sp) UI.toast(s.far ? 'Something that had been waiting out the noise comes in across the open ground to the foot of the mast.' : 'Something that had been waiting out the noise steps out of the long grass by the mast.', 'good'); }, 3500); if (s.far) { G.shards += 500; setTimeout(() => UI.toast(s.far === 'moon' ? 'All the way to the crater rim, the Moon\'s Kin lift their heads. +500 shards.' : 'Out in the wastes the scrap crews\' Kin start calling to each other again. +500 shards.', 'good'), 6500); } }
   // ---- Stormspire's battery hall: four cells, each under its own lightning rod. No dome: he never thought anybody would get up there.
   const SCELLS = [[-17, -15], [17, -15], [-17, 12], [17, 12], [-17, -2], [17, -2]], SHOLD = 'stormcells';
   let stormAt = null, rodT = [0, 0, 0, 0, 0, 0], rodHot = [0, 0, 0, 0, 0, 0], boltFx = [];
@@ -30538,14 +30558,14 @@ const Masts = (() => {
     else if (inside && was === false) UI.toast('Through the gap! The dome snaps shut behind you.', 'good'); }
   function update(dt, p) { update0(dt, p); if (citJam()) { const el = ensureFx(); if (el) el.style.opacity = '0.6'; Wild.noSpawn = { x: p.x, z: p.z, r: 120 }; } } /* the Citadel's master mast: the same haze */
   function update0(dt, p) {
-    if (!onEarth()) { if (mustered) { Combat.clearHold(mustered); mustered = null; } inDead = null; if (fx) fx.style.opacity = 0; return; }
-    rebuildTick(dt); stormTick(dt, p); plantTick(dt, p); courierTick(dt, p); for (const b of boltFx) b.t -= dt; boltFx = boltFx.filter(b => b.t > 0);
+    if (!find().length) { if (mustered) { Combat.clearHold(mustered); mustered = null; } inDead = null; if (fx) fx.style.opacity = 0; return; }
+    if (onEarth()) { rebuildTick(dt); stormTick(dt, p); plantTick(dt, p); courierTick(dt, p); } for (const b of boltFx) b.t -= dt; boltFx = boltFx.filter(b => b.t > 0);
     const n = nearest(p); const s = n && n.s, d = n ? n.d : 1e9;
     if (!s || off(s)) { if (inDead) { inDead = null; UI.toast('The static drops away. Your Link is clear.', 'good'); } if (fx) fx.style.opacity = 0; if (mustered && (!s || s.id !== mustered || off(s))) { Combat.clearHold(mustered); mustered = null; } return; }
-    const R = ring(s), Wn = R + 30, ph = phase();
+    const R = ring(s), Wn = R + 30, ph = s.far ? 'flicker' : phase();
     if (mustered && mustered !== s.id) { Combat.clearHold(mustered); mustered = null; }
     if (d < Wn + 20 && !mustered) muster(s); if (d > Wn + 160 && mustered) { Combat.clearHold(mustered); mustered = null; }
-    if (d < Wn && d >= R && warnedId !== s.id) { warnedId = s.id; UI.sfx('zap'); UI.toast(`Your Link crackles. Over the trees, a mast by ${s.name || 'his keep'} hums: past this, your Kin cannot reach you.`, 'bad');
+    if (d < Wn && d >= R && warnedId !== s.id) { warnedId = s.id; UI.sfx('zap'); UI.toast(s.far ? `Your Link crackles. Out on ${s.name} a mast hums: past this, your Kin cannot reach you.` : `Your Link crackles. Over the trees, a mast by ${s.name || 'his keep'} hums: past this, your Kin cannot reach you.`, 'bad'); if (s.far && !S()['farTold_' + s.far]) { S()['farTold_' + s.far] = true; G.explain && G.explain('He built one here too', FAR[s.far].say); }
       if (!S().told) { S().told = true; G.explain && G.explain('Dead ground', 'The Kinmaster\'s masts jam the Link. Inside the ring your Kin stays on its cartridge: no deploying, no riding, no catching, and no wild Kin. Only his collared Kin can stand it, and a collared Kin cannot be linked. It is your sword and your bow in there. Over the mast and his keep there is a dome, and something is feeding it.'); } }
     if (d > Wn + 30 && warnedId === s.id) warnedId = null;
     const was = inDead; inDead = d < R ? s : null;
@@ -30562,13 +30582,13 @@ const Masts = (() => {
       if (f.state === 'down' && f.cell != null && !f.broke) { f.broke = true; cellDown(f); }
       if (f.state === 'down' && f.mastKin && !f.gone) guardDown(f); }
   }
-  function entities() { if (!onEarth() || !G) return []; const p = G.player, out = [], now = performance.now() / 1000, w = PW();
+  function entities() { if (!G || !find().length) return []; const p = G.player, out = [], now = performance.now() / 1000, w = PW();
     for (const s of find()) { const dd = Math.hypot(p.x - s.x, p.z - s.z); if (dd > 360) continue; if (dd < 200) { seat(s); s.relays.forEach(seat); } const dead = off(s), st = S()[s.id] || {};
       out.push({ x: s.x + 0.5, y: s.y, z: s.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, farFog: 140, wide: 160, mesh: mastMesh(s) }); /* seen from a long way off, like the village smoke */
       if (mustered !== s.id) { s.relays.forEach((r, i) => out.push({ x: r.x + 0.5, y: r.y, z: r.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh: relayMesh(dead || (st.relays && st.relays[i])) }));
         cellsAt(s).forEach((c, i) => out.push({ x: c.x + 0.5, y: c.y, z: c.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh: cellMesh(dead || (st.cells && st.cells[i])) })); }
       if (!dead && !domeDown(s) && domeOn(s)) out.push({ x: (s.cx != null ? s.cx : s.x) + 0.5, y: (s.ky != null ? s.ky : s.y - 1), z: (s.cz != null ? s.cz : s.z) + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, alpha: phase() === 'sealed' ? 0.3 : 0.22, farFog: 60, wide: 60, mesh: domeMesh() });
-      const live = !dead && (w.storm || (w.rebuild / REB > 0.8 && Math.sin(now * 0.7 + s.x) > 0.6)); /* live lightning on the tip; faint now and then as a rebuild nears done */
+      const live = !dead && !s.far && (w.storm || (w.rebuild / REB > 0.8 && Math.sin(now * 0.7 + s.x) > 0.6)); /* live lightning on the tip; faint now and then as a rebuild nears done */
       if (live) { const per = 1.3, t = (now + (s.x % 7) * 0.31) % per; if (t < 0.16) out.push({ x: s.x + 0.5, y: s.y + MH + 2.8, z: s.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, farFog: 160, wide: 180, mesh: boltMesh(Math.floor((now + s.x) / per) % 6, 70) }); } }
     for (const b of boltFx) out.push({ x: b.x, y: b.y, z: b.z, yaw: 0, scale: 1, hover: 0, skyMul: 1, isFx: true, noOutline: true, mesh: boltMesh(b.n, 50) });
     return out; }
