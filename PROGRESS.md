@@ -1706,3 +1706,14 @@ Dude, 20 Dec, on the human figures of v306/v318: "they still look generic... put
 - Jaw on the folk head (kin.js human shape): skull as a shaped tube down to the lip line, cheeks and back of jaw fixed, a lower jaw on bone 13 (kind `jaw`, `talk: true`) with chin, lower lip, lower teeth and tongue; upper teeth, upper lip and a dark mouth fixed in the skull. geo.js opens a `talk` jaw from `talkOpen`; `b.open` holds a jaw open for a still. `childify` scales the jaw with the head.
 - Two new heads of hair in avatar.js `HAIR`: `wave` (default man) and `mane` (default woman, and Maren's); `look.horns` adds small horns. Barber choices still win.
 - Checked: t-allmodels 732 models no errors, t-link opening passes. Jaw looked at close up, front and side, shut and open. Not played by hand.
+
+## v320: the catch film, and four story ideas he said yes to
+Dude, 20 Dec: "Yes, for all... the ideas you said, we'll give it a try... build the other things, the catch moment, etc."
+- **Catch film** (battle.js `catchFilm(full)`, called on a held link before the cartridge). In the world, on the game clock: beam from your hand, rings wind in and lift it turning, it breaks into light that runs back to your hand, burst and ring. Full version (gold, longer, camera drawn in a third of the way toward it, guitar) for the first of its kind, rare and above, or shiny; a short teal one otherwise.
+- **Finch invented the Link** (ruins.js `finchLink`): after any keep is taken, his next talk at the Lost World gate is the reveal (his notes stolen, the masts are his coil wound backwards) and he retunes yours: `G.stats.finchLink`, dead ground x0.8 (masts.js `ring`).
+- **Rook turns on his father** (rookarc.js beats `collar`, after a keep is taken, and `turn`, after Stormspire falls): he finds the Garrow brand on a collar, has it out with Hob, brings the pen whistle: `G.stats.rookTurned`, collared Kin at 75% health.
+- **Keeps lean on different gear** (keeps.js `muster2` LEAN by keep index): plain, archers, brutes and lancers, packed with men, hexers; one warning line on first muster.
+- **Raids come through the keep's portal** (keeps.js `raidTick`): the five men appear at the arch upstairs with sparks, not in the yard.
+- Lightning flash on Stormspire lengthened 0.18 s to 0.32 s; `Masts._bolt` for stills.
+- Checked: catch film stepped through in nine stills (beam, rings, lift, break-up seen; the last burst at the hand not caught in a still). t-settle (raid through the arch, cleared), t-keep3 (keep taken, loot) pass. Heist lever room seen in a still. NOT checked: Finch's and Rook's new talks were not triggered in a test; lightning, the Rustcoat camp, the cage and Rook's walk-in still not seen on screen (two attempts at stills missed them).
+- Still to do from his "yes to all": antennas on the Moon and Halo, hero vs Kinmaster theme, T-Rex ride into the arena, three Halo legendaries, Moon flyers.

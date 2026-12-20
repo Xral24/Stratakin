@@ -254,6 +254,30 @@ const Battle = (() => {
   }
   function goldBurst(e) { const C = ctr(e, 0.5); burst(C, GOLD, 22, 1.8, 0, 'shard', 0.16); ringOut(C, GOLD2, 18, 1.6, 0, 0.45, 0.15); }
   /* v317 THE GLOW, in the scene: light is drawn in to your Kin from all round, a white column comes down on it, and it goes off: three rings out across the grass and a burst. The other one shakes. */
+  /* v320 the catch, seen in the world and not only on the device (Dude: the catch moment; the full film only for a first catch of its kind, a rare, a shiny or a great one; everything else gets the short one).
+     The Link's beam reaches it, rings of light wind in round it and lift it off the ground turning, it breaks into light from the feet up and the light runs back down the beam into your hand. */
+  let filmCam = null, filmClock = 0; const waitF = async (sec) => { const t0 = filmClock, w0 = performance.now(); while (filmClock - t0 < sec && performance.now() - w0 < (sec * 6000 + 500) * (window.__filmSlow || 1)) await sleep(16); }; /* the film runs on the game's clock, so on a slow phone the lights and the moves stay together */
+  async function catchFilm(full) { const f = wildE, P = G.player; if (!f || !f.model) return; const s0 = f.scale || 1, y0 = f.y, yaw0 = f.yaw || 0, wh = (f.model.height || 1) * s0, TEAL = [0.45, 1.0, 0.9], COL = full ? GOLD2 : TEAL;
+    let dx = f.x - P.x, dz = f.z - P.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d; const sd = [-dz, dx], hand = [P.x + dx * 0.4, P.y + 1.3, P.z + dz * 0.4], mid = (k) => [f.x, f.y + wh * k, f.z];
+    const tick = async (T, fn) => { const t0 = filmClock, w0 = performance.now(); for (;;) { const u = Math.min(1, Math.max((filmClock - t0) / T, (performance.now() - w0) / ((T * 6000 + 500) * (window.__filmSlow || 1)))); fn(u); if (u >= 1) break; await sleep(16); } };
+    let lookU = 0; try { if (full) filmCam = () => [f.x + (hand[0] - f.x) * lookU, y0 + wh * 0.5 + 0.2 + (hand[1] - y0 - wh * 0.5 - 0.2) * lookU, f.z + (hand[2] - f.z) * lookU, 0.34 * (1 - lookU)];
+      /* the beam */
+      for (let i = 0; i < (full ? 46 : 24); i++) Pt(i * 0.022, 0.32, i % 2 ? WHITE : TEAL, 'ball', (u) => { const C = mid(0.5); return [hand[0] + (C[0] - hand[0]) * u, hand[1] + (C[1] - hand[1]) * u + Math.sin(u * 3.14) * 0.25, hand[2] + (C[2] - hand[2]) * u, 0.1, 0]; });
+      UI.sfx('caught'); await waitF(full ? 0.62 : 0.3);
+      /* the rings wind in and it lifts, turning faster */
+      const T1 = full ? 1.7 : 0.7, NR = full ? 4 : 2; for (let j = 0; j < NR; j++) for (let i = 0; i < 14; i++) Pt(j * 0.12, T1 - j * 0.12, i % 3 ? COL : WHITE, 'ball', (u) => { const a = i / 14 * 6.283 + u * (5 + j) * (j % 2 ? 1 : -1), r = Math.max(0.3, wh * 0.85) * (1 - 0.55 * u), C = mid(0.15 + 0.7 * (j + 0.5) / NR); return [C[0] + Math.cos(a) * r, C[1] + Math.sin(a * 2 + j) * 0.05, C[2] + Math.sin(a) * r, 0.075, 0]; });
+      if (full) try { if (UI.riff) UI.riff('hit'); } catch (er) {}
+      await tick(T1, (u) => { const e = u * u * (3 - 2 * u); f.y = y0 + e * (0.35 + wh * 0.25); f.yaw = yaw0 + e * e * (full ? 9.5 : 5); });
+      /* it breaks into light and the light runs home down the beam */
+      const N = full ? 60 : 26; for (let i = 0; i < N; i++) { const o = [rnd(wh * 0.45), Math.random() * wh, rnd(wh * 0.45)], dl = i / N * 0.45, bx = f.x + o[0], by = f.y + o[1], bz = f.z + o[2]; Pt(dl, 0.55, i % 3 === 0 ? WHITE : i % 3 === 1 ? COL : TEAL, 'ball', (u) => { const k = u * u; return [bx + (hand[0] - bx) * k, by + (hand[1] - by) * k + Math.sin(u * 3.14) * 0.5, bz + (hand[2] - bz) * k, 0.13 * (1 - u * 0.6), 0]; }); }
+      await tick(0.5, (u) => { f.scale = s0 * Math.max(0.001, 1 - u * u); f.yaw += 0.35; });
+      f.scale = 0.001; await tick(0.43, (u) => { lookU = u * u * (3 - 2 * u); });
+      /* into the hand: a burst and a ring */
+      shakeT = Math.max(shakeT, full ? 0.8 : 0.35); try { UI.sfx('quest'); if (full && UI.riff) UI.riff('surge'); } catch (er) {}
+      for (let i = 0; i < (full ? 40 : 18); i++) { const a = Math.random() * 6.283, b = rnd(1.2), r = 0.7 + Math.random() * (full ? 1.3 : 0.7); Pt(0, 0.6, i % 2 ? WHITE : COL, 'ball', (u) => { const k = 1 - (1 - u) * (1 - u); return [hand[0] + Math.cos(a) * Math.cos(b) * r * k, hand[1] + Math.sin(b) * r * k, hand[2] + Math.sin(a) * Math.cos(b) * r * k, 0.1 * (1 - u), 0]; }); }
+      for (let i = 0; i < 20; i++) Pt(0.05, 0.5, COL, 'ball', (u) => { const a = i / 20 * 6.283, r = 0.2 + u * (full ? 1.7 : 1.0); return [hand[0] + Math.cos(a) * r, hand[1], hand[2] + Math.sin(a) * r, 0.07 * (1 - u), 0]; });
+      await waitF(full ? 0.9 : 0.45);
+    } finally { filmCam = null; } }
   async function wishGlowFx() { const e = mineE, f = wildE; if (!e || !e.model) return; const C = ctr(e, 0.5), h = (e.model.height || 1) * (e.scale || 1), w = Math.max(0.5, h * 0.5), TEAL = [0.6, 1.0, 0.95];
     try { if (UI.riff) UI.riff('surge'); } catch (er) {}
     for (let i = 0; i < 44; i++) { const a = Math.random() * 6.283, b = (Math.random() - 0.3) * 1.6, d = 2.6 + Math.random() * 1.6, o = [Math.cos(a) * Math.cos(b) * d, Math.sin(b) * d, Math.sin(a) * Math.cos(b) * d]; Pt(i * 0.025, 0.85, i % 3 ? WHITE : TEAL, 'ball', (u) => { const k = 1 - u * u; return [C[0] + o[0] * k, C[1] + o[1] * k, C[2] + o[2] * k, 0.07 + 0.1 * u, 0]; }); }
@@ -493,6 +517,7 @@ const Battle = (() => {
       const dl = R.state.dayLight != null ? R.state.dayLight : 1, hud = (document.getElementById('where') || {}).textContent || '', place = hud.split(' · y ')[0].split(' · ').filter(x => x && !/fps|wild/.test(x)).slice(-2).join(', ');
       wild.card = Cards.roll(wild, { time: dl > 0.75 ? 'day' : dl < 0.3 ? 'night' : 'dusk', where: `Caught in ${place || 'the wild'}, day ${(G.dayCount || 0) + 1}` });
       log(`The signal holds. ${KIN.name(wild)} is yours!`, 'good'); G.sfx('caught');
+      { const sp0 = wild.sp && wild.sp.dexAs != null ? (KIN.bySeed(wild.sp.dexAs) || wild.sp) : wild.sp, first = !(G.stats.dex && sp0 && G.stats.dex[sp0.seed] === 'caught'); try { await catchFilm(first || rar >= 2 || !!wild.shiny); } catch (er) {} }
       await Device.result(true, wild); return end('caught');
     }
     wild._linkTries = tries + 1;
@@ -624,7 +649,7 @@ const Battle = (() => {
     stealth = false;
     if (camState) { G.player.yaw = camState.yaw; G.player.pitch = Math.max(-0.3, Math.min(0.1, camState.pitch)); }
     for (const L of lunges) { L.e.x = L.bx; L.e.z = L.bz; L.e.y = L.by; } lunges.length = 0; for (const F of faints) { F.e.scale = F.s0; F.e._fainting = false; } faints.length = 0; shakeT = 0;
-    active = false; busy = false; snareState = null; camState = null; fx.length = 0; spr.length = 0;
+    active = false; busy = false; snareState = null; camState = null; filmCam = null; fx.length = 0; spr.length = 0;
     el.root.classList.add('hidden'); el.root.classList.remove('snaring');
     if (mine && mine.equip && mine.equip.charm && ITEMS[mine.equip.charm] && ITEMS[mine.equip.charm].relic) Relics.wear(mine.equip.charm, 0.01);
     if (result === 'won' && G.stats && surgeHas()) { const was = surgeN(); G.stats.surgeN = Math.min(SURGE_N, was + 1); if (was < SURGE_N && G.stats.surgeN >= SURGE_N) setTimeout(() => { UI.sfx('gemBig'); UI.toast('Your Link is full of light. Power Up is ready for your next fight.', 'good'); }, 1600); }
@@ -902,8 +927,9 @@ const Battle = (() => {
     if (snareState && snareState.net && snareState.net.base) { const b = snareState.net.base, cd = snareState.camDir || [1, 0], ex = cd[0], ez = cd[1], el2 = 1, D = 3.6 + wh * 1.9; cx = b.x - ex / el2 * D; cz = b.z - ez / el2 * D; cy = wildE.y + wh * 0.55 + 1.1; const hd0 = netHead(wildE); if (hd0) { const Dh = 5.5 + wh * 0.55; cx = b.x - ex * Dh; cz = b.z - ez * Dh; cy = hd0.y - wh * 0.22; } /* a big one: stand closer and look up at the head */
       for (let i = 0; i < 6 && isSolid(G.world.getBlock(Math.floor(cx), Math.floor(cy), Math.floor(cz))); i++) cy += 0.4;
       const hd1 = netHead(wildE), tx = (hd1 ? hd1.x : b.x) - cx, tz = (hd1 ? hd1.z : b.z) - cz, ty = hd1 ? hd1.y - wh * 0.12 - cy : wildE.y - wh * 0.9 - cy; yaw = Math.atan2(-tx, -tz); pitch = Math.atan2(ty, Math.hypot(tx, tz)); }
+    if (filmCam) { const F = filmCam(), ox = cx, oy = cy, oz = cz; cx += (F[0] - cx) * F[3]; cz += (F[2] - cz) * F[3]; if (isSolid(G.world.getBlock(Math.floor(cx), Math.floor(cy), Math.floor(cz)))) { cx = ox; cy = oy; cz = oz; } const tx = F[0] - cx, ty = F[1] - cy, tz = F[2] - cz; yaw = Math.atan2(-tx, -tz); pitch = Math.atan2(ty, Math.hypot(tx, tz)) - (mobile ? 0.3 : 0.05); } /* the film: the same safe spot, drawn in a third of the way and looking at the one being caught, then at your hand */
     if (!camState) { const e = G.player.eye(); camState = { x: e.x, y: e.y, z: e.z, yaw: G.player.yaw, pitch: G.player.pitch }; }
-    const k = Math.min(1, dt * 5);
+    const k = Math.min(1, dt * (filmCam ? 2.2 : 5));
     camState.x += (cx - camState.x) * k; camState.y += (cy - camState.y) * k; camState.z += (cz - camState.z) * k;
     let dy = yaw - camState.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
     camState.yaw += dy * k; camState.pitch += (pitch - camState.pitch) * k;
@@ -915,6 +941,7 @@ const Battle = (() => {
     for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += fdt; if (f.t > f.dur) fx.splice(i, 1); }
     for (let i = spr.length - 1; i >= 0; i--) { const f = spr[i]; f.t += fdt; if (f.t > f.dur) spr.splice(i, 1); }
     if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
+    filmClock += dt;
     for (let i = faints.length - 1; i >= 0; i--) { const F = faints[i]; F.t += dt; const u = Math.min(1, F.t / 0.7); F.e.scale = F.s0 * (1 - u * u * 0.85); if (u >= 1) faints.splice(i, 1); }
     for (let i = lunges.length - 1; i >= 0; i--) { const L = lunges[i]; L.t += dt; const u = Math.min(1, L.t / L.dur), q = u < 0.35 ? u / 0.35 : 1 - (u - 0.35) / 0.65, e2 = q * q * (3 - 2 * q); L.e.x = L.bx + L.dx * e2; L.e.z = L.bz + L.dz * e2; if (L.hop) L.e.y = L.by + L.hop * Math.sin(Math.min(1, u / 0.4) * Math.PI); if (u >= 1) { L.e.x = L.bx; L.e.z = L.bz; L.e.y = L.by; lunges.splice(i, 1); } }
     if (!active) return;
@@ -932,5 +959,5 @@ const Battle = (() => {
   function move0(k) { return KIN.moves(k)[0]; }
   function fxAt(elem, t, k) { fx.length = 0; spr.length = 0; G.fxHold = null; if (elem == null) return; playMove(mineE, wildE, SIGFX[elem] ? { elem: 'Light', kind: 'spec', sig: elem } : { elem, kind: 'spec', tech: k === true }, true); for (const L of [fx, spr]) for (let i = L.length - 1; i >= 0; i--) { L[i].t += t; if (L[i].t > L[i].dur) L.splice(i, 1); } G.fxHold = 1; } /* test: an element's attack, stopped t seconds in */
   function fxTest(elem, kind, tech, hit) { if (!mineE || !wildE) return -1; return kind === 'util' ? (playUtil(mineE, { name: elem }), 0) : playMove(mineE, wildE, { elem, kind, tech: tech === true, fx: typeof tech === 'string' ? tech : undefined }, hit !== false); } // test hook
-  return { get surge() { return { on: !!surgeK, mine: surged(mine), shield: surgeShield, n: surgeN(), busy, active }; }, cantLink, _cd: { wait: cdWait, heal: healAmt, use: (k, n) => { cdOf(k).at[n] = turn; }, tick: () => ++turn, pick: () => wildChoose() }, get bossFight() { return !!(active && wildE && (bossKin() || wildE.finalBoss || wildE.isLegend || wildE.isApex || wildE.isMythic || wildE.isWarden || wildE.isLabBoss)); }, get net() { return snareState && snareState.net; }, fxTest, init, start, _end: (r) => end(r), tick, camera, fxEntities, fxSprites, artReady, sigReady, sigArt, fxAt, get fxSound() { return soundDone; }, spawnFx, calcDamage, dodges, abort, get active() { return active; }, get mineEntity() { return mineE; }, get wildEntity() { return wildE; } };
+  return { _catchFilm: (f) => catchFilm(f), get surge() { return { on: !!surgeK, mine: surged(mine), shield: surgeShield, n: surgeN(), busy, active }; }, cantLink, _cd: { wait: cdWait, heal: healAmt, use: (k, n) => { cdOf(k).at[n] = turn; }, tick: () => ++turn, pick: () => wildChoose() }, get bossFight() { return !!(active && wildE && (bossKin() || wildE.finalBoss || wildE.isLegend || wildE.isApex || wildE.isMythic || wildE.isWarden || wildE.isLabBoss)); }, get net() { return snareState && snareState.net; }, fxTest, init, start, _end: (r) => end(r), tick, camera, fxEntities, fxSprites, artReady, sigReady, sigArt, fxAt, get fxSound() { return soundDone; }, spawnFx, calcDamage, dodges, abort, get active() { return active; }, get mineEntity() { return mineE; }, get wildEntity() { return wildE; } };
 })();
