@@ -1794,3 +1794,8 @@ Dude, 22 Dec: "isn't the T-Rex meant to be an egg? ... you got to hold it with y
 - The egg from the nest was already there, but it hatched on 5,000 steps and grew on days alone. Now (lost.js `heatAt`, `eggTick`, `eggLine`): it must be on you and it counts warm time, 10 minutes of good warmth. By a camp fire, lava, embers or a torch it goes fastest (x1.6); in hot country or the Lost World valley by day x1; a mild day x0.45; cold country, night away from a fire, or underground: stopped, and after two minutes cold it slips back slowly. Never dies. The incubator still works. Walking does nothing (main.js `updateEggs` skips it). Messages when its state changes; the Kin and incubator panels show warmth left.
 - Growth (`fought`, `GROW`): every fight it is in is +1, a win +2, each day lived +1. 8 makes the young one, 24 the grown one. battle.js `end` reports the fight.
 - Tested (t-egg.js): walking adds nothing; by the fire it warms, hatches as the hatchling; 4 wins make it young, 12 wins grown. The cold path was not exercised (the test stood by the camp fire throughout).
+
+## v333: the egg is 5,000 steps again, with warmth deciding what a step is worth
+Dude: "I think it makes sense, you're to walk 5,000 steps. Whatever you think is best."
+- Replaces v332's warmth-only timer. 5,000 steps as before; hot country or the valley by day x1.5, mild x1, cold country / night away from a fire / underground x0.25; resting by a fire adds ten steps a second. No slipping back. Fight-based growth from v332 unchanged (8 young, 24 grown).
+- Tested (t-egg.js): 1,000 steps by day in hot country counted 1,500; 1,000 at night counted 250; the fire carried it to hatching; 4 wins young, 12 wins grown.
