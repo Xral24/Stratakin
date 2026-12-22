@@ -1777,3 +1777,8 @@ Dude: "even that just looks weird... you literally drawn Chucky... forget the ja
 - Seen: Earth at night (Moon, Halo, stars, nothing over the beach), the Moon (Earth behind the towers). The Moon's markings were softened after the stills and not re-shot.
 - Also seen on screen for the first time: Rook walking in from a distance at the start, and Maren talking with the small mouth (docs/trial/opening_v329.jpg). `First._rook()` / `First._rookAt()` added for this.
 - Still not seen: a lightning bolt (two more tries at a still missed it), the Rustcoat camp, the cage, the wish glow, the arrowhead keep, the Garrison, the lava plant portal, the ride-in with the player hidden.
+
+## v330: no tree in the middle of a fight
+Dude, on two fight screenshots: "you've got a tree in between them both. On both fights."
+- The fight's view check asked the block grid only. Trees are their own shapes now, fatter than their one column, so a trunk could stand between the fighters. battle.js: `anyTree`, `inTree` (real girth and crown) added to `sight`; `camSees` now also refuses a spot with any tree within 2.6 of the line between the two fighters, or between the lens and the middle of that line.
+- Retaken at the same spot: both fighters in the open, no trunk. One spot only; not tried in thick forest, where there may be no clear spot within reach.
