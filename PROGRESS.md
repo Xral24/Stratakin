@@ -1782,3 +1782,9 @@ Dude: "even that just looks weird... you literally drawn Chucky... forget the ja
 Dude, on two fight screenshots: "you've got a tree in between them both. On both fights."
 - The fight's view check asked the block grid only. Trees are their own shapes now, fatter than their one column, so a trunk could stand between the fighters. battle.js: `anyTree`, `inTree` (real girth and crown) added to `sight`; `camSees` now also refuses a spot with any tree within 2.6 of the line between the two fighters, or between the lens and the middle of that line.
 - Retaken at the same spot: both fighters in the open, no trunk. One spot only; not tried in thick forest, where there may be no clear spot within reach.
+
+## v331: attacks go at the target
+Dude: the effect "goes literally to the side of him or behind him, it's annoying."
+- battle.js `playMove`: a miss no longer aims the whole effect 1.6 to one side. Every attack lands on the target's spot; on a miss the target steps aside and back. And the landing point is brought toward the lens by about a third of the target's height, so an effect is not half buried in the body.
+- NOT seen on screen yet: written and syntax-checked only.
+- Screenshots for his friend taken with t-promo3.js (ship over the village, T-Rex in the Lost World, Atlantis, Moon town, Moon hub, Halo town) in /home/claude/scratch/shots. The train film would not start from a test (`Village.trainFilm(v)` returned false) and the Halo arena shot was empty desert: both still to do.

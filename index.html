@@ -23032,7 +23032,10 @@ const Battle = (() => {
   function playMove(src, dst, move, hit) {
     fxArt(move.elem); soundDone = false;
     const col = U.hexToRgb(ELEM_COLOR[move.elem] || '#ffffff'), k = move.sig ? 1.8 : move.tech ? 1.6 : move.grown ? 1.2 : 1; const S = ctr(src, 0.6); let D = ctr(dst, 0.5);
-    if (!hit) { const dx = D[0] - S[0], dz = D[2] - S[2], d = Math.hypot(dx, dz) || 1; D = [D[0] - dz / d * 1.6, D[1], D[2] + dx / d * 1.6]; }
+    /* v331 (Dude: the effect "goes literally to the side of him or behind him, it's annoying"). Two causes. A miss was drawn by aiming the whole effect a pace and a half to one side of the target, so it looked like bad aim, not a dodge:
+       now every attack goes at the target, and on a miss it is the target that steps out of the way and back. And an effect centred in the middle of a body was half buried in it and read as behind: it is brought forward to the side of the body the lens is on. */
+    if (camState) { const cx = camState.x - D[0], cy = camState.y - D[1], cz = camState.z - D[2], cl = Math.hypot(cx, cy, cz) || 1, fw = Math.min(0.9, Math.max(0.3, ((dst.model && dst.model.height) || 1) * (dst.scale || 1) * 0.32)); D = [D[0] + cx / cl * fw, D[1] + cy / cl * fw * 0.4, D[2] + cz / cl * fw]; }
+    if (!hit) { const dx = D[0] - S[0], dz = D[2] - S[2], d = Math.hypot(dx, dz) || 1, sx = -dz / d * 1.5, sz = dx / d * 1.5, ox = dst.x, oz = dst.z; (async () => { try { await sleep(120); for (let i = 1; i <= 7; i++) { dst.x = ox + sx * i / 7; dst.z = oz + sz * i / 7; await sleep(22); } await sleep(900); for (let i = 6; i >= 0; i--) { dst.x = ox + sx * i / 7; dst.z = oz + sz * i / 7; await sleep(28); } } catch (e) {} dst.x = ox; dst.z = oz; })(); }
     if (move.kind === 'phys') { const T = (PHYS[move.fx] || PHYS.slash)(src, dst, S, D, k, col, hit);
       for (let i = 0; i < 8; i++) Pt(i * 0.015, 0.25, i % 2 ? col : WHITE, 'ball', (u) => { const p = lerp3(S, D, Math.min(1, 0.1 + i * 0.09)); return [p[0], p[1] + rnd(0.1), p[2], 0.18 * (1 - u), 0]; });
       if (hit) { burst(D, col, 12 * k, 1.8, T, ESHAPE[move.elem] || 'cube', 0.14); ringOut([D[0], D[1] - 0.4, D[2]], WHITE, 10, 1.2, T, 0.25, 0.1); }
