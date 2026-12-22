@@ -651,6 +651,7 @@ const Battle = (() => {
     afterTurn();
   }
   function end(result) {
+    try { if (mine && typeof Lost !== 'undefined' && Lost.fought) Lost.fought(mine, result); } catch (er) {} /* v332 a young Tyrannorex grows on its fights */
     if (G._afterBattle) { const f = G._afterBattle; G._afterBattle = null; setTimeout(f, 1200); } /* a lesson that came up mid-fight waits until the fight is over */
     stunned = false; if (stunTimer) { clearInterval(stunTimer); stunTimer = null; }
     stealth = false;

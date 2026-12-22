@@ -490,6 +490,7 @@ G.hatchEgg = function (e, how) { if (e && e.rex && typeof Lost !== 'undefined') 
 G.updateEggs = function (dist) {
   if (!this.eggs.length || !(dist > 0)) return;
   for (const e of this.eggs.slice()) {
+    if (e.rex) continue; /* v332 the Tyrannorex egg does not hatch by walking: it hatches on warmth and time with you (lost.js) */
     e.walked += dist; const left = e.need - e.walked;
     if (left <= 0) { this.eggs = this.eggs.filter(x => x !== e); this.hatchEgg(e, 'Hatched from the egg you carried.'); }
     else if (Math.floor((e.walked - dist) / 500) < Math.floor(e.walked / 500)) UI.toast(`The egg moves. About ${Math.ceil(left)} more steps.`);
