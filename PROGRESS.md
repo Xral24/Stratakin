@@ -1770,3 +1770,10 @@ Dude: "even that just looks weird... you literally drawn Chucky... forget the ja
 - (Dude: hero against Kinmaster, the villain evil and petty like Skeletor.) The Kinmaster comes on the speakers each time you take something off him, furious about the wrong thing and blaming whoever is nearest: first dead ground, first relay, a dome, the first, third, half-way and last mast, Stormspire, the lava plant, and each far mast (masts.js `KM`, `km(id)`, each once, state in `G.stats.masts.km`).
 - His own sting under each one (ui.js riff `doom`): the low E left hanging, the flat fifth, two sullen chugs, back down. The hero's riff climbs; his sulks.
 - Checked: t-masts and t-farmast still pass, no errors. The lines come 2.2 s after the event, so the tests' own message capture did not see them: not confirmed on screen or by ear.
+
+## v329: stars and planets drawn in the sky itself
+- Found while trying to photograph lightning on Stormspire: the ringed planet showed straight through a tower wall. The stars and planets were a flat layer over the finished picture (ui.js `renderSky`), hidden only by terrain blocks, so they sat on top of buildings, trees and Kin.
+- They are in the sky shader now (render.js SFS: `uStar`, `uPl`, `uPc`, table `SKYB`): twinkling stars above the horizon, and each world's neighbours as lit balls with their own markings (the Moon, Rust, Halo with its ring half hidden behind it, Earth with land, sea and cloud). Behind ranges, clouds and everything on the ground. The old layer is switched off.
+- Seen: Earth at night (Moon, Halo, stars, nothing over the beach), the Moon (Earth behind the towers). The Moon's markings were softened after the stills and not re-shot.
+- Also seen on screen for the first time: Rook walking in from a distance at the start, and Maren talking with the small mouth (docs/trial/opening_v329.jpg). `First._rook()` / `First._rookAt()` added for this.
+- Still not seen: a lightning bolt (two more tries at a still missed it), the Rustcoat camp, the cage, the wish glow, the arrowhead keep, the Garrison, the lava plant portal, the ride-in with the player hidden.

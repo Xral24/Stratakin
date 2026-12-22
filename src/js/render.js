@@ -864,6 +864,10 @@ const R = (() => {
   }
   // ---- the sky: gradient, the sun and its glow, drifting clouds ----
   const SVS = `attribute vec2 aPos; varying vec2 vP; void main(){ vP = aPos; gl_Position = vec4(aPos, 0.999, 1.0); }`;
+  /* the other worlds in each sky: bearing, height, angular radius, colour, kind (1 the Moon, 2 Rust, 3 Halo with its ring, 4 Earth) */
+  const SKYB = { earth: [[2.0, 0.55, 0.045, 0.86, 0.87, 0.92, 1], [4.3, 0.35, 0.024, 0.86, 0.43, 0.26, 2], [0.9, 0.48, 0.03, 0.95, 0.82, 0.55, 3]],
+    moon: [[3.6, 0.5, 0.105, 0.3, 0.5, 0.85, 4], [5.2, 0.3, 0.021, 0.86, 0.43, 0.26, 2], [1.4, 0.6, 0.027, 0.95, 0.82, 0.55, 3]],
+    halo: [[2.4, 0.42, 0.038, 0.3, 0.5, 0.85, 4], [2.55, 0.36, 0.011, 0.86, 0.87, 0.92, 1], [5.0, 0.5, 0.028, 0.86, 0.43, 0.26, 2]] };
   const SFS = `
   #ifdef GL_FRAGMENT_PRECISION_HIGH
   precision highp float;
@@ -879,6 +883,23 @@ const R = (() => {
   float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * n2(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
   uniform float uKind;
 #define RK uKind
+  uniform vec4 uPl[3]; uniform vec4 uPc[3]; uniform float uStar;
+  /* v329 the stars and the other worlds are part of the sky itself now. They were a flat layer laid over the finished picture, so a planet showed through a castle wall and stars sat on top of trees.
+     Drawn here they are behind the ranges, the clouds and everything that stands on the ground. A planet is a lit ball with its own markings; Halo carries its ring, the far half hidden behind it. */
+  float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  vec3 planet(vec3 rd, vec3 col, vec4 pl, vec4 pc, float vis){
+    if (pl.w <= 0.0 || vis <= 0.01 || dot(rd, pl.xyz) < 0.85) return col;
+    vec3 rt = normalize(cross(vec3(0.0, 1.0, 0.0), pl.xyz)); vec3 upv = cross(pl.xyz, rt); vec2 q = vec2(dot(rd, rt), dot(rd, upv)) / pl.w; float r = length(q);
+    if (r < 1.0) { float z = sqrt(1.0 - r * r); float lit = 0.3 + 0.7 * clamp(dot(vec3(q, z), normalize(vec3(-0.55, 0.4, 0.7))), 0.0, 1.0); vec3 c = pc.rgb;
+      if (pc.w < 1.5) c *= 0.9 + 0.1 * smoothstep(-0.2, 0.5, sin(q.x * 4.3 + 1.0) * sin(q.y * 3.7 + q.x * 1.9)); /* the Moon: a few soft grey seas */
+      else if (pc.w < 2.5) c *= 0.84 + 0.16 * sin(q.y * 11.0 + q.x * 3.0);
+      else if (pc.w < 3.5) c = mix(c, c * 0.76, 0.5 + 0.5 * sin(q.y * 15.0 + sin(q.x * 3.0)));
+      else { float land = smoothstep(0.05, 0.3, sin(q.x * 5.0 + 1.0) * sin(q.y * 4.0 + q.x * 2.0)); c = mix(vec3(0.2, 0.45, 0.85), vec3(0.32, 0.62, 0.32), land); c = mix(c, vec3(1.0), 0.4 * smoothstep(0.45, 0.9, sin(q.y * 9.0 + q.x * 6.0))); }
+      col = mix(col, c * lit, smoothstep(1.0, 0.93, r) * vis); }
+    if (pc.w > 2.5 && pc.w < 3.5) { vec2 e = vec2(q.x * 0.94 + q.y * 0.34, (q.y * 0.94 - q.x * 0.34) * 3.6); float rr = length(e);
+      float ring = smoothstep(1.4, 1.5, rr) * smoothstep(2.3, 2.2, rr) * (0.7 + 0.3 * sin(rr * 26.0)); float hid = step(0.0, e.y) * step(r, 1.0);
+      col = mix(col, vec3(0.96, 0.88, 0.68), ring * (1.0 - hid) * 0.85 * vis); }
+    return col; }
   ${RANGES}void main(){
     vec3 rd = normalize(uFwd + uRight * vP.x * uTan * uAspect + uUp * vP.y * uTan);
     float h = rd.y;
@@ -886,6 +907,10 @@ const R = (() => {
     if (h < 0.0) col = mix(uHorizon, uHorizon * 0.82, clamp(-h * 4.0, 0.0, 1.0));
     float s = max(dot(rd, uSun), 0.0);
     col += uSunCol * (pow(s, 900.0) * 6.0 + pow(s, 60.0) * 0.4 + pow(s, 6.0) * 0.18) * uSunAmt;
+    if (uStar > 0.02 && h > 0.0) { vec2 sv = vec2(atan(rd.x, rd.z) * 38.0, asin(clamp(rd.y, -1.0, 1.0)) * 60.0); vec2 ci = floor(sv); float hh = h21(ci);
+      if (hh > 0.93) { vec2 f = fract(sv) - 0.5 - (vec2(h21(ci + 7.1), h21(ci + 3.7)) - 0.5) * 0.6; float tw = 0.75 + 0.25 * sin(uTime * (1.0 + hh * 3.0) + hh * 40.0); float sz = 0.05 + (hh - 0.93) * 1.6;
+        col += vec3(0.95, 0.96, 1.0) * smoothstep(sz, 0.0, length(f)) * tw * uStar * smoothstep(0.0, 0.12, h) * 0.9; } }
+    for (int i = 0; i < 3; i++) col = planet(rd, col, uPl[i], uPc[i], uStar);
     if (RK > 2.5 && h > -0.03) { /* v322 Halo's ring, drawn in the sky itself and in true perspective (Dude: "the perspective is not what it should be at all"; it was a flat stripe laid over the picture). You stand on a world
          of radius 1 at about thirty degrees north; the ring lies in the plane of its equator from 1.5 to 2.5 radii out. Each sight line is carried to that plane: where it lands between the two edges there is ring.
          So it is a great bow from horizon to horizon, broad overhead and drawn thin toward the ends, behind the mesas and behind everything that stands on the ground. */
@@ -971,7 +996,7 @@ const R = (() => {
     for (const n of ['uTG', 'uTS', 'uTR', 'uTE', 'uTW', 'uGT', 'uGM0', 'uGM1', 'uGM2', 'uGM3', 'uGM4']) loc[n] = gl.getUniformLocation(prog, n);
     gl.useProgram(prog); ['uTG', 'uTS', 'uTR', 'uTE', 'uTW'].forEach((n, k) => { if (loc[n]) gl.uniform1i(loc[n], GROUND.unit0 + k); }); loadGround();
     for (const n of ['uFeet', 'uPV', 'uModel', 'uTime', 'uWave', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uGrid', 'uSunAmt', 'uQuality', 'uPlayer', 'uBladeShade', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uSeason', 'uGlowPts', 'uNight', 'uClue']) loc[n] = gl.getUniformLocation(prog, n);
-    skyProg = compile(SVS, SFS); sloc.aPos = gl.getAttribLocation(skyProg, 'aPos'); for (const n of ['uKind', 'uFwd', 'uRight', 'uUp', 'uTan', 'uAspect', 'uHorizon', 'uZenith', 'uSun', 'uSunCol', 'uSunAmt', 'uTime', 'uClouds', 'uNight']) sloc[n] = gl.getUniformLocation(skyProg, n);
+    skyProg = compile(SVS, SFS); sloc.aPos = gl.getAttribLocation(skyProg, 'aPos'); for (const n of ['uKind', 'uFwd', 'uRight', 'uUp', 'uTan', 'uAspect', 'uHorizon', 'uZenith', 'uSun', 'uSunCol', 'uSunAmt', 'uTime', 'uClouds', 'uNight', 'uStar', 'uPl', 'uPc']) sloc[n] = gl.getUniformLocation(skyProg, n);
     initGrass(); initEntityProg(); initShadows();
     skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     lineProg = compile(LVS, LFS);
@@ -2980,6 +3005,8 @@ const R = (() => {
       gl.uniform3fv(sloc.uFwd, f); gl.uniform3fv(sloc.uRight, r); gl.uniform3fv(sloc.uUp, u); gl.uniform1f(sloc.uTan, Math.tan(cam.fov / 2)); gl.uniform1f(sloc.uAspect, aspect);
       gl.uniform1f(sloc.uKind, state.rangeKind || 1);
       gl.uniform3fv(sloc.uHorizon, state.fogColor); gl.uniform3fv(sloc.uZenith, state.zenith); gl.uniform3fv(sloc.uSun, state.sun); gl.uniform3fv(sloc.uSunCol, state.sunCol); gl.uniform1f(sloc.uSunAmt, state.sunAmt); gl.uniform1f(sloc.uTime, performance.now() / 1000); gl.uniform1f(sloc.uClouds, state.clouds); gl.uniform1f(sloc.uNight, state.night);
+      { const wid = typeof G !== 'undefined' && G.world ? G.world.preset.id : 'earth', fd = typeof G !== 'undefined' && G.world && G.world.preset.flatDay; gl.uniform1f(sloc.uStar, fd ? 1 : Math.max(0, Math.min(1, 1 - (state.day || 0) * 1.4)));
+        const T = SKYB[wid] || [], a = new Float32Array(12), c = new Float32Array(12); T.forEach(([az, el, rad, r, g, b, ty], i) => { a[i * 4] = -Math.sin(az) * Math.cos(el); a[i * 4 + 1] = Math.sin(el); a[i * 4 + 2] = -Math.cos(az) * Math.cos(el); a[i * 4 + 3] = rad; c[i * 4] = r; c[i * 4 + 1] = g; c[i * 4 + 2] = b; c[i * 4 + 3] = ty; }); gl.uniform4fv(sloc.uPl, a); gl.uniform4fv(sloc.uPc, c); }
       gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.enableVertexAttribArray(sloc.aPos); gl.vertexAttribPointer(sloc.aPos, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disableVertexAttribArray(sloc.aPos);
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
     }

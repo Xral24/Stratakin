@@ -1092,6 +1092,7 @@ const UI = (() => {
   let skyBuilt = null;
   function renderSky(cam, world, rs) {
     const root = document.getElementById('sky'); const id = world.preset.id;
+    if (root) { root.style.display = 'none'; return; } /* v329 the stars and planets are drawn by the sky shader now (render.js), behind the land and everything on it; this flat layer over the picture is retired */
     if (skyBuilt !== id) { skyBuilt = id; root.innerHTML = '<div id="stars"></div>' + (PLANETS[id] || []).map((pl, i) => pl.band ? `<div class="skyband" data-i="${i}"></div>` : `<div class="planet ${pl.ring ? 'ring' : ''}" data-i="${i}" style="width:${pl.size}px;height:${pl.size}px;background:${pl.css}"></div>`).join(''); }
     const night = world.preset.flatDay ? 1 : U.clamp(1 - (rs.day || 0) * 1.4, 0, 1);
     const underground = rs.underwater || rs.inCore || (cam.y < world.topAt(Math.floor(cam.x), Math.floor(cam.z)) - 2);
