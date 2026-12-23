@@ -3060,23 +3060,23 @@ const Village = (() => {
   // ---- the train: a little tank engine and two coaches waiting at the platform of every open station, steam idling; it pulls out when you buy a fare ----
   function trainMesh(kind) {
     const wid = world.preset.id;
-    if (wid === 'moon') return R.entityMesh('glide:' + kind, (mb) => { /* the Glide: three white pods with no wheels, a band of lit glass, a cold light underneath where it rides the beam. Forward is +z */
+    if (wid === 'moon') return R.entityMesh('glide2:' + kind, (mb) => { /* the Glide: three white pods with no wheels, a band of lit glass, a cold light underneath where it rides the beam. Forward is +z */
       const hull = [0.92, 0.94, 0.97], trimc = [0.62, 0.68, 0.78], glow = [0.5, 0.98, 1.0], glass = [0.1, 0.16, 0.24], lit = [0.75, 1.0, 1.0], nose = kind === 'loco', tail = kind === 'brown';
       mb.blob(-0.46, 0.5, -1.22, 0.46, 1.5, 1.22, 0.5, hull, { n: 3, tap: nose ? [1, 1] : [1, 1] });
       if (nose) { mb.blob(-0.4, 0.55, 1.0, 0.4, 1.3, 1.85, 0.5, hull, { n: 3 }); mb.blob(-0.3, 0.95, 1.25, 0.3, 1.32, 1.8, 0.5, glass, { n: 2 }); mb.ball(0, 0.72, 1.82, 0.07, lit, { emis: true }); }
       if (tail) { mb.blob(-0.4, 0.55, -1.8, 0.4, 1.3, -1.0, 0.5, hull, { n: 3 }); mb.plate([[0, 1.45, -1.0], [0, 1.45, -1.7], [0, 1.95, -1.75], [0, 1.6, -1.1]], 0.04, trimc); }
       for (const sx of [-1, 1]) { mb.box(Math.min(sx * 0.44, sx * 0.475), 0.98, -0.95, Math.max(sx * 0.44, sx * 0.475), 1.22, 0.95, lit, 1, true); mb.box(Math.min(sx * 0.44, sx * 0.47), 0.72, -1.1, Math.max(sx * 0.44, sx * 0.47), 0.78, 1.1, trimc); }
-      mb.box(-0.3, 0.36, -1.05, 0.3, 0.44, 1.05, glow, 1, true); mb.box(-0.36, 0.44, -1.1, 0.36, 0.52, 1.1, trimc); });
-    if (wid === 'halo') return R.entityMesh('rig:' + kind, (mb) => { /* the Rig: a hauler welded out of whatever would hold, a plough and tusks in front, two stacks behind, a caged wagon and a flatbed under sail. Forward is +z */
+      mb.box(-0.24, 0.36, -1.05, 0.24, 0.44, 1.05, glow, 1, true); mb.box(-0.27, 0.44, -1.1, 0.27, 0.52, 1.1, trimc); });
+    if (wid === 'halo') return R.entityMesh('rig2:' + kind, (mb) => { /* the Rig: a hauler welded out of whatever would hold, a plough and tusks in front, two stacks behind, a caged wagon and a flatbed under sail. Forward is +z */
       const iron = [0.17, 0.17, 0.2], rust = [0.5, 0.26, 0.15], rust2 = [0.62, 0.34, 0.16], steel = [0.4, 0.41, 0.44], dark = [0.1, 0.1, 0.12], bone = [0.9, 0.86, 0.74], fire = [1.0, 0.55, 0.15], cloth = [0.72, 0.24, 0.18];
-      const wheels = (zs, r) => { for (const z of zs) for (const sx of [-1, 1]) { mb.tube([[sx * 0.2, r, z], [sx * 0.36, r, z]], [r, r], dark, { segs: 10, cap0: 'flat', cap1: 'flat' }); mb.tube([[sx * 0.36, r, z], [sx * 0.52, r, z]], [0.07, 0.01], steel, { segs: 6, cap0: 'flat', cap1: 'round' }); } }; /* spiked hubs */
-      mb.box(-0.42, 0.34, -1.2, 0.42, 0.5, 1.2, iron);
+      const wheels = (zs, r) => { for (const z of zs) for (const sx of [-1, 1]) { mb.tube([[sx * 0.15, r, z], [sx * 0.25, r, z]], [r, r], dark, { segs: 10, cap0: 'flat', cap1: 'flat' }); mb.tube([[sx * 0.2, r, z], [sx * 0.27, r, z]], [0.09, 0.02], steel, { segs: 6, cap0: 'flat', cap1: 'round' }); } }; /* spiked hubs, kept inside the width of the track now the Rig is big: they used to stand out half a block and would have ploughed through the platform */
+      mb.box(-0.27, 0.34, -1.2, 0.27, 0.5, 1.2, iron);
       if (kind === 'loco') { mb.tube([[0, 0.98, -0.2], [0, 0.98, 1.1]], [0.4, 0.36], rust, { segs: 10, cap0: 'flat', cap1: 'flat' }); for (const z of [0.1, 0.6]) mb.tube([[0, 0.98, z - 0.03], [0, 0.98, z + 0.03]], [0.42, 0.42], steel, { segs: 10 });
         mb.box(-0.46, 0.5, -1.15, 0.46, 1.55, -0.2, rust2); mb.box(-0.3, 1.12, -0.21, 0.3, 1.24, -0.17, [1, 0.8, 0.4], 1, true); mb.box(-0.5, 1.55, -1.2, 0.5, 1.62, -0.15, steel); /* the cab: a slit to see through */
         for (const sx of [-1, 1]) { mb.tube([[sx * 0.3, 1.5, -0.9], [sx * 0.34, 2.35, -0.95]], [0.09, 0.07], dark, { segs: 8, cap0: 'none', cap1: 'none' }); mb.ball(sx * 0.34, 2.38, -0.95, 0.07, fire, { emis: true }); mb.box(Math.min(sx * 0.47, sx * 0.5), 0.7, -1.0, Math.max(sx * 0.47, sx * 0.5), 1.2, -0.45, steel); }
-        mb.plate([[-0.62, 0.95, 1.2], [0.62, 0.95, 1.2], [0.36, 0.1, 1.75], [-0.36, 0.1, 1.75]], 0.05, steel); /* the plough */
+        mb.plate([[-0.5, 0.95, 1.2], [0.5, 0.95, 1.2], [0.1, 0.1, 1.75], [-0.1, 0.1, 1.75]], 0.05, steel); /* the plough: a wedge, narrow at the rails */
         for (const sx of [-1, 1]) mb.tube([[sx * 0.3, 0.75, 1.15], [sx * 0.55, 0.95, 1.6], [sx * 0.42, 1.35, 1.95]], [0.09, 0.07, 0.01], bone, { segs: 6, cap0: 'none', cap1: 'round' }); /* tusks */
-        for (const x of [-0.4, -0.13, 0.13, 0.4]) mb.tube([[x, 0.2, 1.7], [x, 0.14, 1.95]], [0.04, 0.005], steel, { segs: 5, cap0: 'flat', cap1: 'round' });
+        for (const x of [-0.2, -0.07, 0.07, 0.2]) mb.tube([[x, 0.2, 1.7], [x, 0.14, 1.95]], [0.04, 0.005], steel, { segs: 5, cap0: 'flat', cap1: 'round' });
         wheels([-0.75, -0.05, 0.7], 0.3); }
       else if (kind === 'green') { mb.box(-0.45, 0.5, -1.15, 0.45, 1.4, 1.15, rust); for (const [z0, c] of [[-1.0, steel], [-0.3, rust2], [0.45, [0.22, 0.5, 0.5]]]) for (const sx of [-1, 1]) mb.box(Math.min(sx * 0.45, sx * 0.49), 0.6 + (z0 + 1) * 0.1, z0, Math.max(sx * 0.45, sx * 0.49), 1.25, z0 + 0.6, c); /* plate over plate */
         for (const z of [-0.7, 0, 0.7]) for (const sx of [-1, 1]) mb.box(Math.min(sx * 0.49, sx * 0.5), 0.95, z - 0.13, Math.max(sx * 0.49, sx * 0.5), 1.08, z + 0.13, [1, 0.8, 0.4], 1, true);
@@ -3086,33 +3086,33 @@ const Village = (() => {
         for (const [x, z] of [[-0.18, 0.6], [0.2, 0.2], [-0.1, -0.2]]) mb.tube([[x, 0.5, z], [x, 1.0, z]], [0.17, 0.17], [0.36, 0.24, 0.14], { segs: 8, cap0: 'flat', cap1: 'flat' }); /* barrels */
         mb.tube([[0, 0.5, -0.75], [0, 2.5, -0.75]], [0.05, 0.035], steel, { segs: 6, cap0: 'none', cap1: 'round' }); mb.plate([[0, 2.4, -0.72], [0, 1.1, -0.72], [0, 1.25, 0.75], [0, 1.9, 0.2]], 0.02, [0.84, 0.72, 0.5]); /* a patched sail, for when the stacks are cold */
         wheels([-0.75, 0.75], 0.27); } });
-    return R.entityMesh('train:' + kind, (mb) => {
+    return R.entityMesh('train2:' + kind, (mb) => {
       const iron = [0.16, 0.17, 0.2], red = [0.6, 0.13, 0.12], brass = [0.85, 0.68, 0.3], dark = [0.1, 0.1, 0.12], glass = [0.62, 0.8, 0.9], gold = [1.0, 0.86, 0.45], lit = [1.0, 0.9, 0.62];
       const wheels = (zs, r) => { for (const z of zs) for (const sx of [-1, 1]) { mb.tube([[sx * 0.16, r, z], [sx * 0.24, r, z]], [r, r], dark, { segs: 10, cap0: 'flat', cap1: 'flat' }); mb.tube([[sx * 0.2, r, z], [sx * 0.26, r, z]], [r * 0.5, r * 0.5], brass, { segs: 8, cap0: 'flat', cap1: 'flat' }); } };
       if (kind === 'loco') { // forward is +z: smokebox and cowcatcher at the front, the cab at the back
-        mb.box(-0.42, 0.3, -1.15, 0.42, 0.44, 1.2, iron);
+        mb.box(-0.27, 0.3, -1.15, 0.27, 0.48, 1.2, iron);
         mb.tube([[0, 0.9, -0.3], [0, 0.9, 1.05]], [0.37, 0.37], red, { segs: 12, cap0: 'flat', cap1: 'flat' });
         mb.tube([[0, 0.9, 1.05], [0, 0.9, 1.25]], [0.37, 0.33], iron, { segs: 12, cap0: 'flat', cap1: 'flat' });
         for (const z of [0.0, 0.5]) mb.tube([[0, 0.9, z - 0.02], [0, 0.9, z + 0.02]], [0.39, 0.39], brass, { segs: 12 }); // boiler bands
         mb.tube([[0, 1.2, 0.8], [0, 1.78, 0.8]], [0.1, 0.13], dark, { segs: 10, cap0: 'none', cap1: 'none' }); mb.tube([[0, 1.78, 0.8], [0, 1.9, 0.8]], [0.17, 0.15], brass, { segs: 10, cap0: 'flat', cap1: 'flat' }); // chimney
         mb.ball(0, 1.3, 0.2, 0.17, brass); // steam dome
-        mb.box(-0.45, 0.44, -1.15, 0.45, 1.5, -0.3, red); mb.blob(-0.5, 1.5, -1.25, 0.5, 1.66, -0.2, 0.5, dark, { n: 2 }); // cab and its roof
+        mb.box(-0.45, 0.48, -1.15, 0.45, 1.5, -0.3, red); mb.blob(-0.5, 1.5, -1.25, 0.5, 1.66, -0.2, 0.5, dark, { n: 2 }); // cab and its roof
         mb.box(-0.3, 0.95, -1.17, 0.3, 1.35, -1.13, glass); for (const sx of [-1, 1]) mb.box(Math.min(sx * 0.47, sx * 0.44), 0.95, -0.95, Math.max(sx * 0.47, sx * 0.44), 1.35, -0.5, glass);
-        mb.plate([[-0.45, 0.32, 1.25], [0.45, 0.32, 1.25], [0.22, 0.08, 1.6], [-0.22, 0.08, 1.6]], 0.03, iron);
-        mb.plate([[-0.45, 0.32, 1.25], [-0.22, 0.08, 1.6], [-0.22, 0.08, 1.6], [-0.45, 0.32, 1.25]], 0.02, iron);
+        mb.plate([[-0.27, 0.36, 1.25], [0.27, 0.36, 1.25], [0.12, 0.08, 1.6], [-0.12, 0.08, 1.6]], 0.03, iron);
+        mb.plate([[-0.27, 0.36, 1.25], [-0.12, 0.08, 1.6], [-0.12, 0.08, 1.6], [-0.27, 0.36, 1.25]], 0.02, iron);
         mb.ball(0, 1.1, 1.3, 0.1, gold, { emis: true }); // headlamp
-        mb.box(-0.47, 0.44, -1.3, 0.47, 0.52, -1.15, iron); // the back step
+        mb.box(-0.27, 0.44, -1.3, 0.27, 0.52, -1.15, iron); // the back step
         wheels([-0.8, -0.2, 0.45], 0.26); wheels([0.98], 0.17);
-        for (const sx of [-1, 1]) mb.box(Math.min(sx * 0.27, sx * 0.27) - 0.03, 0.24, -0.8, Math.max(sx * 0.27, sx * 0.27) + 0.03, 0.29, 0.45, iron); // coupling rods
+        for (const sx of [-1, 1]) mb.box(sx * 0.25 - 0.025, 0.24, -0.8, sx * 0.25 + 0.025, 0.29, 0.45, iron); // coupling rods
       } else {
         const body = kind === 'green' ? [0.17, 0.4, 0.26] : [0.5, 0.27, 0.15], trim = [0.86, 0.8, 0.62];
-        mb.box(-0.42, 0.3, -1.2, 0.42, 0.42, 1.2, iron);
-        mb.box(-0.45, 0.42, -1.15, 0.45, 1.45, 1.15, body);
+        mb.box(-0.27, 0.3, -1.2, 0.27, 0.48, 1.2, iron);
+        mb.box(-0.45, 0.48, -1.15, 0.45, 1.45, 1.15, body);
         mb.box(-0.46, 0.72, -1.16, 0.46, 0.78, 1.16, trim); // the waist line
         mb.blob(-0.5, 1.45, -1.25, 0.5, 1.68, 1.25, 0.45, dark, { n: 2 }); // the roof
         for (const z of [-0.8, -0.27, 0.27, 0.8]) for (const sx of [-1, 1]) mb.box(Math.min(sx * 0.47, sx * 0.44), 0.85, z - 0.17, Math.max(sx * 0.47, sx * 0.44), 1.25, z + 0.17, lit, 1, true);
         for (const z of [-1.16, 1.16]) mb.box(-0.26, 0.5, z - 0.02, 0.26, 1.3, z + 0.02, dark);
-        for (const sx of [-1, 1]) for (const z of [-1.3, 1.3]) mb.tube([[sx * 0.4, 0.45, z], [sx * 0.4, 1.3, z]], [0.025, 0.025], brass, { segs: 6 }); // handrails at the doors
+        for (const sx of [-1, 1]) for (const z of [-1.3, 1.3]) mb.tube([[sx * 0.4, 0.5, z], [sx * 0.4, 1.3, z]], [0.025, 0.025], brass, { segs: 6 }); // handrails at the doors
         wheels([-0.78, 0.78], 0.22);
       }
     });
@@ -3124,12 +3124,35 @@ const Village = (() => {
     return rl;
   }
   const TS = 1.8; /* v335 (Dude, from his phone: "the train, it looks small. It really does ... make it a lot bigger"). The engine and carriages were built to the height of a person; they are nearly twice that now, so you look up at the roof and could plainly walk in at the door */
+  /* v336 (Dude: "make sure everything the rails are touching, like the gate ... the train doesn't go through the wall, or it doesn't go over a cliff").
+     At this size three vehicles no longer fit between the buffer stop and the town wall (eleven blocks in most towns), so the engine's nose stood out through the wall. It is an engine and one long coach now, and both stand inside.
+     And the train used to run out of the gate along a straight line drawn in the air, whatever the real track did after its first eight blocks: over a drop, into a hill. It runs on the rails that are really laid now, round their bends and up their grades. */
+  const PIECES = [['loco', 5.8], ['green', 0.6]], CAR_D = 0.6, LOCO_D = 5.8;
+  const tpaths = new Map();
+  function trainPath(v, rl) {
+    if (!TRAILS) { try { trailWear(0, 0); } catch (e) {} } let P = tpaths.get(v.id); if (P && P.T === TRAILS) return P;
+    const st = state(v.id), wr = wallRadius(st.R ? st : { R: v.R }), base = rl.ax ? v.x : v.z, room = (base + rl.sgn * wr - rl.along0) * rl.sgn, sEnd = room + 8, S0 = -6;
+    const W = (al, pp) => rl.ax ? [al, rl.line + 0.5 + pp] : [rl.line + 0.5 + pp, al], pts = [];
+    for (let q = S0; q <= sEnd; q++) { const [x, z] = W(rl.along0 + 0.5 + rl.sgn * q, 0); pts.push([x, rl.y, z]); }
+    const nStraight = pts.length, T = TRAILS && TRAILS.track, key = (x, z) => U.mod(x, WORLD_W) * 65536 + U.mod(z, WORLD_W);
+    let cx = Math.floor(pts[nStraight - 1][0]), cz = Math.floor(pts[nStraight - 1][2]), hx = rl.ax ? rl.sgn : 0, hz = rl.ax ? 0 : rl.sgn, ly = rl.y; const seen = new Set([key(cx, cz)]);
+    if (T && T.size) for (let i = 0; i < 70; i++) { let best = null; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const k = key(cx + a, cz + b); if (seen.has(k) || !T.has(k)) continue; const dot = (a * hx + b * hz) / Math.hypot(a, b); if (dot > 0.1 && (!best || dot > best[0])) best = [dot, a, b, k]; }
+      if (!best) break; cx += best[1]; cz += best[2]; seen.add(best[3]); ly = T.get(best[3]); const l = Math.hypot(best[1], best[2]); hx = hx * 0.6 + best[1] / l * 0.4; hz = hz * 0.6 + best[2] / l * 0.4; const hl = Math.hypot(hx, hz) || 1; hx /= hl; hz /= hl; pts.push([cx + 0.5, ly, cz + 0.5]); }
+    const real = pts.length; /* past the last rail it finds, it carries straight on and level: only ever needed where a line is too short to hold the whole film */
+    for (let i = 1; i <= 50; i++) pts.push([cx + 0.5 + hx * i, ly, cz + 0.5 + hz * i]);
+    for (let pass = 0; pass < 4; pass++) { const o = pts.map(q => q.slice()); for (let i = nStraight; i + 1 < pts.length; i++) for (let c = 0; c < 3; c++) o[i][c] = (pts[i - 1][c] + pts[i][c] * 2 + pts[i + 1][c]) / 4; for (let i = nStraight; i + 1 < pts.length; i++) pts[i] = o[i]; } /* the rails are drawn as a curve through their columns; so is the path */
+    const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][2] - pts[i - 1][2]));
+    const at = (s) => { let d = Math.max(0, Math.min(L[L.length - 1] - 0.01, s - S0)), i = Math.min(pts.length - 2, Math.max(0, Math.floor(d))); while (i > 0 && L[i] > d) i--; while (i + 2 < pts.length && L[i + 1] <= d) i++; const a = pts[i], b = pts[i + 1], k = (d - L[i]) / ((L[i + 1] - L[i]) || 1); return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, z: a[2] + (b[2] - a[2]) * k, yaw: Math.atan2(b[0] - a[0], b[2] - a[2]) }; };
+    P = { T: TRAILS, at, room, wr, real: L[real - 1] + S0, pts }; tpaths.set(v.id, P); return P;
+  }
+  /* the gate the line leaves by is opened for the train, whatever the town has done with its gates */
+  function openRailGate(v, rl) { try { const P = trainPath(v, rl), a = (rl.ax ? v.x : v.z) + rl.sgn * P.wr; for (let k = -1; k <= 1; k++) for (let y = rl.y; y <= rl.y + 3; y++) { const x = rl.ax ? a : rl.line + k, z = rl.ax ? rl.line + k : a, b = world.getBlock(x, y, z); if (k === 0 && y === rl.y) { if (b !== B.RAIL) world.setBlock(x, y, z, B.RAIL); } else if (b !== B.AIR) world.setBlock(x, y, z, B.AIR); } } catch (e) {} }
   function trainPieces(v) {
     const rl = trainOf(v); if (!rl) return [];
-    const run = trains.get(v.id); const off = run ? run.off : 0; const yaw = rl.ax ? (rl.sgn > 0 ? Math.PI / 2 : -Math.PI / 2) : (rl.sgn > 0 ? 0 : Math.PI);
+    const run = trains.get(v.id); const off = run ? run.off : 0, P = trainPath(v, rl);
     const out = []; let i = 0;
-    for (const [kind, d] of [['loco', 4.9], ['green', 2], ['brown', -0.9]]) { const a = rl.along0 + 0.5 + rl.sgn * (d * TS + off); const [x, z] = rl.ax ? [a, rl.line + 0.5] : [rl.line + 0.5, a];
-      out.push({ x, y: rl.y + 0.15, z, yaw, scale: TS, hover: run ? Math.sin(run.t * 30 + i) * 0.01 : 0, skyMul: 1, model: { height: 1.9 * TS, radius: 0.5 * TS }, mesh: trainMesh(kind), isTrain: true, kind }); i++; }
+    for (const [kind, d] of PIECES) { const q = P.at(d + off);
+      out.push({ x: q.x, y: q.y + 0.15, z: q.z, yaw: q.yaw, scale: TS, hover: run ? Math.sin(run.t * 30 + i) * 0.01 : 0, skyMul: 1, model: { height: 1.9 * TS, radius: 0.5 * TS }, mesh: trainMesh(kind), isTrain: true, kind }); i++; }
     return out;
   }
   function trainTick(dt, player) {
@@ -3163,24 +3186,24 @@ const Village = (() => {
   function say(x, y, z, text, secs, on) { const el = document.createElement('div'); el.textContent = text; el.style.cssText = 'position:fixed;z-index:30;max-width:52vw;padding:6px 11px;border-radius:13px;background:#fffdf4;color:#2a2318;font:600 13px/1.25 system-ui,sans-serif;box-shadow:0 2px 7px rgba(0,0,0,.4);transform:translate(-50%,-100%);pointer-events:none;white-space:normal;text-align:center;width:max-content;'; if (on) { el.style.font = '600 12px/1.2 system-ui,sans-serif'; el.style.padding = '4px 9px'; el.style.opacity = '0.95'; el.style.zIndex = '6'; } document.body.appendChild(el); bubbles.push({ x, y, z, el, on: on || null, soft: !!on, until: performance.now() + secs * 1000 }); } // on: somebody the words stay over as they move
   function tickBubbles() { const now = performance.now(); for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; if (now > b.until || (b.on && b.on.hidden)) { b.el.remove(); bubbles.splice(i, 1); continue; } const q = b.on ? R.project(b.on.x, b.on.y + (b.on.sayH || 2.05 * (b.on.scale || 1)), b.on.z) : R.project(b.x, b.y, b.z); if (!q || !q.on) { b.el.style.display = 'none'; continue; } b.el.style.display = ''; b.el.style.left = q.x + 'px'; b.el.style.top = (q.y - 6) + 'px'; } }
   function filmCam(v, rl, p) { // a place to stand and watch from: somewhere round the carriage with a clear sight of it and of the engine, on his side of the line if there is one
-    const W = (al, pp) => rl.ax ? [al, rl.line + 0.5 + pp] : [rl.line + 0.5 + pp, al], car = W(rl.along0 + 0.5 + rl.sgn * 2, 0), eng = W(rl.along0 + 0.5 + rl.sgn * 4.9, 0);
+    const W = (al, pp) => rl.ax ? [al, rl.line + 0.5 + pp] : [rl.line + 0.5 + pp, al], car = W(rl.along0 + 0.5 + rl.sgn * CAR_D, 0), eng = W(rl.along0 + 0.5 + rl.sgn * LOCO_D, 0);
     const perpOf = rl.ax ? p.z - (rl.line + 0.5) : p.x - (rl.line + 0.5), side0 = perpOf >= 0 ? 1 : -1;
     const open = (x, y, z) => { const b = world.getBlock(Math.floor(x), Math.floor(y), Math.floor(z)); return b === B.AIR || (!isSolid(b) && b !== B.LAMP && b !== B.FENCE && b !== B.PALISADE && !isLeaf(b)); }; // nothing in the way, not even a fence or a lamp post
-    const sees = (x, y, z, t) => { const tx = t[0], ty = rl.y + 1.3, tz = t[1], d = Math.hypot(tx - x, ty - y, tz - z), n = Math.ceil(d / 0.4); for (let i = 0; i < n - 2; i++) { const k = i / n; if (!open(x + (tx - x) * k, y + (ty - y) * k, z + (tz - z) * k)) return false; } return true; };
+    const sees = (x, y, z, t) => { const tx = t[0], ty = rl.y + 2.6, tz = t[1], d = Math.hypot(tx - x, ty - y, tz - z), n = Math.ceil(d / 0.4); for (let i = 0; i < n - 2; i++) { const k = i / n; if (!open(x + (tx - x) * k, y + (ty - y) * k, z + (tz - z) * k)) return false; } return true; };
     let best = null;
-    for (const hgt of [2.4, 3.6]) for (const dist of [7.5, 6, 4.5]) for (let k = 0; k < 16; k++) { const ang = k / 16 * 6.283, x = car[0] + Math.cos(ang) * dist, z = car[1] + Math.sin(ang) * dist, y = rl.y + hgt; if (!open(x, y, z) || !open(x, y - 1, z)) continue;
-      const pp = rl.ax ? z - (rl.line + 0.5) : x - (rl.line + 0.5); if (Math.abs(pp) < 2.2) continue; // not on the track itself: the train has to get past
+    for (const hgt of [2.8, 4.2]) for (const dist of [10.5, 8.5, 6.5]) for (let k = 0; k < 16; k++) { const ang = k / 16 * 6.283, x = car[0] + Math.cos(ang) * dist, z = car[1] + Math.sin(ang) * dist, y = rl.y + hgt; if (!open(x, y, z) || !open(x, y - 1, z)) continue;
+      const pp = rl.ax ? z - (rl.line + 0.5) : x - (rl.line + 0.5); if (Math.abs(pp) < 2.6) continue; // not on the track itself: the train has to get past
       const sc = (sees(x, y, z, car) ? 4 : 0) + (sees(x, y, z, eng) ? 2 : 0) + ((pp >= 0 ? 1 : -1) === side0 ? 1 : 0) + dist * 0.1 - (hgt > 3 ? 0.3 : 0); if (sc >= 4 && (!best || sc > best.sc)) best = { sc, x, y, z, side: pp >= 0 ? 1 : -1 }; }
-    if (!best) { const [x, z] = W(rl.along0 + 0.5 + rl.sgn * 2, side0 * 3); best = { x, y: rl.y + 5.5, z, side: side0 }; } // nowhere clear: look down on it from above the platform
-    return { x: best.x, y: best.y, z: best.z, lx: car[0], ly: rl.y + 1.3, lz: car[1], side: best.side };
+    if (!best) { const [x, z] = W(rl.along0 + 0.5 + rl.sgn * (CAR_D + 2), side0 * 4.5); best = { x, y: rl.y + 6.5, z, side: side0 }; } // nowhere clear: look down on it from above the platform
+    return { x: best.x, y: best.y, z: best.z, lx: car[0], ly: rl.y + 2.0, lz: car[1], side: best.side };
   }
   // every ride: you see yourself walk to the carriage and sit down, the whistle goes, the train rolls away with you, and then the dark and the journey
   function boardTrain(v, done) {
     if (typeof Fields !== 'undefined' && Fields.shunRail()) { UI.toast('The stationmaster shakes his head. Men in black neckerchiefs have been asking up and down the line for somebody of your build. No train for you until it blows over.', 'bad'); return false; }
     const rl = trainOf(v); if (!rl) return false; const p = G.player, cam = filmCam(v, rl, p), W = (al, pp) => rl.ax ? [al, rl.line + 0.5 + pp] : [rl.line + 0.5 + pp, al];
-    const carA = rl.along0 + 0.5 + rl.sgn * 2 * TS, st = W(carA, cam.side * (2.6 + (TS - 1) * 1.2)), yaw = rl.ax ? (rl.sgn > 0 ? Math.PI / 2 : -Math.PI / 2) : (rl.sgn > 0 ? 0 : Math.PI), lo = W(rl.along0 + 0.5 + rl.sgn * 4.9 * TS, 0);
-    trains.set(v.id, { t: 0, off: 0, wait: 2.1, dur: 5.6, puffT: 0, rider: true, cam, start: st, y0: rl.y + 0.05, whistle: 1.75, lines: [{ t: 1.5, at: () => [lo[0], rl.y + 2.6 * TS, lo[1]], text: 'All aboard!', secs: 1.8 }], done: () => { done(); } });
-    p.frozen = true; p.wasThird = G.thirdPerson; G.thirdPerson = true; p.x = st[0]; p.z = st[1]; p.y = rl.y + 0.05; p.yaw = yaw + Math.PI;
+    const ps = Math.sign(rl.plat - rl.line) || 1; cam.side = ps; /* he boards from the platform, whichever side the camera stands */ const carA = rl.along0 + 0.5 + rl.sgn * CAR_D, st = W(carA, ps * 2.3), gy0 = world.groundY(Math.floor(st[0]), Math.floor(st[1]), rl.y + 2), y0 = (gy0 == null ? rl.y - 1 : gy0) + 1.05, yaw = rl.ax ? (rl.sgn > 0 ? Math.PI / 2 : -Math.PI / 2) : (rl.sgn > 0 ? 0 : Math.PI), lo = W(rl.along0 + 0.5 + rl.sgn * LOCO_D, 0); openRailGate(v, rl);
+    trains.set(v.id, { t: 0, off: 0, wait: 2.1, dur: 5.6, puffT: 0, rider: true, cam, start: st, y0, whistle: 1.75, lines: [{ t: 1.5, at: () => [lo[0], rl.y + 2.6 * TS, lo[1]], text: 'All aboard!', secs: 1.8 }], done: () => { done(); } });
+    p.frozen = true; p.wasThird = G.thirdPerson; G.thirdPerson = true; p.x = st[0]; p.z = st[1]; p.y = y0; p.yaw = yaw + Math.PI;
     UI.sfx('quest'); return true;
   }
   // the first time, when a station is put right: the train comes in, and the town says what it thinks
@@ -3202,7 +3225,7 @@ const Village = (() => {
     const rl = trainOf(v); if (!rl || trains.has(v.id)) return false; if (typeof UI !== 'undefined' && UI.closePanel) { try { UI.closePanel(); } catch (e) {} } const p = G.player, cam = filmCam(v, rl, p);
     const folk = (v.npcs || []).filter(n => !n.hidden && n.y != null && Math.hypot(n.x - cam.lx, n.z - cam.lz) < 9).sort((a, b) => Math.hypot(a.x - cam.x, a.z - cam.z) - Math.hypot(b.x - cam.x, b.z - cam.z)).slice(0, 3), W = (al, pp) => rl.ax ? [al, rl.line + 0.5 + pp] : [rl.line + 0.5 + pp, al];
     const spot = (i) => () => { const n = folk[i]; if (n) return [n.x, n.y + 2.4, n.z]; const [x, z] = W(rl.along0 + 0.5 + rl.sgn * (i * 2 - 1), cam.side * 2.4); return [x, rl.y + 2.4, z]; };
-    p.frozen = true; p.wasThird = G.thirdPerson; G.thirdPerson = true;
+    openRailGate(v, rl); p.frozen = true; p.wasThird = G.thirdPerson; G.thirdPerson = true;
     trains.set(v.id, { t: 0, off: 30, from: 30, dur: 6.2, puffT: 0, arrive: true, cam, whistle: 0.5, lines: [{ t: 0.9, at: spot(0), text: RIDE() === 'Glide' ? 'Look. The beam is lit!' : RIDE() === 'Rig' ? 'Hear that? That is her horn!' : 'Listen. That is her whistle!' }, { t: 2.6, at: spot(1), text: 'The line is open again.' }, { t: 4.3, at: spot(2), text: `First ${RIDE()} into ${v.name} in years.` }],
       done: () => { p.frozen = false; if (p.wasThird != null) { G.thirdPerson = p.wasThird; p.wasThird = null; } G.cutCam = null; UI.toast(`${v.name} station is open. Talk to the stationmaster to ride.`, 'good'); } });
     return true;
@@ -3342,7 +3365,14 @@ const Village = (() => {
   }
   // which quarter of a city a spot is in (null in the square, on the castle hill, or outside a city)
   function quarterAt(v, x, z) { if (!v || !v.R || v.size !== 'city' || (MATS[v.style] || MATS.land) !== MATS.land) return null; const dx = x - v.x, dz = z - v.z, m = Math.max(Math.abs(dx), Math.abs(dz)); if (m > v.R - 4 || m <= 7 || (Math.abs(dx) <= 14 && dz <= -v.R + 28)) return null; return QUARTERS[quarterOf(dx, dz)].name; }
-  return { designerStation, _layout: (v) => layout(v), _trails: () => { if (!TRAILS) trailWear(0, 0); return TRAILS; }, breachLabel, breachTap, say, gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
+  /* a survey of every station on the map, for the tests: what stands in or beside the line inside the town, and how much room the train has before the wall */
+  function railReport(max) { plan(); const out = []; for (const v0 of (PLANNED || [])) { if (out.length >= (max || 12)) break; let v; try { v = siteFor(Math.floor(U.mod(v0.x, WORLD_W) / CELL), Math.floor(U.mod(v0.z, WORLD_W) / CELL)) || v0; } catch (e) { continue; } if (!v || v.type !== 'land' || !v.R) continue; let L; try { L = layout(v); } catch (e) { continue; } const rl = L.rail; if (!rl) continue;
+      const fin = new Map(); for (const [k, ops] of L.buckets) { const [cx, cz] = k.split(',').map(Number); for (let i = 0; i < ops.length; i += 4) fin.set((cx * CH + ops[i]) + ',' + ops[i + 1] + ',' + (cz * CH + ops[i + 2]), ops[i + 3]); }
+      const wr = wallRadius({ R: v.R }), base = rl.ax ? v.x : v.z, room = (base + rl.sgn * wr - rl.along0) * rl.sgn, hits = {};
+      for (let d = -6; d <= room + 1; d++) for (let k = -2; k <= 2; k++) for (let y = 0; y <= 4; y++) { const a = rl.along0 + rl.sgn * d, x = U.mod(rl.ax ? a : rl.line + k, WORLD_W), z = U.mod(rl.ax ? rl.line + k : a, WORLD_W), b = fin.get(x + ',' + (rl.y + y) + ',' + z); if (b != null && b !== B.AIR && b !== -1) { const key = 'k' + k + ' y' + y + ' ' + BLOCKS[b].name; (hits[key] = hits[key] || []).push(d); } }
+      const perp = (rl.plat - rl.line); out.push({ name: v.name, style: v.style, R: v.R, wr, room, platSide: perp, hits: Object.fromEntries(Object.entries(hits).map(([k, a]) => [k, Math.min(...a) + '..' + Math.max(...a) + ' n' + a.length])) }); }
+    return out; }
+  return { _trainPieces: (v) => trainPieces(v), _trainHold: (v, off) => { if (off == null) trains.delete(v.id); else trains.set(v.id, { t: 0, off, wait: 1e9, dur: 1e9, puffT: 1e9 }); }, _trainPath: (v) => trainPath(v, layout(v).rail), _railReport: railReport, designerStation, _layout: (v) => layout(v), _trails: () => { if (!TRAILS) trailWear(0, 0); return TRAILS; }, breachLabel, breachTap, say, gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
     get def() { return active ? { x: active.x, y: active.y, z: active.z } : null; }, set def(v) { restoreStart(v); }, get active() { return active; }, get boss() { return active ? active.boss : null; }, get elder() { return active ? active.elder : null; }, get walking() { return !!walkState; }, get fisher() { return fisher; } };
 })();
 

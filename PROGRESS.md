@@ -1812,3 +1812,17 @@ Dude, from his phone (two screenshots): in the first fight "when I do some attac
 - Train (village.js `TS = 1.8`): engine and carriages 1.8x, spaced to match; chimney smoke, the door you walk to, the seat and the "All aboard!" bubble moved with them.
 - Fight camera (battle.js): the shake only lifts the lens, never drops it, and the lens is held at least 2.1 above the real ground under it. My reading of his screenshot is that the shake put the lens under the turf, where the ground is not drawn.
 - NOT seen: two stills of the bigger train both missed it (inside a building, then hidden by a fence). It may now brush the lamp post that stands beside the track in his screenshot. The ground fix is from reading the code and the screenshot; I did not reproduce the fault.
+
+## v336: the big train made to fit: rails, gate, wall, platform, and the real track
+Dude: "start widening the rails ... make sure everything the rails are touching, like the gate ... the train doesn't go through the wall, or over a cliff ... then do everything else."
+- Surveyed every station (`Village._railReport`): the buffer stop is 11 blocks from the wall in most towns (16 in Brightstead). Three vehicles at 1.8x are 15.7 long: the engine stood out through the wall. The train is now an engine and ONE coach (`PIECES`), both inside the wall, with nearly two blocks to spare.
+- The train runs on the rails that are really laid (`trainPath`): straight to eight past the wall, then it follows the country line's own cells round bends and up grades. It used to run out along a straight line in the air. Checked by driving it 34 blocks out of Brightstead: rails under it all the way, ground or deck under the rails, nothing solid in its way.
+- Rails widened to the wheels (render.js, RAIL 0.14/0.86, TRACK +-0.36, longer sleepers). Mine rails take the same gauge.
+- Nothing on any of the three trains (Earth, Glide, Rig) is wider than the track's column below platform height: frames, steps, cowcatcher, plough, hub spikes narrowed; coach bodies start just above the platform. The body overhangs the platform edge like a real one.
+- Timber gateways the line uses no longer hang a shield in the opening (the chimney would have hit it). Stone and iron arches already cleared it. The rail gate is opened for every train film (`openRailGate`).
+- Boarding is always from the platform side, standing on the platform (he used to be set at ground level).
+- T-Rex ride-in: the rider sits (anim sit). NOT seen close: the still was too far off.
+- Two more designer buttons: "Go to the next keep" and "Lightning on a mast" (G.designerJump 'keep'/'mast'), landing outside the dome. Seen: both land with the dome and mast in view.
+- Glintlet line (Shinewing, Haloquill) needed nothing: it is already a foil glider with no wing bones. The Aeroslice line stays a crescent; that is its design.
+- NOT seen: the Glide and the Rig at the new size; the boarding and arrival films played through (the test machine is too slow to finish one); the rider's seat close up; a bolt on the mast.
+- Still without a shortcut: Rustcoat camp and cage, wish glow, lava plant portal, Finch's reveal, Rook's turn.
