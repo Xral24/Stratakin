@@ -97,6 +97,10 @@ const UI = (() => {
         const src = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain(); src.buffer = sfx.nz; src.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t + delay); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + delay + dur);
         g.gain.setValueAtTime(0.0001, t + delay); g.gain.exponentialRampToValueAtTime(vol, t + delay + att); g.gain.exponentialRampToValueAtTime(0.0008, t + delay + dur); src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start(t + delay, Math.random() * 2); src.stop(t + delay + dur + 0.05); };
       switch (name) {
+        case 'slowdown': tone(520, 62, 1.1, 'sine', 0.09); tone(260, 40, 1.2, 'triangle', 0.05, 0.03); hiss(1.0, 2400, 200, 0.05, 0, 'lowpass', 0.7, 0.05); break; /* v338 time running down */
+        case 'glowrise': tone(196, 1175, 2.9, 'sine', 0.05); tone(294, 1760, 2.9, 'triangle', 0.025, 0.05); for (let i = 0; i < 9; i++) tone(1568 + i * 196, 1568 + i * 196, 0.35, 'sine', 0.018, 0.5 + i * 0.26); break; /* light gathering: a long climb, with bright notes picked out on the way up */
+        case 'charge': tone(330, 2640, 0.45, 'sawtooth', 0.04); tone(660, 3520, 0.45, 'sine', 0.035); hiss(0.45, 800, 5200, 0.05, 0, 'bandpass', 2, 0.3); break; /* something swelling to bursting */
+        case 'lance': hiss(0.55, 6000, 700, 0.2, 0, 'highpass', 0.6, 0.004); tone(1900, 70, 0.55, 'sawtooth', 0.12); tone(95, 38, 0.9, 'sine', 0.2, 0.02); tone(3200, 400, 0.25, 'square', 0.05); break; /* it lets go: a crack, a falling scream, a thump under them */
         case 'steam': hiss(1.8, 5200, 2600, 0.12, 0, 'highpass', 0.5, 0.06); hiss(1.2, 1800, 900, 0.05, 0.05); break; /* the cylinders blown clear as she stops */
         case 'chuff': hiss(0.17, 430, 250, 0.14, 0, 'bandpass', 1.2, 0.012); tone(92, 60, 0.12, 'sine', 0.07); break; /* one beat of the engine */
         case 'bell': for (const d of [0, 0.42, 0.84]) { tone(1318, 1310, 0.75, 'sine', 0.085, d); tone(2637, 2620, 0.4, 'sine', 0.03, d); tone(1976, 1965, 0.55, 'triangle', 0.025, d); } break; /* the station bell, three strokes */

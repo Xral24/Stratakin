@@ -1844,3 +1844,22 @@ Dude, 23 Dec: "at the very beginning, when Maren is speaking with us, there's no
 **Unlocks** (ui.js `UI.unlock`, `UNLOCKS`): see FABLE-BRIEF "Unlocks are occasions". 29 announcements are wired through the table: places freed, keeps taken/settled/retaken, dome down, mast dead, every mast dead, the last gate, Finch free, the Garrison, the Lost World on the map, the Starwell, the Loom, the Tyrannorex hatching, rides, the Kin-Link, the incubator, dark fusion, the Deep Chart, a recipe, the glider, Atlantis, an evolution, the Kinmaster finished. It waits out a fight, a film or a talk. Seen: the banner at phone size (docs/trial/unlock_v337.jpg). NOT seen: each of the 29 in its place.
 
 **Buttons** (menu, "Try things"; `G.designerTry`, `G.designerParade`): an unlock; a fight with fire (lends a Flame Kin if you have none); the first-catch film; the wish glow; the Rustcoat camp and cage (`Rust._designerCamp`, a spare Kin in the crate); Rook's collar talk then the one about his father (`RookArc._play`, he walks up first); Finch owning up (`G.stats.finchReady`); the lava plant; Halo's three walking; Moon sails moving. All ten pressed in tests and did what they say (docs/trial/try_buttons_v337.jpg). The glow itself and the catch film were started, not watched.
+
+## v338: the glow is the finishing blow, staged
+Dude, 23 Dec, after the first fight with Rook: "when [Wishlop] does the whole lightning thing, it illuminates, that wasn't really taken into account ... it just made the full rumble a bit, but then the game was already over, so it was a bit too late. There needs to be a pause from when you press that last attack button and it's gonna kill it. It needs to go in slow motion, zoom around it maybe a bit, it jumps up ... goes all illuminated, and then this power thing happens. Then it goes back into the normal gameplay."
+
+- WHEN: it used to fire in `afterTurn`, once the turn's blows had been traded, as an effect over a fight already decided. Now the cue is the press: in `doTurn`, an attack that could finish the other one (`glowReady`: best of six damage rolls, plus a tenth) while the glow is armed starts the moment INSTEAD of the attack. `afterTurn` keeps one case: yours is down to 30% (or the other fell before the cue could come). While the glow is waiting the net moment is held back (`glowPending`), as it always was in the Rook fight.
+- WHAT (battle.js `glowMoment`, `glowStep`, `glowEnts`; 5.4 s on the fight's own clock, stepped from `tick`):
+  0.00 the panel drops away, bars in, music sinks (`G.hushMusic`), creatures slow to a third (`R.setTimeScale`), the world goes dark round it (`R.setDim`), you step out of the picture under a flash
+  0.45 it leaps, turning once; the camera leaves its post and goes all the way round it, closest as it passes the front
+  1.75 it hangs: white-hot (`e.shine`), a column of light, rings climbing it, tongues of flame and lightning, light streaming in
+  2.90 the camera draws off to one side of the two of them
+  3.30 it faces the other one and a ball of light swells in front of it
+  3.75 it lets go at full speed: a lance with lightning along it and rings square to it, white screen, shake, hit-stop; a column of light where it lands; the damage number
+  3.80 the other one is thrown back. Rook's turns and bolts (the story has him shouting after it); a wild one goes down
+  4.20 yours comes down; 5.0 lands; the fight then ends as before ('glow' for Rook, 'won' otherwise)
+- New in render.js: `setTimeScale` (a clock for creature animation that can run slow), `setDim` (sky, haze, land and people turned down; effects and a shining Kin are not), `e.shine`.
+- New sounds: slowdown, glowrise, charge, lance.
+- The glow button now puts the other Kin one blow from finished, so the first attack you press is the cue.
+- Seen: stills of every part against a wild Kin (docs/trial/glow_moment_v338.jpg), and against one flagged as a rival: thrown back 1.4 blocks, bolted 8, fight ended 'glow' (docs/trial/glow_rival_v338.jpg). An ordinary fight with no glow armed plays as before.
+- NOT seen: it moving at speed, or heard. The real fight with Rook from a new game. Big Kin (the orbit and leap scale with height but only a small one was tried). Tight places: every camera spot is checked for a clear view and falls back, but none was forced to.

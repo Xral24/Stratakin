@@ -136,6 +136,7 @@ PATTERNS[B.DIAMOND] = { all: SPECK([0.6, 1.0, 1.0], true) };
 PATTERNS[B.SELGLASS] = { all: { rects: strips(0.05, 0.8, [0.85, 0.95, 1.0]).concat([{ u0: 0.05, v0: 0.05, u1: 0.95, v1: 0.95, mul: 1, glass: true }]) } };
 
 const R = (() => {
+  let dimK = 0; /* v338: how far the world is turned down so that a light in it stands out (R.setDim) */
   let gloomK = 0; /* how deep under the dark wood's canopy the player is: the light goes green and low */
   let seasonK = 1; /* 0 spring, 1 summer, 2 autumn, 3 winter: set by the game each frame, summer wherever the year does not turn */
   let gl, canvas, prog, lineProg, loc = {}, lloc = {};
@@ -629,7 +630,7 @@ const R = (() => {
     const ident = U.m4identity(); const R2 = (E + 14) * (E + 14);
     for (const c of world.chunks.values()) { if (!c.mesh || !c.mesh.op) continue; const mx = c.cx * CH + 8, mz = c.cz * CH + 8; if ((mx - cx) ** 2 + (mz - cz) ** 2 > R2) continue; ident[12] = c.cx * CH; ident[14] = c.cz * CH; gl.uniformMatrix4fv(shlocC.uModel, false, ident); gl.bindBuffer(gl.ARRAY_BUFFER, c.mesh.op.vbo); gl.enableVertexAttribArray(shlocC.aPos); gl.vertexAttribPointer(shlocC.aPos, 3, gl.FLOAT, false, 0, 0); if (shlocC.aMat >= 0) { if (c.mesh.op.mbo) { gl.bindBuffer(gl.ARRAY_BUFFER, c.mesh.op.mbo); gl.enableVertexAttribArray(shlocC.aMat); gl.vertexAttribPointer(shlocC.aMat, 1, gl.UNSIGNED_BYTE, false, 0, 0); } else { gl.disableVertexAttribArray(shlocC.aMat); gl.vertexAttrib1f(shlocC.aMat, 0); } } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, c.mesh.op.ibo); gl.drawElements(gl.TRIANGLES, c.mesh.op.count, gl.UNSIGNED_INT, 0); }
     if (shlocC.aMat >= 0) gl.disableVertexAttribArray(shlocC.aMat);
-    gl.useProgram(shProgE); gl.uniformMatrix4fv(shlocE.uLightPV, false, lightPV); const now = performance.now();
+    gl.useProgram(shProgE); gl.uniformMatrix4fv(shlocE.uLightPV, false, lightPV); const now = animNow();
     for (const e of entities) { const em = meshOf(e); if (!em || !em.count || e.isFx || e.noShadow) continue; if ((e.x - cx) ** 2 + (e.z - cz) ** 2 > R2) continue;
       gl.uniformMatrix4fv(shlocE.uModel, false, e.M || U.m4model(e.x, e.y + (e.hover || 0), e.z, e.glb && e.glb.ry != null ? e.glb.ry : e.yaw, e.scale || 1)); /* a figure in a model from a file turns smoothly (glb.js keeps ry) */
       const pose = poseOf(e, now); gl.uniformMatrix4fv(shlocE.uBones, false, pose ? pose.mats : IDENT_BONES);
@@ -645,6 +646,9 @@ const R = (() => {
     gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(L.uShadow, unit); gl.uniformMatrix4fv(L.uLightPV, false, lightPV); gl.uniform2f(L.uShadowTexel, 1 / shSize, 1 / shSize);
   }
   const meshOf = (e) => e.glb && typeof GLB !== 'undefined' ? GLB.meshFor(e) : e.mesh; /* a figure dressed in a model from a file is drawn with that model; everything else about it stays its own */
+  /* v338 slow motion: the clock every creature moves by. It is the real one unless a film asks for it to run slow (R.setTimeScale), and then their breathing, their tails and their wings all slow with it.
+     It only ever runs behind the real clock, never jumps, and a pose that finds its last time ahead of this one just takes the smallest step (geo.js), so nothing snaps when it changes speed. */
+  let aClock = 0, aReal = 0, aScale = 1; const animNow = () => { const t = performance.now(); if (!aReal) { aReal = t; aClock = t; } if (t > aReal) { aClock += Math.min(100, t - aReal) * aScale; aReal = t; } return aClock; };
   const poseOf = (e, now) => e.glb && typeof GLB !== 'undefined' ? GLB.pose(e, now) : (typeof Anim !== 'undefined' && e.model && e.model.bones) ? Anim.pose(e, now) : null;
   let eprog = null; const eloc = {}; const IDENT_BONES = new Float32Array(224); for (let i = 0; i < 14; i++) { IDENT_BONES[i * 16] = IDENT_BONES[i * 16 + 5] = IDENT_BONES[i * 16 + 10] = IDENT_BONES[i * 16 + 15] = 1; }
   function initEntityProg() {
@@ -2865,7 +2869,8 @@ const R = (() => {
       if (pose) { gl.uniformMatrix4fv(eloc.uBones, false, pose.mats); bonesId = false; gl.uniform4fv(eloc.uSway, pose.sway); }
       else { if (!bonesId) { gl.uniformMatrix4fv(eloc.uBones, false, IDENT_BONES); bonesId = true; } gl.uniform4f(eloc.uSway, 0, 0, 0, 0); }
       gl.uniform1f(eloc.uSkyMul, e.skyMul == null ? 1 : e.skyMul); { const kg = e.kin && !e.noGlow ? kinGlowOf(e) : null; if (kg) gl.uniform4fv(eloc.uKinGlow, kg); else gl.uniform4f(eloc.uKinGlow, 0, 0, 0, 0); }
-      gl.uniform1f(eloc.uFairy, e.model && e.model.fairy ? (e.model.scale || 1) : 0); gl.uniform2f(eloc.uBond, e.kin && e.kin.bonded ? 1 : 0, (performance.now() / 1000) % 1000); gl.uniform1f(eloc.uFlash, e.hitT > 0 ? Math.max(0, Math.min(0.7, e.hitT * 2.5)) : (e.kin && e.kin.shiny) ? 0.14 + 0.42 * Math.pow(Math.max(0, Math.sin(performance.now() / 420 + (e.kin.id % 97))), 8) : 0); /* a shining Kin carries a sheen and glints every couple of seconds */
+      gl.uniform1f(eloc.uFairy, e.model && e.model.fairy ? (e.model.scale || 1) : 0); gl.uniform2f(eloc.uBond, e.kin && e.kin.bonded ? 1 : 0, (performance.now() / 1000) % 1000); gl.uniform1f(eloc.uFlash, e.shine > 0 ? Math.min(0.96, e.shine) /* v338 lit from inside: the glow */ : e.hitT > 0 ? Math.max(0, Math.min(0.7, e.hitT * 2.5)) : (e.kin && e.kin.shiny) ? 0.14 + 0.42 * Math.pow(Math.max(0, Math.sin(performance.now() / 420 + (e.kin.id % 97))), 8) : 0); /* a shining Kin carries a sheen and glints every couple of seconds */
+      if (dimK > 0.01) gl.uniform3fv(eloc.uTint, e.isFx || e.shine > 0 ? state.tint0 : state.tint);
       gl.uniform1f(eloc.uAlpha, e.alpha == null ? 1 : e.alpha); gl.uniform1f(eloc.uMatte, e.kin || (e.model && e.model.temper) ? 1 : 0); /* every Kin is matte clay */
       gl.uniform1f(eloc.uOutline, outline ? outlineW * (e.outlineMul || 1) : 0);
       drawEntityMesh(meshOf(e));
@@ -2998,6 +3003,7 @@ const R = (() => {
     resize();
     for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i); // nothing left switched on from the last frame: a chunk remeshed since then has had its buffers deleted, and the sky would refuse to draw with one still attached
     setEnv(world, player);
+    state.tint0 = state.tint; if (dimK > 0.01) { /* v338 the world goes dark round something that is giving off light: sky, haze, land and everyone standing on it, but not the light itself (see drawOne0) */ const m = 1 - 0.68 * dimK, mm = (a) => a ? [a[0] * m, a[1] * m, a[2] * m] : a; state.fogColor = mm(state.fogColor); state.zenith = mm(state.zenith || state.fogColor); state.skyColor = mm(state.skyColor); state.tint = mm(state.tint); state.sunAmt = (state.sunAmt || 0) * (1 - 0.55 * dimK); }
     { const gr = state.grade || 0; for (const g of GRADED) if (g.loc) { gl.useProgram(g.p); gl.uniform1f(g.loc, gr); } } /* the storybook grade for this frame, to every shader that tonemaps */
     const sc = state.skyColor;
     gl.clearColor(sc[0], sc[1], sc[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -3065,7 +3071,7 @@ const R = (() => {
     gl.uniform1f(loc.uWave, 0);
     // entities: their own program (smooth normals, bones, outline)
     setEntityUniforms(pv, cam, L, LR);
-    drawEntities(entities, cam, performance.now());
+    drawEntities(entities, cam, animNow());
     gl.useProgram(prog);
     // water
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
@@ -3204,5 +3210,5 @@ const R = (() => {
     return out;
   }
 
-  return { glowPoint, nightOf, canvasMesh, spriteAtlas, spriteReady, setGloom: (k) => { gloomK = k; }, setSeason: (k) => { seasonK = k; }, grassZone, init, resize, buildChunk, freeChunk, entityMesh, dropEntityMesh, glbUpload, renderPortrait, render, project, surfaceAt, standY, under, isSoil, boxLines, targetLines, ringLines, state, setQuality, QUALITY, get gl() { return gl; }, get scratch() { return scratchOpaque; } }; // scratch: the last chunk's solid mesh as it was built, for the tests to measure
+  return { setDim: (k) => { dimK = Math.min(1, Math.max(0, k || 0)); }, setTimeScale: (k) => { aScale = k > 0 ? Math.min(1, k) : 1; }, glowPoint, nightOf, canvasMesh, spriteAtlas, spriteReady, setGloom: (k) => { gloomK = k; }, setSeason: (k) => { seasonK = k; }, grassZone, init, resize, buildChunk, freeChunk, entityMesh, dropEntityMesh, glbUpload, renderPortrait, render, project, surfaceAt, standY, under, isSoil, boxLines, targetLines, ringLines, state, setQuality, QUALITY, get gl() { return gl; }, get scratch() { return scratchOpaque; } }; // scratch: the last chunk's solid mesh as it was built, for the tests to measure
 })();

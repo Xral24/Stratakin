@@ -282,7 +282,7 @@ G.designerTry = function (what) {
     p.x = k.x + 0.5; p.z = k.z - 21.5; p.y = k.y + 1.05; p.yaw = Math.PI; p.pitch = 0; if (this.orbit) { this.orbit.yaw = p.yaw; this.orbit.pitch = -0.05; } p.breath = 1; this.repelUntil = performance.now() + 60000; if (this.meshPass) this.meshPass(99);
     UI.toast('The lava plant, down in the Core. You are in its gate. Four heat cores in the yard feed every mast on Earth, and his men will come for you when you walk in. The arch to the right of the middle wakes when the cores are dead.', 'good'); return; }
   if (what === 'glow') { const i = this.kin.findIndex(k => k.hp > 0 && k.sp && (k.sp.wish || k.sp.wishOf)); if (i < 0) { UI.toast('The glow belongs to the Kin out of Maren\'s egg, and it is not in your party, or it is down.', 'bad'); return; } if (jammed()) return;
-    const e = foe(1); if (!e) return; this.activeIdx = i; Battle.start(e, false); if (!Battle.active) { try { Wild.remove(e); } catch (er) {} return; } Battle._armGlow(); UI.toast(`${KIN.name(this.kin[i])} against something small. Use any attack: the glow comes on its own once the blows have been traded.`, 'good'); return; }
+    const e = foe(1); if (!e) return; this.activeIdx = i; Battle.start(e, false); if (!Battle.active) { try { Wild.remove(e); } catch (er) {} return; } Battle._armGlow(); try { e.kin.hp = Math.max(1, Math.round(KIN.stats(e.kin).hp * 0.15)); } catch (er) {} /* already on its last legs, so the first blow you choose is the one that would finish it */ UI.toast(`${KIN.name(this.kin[i])} against something small that is nearly done. Press any attack: that is the glow's cue, and it takes over from there.`, 'good'); return; }
   if (what === 'catch') { if (jammed()) return; if (!this.kin.some(k => k.hp > 0)) { UI.toast('You need a Kin on its feet to open a fight.', 'bad'); return; } const e = foe(1); if (!e) return; Battle.start(e, false); if (!Battle.active) { try { Wild.remove(e); } catch (er) {} return; } UI.toast('The film a first catch gets, played on whatever that is. Hands off and watch.', 'good');
     setTimeout(async () => { try { if (Battle.active) await Battle._catchFilm(true); } catch (er) {} try { if (Battle.active) Battle._end('fled'); } catch (er) {} try { Wild.remove(e); } catch (er) {} UI.toast('That was the first-catch film. Nothing was linked.', 'good'); }, 1800); return; }
   if (what === 'fight') { if (jammed()) return; const isFlame = (k) => { try { return KIN.dominant(k.sp.elem, 1)[0] === 'Flame'; } catch (e) { return false; } }; let i = this.kin.findIndex(k => k.hp > 0 && isFlame(k)), lent = '';
@@ -1435,7 +1435,7 @@ G.updateMusic = function (inBattle) {
   const track = inBattle ? (Battle.bossFight ? 'boss' : 'battle') : mood === 'danger' ? 'chase' : mood === 'jungle' ? 'jungle' : UNDER[mood] ? 'under' : mood === 'village' ? 'village' : mood === 'night' ? 'night'
     : OUT[mood] && (this.worldId === 'earth' || this.worldId === 'moon' || this.worldId === 'halo') ? this.worldId : null;
   Music.update(mood, track);
-  Music.duck(!!UI.panelOpen || this.paused);
+  Music.duck(!!UI.panelOpen || this.paused || !!this.hushMusic); /* hushMusic: a moment that wants the world quiet (the glow) */
 };
 
 // ---------- portals ----------
