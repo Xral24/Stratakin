@@ -3149,25 +3149,28 @@ const Village = (() => {
   function openRailGate(v, rl) { try { const P = trainPath(v, rl), a = (rl.ax ? v.x : v.z) + rl.sgn * P.wr; for (let k = -1; k <= 1; k++) for (let y = rl.y; y <= rl.y + 3; y++) { const x = rl.ax ? a : rl.line + k, z = rl.ax ? rl.line + k : a, b = world.getBlock(x, y, z); if (k === 0 && y === rl.y) { if (b !== B.RAIL) world.setBlock(x, y, z, B.RAIL); } else if (b !== B.AIR) world.setBlock(x, y, z, B.AIR); } } catch (e) {} }
   function trainPieces(v) {
     const rl = trainOf(v); if (!rl) return [];
-    const run = trains.get(v.id); const off = run ? run.off : 0, P = trainPath(v, rl);
+    const run = trains.get(v.id); if (run && run.hide) return []; const off = run ? run.off : 0, P = trainPath(v, rl);
     const out = []; let i = 0;
     for (const [kind, d] of PIECES) { const q = P.at(d + off);
-      out.push({ x: q.x, y: q.y + 0.15, z: q.z, yaw: q.yaw, scale: TS, hover: run ? Math.sin(run.t * 30 + i) * 0.01 : 0, skyMul: 1, model: { height: 1.9 * TS, radius: 0.5 * TS }, mesh: trainMesh(kind), isTrain: true, kind }); i++; }
+      out.push({ x: q.x, y: q.y + 0.15, z: q.z, yaw: q.yaw, scale: TS, outlineMul: 1 / TS, /* the ink line stays the width it is on everything else: scaled up with her it turned her into a black shape from across the town */ hover: run ? Math.sin(run.t * 30 + i) * 0.01 : 0, skyMul: 1, model: { height: 1.9 * TS, radius: 0.5 * TS }, mesh: trainMesh(kind), isTrain: true, kind }); i++; }
     return out;
   }
   function trainTick(dt, player) {
     const v = active; const rl = trainOf(v); if (!rl) return;
-    const run = trains.get(v.id); const pieces = trainPieces(v); const loco = pieces[0];
-    const chim = { x: loco.x + Math.sin(loco.yaw) * 0.8 * TS, y: loco.y + 1.9 * TS, z: loco.z + Math.cos(loco.yaw) * 0.8 * TS };
-    if (!run) { // idling: a wisp now and then, if anyone is near enough to see it
-      if (world.preset.id !== 'moon' && Math.hypot(player.x - loco.x, player.z - loco.z) < 45) { v.puffT = (v.puffT || 0) - dt; if (v.puffT <= 0) { v.puffT = 1.4 + Math.random() * 1.2; Hazards.smoke(chim.x, chim.y, chim.z, 1, [0.8, 0.8, 0.84], 0.22); } }
+    const run = trains.get(v.id); const pieces = trainPieces(v); const wid = world.preset.id; const loco = pieces[0]; if (!loco) { if (run && run.prof) run.off = run.prof(run.t); return; } /* in the first-train film, before she is in sight */
+    const STACKS = trainStacks();
+    if (!run) { // idling: she breathes. A slow fat puff every second or so, if anyone is near enough to see it
+      if (STACKS.length && Math.hypot(player.x - loco.x, player.z - loco.z) < 60) { v.puffT = (v.puffT || 0) - dt; if (v.puffT <= 0) { v.puffT = 0.9 + Math.random() * 0.7; trainFx(loco, 'puff', 1, 0.42, { vy: 1.6, rise: 0.7, dur: 3.0 }); } }
       return;
     }
-    run.t += dt;
-    if (run.arrive) { const k = Math.min(1, run.t / (run.dur - 0.8)), e = 1 - Math.pow(1 - k, 2.4); run.off = run.from * (1 - e); } // it comes in from down the line and slows to a stand at the platform
-    else { const mt = Math.max(0, run.t - (run.wait || 0)); run.off += Math.min(6.5, mt * 3.2) * dt; } // it stands while you board, then gathers way
-    const moving = run.arrive ? run.t < run.dur - 0.8 : run.t > (run.wait || 0);
-    run.puffT -= dt; if (run.puffT <= 0) { run.puffT = moving ? Math.max(0.08, 0.3 - Math.max(0, run.t - (run.wait || 0)) * 0.06) : 0.9; const wd_ = world.preset.id; if (wd_ !== 'moon') Hazards.smoke(chim.x, chim.y + (wd_ === 'halo' ? 0.5 : 0), chim.z - 0, moving ? 2 : 1, wd_ === 'halo' ? [0.2, 0.19, 0.2] : [0.78, 0.78, 0.8], moving ? 0.4 : 0.25); if (moving && wd_ !== 'moon' && ((run.t * 4) | 0) !== (((run.t - dt) * 4) | 0)) UI.sfx('place'); }
+    if (run.cine == null) run.t += dt; /* the first-train film keeps this clock itself, shot by shot */
+    if (run.prof) { const o1 = run.prof(run.t); run.speed = dt > 0 ? Math.abs(run.off - o1) / dt : 0; run.off = o1; } // the first train: where she is at each moment of the film
+    else { const mt = Math.max(0, run.t - (run.wait || 0)); run.speed = Math.min(6.5, mt * 3.2); run.off += run.speed * dt; } // it stands while you board, then gathers way
+    const moving = run.prof ? run.speed > 0.25 : run.t > (run.wait || 0);
+    if (!run.prof) { const mt = run.t - (run.wait || 0); if (mt > 0 && mt < 0.9) { run.jetT = (run.jetT || 0) - dt; if (run.jetT <= 0) { run.jetT = 0.07; trainFx(loco, 'jets', 1); } if (!run.hissed) { run.hissed = 1; if (wid !== 'moon') UI.sfx('steam'); } } } /* pulling out: steam at the wheels as she takes the weight */
+    run.puffT -= dt; if (run.puffT <= 0) { const sp = run.speed || 0; run.puffT = moving ? U.clamp(0.6 / Math.max(1, sp), 0.07, 0.3) : 0.8;
+      if (STACKS.length) trainFx(loco, 'puff', moving ? 2 : 1, moving ? 0.9 + Math.min(0.45, sp * 0.06) : 0.42, moving ? { vy: 3.0, rise: 1.35, dur: 3.9, spread: 1.4, g0: 0.5 } : { vy: 1.6, rise: 0.7, dur: 3.0 }); /* working hard she throws up a column you can see from the far side of town */
+      if (moving && wid !== 'moon') { run.chN = (run.chN || 0) + 1; if (run.puffT > 0.15 || run.chN % 2 === 0) UI.sfx('chuff'); } } /* and you hear every beat of her */
     if (run.whistle != null && run.t >= run.whistle) { run.whistle = null; UI.sfx(world.preset.id === 'moon' ? 'glide' : world.preset.id === 'halo' ? 'righorn' : 'whistle'); }
     for (const ln of run.lines || []) if (!ln.said && run.t >= ln.t) { ln.said = true; const q = ln.at(); say(q[0], q[1], q[2], ln.text, ln.secs || 2.4); }
     const car = pieces[1], p = G.player;
@@ -3179,7 +3182,7 @@ const Village = (() => {
       p.onGround = true; p.frozen = true; }
     if (run.cam) { const tg = run.arrive ? { x: run.cam.lx, y: run.cam.ly - 1.2, z: run.cam.lz } : (run.t < 1.3 ? p : car), /* coming in, the camera holds on the platform and lets the train roll into the picture; leaving, it follows the carriage */ tx = tg.x, ty = (tg.y || 0) + (tg === p ? 1.0 : 1.2), tz = tg.z; const c = run.cam; c.lx += (tx - c.lx) * Math.min(1, dt * 4); c.ly += (ty - c.ly) * Math.min(1, dt * 4); c.lz += (tz - c.lz) * Math.min(1, dt * 4);
       G.cutCam = { x: c.x, y: c.y, z: c.z, yaw: Math.atan2(-(c.lx - c.x), -(c.lz - c.z)), pitch: Math.atan2(c.ly - c.y, Math.hypot(c.lx - c.x, c.lz - c.z)) }; } // the camera stands on the platform and turns its head to watch
-    if (run.t >= run.dur && run.done) { const cb = run.done; run.done = null; if (run.arrive) trains.delete(v.id); cb(); } // a train that has left stays gone until the journey is over
+    if (run.cine == null && run.t >= run.dur && run.done) { const cb = run.done; run.done = null; cb(); } // a train that has left stays gone until the journey is over
   }
   // ---- the train's little films: words over people's heads, and a camera that stands still and watches ----
   const bubbles = [];
@@ -3221,13 +3224,81 @@ const Village = (() => {
         if (other && !open(other)) { const so = state(other.id); so.freed = true; so.stamped = true; const sh2 = shopOf(other, 'station'); G.addRoost({ id: other.id, name: other.name, x: sh2.x + sh2.dirX * 5 + 0.5, y: other.y, z: sh2.z + sh2.dirZ * 5 + 0.5, world: world.preset.id }); }
         const sh = shopOf(v, 'station'); { const sm = (v.npcs || []).find(n => n.shop === 'station'), tx = sm ? sm.x : sh.x, tz = sm ? sm.z : sh.z; let bx = sh.x + sh.dirX * 4, bz = sh.z + sh.dirZ * 4; if (sm) { const dx = sh.dirX || 0, dz = sh.dirZ || 1; bx = Math.floor(sm.x + dx * 3); bz = Math.floor(sm.z + dz * 3); } put(bx, bz, v.y + 2.5); p.yaw = Math.atan2(-(tx - p.x), -(tz - p.z)); p.pitch = 0; } G.thirdPerson = true; if (UI.renderHotbar) UI.renderHotbar();
         setTimeout(() => { if (f) f.style.opacity = 0; UI.toast(`${v.name} station. It is shut. The iron and planks are in your bag: talk to the stationmaster, watch the first train come in, then talk to him again and ride${other ? ' to ' + other.name : ''}.`, 'good'); }, 900); } catch (e) { if (f) f.style.opacity = 0; console.warn(e); UI.toast('The shortcut could not set the station up: ' + e, 'bad'); } }, 1600); }
+  /* ---- v337: what comes out of an engine. m = [across, up, along] in the model's own measure, turned into the world from where the engine stands ---- */
+  function trainStacks() { const wid = world.preset.id; return wid === 'halo' ? [[-0.34, 2.42, -0.95], [0.34, 2.42, -0.95]] : wid === 'moon' ? [] : [[0, 1.95, 0.8]]; }
+  function trainOn(loco, m) { const fx = Math.sin(loco.yaw), fz = Math.cos(loco.yaw), rx = Math.cos(loco.yaw), rz = -Math.sin(loco.yaw); return [loco.x + (fx * m[2] + rx * m[0]) * TS, loco.y + m[1] * TS, loco.z + (fz * m[2] + rz * m[0]) * TS]; }
+  function trainFx(loco, kind, n, size, o) { const wid = world.preset.id, fx = Math.sin(loco.yaw), fz = Math.cos(loco.yaw), rx = Math.cos(loco.yaw), rz = -Math.sin(loco.yaw);
+    if (kind === 'puff') { const LIGHT = wid === 'halo' ? [0.26, 0.24, 0.25] : [0.86, 0.86, 0.89], DARK = wid === 'halo' ? [0.12, 0.11, 0.12] : [0.56, 0.56, 0.6]; for (const m of trainStacks()) { const q = trainOn(loco, m); Hazards.smoke(q[0], q[1], q[2], n, Math.random() < 0.35 ? DARK : LIGHT, size || 0.5, o); } }
+    else if (kind === 'jets') { if (wid === 'moon') { for (const sd of [-1, 1]) { const q = trainOn(loco, [sd * 0.3, 0.4, 0.6]); Hazards.sparks(q[0], q[1], q[2], n * 2, [0.5, 0.98, 1.0], 2.2); } return; } /* the Glide has no steam: light spills from under her */
+      for (const sd of [-1, 1]) { const q = trainOn(loco, [sd * 0.5, 0.4, 0.75]); Hazards.smoke(q[0], q[1], q[2], n, [0.97, 0.97, 0.99], 0.5, { vx: rx * sd * 5 + fx * 1.5, vz: rz * sd * 5 + fz * 1.5, vy: 0.5, rise: 0.7, drag: 2.4, dur: 1.9, spread: 1.4 }); } } /* the cylinders blown clear: white steam out sideways at the wheels */
+    else if (kind === 'whistle') { if (wid === 'moon') return; const q = trainOn(loco, [0.18, 1.7, -0.55]); Hazards.smoke(q[0], q[1], q[2], n, [0.98, 0.98, 1.0], 0.3, { vy: 6, rise: 1.4, drag: 1.2, dur: 1.2, spread: 0.5 }); } /* a white feather off the cab roof when she whistles */
+    else if (kind === 'brake') { if (wid === 'moon') return; for (const sd of [-1, 1]) for (const z of [-0.8, -0.2, 0.45]) { const q = trainOn(loco, [sd * 0.2, 0.03, z]); Hazards.sparks(q[0], q[1], q[2], n, [1.0, 0.75, 0.3], 2.4); } } }
+  /* a place for a film camera: the first of the wished spots that is in open air and can see what it is meant to be looking at */
+  const camOpen = (x, y, z) => { const b = world.getBlock(Math.floor(x), Math.floor(y), Math.floor(z)); return b === B.AIR || (!isSolid(b) && b !== B.LAMP && b !== B.FENCE && b !== B.PALISADE && !isLeaf(b)); };
+  const camSees = (c, t) => { const d = Math.hypot(t[0] - c[0], t[1] - c[1], t[2] - c[2]), n = Math.ceil(d / 0.4); for (let i = 1; i < n - 2; i++) { const k = i / n; if (!camOpen(c[0] + (t[0] - c[0]) * k, c[1] + (t[1] - c[1]) * k, c[2] + (t[2] - c[2]) * k)) return false; } return true; };
+  const pickCam = (cands, look) => { for (const c of cands) if (camOpen(c[0], c[1], c[2]) && camOpen(c[0], c[1] - 0.6, c[2]) && camSees(c, look)) return c; for (const c of cands) if (camOpen(c[0], c[1], c[2]) && camOpen(c[0], c[1] - 0.6, c[2])) return c; return cands[cands.length - 1]; };
+  /* the starting signal: a post just inside the gate the line leaves by. Its arm is level and its lamp red while the station is shut; the arm goes up and the lamp green once the line is open.
+     It is the thing you see change when you mend a station: you threw the lever, and that is the lever's other end. */
+  const sigS = (P) => P.room - 1.0, SIG_P = 2.2; /* beside the gate, on the platform's side of the line, clear of every place the film stands a camera */
+  function signalMesh(clear) { const wid = world.preset.id; return R.entityMesh('signal:' + wid + ':' + (clear ? 1 : 0), (mb) => {
+    const iron = wid === 'halo' ? [0.3, 0.18, 0.12] : [0.18, 0.18, 0.21], post = wid === 'moon' ? [0.84, 0.88, 0.95] : wid === 'halo' ? [0.46, 0.3, 0.2] : [0.93, 0.92, 0.87], red = [0.84, 0.14, 0.12], wht = [0.95, 0.94, 0.9], lampC = clear ? [0.3, 1.0, 0.45] : [1.0, 0.22, 0.16];
+    mb.box(-0.26, 0, -0.26, 0.26, 0.16, 0.26, iron); mb.tube([[0, 0.12, 0], [0, 4.3, 0]], [0.1, 0.075], post, { segs: 8, cap0: 'flat', cap1: 'flat' }); mb.tube([[0, 0.12, 0], [0, 1.05, 0]], [0.115, 0.115], iron, { segs: 8, cap0: 'flat', cap1: 'flat' }); mb.ball(0, 4.42, 0, 0.12, iron);
+    for (let y = 1.3; y < 3.3; y += 0.4) mb.box(-0.18, y, -0.02, 0.18, y + 0.035, 0.02, iron); /* the lamp-man's rungs */
+    const a = clear ? 0.8 : 0, c = Math.cos(a), sn = Math.sin(a), pt = (d, w, z) => [d * c - w * sn, 3.9 + d * sn + w * c, z];
+    for (const z of [0.13, -0.13]) { mb.plate([pt(-0.2, -0.12, z), pt(1.3, -0.15, z), pt(1.3, 0.15, z), pt(-0.2, 0.12, z)], 0.035, red); mb.plate([pt(0.86, -0.155, z * 1.25), pt(1.04, -0.155, z * 1.25), pt(1.04, 0.155, z * 1.25), pt(0.86, 0.155, z * 1.25)], 0.02, wht); } /* the arm, the same on both faces, a white band near its end */
+    mb.tube([[0, 3.9, -0.2], [0, 3.9, 0.2]], [0.07, 0.07], iron, { segs: 7, cap0: 'flat', cap1: 'flat' }); /* its pivot */
+    mb.box(-0.15, 3.3, -0.17, 0.15, 3.6, 0.17, iron); for (const z of [0.2, -0.2]) mb.ball(0, 3.45, z, 0.1, lampC, { emis: true, n: 2 }); /* the lamp, lit to both sides */
+  }); }
+  function signalEnt(v) { try { if (!v || !v.R || v.type !== 'land') return null; const rl = layout(v).rail; if (!rl) return null; const P = trainPath(v, rl), ps = Math.sign(rl.plat - rl.line) || 1, s0 = sigS(P), al = rl.along0 + 0.5 + rl.sgn * s0, x = rl.ax ? al : rl.line + 0.5 + ps * SIG_P, z = rl.ax ? rl.line + 0.5 + ps * SIG_P : al;
+      const run = trains.get(v.id), clear = !!trainOf(v) && !(run && run.sig === false), dx = rl.ax ? 0 : ps, dz = rl.ax ? ps : 0; /* the arm stands out away from the track */
+      return { x, y: rl.y, z, yaw: Math.atan2(-dz, dx), scale: 1, hover: 0, skyMul: 1, mesh: signalMesh(clear), model: { height: 4.5, radius: 0.3 }, isStatue: true }; } catch (e) { return null; } }
+  /* ---- the first train into a station you have mended ----
+     v337 (Dude, 23 Dec: "when the train pulls in, there's nothing spectacular. It's just like, okay, the train's here ... Make a big thing out of it. You just activated the train").
+     It was six seconds from one fixed camera. It is a film in five shots now, and every one of them is something you caused:
+       the signal's arm goes up and its lamp turns green, and the station bell rings;
+       smoke comes over the wall from down the line, and she whistles;
+       she comes in through the gate under a column of smoke, the ground shaking, and the camera turns with her as she passes;
+       brakes, a great cloud of white steam across the platform, and everyone in the town going up;
+       and the camera climbs over her standing at the platform, with the name of the station across the screen and the hero's riff.
+     She backs in, coach first, so that she stands facing the gate ready to pull out: a dead-end station, and she has no way to turn. */
   function trainFilm(v) {
-    const rl = trainOf(v); if (!rl || trains.has(v.id)) return false; if (typeof UI !== 'undefined' && UI.closePanel) { try { UI.closePanel(); } catch (e) {} } const p = G.player, cam = filmCam(v, rl, p);
-    const folk = (v.npcs || []).filter(n => !n.hidden && n.y != null && Math.hypot(n.x - cam.lx, n.z - cam.lz) < 9).sort((a, b) => Math.hypot(a.x - cam.x, a.z - cam.z) - Math.hypot(b.x - cam.x, b.z - cam.z)).slice(0, 3), W = (al, pp) => rl.ax ? [al, rl.line + 0.5 + pp] : [rl.line + 0.5 + pp, al];
-    const spot = (i) => () => { const n = folk[i]; if (n) return [n.x, n.y + 2.4, n.z]; const [x, z] = W(rl.along0 + 0.5 + rl.sgn * (i * 2 - 1), cam.side * 2.4); return [x, rl.y + 2.4, z]; };
-    openRailGate(v, rl); p.frozen = true; p.wasThird = G.thirdPerson; G.thirdPerson = true;
-    trains.set(v.id, { t: 0, off: 30, from: 30, dur: 6.2, puffT: 0, arrive: true, cam, whistle: 0.5, lines: [{ t: 0.9, at: spot(0), text: RIDE() === 'Glide' ? 'Look. The beam is lit!' : RIDE() === 'Rig' ? 'Hear that? That is her horn!' : 'Listen. That is her whistle!' }, { t: 2.6, at: spot(1), text: 'The line is open again.' }, { t: 4.3, at: spot(2), text: `First ${RIDE()} into ${v.name} in years.` }],
-      done: () => { p.frozen = false; if (p.wasThird != null) { G.thirdPerson = p.wasThird; p.wasThird = null; } G.cutCam = null; UI.toast(`${v.name} station is open. Talk to the stationmaster to ride.`, 'good'); } });
+    const rl = trainOf(v); if (!rl || trains.has(v.id)) return false; try { if (UI.closePanel) UI.closePanel(); } catch (e) {}
+    const p = G.player, P = trainPath(v, rl), ps = Math.sign(rl.plat - rl.line) || 1, room = P.room, g = room + 1.74, wid = world.preset.id, ride = RIDE();
+    const Wp = (s0, perp, up) => { const al = rl.along0 + 0.5 + rl.sgn * s0; return rl.ax ? [al, rl.y + up, rl.line + 0.5 + perp] : [rl.line + 0.5 + perp, rl.y + up, al]; };
+    const run = { t: 0, off: g + 30, dur: 1e9, puffT: 0, arrive: true, cine: 1, hide: true, sig: false, speed: 0,
+      prof: (T) => T < 2.6 ? g + 30 : T < 6.2 ? g + 30 - 27 * ((T - 2.6) / 3.6) : T < 11.2 ? (g + 3) * Math.pow(1 - (T - 6.2) / 5, 2.2) : 0 }; /* held out of sight; then in at a run; then she slows all the way from the gate to the buffers */
+    const locoAt = (up) => { const q = P.at(LOCO_D + run.off); return [q.x, q.y + up, q.z]; }, loco = () => trainPieces(v)[0];
+    const s0 = sigS(P), sigPt = Wp(s0, ps * SIG_P, 3.7), gate = Wp(room, 0, 1.9);
+    const camA = pickCam([Wp(s0 - 3.6, ps * 3.6, 2.2), Wp(s0 - 4.2, ps * 1.2, 2.0), Wp(s0 - 3.2, -ps * 2.6, 2.1), Wp(s0 - 4.5, 0, 2.6), Wp(s0 - 2.5, ps * 5, 2.8)], sigPt);
+    const camB = pickCam([Wp(-1, -ps * 5, 5.6), Wp(1.5, -ps * 4, 6.4), Wp(2, -ps * 3, 7.5), Wp(room - 8, 0, 4.8)], Wp(room, 0, 6.5));
+    const camC = pickCam([Wp(room - 2.5, -ps * 3.2, 1.1), Wp(room - 2.5, -ps * 2.4, 1.3), Wp(room - 3.6, -ps * 4.2, 1.6), Wp(room - 2.2, ps * 2.7, 1.5), Wp(room - 4, -ps * 2.2, 2.5)], gate);
+    const camD = pickCam([Wp(Math.min(room - 1.4, 10.2), ps * 3.1, 1.7), Wp(9.0, ps * 3.7, 2.1), Wp(7.0, ps * 2.0, 2.75), Wp(9.5, -ps * 3.0, 1.7), Wp(8.5, -ps * 4, 2.6)], Wp(4.6, 0, 2.0));
+    /* the last shot: low off her front quarter on the open side, then up and back until the whole train and the station behind it are in the picture */
+    const sE = Math.min(room - 1.6, LOCO_D + 6.5), eAt = (k) => Wp(sE, -ps * (4.2 + 2.4 * k), 1.2 + 3.0 * k), eLook = Wp(4.2, 0, 2.1), eOk = [0, 0.5, 1].every(k => { const c = eAt(k); return camOpen(c[0], c[1], c[2]) && camSees(c, eLook); }), fc = filmCam(v, rl, p);
+    const folk = (v.npcs || []).filter(n => !n.hidden && n.y != null && Math.hypot(n.x - camD[0], n.z - camD[2]) < 16).sort((a, b) => Math.hypot(a.x - camD[0], a.z - camD[2]) - Math.hypot(b.x - camD[0], b.z - camD[2])).slice(0, 3);
+    const bubble = (i, text) => { const n = folk[i]; if (n) say(n.x, n.y + 2.4, n.z, text, 2.6, n); else { const q = Wp(i * 2 + 1, ps * 2.4, 3.4); say(q[0], q[1], q[2], text, 2.6); } };
+    const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], done1 = {}, at = (key, cond, fn) => { if (cond && !done1[key]) { done1[key] = 1; try { fn(); } catch (e) { console.warn('train film:', e.message); } } };
+    const crowd = (ms) => { const now = performance.now(), c = Wp(LOCO_D - 1.5, 0, 0); for (const n of v.npcs || []) if (!n.hidden && Math.hypot(n.x - c[0], n.z - c[2]) < 36) { n.cheerT = now + ms + Math.random() * 1500; n.cheerAt = { x: c[0], z: c[2] }; } };
+    const paper = () => { for (const s1 of [0, 3, 6]) { const q = Wp(s1, ps * 2.2, 3.6); Hazards.confetti(q[0], q[1], q[2], 26, 2.6); } };
+    const horn = () => UI.sfx(wid === 'moon' ? 'glide' : wid === 'halo' ? 'righorn' : 'steamwhistle');
+    const T0 = { A: 0, B: 2.6, C: 6.2, D: 10.0, E: 13.0 }; let jetT = 0;
+    const beats = [
+      { run: () => { openRailGate(v, rl); trains.set(v.id, run); G.hideMe = false; } },
+      { shot: () => ({ cam: camA, look: sigPt }), secs: 2.6, plain: true, mood: 'free', flash: [ride === 'Glide' ? 'The beacon goes green. First time in years.' : 'The signal goes up. First time in years.'],
+        tick: (t) => { run.t = T0.A + t; at('clack', t > 0.9, () => { run.sig = true; UI.sfx('clack'); }); at('bell', t > 1.35, () => UI.sfx('bell')); } },
+      { shot: () => ({ cam: camB, look: locoAt(6.5) }), secs: 3.6, plain: true, flash: [ride === 'Glide' ? 'Light, down the line.' : 'Smoke, down the line.'],
+        tick: (t) => { run.hide = false; run.t = T0.B + t; at('horn1', t > 0.6, () => { horn(); const l = loco(); if (l) trainFx(l, 'whistle', 6); }); at('say0', t > 1.2, () => bubble(0, ride === 'Glide' ? 'Look. The beam is lit!' : ride === 'Rig' ? 'Hear that? That is her horn!' : 'Listen. That is her whistle!')); at('crowd0', t > 1.4, () => crowd(16000)); } },
+      { shot: (t) => ({ cam: camC, look: lerp3(gate, locoAt(1.9), U.smooth(U.clamp((t - 1.1) / 1.2, 0, 1))) }), secs: 3.8, plain: true,
+        tick: (t, dt) => { run.hide = false; run.t = T0.C + t; if (t > 1.0 && t < 3.1) G.shake = Math.max(G.shake || 0, 0.32); at('rumble', t > 1.0, () => UI.sfx('rumble')); at('horn2', t > 1.5, () => { UI.sfx(wid === 'moon' ? 'glide' : wid === 'halo' ? 'righorn' : 'whistle'); const l = loco(); if (l) trainFx(l, 'whistle', 5); });
+          at('brake', t > 2.5, () => UI.sfx('brake')); if (t > 2.5) { jetT -= dt; if (jetT <= 0) { jetT = 0.09; const l = loco(); if (l) trainFx(l, 'brake', 1); } } at('say1', t > 2.6, () => bubble(1, 'The line is open again.')); } },
+      { shot: () => ({ cam: camD, look: Wp(4.8, 0, 2.0) }), secs: 3.0, plain: true,
+        tick: (t, dt) => { run.hide = false; run.t = T0.D + t; at('steam', t > 1.15, () => { if (wid !== 'moon') UI.sfx('steam'); }); if (t > 1.15 && t < 2.5) { jetT -= dt; if (jetT <= 0) { jetT = 0.055; const l = loco(); if (l) trainFx(l, 'jets', 2); } }
+          at('cheer', t > 1.3, () => { UI.sfx('cheer'); crowd(12000); paper(); }); at('say2', t > 1.7, () => bubble(2, `First ${ride} into ${v.name} in years.`)); } },
+      { shot: (t) => { const k = U.smooth(Math.min(1, t / 4.8)); return { cam: eOk ? eAt(k) : [fc.x, fc.y - 0.5 + k * 1.6, fc.z], look: eLook }; }, secs: 4.8, plain: true,
+        tick: (t) => { run.hide = false; run.t = T0.E + t; at('unlock', t > 0.2, () => UI.unlock(`${v.name} Station`, `The ${ride === 'train' ? 'line' : ride} is running. Any open station, any time.`, { kicker: ride === 'Glide' ? 'The Glide is lit' : ride === 'Rig' ? 'The Rig is rolling' : 'The railway is running', now: true, secs: 4.1 })); at('paper2', t > 1.4, paper); at('horn3', t > 2.6, horn); } },
+    ];
+    const ok = Cine.play(beats, () => { trains.delete(v.id); G.hideMe = false; crowd(3500); UI.toast(`${v.name} station is open. Talk to the stationmaster to ride.`, 'good'); });
+    if (!ok) { trains.delete(v.id); return false; }
     return true;
   }
   function trainArrive(v) { const p = G.player; if (p.wasThird != null) { G.thirdPerson = p.wasThird; p.wasThird = null; } G.cutCam = null; G.hideMe = false; trains.delete(v.id); }
@@ -3252,11 +3323,12 @@ const Village = (() => {
   }
   function entities() {
     const out = [];
-    if (active) out.push(...trainPieces(active), ...ferryPieces(active));
+    if (active) { out.push(...trainPieces(active), ...ferryPieces(active)); const sg = signalEnt(active); if (sg) out.push(sg); }
     if (active && (active.style === 'halo' || G.wallDressOn)) { const wm = wallDress(active); /* parked: not yet checked by eye, and the Moon and Halo are to get shapes of their own */ if (wm) out.push({ x: active.x + 0.5, y: active.y, z: active.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, wide: wallRadius(state(active.id)) + 6, mesh: wm }); } /* judged by its edge, not its middle: a city's wall is a long way from its square */
     if (active && typeof Signs !== 'undefined') { try { { const st0 = state(active.id), P0 = partOf(st0); out.push(...Signs.forTown(active, layout(active), !!st0.freed || P0.shops, { part: !st0.freed && (st0.gangOut || []).length > 0, retaken: !st0.freed && !!st0.retakenOnce })); } } catch (e) {} } /* v165: a trade sign by every shop door */
     if (active) {
-      for (const n of active.npcs) if (!n.hidden) out.push({ x: n.x, y: n.y, z: n.z, yaw: n.yaw, model: n.model, mesh: n.mesh, scale: n.scale || 1, hover: 0, skyMul: 1, src: n });
+      const nowC = performance.now(); /* v337: a town can go up: everyone who is cheering hops on the spot and faces what they are cheering */
+      for (const n of active.npcs) if (!n.hidden) { const ch = n.cheerT > nowC; out.push({ x: n.x, y: n.y, z: n.z, yaw: ch && n.cheerAt ? Math.atan2(n.cheerAt.x - n.x, n.cheerAt.z - n.z) : n.yaw, model: n.model, mesh: n.mesh, scale: n.scale || 1, hover: ch ? Math.abs(Math.sin(nowC / 105 + n.x * 3)) * 0.3 : 0, skyMul: 1, src: n }); }
       if (active.gang && !state(active.id).freed) for (const g of active.gang) { g.yaw = Math.atan2(G.player.x - g.x, G.player.z - g.z); g.y = standY(g.x, g.y, g.z) ?? g.y; out.push(g); } /* the ones waiting their turn stand behind the first and watch you */
       for (const g of active.guardEnts) if (g.kin.hp > 0) out.push({ x: g.x, y: g.y, z: g.z, yaw: g.yaw, model: g.model, mesh: g.mesh, scale: 1, hover: (g.model.hover || 0) + (g.leap || 0) + (g.hitT > 0 ? Math.sin(g.hitT * 60) * 0.08 : 0), skyMul: 1, isMount: true, src: g });
       for (const g of active.guardEnts) if (g.hitT > 0) g.hitT -= 0.016;
@@ -3372,7 +3444,7 @@ const Village = (() => {
       for (let d = -6; d <= room + 1; d++) for (let k = -2; k <= 2; k++) for (let y = 0; y <= 4; y++) { const a = rl.along0 + rl.sgn * d, x = U.mod(rl.ax ? a : rl.line + k, WORLD_W), z = U.mod(rl.ax ? rl.line + k : a, WORLD_W), b = fin.get(x + ',' + (rl.y + y) + ',' + z); if (b != null && b !== B.AIR && b !== -1) { const key = 'k' + k + ' y' + y + ' ' + BLOCKS[b].name; (hits[key] = hits[key] || []).push(d); } }
       const perp = (rl.plat - rl.line); out.push({ name: v.name, style: v.style, R: v.R, wr, room, platSide: perp, hits: Object.fromEntries(Object.entries(hits).map(([k, a]) => [k, Math.min(...a) + '..' + Math.max(...a) + ' n' + a.length])) }); }
     return out; }
-  return { _trainPieces: (v) => trainPieces(v), _trainHold: (v, off) => { if (off == null) trains.delete(v.id); else trains.set(v.id, { t: 0, off, wait: 1e9, dur: 1e9, puffT: 1e9 }); }, _trainPath: (v) => trainPath(v, layout(v).rail), _railReport: railReport, designerStation, _layout: (v) => layout(v), _trails: () => { if (!TRAILS) trailWear(0, 0); return TRAILS; }, breachLabel, breachTap, say, gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
+  return { _trainFilm: (v) => trainFilm(v), _trainPieces: (v) => trainPieces(v), _trainHold: (v, off) => { if (off == null) trains.delete(v.id); else trains.set(v.id, { t: 0, off, wait: 1e9, dur: 1e9, puffT: 1e9 }); }, _trainPath: (v) => trainPath(v, layout(v).rail), _railReport: railReport, designerStation, _layout: (v) => layout(v), _trails: () => { if (!TRAILS) trailWear(0, 0); return TRAILS; }, breachLabel, breachTap, say, gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
     get def() { return active ? { x: active.x, y: active.y, z: active.z } : null; }, set def(v) { restoreStart(v); }, get active() { return active; }, get boss() { return active ? active.boss : null; }, get elder() { return active ? active.elder : null; }, get walking() { return !!walkState; }, get fisher() { return fisher; } };
 })();
 

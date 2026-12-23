@@ -16,8 +16,14 @@ const Hazards = (() => {
     G.shake = 0.6;
   }
   function puff(x, y, z, n, col) { for (let i = 0; i < n; i++) fx.push({ x: x + (Math.random() - 0.5) * 1.6, y, z: z + (Math.random() - 0.5) * 1.6, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4, vz: (Math.random() - 0.5) * 3, t: 0, dur: 0.6 + Math.random() * 0.5, col, size: 0.12 + Math.random() * 0.14 }); }
-  // smoke: a soft grey puff that rises slowly and thins out (chimneys, the train)
-  function smoke(x, y, z, n, col = [0.72, 0.72, 0.75], size = 0.3) { for (let i = 0; i < n; i++) fx.push({ x: x + (Math.random() - 0.5) * 0.25, y: y + (Math.random() - 0.5) * 0.2, z: z + (Math.random() - 0.5) * 0.25, vx: (Math.random() - 0.5) * 0.6, vy: 0.9 + Math.random() * 0.8, vz: (Math.random() - 0.5) * 0.6, t: 0, dur: 1.3 + Math.random() * 0.9, col, size: size * (0.8 + Math.random() * 0.5) }); }
+  /* smoke: round puffs that rise, swell as they go and thin away (the train).
+     v337 (Dude, 23 Dec: "have smoke at the front of it, like smoke coming out of it ... when the train pulls in there's nothing spectacular"). There always was smoke, and nobody ever saw it:
+     each puff was a grey cube the size of an apple, and it fell under the same gravity as the dust, so it dropped out of the chimney and was gone under the wheels. A puff is a cloud now: it goes up, it grows, it drifts.
+     o: { vx, vy, vz: the shove it starts with, rise: how fast it ends up climbing, drag, dur, spread, g0: how big it is as it leaves, as a part of its full size } */
+  function smoke(x, y, z, n, col = [0.72, 0.72, 0.75], size = 0.3, o) { o = o || {}; const sp = o.spread == null ? 1 : o.spread; for (let i = 0; i < n; i++) { if (fx.length > 420) break; fx.push({ x: x + (Math.random() - 0.5) * 0.3 * sp, y: y + (Math.random() - 0.5) * 0.2 * sp, z: z + (Math.random() - 0.5) * 0.3 * sp, vx: (o.vx || 0) + (Math.random() - 0.5) * 0.7, vy: (o.vy == null ? 2.4 : o.vy) * (0.8 + Math.random() * 0.4), vz: (o.vz || 0) + (Math.random() - 0.5) * 0.7, t: 0, dur: (o.dur || 2.6) * (0.75 + Math.random() * 0.5), col, size: size * (0.8 + Math.random() * 0.5), ball: true, rise: o.rise == null ? 0.9 : o.rise, drag: o.drag == null ? 0.9 : o.drag, g0: o.g0 || 0.3, sd: Math.random() * 6.283 }); } }
+  /* confetti: scraps of coloured paper thrown up, that flutter down slowly (an unlock, a crowd on a platform) */
+  const CONF = [[1.0, 0.84, 0.42], [1.0, 0.42, 0.37], [0.42, 0.84, 1.0], [0.55, 0.89, 0.55], [1, 1, 1], [0.77, 0.61, 1.0]];
+  function confetti(x, y, z, n, spread = 2) { for (let i = 0; i < n; i++) { if (fx.length > 420) break; const a = Math.random() * 6.283, sp = spread * (0.3 + Math.random()); fx.push({ x: x + (Math.random() - 0.5) * 0.6, y: y + (Math.random() - 0.5) * 0.4, z: z + (Math.random() - 0.5) * 0.6, vx: Math.cos(a) * sp, vy: 3.5 + Math.random() * 4, vz: Math.sin(a) * sp, t: 0, dur: 2.4 + Math.random() * 1.6, col: CONF[i % CONF.length], size: 0.5 + Math.random() * 0.4, conf: true, sd: Math.random() * 6.283 }); } }
   // sparks: a tight burst from a hit, bright and short, every way at once with a little lift
   function sparks(x, y, z, n, col, spread = 3.5) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, el = (Math.random() - 0.3) * 1.2; const sp = spread * (0.5 + Math.random()); fx.push({ x: x + (Math.random() - 0.5) * 0.2, y: y + (Math.random() - 0.5) * 0.2, z: z + (Math.random() - 0.5) * 0.2, vx: Math.cos(a) * Math.cos(el) * sp, vy: Math.sin(el) * sp + 1.5, vz: Math.sin(a) * Math.cos(el) * sp, t: 0, dur: 0.18 + Math.random() * 0.2, col, size: 0.06 + Math.random() * 0.06, emis: true }); } }
 
@@ -87,7 +93,7 @@ const Hazards = (() => {
     }
   }
   function update(dt, p, inBattle) {
-    for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; f.x += f.vx * dt; f.z += f.vz * dt; f.vy -= 9 * dt; f.y += f.vy * dt; if (f.t > f.dur) fx.splice(i, 1); }
+    for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; f.x += f.vx * dt; f.z += f.vz * dt; if (f.ball) { const k = Math.exp(-f.drag * dt); f.vx *= k; f.vz *= k; f.vy += (f.rise - f.vy) * Math.min(1, dt * 1.6); } /* smoke is lighter than air: it slows to a steady climb */ else if (f.conf) { f.vy -= 9 * dt; if (f.vy < -1.3) f.vy = -1.3; const k = Math.exp(-1.6 * dt); f.vx = f.vx * k + Math.sin(f.t * 6 + f.sd) * 0.9 * dt; f.vz = f.vz * k + Math.cos(f.t * 5 + f.sd) * 0.9 * dt; } /* paper: up fast, down slowly, side to side */ else f.vy -= 9 * dt; f.y += f.vy * dt; if (f.t > f.dur) fx.splice(i, 1); }
     if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 1.5);
     if (!world.preset.worms && !world.preset.ringfall) return;
     if (inBattle || Dialogue.active() || p.flying || p.frozen || UI.panelOpen) return;
@@ -108,6 +114,11 @@ const Hazards = (() => {
     }
     for (const s of shards) if (s.t > s.warn - 1.2 && !s.done) out.push({ x: s.x, y: s.y, z: s.z, yaw: s.t * 7, scale: 1.2, hover: 0, skyMul: 1, isFx: true, mesh: R.entityMesh('shard', (mb) => { mb.box(-0.3, -0.5, -0.3, 0.3, 0.5, 0.3, [1.0, 0.94, 0.75], 1, true); mb.box(-0.15, 0.5, -0.15, 0.15, 1.6, 0.15, [1.0, 0.8, 0.4], 1, true); }), model: { height: 1 } });
     for (const f of fx) {
+      if (f.ball) { /* a puff: three lumps run together so it reads as a cloud and not a ball; small as it leaves the chimney, full size a third of the way through its life, then thinning to nothing */
+        const u = f.t / f.dur, g = f.g0 + (1 - f.g0) * Math.min(1, u / 0.3) + 0.4 * u, fade = u > 0.5 ? Math.max(0, 1 - (u - 0.5) / 0.5) : 1; /* solid while it is young, then it goes thin and you see through it */
+        out.push({ x: f.x, y: f.y, z: f.z, yaw: f.sd + f.t * 0.5, alpha: fade < 1 ? Math.pow(fade, 0.8) * 0.95 : undefined, scale: Math.max(0.01, f.size * 2.3 * g), hover: 0, skyMul: 1, isFx: true, noOutline: true, noShadow: true, mesh: R.entityMesh('hpuff:' + f.col.join(','), (mb) => { const c = f.col, d = [c[0] * 0.88, c[1] * 0.88, c[2] * 0.9]; mb.ball(0, 0, 0, 0.42, c, { n: 2 }); mb.ball(0.28, 0.12, 0.1, 0.3, c, { n: 2 }); mb.ball(-0.24, -0.06, 0.16, 0.32, d, { n: 2 }); mb.ball(0.02, 0.2, -0.26, 0.28, c, { n: 2 }); }), model: { height: 1 } });
+        continue; }
+      if (f.conf) { const u = f.t / f.dur; out.push({ x: f.x, y: f.y, z: f.z, yaw: f.sd + f.t * 9, scale: f.size * (u > 0.8 ? (1 - u) / 0.2 : 1) * (0.55 + 0.45 * Math.abs(Math.cos(f.t * 8 + f.sd))), hover: 0, skyMul: 1, isFx: true, noOutline: true, noShadow: true, mesh: R.entityMesh('hconf:' + f.col.join(','), (mb) => mb.box(-0.11, -0.012, -0.07, 0.11, 0.012, 0.07, f.col, 1, true)), model: { height: 1 } }); continue; }
       if (f.emis) { // a spark: a bright streak along its flight, gone in a blink
         out.push({ x: f.x, y: f.y, z: f.z, yaw: Math.atan2(f.vx, f.vz), scale: Math.max(0.01, f.size * 6 * (1 - f.t / f.dur)), hover: 0, skyMul: 1, isFx: true, noOutline: true, noShadow: true, mesh: R.entityMesh('hspark:' + f.col.join(','), (mb) => { mb.box(-0.03, -0.03, -0.16, 0.03, 0.03, 0.16, f.col, 1, true); mb.box(-0.06, -0.06, -0.05, 0.06, 0.06, 0.05, [1, 1, 1], 1, true); }), model: { height: 1 } });
         continue;
@@ -122,5 +133,5 @@ const Hazards = (() => {
     for (const s of shards) if (!s.done) { const u = s.t / s.warn; out.push({ data: R.ringLines(s.x, s.gy + 0.05, s.z, 2.6), color: [1, 0.55, 0.1, 0.9] }); out.push({ data: R.ringLines(s.x, s.gy + 0.08, s.z, 2.6 * (1 - u) + 0.2), color: [1, 0.2, 0.1, 0.95] }); }
     return out;
   }
-  return { init, update, entities, lines, sparks, puff, smoke, get worms() { return worms; }, get shards() { return shards; } };
+  return { init, update, entities, lines, sparks, puff, smoke, confetti, get worms() { return worms; }, get shards() { return shards; } };
 })();

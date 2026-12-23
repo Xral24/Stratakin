@@ -172,12 +172,15 @@ const Music = (() => {
   function recPause(r, secs) { if (!r || !r.gain) return; ramp(r.gain, 0, secs); const el = r.el, src = r.src; if (src) { r.at = ctx.currentTime - r.t0; r.src = null; }
     setTimeout(() => { try { if (src) { src.stop(); src.disconnect(); } if (el && r.mode === 'element' && rec !== r) el.pause(); /* unless it was asked for again meanwhile */ } catch (e) { /* already stopped */ } }, secs * 1000 + 80); if (rec === r) rec = null; }
   function stop() { if (cur) { fadeOut(cur, 0.8); cur = null; } if (timer) { clearInterval(timer); timer = null; } if (rec) recPause(rec, 0.8); }
-  function update(name, key) { want = name; wantRec = key || null; if (!enabled) return;
+  /* v337: the engine can be asleep (a phone only lets sound start inside a tap). Ask it to wake every time the game asks for music, and again on every tap (UI calls kick): it used to be asked only while a generated mood was playing,
+     so once a recorded track took over nothing asked again and the music sat silent until some other sound happened to be played inside a tap */
+  function kick() { try { if (!ctx) { if (enabled && (want || wantRec)) update(want, wantRec); return; } if (ctx.state !== 'running') ctx.resume().catch(() => {}); if (rec && rec.mode === 'element' && rec.el && rec.el.paused) { const pr = rec.el.play(); if (pr && pr.catch) pr.catch(() => {}); } } catch (e) {} }
+  function update(name, key) { want = name; wantRec = key || null; if (!enabled) return; if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
     if (key) { const r = recLoad(key); if (r.state === 'ready') { recPlay(key); return; } if (r.state === 'loading' && rec) return; /* still fetching: the track that is playing carries on */ }
     if (rec) recPause(rec, 1.4);
     if (name && (!cur || cur.name !== name)) play(name); }
   function setEnabled(v) { enabled = !!v; try { localStorage.setItem('stratakin-music', enabled ? '1' : '0'); } catch (e) {} if (!enabled) stop(); else if (want || wantRec) update(want, wantRec); }
   function duck(on) { if (!master) return; const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(on ? 0.1 : 0.22, t + 0.5); }
   try { enabled = localStorage.getItem('stratakin-music') !== '0'; } catch (e) {}
-  return { update, play, stop, setEnabled, duck, get enabled() { return enabled; }, get current() { return cur ? cur.name : null; }, get notes() { return notes; }, get state() { return ctx ? ctx.state : 'none'; }, get track() { return rec ? rec.key : null; }, get trackInfo() { return rec ? { key: rec.key, mode: rec.mode, vol: rec.gain ? rec.gain.gain.value : 0, t: rec.el ? rec.el.currentTime : rec.src ? ctx.currentTime - rec.t0 : 0 } : null; }, set forceDecode(v) { forceDecode = !!v; }, REC, MOODS };
+  return { kick, update, play, stop, setEnabled, duck, get enabled() { return enabled; }, get current() { return cur ? cur.name : null; }, get notes() { return notes; }, get state() { return ctx ? ctx.state : 'none'; }, get track() { return rec ? rec.key : null; }, get trackInfo() { return rec ? { key: rec.key, mode: rec.mode, vol: rec.gain ? rec.gain.gain.value : 0, t: rec.el ? rec.el.currentTime : rec.src ? ctx.currentTime - rec.t0 : 0 } : null; }, set forceDecode(v) { forceDecode = !!v; }, REC, MOODS };
 })();

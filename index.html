@@ -4910,9 +4910,11 @@ const R = (() => {
       if (P && !e.M && em.rad) { const rad = em.rad * (e.scale || 1) + 1.5, y = e.y + (e.hover || 0) + rad * 0.4, cw = P[3] * e.x + P[7] * y + P[11] * e.z + P[15]; if (cw < -rad) continue; const m = rad * 3 + Math.max(cw, 0); if (Math.abs(P[0] * e.x + P[4] * y + P[8] * e.z + P[12]) > m || Math.abs(P[1] * e.x + P[5] * y + P[9] * e.z + P[13]) > m) continue; } // behind you, or off the side of the screen: not posed, not drawn
       e._d2 = d2; list.push(e); }
     const seeThru = [], glow = []; for (const e of list) { if (e.additive) glow.push(e); else if (e.alpha != null && e.alpha < 1) seeThru.push(e); else drawOne(e, false); }
+    /* v337: the ink lines go on before anything you can see through. They used to go on last, so the outline of whoever stood behind a cloud of steam was drawn on top of the steam, like a pencil sketch floating in it */
+    if (outlineW > 0) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); for (const e of list) { if (e.isFx || e.noOutline || e._d2 > 1600 || (e.alpha != null && e.alpha < 0.9)) continue; drawOne(e, true); } gl.disable(gl.CULL_FACE); }
+    gl.uniform1f(eloc.uOutline, 0);
     if (seeThru.length) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (const e of seeThru) drawOne(e, false); gl.depthMask(true); gl.disable(gl.BLEND); }
     if (glow.length) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (const e of glow) drawOne(e, false); gl.depthMask(true); gl.disable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } /* light that adds: a blade's trail, a spell */
-    if (outlineW > 0) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); for (const e of list) { if (e.isFx || e.noOutline || e._d2 > 1600 || (e.alpha != null && e.alpha < 0.9)) continue; drawOne(e, true); } gl.disable(gl.CULL_FACE); }
     gl.uniform1f(eloc.uOutline, 0); gl.uniform1f(eloc.uSkyMul, 1); gl.uniform1f(eloc.uAlpha, 1);
   }
   // ---------- portraits: the same mesh, drawn into a small offscreen target and copied onto a 2D canvas ----------
@@ -21939,25 +21941,28 @@ const Village = (() => {
   function openRailGate(v, rl) { try { const P = trainPath(v, rl), a = (rl.ax ? v.x : v.z) + rl.sgn * P.wr; for (let k = -1; k <= 1; k++) for (let y = rl.y; y <= rl.y + 3; y++) { const x = rl.ax ? a : rl.line + k, z = rl.ax ? rl.line + k : a, b = world.getBlock(x, y, z); if (k === 0 && y === rl.y) { if (b !== B.RAIL) world.setBlock(x, y, z, B.RAIL); } else if (b !== B.AIR) world.setBlock(x, y, z, B.AIR); } } catch (e) {} }
   function trainPieces(v) {
     const rl = trainOf(v); if (!rl) return [];
-    const run = trains.get(v.id); const off = run ? run.off : 0, P = trainPath(v, rl);
+    const run = trains.get(v.id); if (run && run.hide) return []; const off = run ? run.off : 0, P = trainPath(v, rl);
     const out = []; let i = 0;
     for (const [kind, d] of PIECES) { const q = P.at(d + off);
-      out.push({ x: q.x, y: q.y + 0.15, z: q.z, yaw: q.yaw, scale: TS, hover: run ? Math.sin(run.t * 30 + i) * 0.01 : 0, skyMul: 1, model: { height: 1.9 * TS, radius: 0.5 * TS }, mesh: trainMesh(kind), isTrain: true, kind }); i++; }
+      out.push({ x: q.x, y: q.y + 0.15, z: q.z, yaw: q.yaw, scale: TS, outlineMul: 1 / TS, /* the ink line stays the width it is on everything else: scaled up with her it turned her into a black shape from across the town */ hover: run ? Math.sin(run.t * 30 + i) * 0.01 : 0, skyMul: 1, model: { height: 1.9 * TS, radius: 0.5 * TS }, mesh: trainMesh(kind), isTrain: true, kind }); i++; }
     return out;
   }
   function trainTick(dt, player) {
     const v = active; const rl = trainOf(v); if (!rl) return;
-    const run = trains.get(v.id); const pieces = trainPieces(v); const loco = pieces[0];
-    const chim = { x: loco.x + Math.sin(loco.yaw) * 0.8 * TS, y: loco.y + 1.9 * TS, z: loco.z + Math.cos(loco.yaw) * 0.8 * TS };
-    if (!run) { // idling: a wisp now and then, if anyone is near enough to see it
-      if (world.preset.id !== 'moon' && Math.hypot(player.x - loco.x, player.z - loco.z) < 45) { v.puffT = (v.puffT || 0) - dt; if (v.puffT <= 0) { v.puffT = 1.4 + Math.random() * 1.2; Hazards.smoke(chim.x, chim.y, chim.z, 1, [0.8, 0.8, 0.84], 0.22); } }
+    const run = trains.get(v.id); const pieces = trainPieces(v); const wid = world.preset.id; const loco = pieces[0]; if (!loco) { if (run && run.prof) run.off = run.prof(run.t); return; } /* in the first-train film, before she is in sight */
+    const STACKS = trainStacks();
+    if (!run) { // idling: she breathes. A slow fat puff every second or so, if anyone is near enough to see it
+      if (STACKS.length && Math.hypot(player.x - loco.x, player.z - loco.z) < 60) { v.puffT = (v.puffT || 0) - dt; if (v.puffT <= 0) { v.puffT = 0.9 + Math.random() * 0.7; trainFx(loco, 'puff', 1, 0.42, { vy: 1.6, rise: 0.7, dur: 3.0 }); } }
       return;
     }
-    run.t += dt;
-    if (run.arrive) { const k = Math.min(1, run.t / (run.dur - 0.8)), e = 1 - Math.pow(1 - k, 2.4); run.off = run.from * (1 - e); } // it comes in from down the line and slows to a stand at the platform
-    else { const mt = Math.max(0, run.t - (run.wait || 0)); run.off += Math.min(6.5, mt * 3.2) * dt; } // it stands while you board, then gathers way
-    const moving = run.arrive ? run.t < run.dur - 0.8 : run.t > (run.wait || 0);
-    run.puffT -= dt; if (run.puffT <= 0) { run.puffT = moving ? Math.max(0.08, 0.3 - Math.max(0, run.t - (run.wait || 0)) * 0.06) : 0.9; const wd_ = world.preset.id; if (wd_ !== 'moon') Hazards.smoke(chim.x, chim.y + (wd_ === 'halo' ? 0.5 : 0), chim.z - 0, moving ? 2 : 1, wd_ === 'halo' ? [0.2, 0.19, 0.2] : [0.78, 0.78, 0.8], moving ? 0.4 : 0.25); if (moving && wd_ !== 'moon' && ((run.t * 4) | 0) !== (((run.t - dt) * 4) | 0)) UI.sfx('place'); }
+    if (run.cine == null) run.t += dt; /* the first-train film keeps this clock itself, shot by shot */
+    if (run.prof) { const o1 = run.prof(run.t); run.speed = dt > 0 ? Math.abs(run.off - o1) / dt : 0; run.off = o1; } // the first train: where she is at each moment of the film
+    else { const mt = Math.max(0, run.t - (run.wait || 0)); run.speed = Math.min(6.5, mt * 3.2); run.off += run.speed * dt; } // it stands while you board, then gathers way
+    const moving = run.prof ? run.speed > 0.25 : run.t > (run.wait || 0);
+    if (!run.prof) { const mt = run.t - (run.wait || 0); if (mt > 0 && mt < 0.9) { run.jetT = (run.jetT || 0) - dt; if (run.jetT <= 0) { run.jetT = 0.07; trainFx(loco, 'jets', 1); } if (!run.hissed) { run.hissed = 1; if (wid !== 'moon') UI.sfx('steam'); } } } /* pulling out: steam at the wheels as she takes the weight */
+    run.puffT -= dt; if (run.puffT <= 0) { const sp = run.speed || 0; run.puffT = moving ? U.clamp(0.6 / Math.max(1, sp), 0.07, 0.3) : 0.8;
+      if (STACKS.length) trainFx(loco, 'puff', moving ? 2 : 1, moving ? 0.9 + Math.min(0.45, sp * 0.06) : 0.42, moving ? { vy: 3.0, rise: 1.35, dur: 3.9, spread: 1.4, g0: 0.5 } : { vy: 1.6, rise: 0.7, dur: 3.0 }); /* working hard she throws up a column you can see from the far side of town */
+      if (moving && wid !== 'moon') { run.chN = (run.chN || 0) + 1; if (run.puffT > 0.15 || run.chN % 2 === 0) UI.sfx('chuff'); } } /* and you hear every beat of her */
     if (run.whistle != null && run.t >= run.whistle) { run.whistle = null; UI.sfx(world.preset.id === 'moon' ? 'glide' : world.preset.id === 'halo' ? 'righorn' : 'whistle'); }
     for (const ln of run.lines || []) if (!ln.said && run.t >= ln.t) { ln.said = true; const q = ln.at(); say(q[0], q[1], q[2], ln.text, ln.secs || 2.4); }
     const car = pieces[1], p = G.player;
@@ -21969,7 +21974,7 @@ const Village = (() => {
       p.onGround = true; p.frozen = true; }
     if (run.cam) { const tg = run.arrive ? { x: run.cam.lx, y: run.cam.ly - 1.2, z: run.cam.lz } : (run.t < 1.3 ? p : car), /* coming in, the camera holds on the platform and lets the train roll into the picture; leaving, it follows the carriage */ tx = tg.x, ty = (tg.y || 0) + (tg === p ? 1.0 : 1.2), tz = tg.z; const c = run.cam; c.lx += (tx - c.lx) * Math.min(1, dt * 4); c.ly += (ty - c.ly) * Math.min(1, dt * 4); c.lz += (tz - c.lz) * Math.min(1, dt * 4);
       G.cutCam = { x: c.x, y: c.y, z: c.z, yaw: Math.atan2(-(c.lx - c.x), -(c.lz - c.z)), pitch: Math.atan2(c.ly - c.y, Math.hypot(c.lx - c.x, c.lz - c.z)) }; } // the camera stands on the platform and turns its head to watch
-    if (run.t >= run.dur && run.done) { const cb = run.done; run.done = null; if (run.arrive) trains.delete(v.id); cb(); } // a train that has left stays gone until the journey is over
+    if (run.cine == null && run.t >= run.dur && run.done) { const cb = run.done; run.done = null; cb(); } // a train that has left stays gone until the journey is over
   }
   // ---- the train's little films: words over people's heads, and a camera that stands still and watches ----
   const bubbles = [];
@@ -22011,13 +22016,81 @@ const Village = (() => {
         if (other && !open(other)) { const so = state(other.id); so.freed = true; so.stamped = true; const sh2 = shopOf(other, 'station'); G.addRoost({ id: other.id, name: other.name, x: sh2.x + sh2.dirX * 5 + 0.5, y: other.y, z: sh2.z + sh2.dirZ * 5 + 0.5, world: world.preset.id }); }
         const sh = shopOf(v, 'station'); { const sm = (v.npcs || []).find(n => n.shop === 'station'), tx = sm ? sm.x : sh.x, tz = sm ? sm.z : sh.z; let bx = sh.x + sh.dirX * 4, bz = sh.z + sh.dirZ * 4; if (sm) { const dx = sh.dirX || 0, dz = sh.dirZ || 1; bx = Math.floor(sm.x + dx * 3); bz = Math.floor(sm.z + dz * 3); } put(bx, bz, v.y + 2.5); p.yaw = Math.atan2(-(tx - p.x), -(tz - p.z)); p.pitch = 0; } G.thirdPerson = true; if (UI.renderHotbar) UI.renderHotbar();
         setTimeout(() => { if (f) f.style.opacity = 0; UI.toast(`${v.name} station. It is shut. The iron and planks are in your bag: talk to the stationmaster, watch the first train come in, then talk to him again and ride${other ? ' to ' + other.name : ''}.`, 'good'); }, 900); } catch (e) { if (f) f.style.opacity = 0; console.warn(e); UI.toast('The shortcut could not set the station up: ' + e, 'bad'); } }, 1600); }
+  /* ---- v337: what comes out of an engine. m = [across, up, along] in the model's own measure, turned into the world from where the engine stands ---- */
+  function trainStacks() { const wid = world.preset.id; return wid === 'halo' ? [[-0.34, 2.42, -0.95], [0.34, 2.42, -0.95]] : wid === 'moon' ? [] : [[0, 1.95, 0.8]]; }
+  function trainOn(loco, m) { const fx = Math.sin(loco.yaw), fz = Math.cos(loco.yaw), rx = Math.cos(loco.yaw), rz = -Math.sin(loco.yaw); return [loco.x + (fx * m[2] + rx * m[0]) * TS, loco.y + m[1] * TS, loco.z + (fz * m[2] + rz * m[0]) * TS]; }
+  function trainFx(loco, kind, n, size, o) { const wid = world.preset.id, fx = Math.sin(loco.yaw), fz = Math.cos(loco.yaw), rx = Math.cos(loco.yaw), rz = -Math.sin(loco.yaw);
+    if (kind === 'puff') { const LIGHT = wid === 'halo' ? [0.26, 0.24, 0.25] : [0.86, 0.86, 0.89], DARK = wid === 'halo' ? [0.12, 0.11, 0.12] : [0.56, 0.56, 0.6]; for (const m of trainStacks()) { const q = trainOn(loco, m); Hazards.smoke(q[0], q[1], q[2], n, Math.random() < 0.35 ? DARK : LIGHT, size || 0.5, o); } }
+    else if (kind === 'jets') { if (wid === 'moon') { for (const sd of [-1, 1]) { const q = trainOn(loco, [sd * 0.3, 0.4, 0.6]); Hazards.sparks(q[0], q[1], q[2], n * 2, [0.5, 0.98, 1.0], 2.2); } return; } /* the Glide has no steam: light spills from under her */
+      for (const sd of [-1, 1]) { const q = trainOn(loco, [sd * 0.5, 0.4, 0.75]); Hazards.smoke(q[0], q[1], q[2], n, [0.97, 0.97, 0.99], 0.5, { vx: rx * sd * 5 + fx * 1.5, vz: rz * sd * 5 + fz * 1.5, vy: 0.5, rise: 0.7, drag: 2.4, dur: 1.9, spread: 1.4 }); } } /* the cylinders blown clear: white steam out sideways at the wheels */
+    else if (kind === 'whistle') { if (wid === 'moon') return; const q = trainOn(loco, [0.18, 1.7, -0.55]); Hazards.smoke(q[0], q[1], q[2], n, [0.98, 0.98, 1.0], 0.3, { vy: 6, rise: 1.4, drag: 1.2, dur: 1.2, spread: 0.5 }); } /* a white feather off the cab roof when she whistles */
+    else if (kind === 'brake') { if (wid === 'moon') return; for (const sd of [-1, 1]) for (const z of [-0.8, -0.2, 0.45]) { const q = trainOn(loco, [sd * 0.2, 0.03, z]); Hazards.sparks(q[0], q[1], q[2], n, [1.0, 0.75, 0.3], 2.4); } } }
+  /* a place for a film camera: the first of the wished spots that is in open air and can see what it is meant to be looking at */
+  const camOpen = (x, y, z) => { const b = world.getBlock(Math.floor(x), Math.floor(y), Math.floor(z)); return b === B.AIR || (!isSolid(b) && b !== B.LAMP && b !== B.FENCE && b !== B.PALISADE && !isLeaf(b)); };
+  const camSees = (c, t) => { const d = Math.hypot(t[0] - c[0], t[1] - c[1], t[2] - c[2]), n = Math.ceil(d / 0.4); for (let i = 1; i < n - 2; i++) { const k = i / n; if (!camOpen(c[0] + (t[0] - c[0]) * k, c[1] + (t[1] - c[1]) * k, c[2] + (t[2] - c[2]) * k)) return false; } return true; };
+  const pickCam = (cands, look) => { for (const c of cands) if (camOpen(c[0], c[1], c[2]) && camOpen(c[0], c[1] - 0.6, c[2]) && camSees(c, look)) return c; for (const c of cands) if (camOpen(c[0], c[1], c[2]) && camOpen(c[0], c[1] - 0.6, c[2])) return c; return cands[cands.length - 1]; };
+  /* the starting signal: a post just inside the gate the line leaves by. Its arm is level and its lamp red while the station is shut; the arm goes up and the lamp green once the line is open.
+     It is the thing you see change when you mend a station: you threw the lever, and that is the lever's other end. */
+  const sigS = (P) => P.room - 1.0, SIG_P = 2.2; /* beside the gate, on the platform's side of the line, clear of every place the film stands a camera */
+  function signalMesh(clear) { const wid = world.preset.id; return R.entityMesh('signal:' + wid + ':' + (clear ? 1 : 0), (mb) => {
+    const iron = wid === 'halo' ? [0.3, 0.18, 0.12] : [0.18, 0.18, 0.21], post = wid === 'moon' ? [0.84, 0.88, 0.95] : wid === 'halo' ? [0.46, 0.3, 0.2] : [0.93, 0.92, 0.87], red = [0.84, 0.14, 0.12], wht = [0.95, 0.94, 0.9], lampC = clear ? [0.3, 1.0, 0.45] : [1.0, 0.22, 0.16];
+    mb.box(-0.26, 0, -0.26, 0.26, 0.16, 0.26, iron); mb.tube([[0, 0.12, 0], [0, 4.3, 0]], [0.1, 0.075], post, { segs: 8, cap0: 'flat', cap1: 'flat' }); mb.tube([[0, 0.12, 0], [0, 1.05, 0]], [0.115, 0.115], iron, { segs: 8, cap0: 'flat', cap1: 'flat' }); mb.ball(0, 4.42, 0, 0.12, iron);
+    for (let y = 1.3; y < 3.3; y += 0.4) mb.box(-0.18, y, -0.02, 0.18, y + 0.035, 0.02, iron); /* the lamp-man's rungs */
+    const a = clear ? 0.8 : 0, c = Math.cos(a), sn = Math.sin(a), pt = (d, w, z) => [d * c - w * sn, 3.9 + d * sn + w * c, z];
+    for (const z of [0.13, -0.13]) { mb.plate([pt(-0.2, -0.12, z), pt(1.3, -0.15, z), pt(1.3, 0.15, z), pt(-0.2, 0.12, z)], 0.035, red); mb.plate([pt(0.86, -0.155, z * 1.25), pt(1.04, -0.155, z * 1.25), pt(1.04, 0.155, z * 1.25), pt(0.86, 0.155, z * 1.25)], 0.02, wht); } /* the arm, the same on both faces, a white band near its end */
+    mb.tube([[0, 3.9, -0.2], [0, 3.9, 0.2]], [0.07, 0.07], iron, { segs: 7, cap0: 'flat', cap1: 'flat' }); /* its pivot */
+    mb.box(-0.15, 3.3, -0.17, 0.15, 3.6, 0.17, iron); for (const z of [0.2, -0.2]) mb.ball(0, 3.45, z, 0.1, lampC, { emis: true, n: 2 }); /* the lamp, lit to both sides */
+  }); }
+  function signalEnt(v) { try { if (!v || !v.R || v.type !== 'land') return null; const rl = layout(v).rail; if (!rl) return null; const P = trainPath(v, rl), ps = Math.sign(rl.plat - rl.line) || 1, s0 = sigS(P), al = rl.along0 + 0.5 + rl.sgn * s0, x = rl.ax ? al : rl.line + 0.5 + ps * SIG_P, z = rl.ax ? rl.line + 0.5 + ps * SIG_P : al;
+      const run = trains.get(v.id), clear = !!trainOf(v) && !(run && run.sig === false), dx = rl.ax ? 0 : ps, dz = rl.ax ? ps : 0; /* the arm stands out away from the track */
+      return { x, y: rl.y, z, yaw: Math.atan2(-dz, dx), scale: 1, hover: 0, skyMul: 1, mesh: signalMesh(clear), model: { height: 4.5, radius: 0.3 }, isStatue: true }; } catch (e) { return null; } }
+  /* ---- the first train into a station you have mended ----
+     v337 (Dude, 23 Dec: "when the train pulls in, there's nothing spectacular. It's just like, okay, the train's here ... Make a big thing out of it. You just activated the train").
+     It was six seconds from one fixed camera. It is a film in five shots now, and every one of them is something you caused:
+       the signal's arm goes up and its lamp turns green, and the station bell rings;
+       smoke comes over the wall from down the line, and she whistles;
+       she comes in through the gate under a column of smoke, the ground shaking, and the camera turns with her as she passes;
+       brakes, a great cloud of white steam across the platform, and everyone in the town going up;
+       and the camera climbs over her standing at the platform, with the name of the station across the screen and the hero's riff.
+     She backs in, coach first, so that she stands facing the gate ready to pull out: a dead-end station, and she has no way to turn. */
   function trainFilm(v) {
-    const rl = trainOf(v); if (!rl || trains.has(v.id)) return false; if (typeof UI !== 'undefined' && UI.closePanel) { try { UI.closePanel(); } catch (e) {} } const p = G.player, cam = filmCam(v, rl, p);
-    const folk = (v.npcs || []).filter(n => !n.hidden && n.y != null && Math.hypot(n.x - cam.lx, n.z - cam.lz) < 9).sort((a, b) => Math.hypot(a.x - cam.x, a.z - cam.z) - Math.hypot(b.x - cam.x, b.z - cam.z)).slice(0, 3), W = (al, pp) => rl.ax ? [al, rl.line + 0.5 + pp] : [rl.line + 0.5 + pp, al];
-    const spot = (i) => () => { const n = folk[i]; if (n) return [n.x, n.y + 2.4, n.z]; const [x, z] = W(rl.along0 + 0.5 + rl.sgn * (i * 2 - 1), cam.side * 2.4); return [x, rl.y + 2.4, z]; };
-    openRailGate(v, rl); p.frozen = true; p.wasThird = G.thirdPerson; G.thirdPerson = true;
-    trains.set(v.id, { t: 0, off: 30, from: 30, dur: 6.2, puffT: 0, arrive: true, cam, whistle: 0.5, lines: [{ t: 0.9, at: spot(0), text: RIDE() === 'Glide' ? 'Look. The beam is lit!' : RIDE() === 'Rig' ? 'Hear that? That is her horn!' : 'Listen. That is her whistle!' }, { t: 2.6, at: spot(1), text: 'The line is open again.' }, { t: 4.3, at: spot(2), text: `First ${RIDE()} into ${v.name} in years.` }],
-      done: () => { p.frozen = false; if (p.wasThird != null) { G.thirdPerson = p.wasThird; p.wasThird = null; } G.cutCam = null; UI.toast(`${v.name} station is open. Talk to the stationmaster to ride.`, 'good'); } });
+    const rl = trainOf(v); if (!rl || trains.has(v.id)) return false; try { if (UI.closePanel) UI.closePanel(); } catch (e) {}
+    const p = G.player, P = trainPath(v, rl), ps = Math.sign(rl.plat - rl.line) || 1, room = P.room, g = room + 1.74, wid = world.preset.id, ride = RIDE();
+    const Wp = (s0, perp, up) => { const al = rl.along0 + 0.5 + rl.sgn * s0; return rl.ax ? [al, rl.y + up, rl.line + 0.5 + perp] : [rl.line + 0.5 + perp, rl.y + up, al]; };
+    const run = { t: 0, off: g + 30, dur: 1e9, puffT: 0, arrive: true, cine: 1, hide: true, sig: false, speed: 0,
+      prof: (T) => T < 2.6 ? g + 30 : T < 6.2 ? g + 30 - 27 * ((T - 2.6) / 3.6) : T < 11.2 ? (g + 3) * Math.pow(1 - (T - 6.2) / 5, 2.2) : 0 }; /* held out of sight; then in at a run; then she slows all the way from the gate to the buffers */
+    const locoAt = (up) => { const q = P.at(LOCO_D + run.off); return [q.x, q.y + up, q.z]; }, loco = () => trainPieces(v)[0];
+    const s0 = sigS(P), sigPt = Wp(s0, ps * SIG_P, 3.7), gate = Wp(room, 0, 1.9);
+    const camA = pickCam([Wp(s0 - 3.6, ps * 3.6, 2.2), Wp(s0 - 4.2, ps * 1.2, 2.0), Wp(s0 - 3.2, -ps * 2.6, 2.1), Wp(s0 - 4.5, 0, 2.6), Wp(s0 - 2.5, ps * 5, 2.8)], sigPt);
+    const camB = pickCam([Wp(-1, -ps * 5, 5.6), Wp(1.5, -ps * 4, 6.4), Wp(2, -ps * 3, 7.5), Wp(room - 8, 0, 4.8)], Wp(room, 0, 6.5));
+    const camC = pickCam([Wp(room - 2.5, -ps * 3.2, 1.1), Wp(room - 2.5, -ps * 2.4, 1.3), Wp(room - 3.6, -ps * 4.2, 1.6), Wp(room - 2.2, ps * 2.7, 1.5), Wp(room - 4, -ps * 2.2, 2.5)], gate);
+    const camD = pickCam([Wp(Math.min(room - 1.4, 10.2), ps * 3.1, 1.7), Wp(9.0, ps * 3.7, 2.1), Wp(7.0, ps * 2.0, 2.75), Wp(9.5, -ps * 3.0, 1.7), Wp(8.5, -ps * 4, 2.6)], Wp(4.6, 0, 2.0));
+    /* the last shot: low off her front quarter on the open side, then up and back until the whole train and the station behind it are in the picture */
+    const sE = Math.min(room - 1.6, LOCO_D + 6.5), eAt = (k) => Wp(sE, -ps * (4.2 + 2.4 * k), 1.2 + 3.0 * k), eLook = Wp(4.2, 0, 2.1), eOk = [0, 0.5, 1].every(k => { const c = eAt(k); return camOpen(c[0], c[1], c[2]) && camSees(c, eLook); }), fc = filmCam(v, rl, p);
+    const folk = (v.npcs || []).filter(n => !n.hidden && n.y != null && Math.hypot(n.x - camD[0], n.z - camD[2]) < 16).sort((a, b) => Math.hypot(a.x - camD[0], a.z - camD[2]) - Math.hypot(b.x - camD[0], b.z - camD[2])).slice(0, 3);
+    const bubble = (i, text) => { const n = folk[i]; if (n) say(n.x, n.y + 2.4, n.z, text, 2.6, n); else { const q = Wp(i * 2 + 1, ps * 2.4, 3.4); say(q[0], q[1], q[2], text, 2.6); } };
+    const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], done1 = {}, at = (key, cond, fn) => { if (cond && !done1[key]) { done1[key] = 1; try { fn(); } catch (e) { console.warn('train film:', e.message); } } };
+    const crowd = (ms) => { const now = performance.now(), c = Wp(LOCO_D - 1.5, 0, 0); for (const n of v.npcs || []) if (!n.hidden && Math.hypot(n.x - c[0], n.z - c[2]) < 36) { n.cheerT = now + ms + Math.random() * 1500; n.cheerAt = { x: c[0], z: c[2] }; } };
+    const paper = () => { for (const s1 of [0, 3, 6]) { const q = Wp(s1, ps * 2.2, 3.6); Hazards.confetti(q[0], q[1], q[2], 26, 2.6); } };
+    const horn = () => UI.sfx(wid === 'moon' ? 'glide' : wid === 'halo' ? 'righorn' : 'steamwhistle');
+    const T0 = { A: 0, B: 2.6, C: 6.2, D: 10.0, E: 13.0 }; let jetT = 0;
+    const beats = [
+      { run: () => { openRailGate(v, rl); trains.set(v.id, run); G.hideMe = false; } },
+      { shot: () => ({ cam: camA, look: sigPt }), secs: 2.6, plain: true, mood: 'free', flash: [ride === 'Glide' ? 'The beacon goes green. First time in years.' : 'The signal goes up. First time in years.'],
+        tick: (t) => { run.t = T0.A + t; at('clack', t > 0.9, () => { run.sig = true; UI.sfx('clack'); }); at('bell', t > 1.35, () => UI.sfx('bell')); } },
+      { shot: () => ({ cam: camB, look: locoAt(6.5) }), secs: 3.6, plain: true, flash: [ride === 'Glide' ? 'Light, down the line.' : 'Smoke, down the line.'],
+        tick: (t) => { run.hide = false; run.t = T0.B + t; at('horn1', t > 0.6, () => { horn(); const l = loco(); if (l) trainFx(l, 'whistle', 6); }); at('say0', t > 1.2, () => bubble(0, ride === 'Glide' ? 'Look. The beam is lit!' : ride === 'Rig' ? 'Hear that? That is her horn!' : 'Listen. That is her whistle!')); at('crowd0', t > 1.4, () => crowd(16000)); } },
+      { shot: (t) => ({ cam: camC, look: lerp3(gate, locoAt(1.9), U.smooth(U.clamp((t - 1.1) / 1.2, 0, 1))) }), secs: 3.8, plain: true,
+        tick: (t, dt) => { run.hide = false; run.t = T0.C + t; if (t > 1.0 && t < 3.1) G.shake = Math.max(G.shake || 0, 0.32); at('rumble', t > 1.0, () => UI.sfx('rumble')); at('horn2', t > 1.5, () => { UI.sfx(wid === 'moon' ? 'glide' : wid === 'halo' ? 'righorn' : 'whistle'); const l = loco(); if (l) trainFx(l, 'whistle', 5); });
+          at('brake', t > 2.5, () => UI.sfx('brake')); if (t > 2.5) { jetT -= dt; if (jetT <= 0) { jetT = 0.09; const l = loco(); if (l) trainFx(l, 'brake', 1); } } at('say1', t > 2.6, () => bubble(1, 'The line is open again.')); } },
+      { shot: () => ({ cam: camD, look: Wp(4.8, 0, 2.0) }), secs: 3.0, plain: true,
+        tick: (t, dt) => { run.hide = false; run.t = T0.D + t; at('steam', t > 1.15, () => { if (wid !== 'moon') UI.sfx('steam'); }); if (t > 1.15 && t < 2.5) { jetT -= dt; if (jetT <= 0) { jetT = 0.055; const l = loco(); if (l) trainFx(l, 'jets', 2); } }
+          at('cheer', t > 1.3, () => { UI.sfx('cheer'); crowd(12000); paper(); }); at('say2', t > 1.7, () => bubble(2, `First ${ride} into ${v.name} in years.`)); } },
+      { shot: (t) => { const k = U.smooth(Math.min(1, t / 4.8)); return { cam: eOk ? eAt(k) : [fc.x, fc.y - 0.5 + k * 1.6, fc.z], look: eLook }; }, secs: 4.8, plain: true,
+        tick: (t) => { run.hide = false; run.t = T0.E + t; at('unlock', t > 0.2, () => UI.unlock(`${v.name} Station`, `The ${ride === 'train' ? 'line' : ride} is running. Any open station, any time.`, { kicker: ride === 'Glide' ? 'The Glide is lit' : ride === 'Rig' ? 'The Rig is rolling' : 'The railway is running', now: true, secs: 4.1 })); at('paper2', t > 1.4, paper); at('horn3', t > 2.6, horn); } },
+    ];
+    const ok = Cine.play(beats, () => { trains.delete(v.id); G.hideMe = false; crowd(3500); UI.toast(`${v.name} station is open. Talk to the stationmaster to ride.`, 'good'); });
+    if (!ok) { trains.delete(v.id); return false; }
     return true;
   }
   function trainArrive(v) { const p = G.player; if (p.wasThird != null) { G.thirdPerson = p.wasThird; p.wasThird = null; } G.cutCam = null; G.hideMe = false; trains.delete(v.id); }
@@ -22042,11 +22115,12 @@ const Village = (() => {
   }
   function entities() {
     const out = [];
-    if (active) out.push(...trainPieces(active), ...ferryPieces(active));
+    if (active) { out.push(...trainPieces(active), ...ferryPieces(active)); const sg = signalEnt(active); if (sg) out.push(sg); }
     if (active && (active.style === 'halo' || G.wallDressOn)) { const wm = wallDress(active); /* parked: not yet checked by eye, and the Moon and Halo are to get shapes of their own */ if (wm) out.push({ x: active.x + 0.5, y: active.y, z: active.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, wide: wallRadius(state(active.id)) + 6, mesh: wm }); } /* judged by its edge, not its middle: a city's wall is a long way from its square */
     if (active && typeof Signs !== 'undefined') { try { { const st0 = state(active.id), P0 = partOf(st0); out.push(...Signs.forTown(active, layout(active), !!st0.freed || P0.shops, { part: !st0.freed && (st0.gangOut || []).length > 0, retaken: !st0.freed && !!st0.retakenOnce })); } } catch (e) {} } /* v165: a trade sign by every shop door */
     if (active) {
-      for (const n of active.npcs) if (!n.hidden) out.push({ x: n.x, y: n.y, z: n.z, yaw: n.yaw, model: n.model, mesh: n.mesh, scale: n.scale || 1, hover: 0, skyMul: 1, src: n });
+      const nowC = performance.now(); /* v337: a town can go up: everyone who is cheering hops on the spot and faces what they are cheering */
+      for (const n of active.npcs) if (!n.hidden) { const ch = n.cheerT > nowC; out.push({ x: n.x, y: n.y, z: n.z, yaw: ch && n.cheerAt ? Math.atan2(n.cheerAt.x - n.x, n.cheerAt.z - n.z) : n.yaw, model: n.model, mesh: n.mesh, scale: n.scale || 1, hover: ch ? Math.abs(Math.sin(nowC / 105 + n.x * 3)) * 0.3 : 0, skyMul: 1, src: n }); }
       if (active.gang && !state(active.id).freed) for (const g of active.gang) { g.yaw = Math.atan2(G.player.x - g.x, G.player.z - g.z); g.y = standY(g.x, g.y, g.z) ?? g.y; out.push(g); } /* the ones waiting their turn stand behind the first and watch you */
       for (const g of active.guardEnts) if (g.kin.hp > 0) out.push({ x: g.x, y: g.y, z: g.z, yaw: g.yaw, model: g.model, mesh: g.mesh, scale: 1, hover: (g.model.hover || 0) + (g.leap || 0) + (g.hitT > 0 ? Math.sin(g.hitT * 60) * 0.08 : 0), skyMul: 1, isMount: true, src: g });
       for (const g of active.guardEnts) if (g.hitT > 0) g.hitT -= 0.016;
@@ -22162,7 +22236,7 @@ const Village = (() => {
       for (let d = -6; d <= room + 1; d++) for (let k = -2; k <= 2; k++) for (let y = 0; y <= 4; y++) { const a = rl.along0 + rl.sgn * d, x = U.mod(rl.ax ? a : rl.line + k, WORLD_W), z = U.mod(rl.ax ? rl.line + k : a, WORLD_W), b = fin.get(x + ',' + (rl.y + y) + ',' + z); if (b != null && b !== B.AIR && b !== -1) { const key = 'k' + k + ' y' + y + ' ' + BLOCKS[b].name; (hits[key] = hits[key] || []).push(d); } }
       const perp = (rl.plat - rl.line); out.push({ name: v.name, style: v.style, R: v.R, wr, room, platSide: perp, hits: Object.fromEntries(Object.entries(hits).map(([k, a]) => [k, Math.min(...a) + '..' + Math.max(...a) + ' n' + a.length])) }); }
     return out; }
-  return { _trainPieces: (v) => trainPieces(v), _trainHold: (v, off) => { if (off == null) trains.delete(v.id); else trains.set(v.id, { t: 0, off, wait: 1e9, dur: 1e9, puffT: 1e9 }); }, _trainPath: (v) => trainPath(v, layout(v).rail), _railReport: railReport, designerStation, _layout: (v) => layout(v), _trails: () => { if (!TRAILS) trailWear(0, 0); return TRAILS; }, breachLabel, breachTap, say, gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
+  return { _trainFilm: (v) => trainFilm(v), _trainPieces: (v) => trainPieces(v), _trainHold: (v, off) => { if (off == null) trains.delete(v.id); else trains.set(v.id, { t: 0, off, wait: 1e9, dur: 1e9, puffT: 1e9 }); }, _trainPath: (v) => trainPath(v, layout(v).rail), _railReport: railReport, designerStation, _layout: (v) => layout(v), _trails: () => { if (!TRAILS) trailWear(0, 0); return TRAILS; }, breachLabel, breachTap, say, gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
     get def() { return active ? { x: active.x, y: active.y, z: active.z } : null; }, set def(v) { restoreStart(v); }, get active() { return active; }, get boss() { return active ? active.boss : null; }, get elder() { return active ? active.elder : null; }, get walking() { return !!walkState; }, get fisher() { return fisher; } };
 })();
 
@@ -23170,7 +23244,7 @@ const Battle = (() => {
   function move0(k) { return KIN.moves(k)[0]; }
   function fxAt(elem, t, k) { fx.length = 0; spr.length = 0; G.fxHold = null; if (elem == null) return; playMove(mineE, wildE, SIGFX[elem] ? { elem: 'Light', kind: 'spec', sig: elem } : { elem, kind: 'spec', tech: k === true }, true); for (const L of [fx, spr]) for (let i = L.length - 1; i >= 0; i--) { L[i].t += t; if (L[i].t > L[i].dur) L.splice(i, 1); } G.fxHold = 1; } /* test: an element's attack, stopped t seconds in */
   function fxTest(elem, kind, tech, hit) { if (!mineE || !wildE) return -1; return kind === 'util' ? (playUtil(mineE, { name: elem }), 0) : playMove(mineE, wildE, { elem, kind, tech: tech === true, fx: typeof tech === 'string' ? tech : undefined }, hit !== false); } // test hook
-  return { _catchFilm: (f) => catchFilm(f), get surge() { return { on: !!surgeK, mine: surged(mine), shield: surgeShield, n: surgeN(), busy, active }; }, cantLink, _cd: { wait: cdWait, heal: healAmt, use: (k, n) => { cdOf(k).at[n] = turn; }, tick: () => ++turn, pick: () => wildChoose() }, get bossFight() { return !!(active && wildE && (bossKin() || wildE.finalBoss || wildE.isLegend || wildE.isApex || wildE.isMythic || wildE.isWarden || wildE.isLabBoss)); }, get net() { return snareState && snareState.net; }, fxTest, init, start, _end: (r) => end(r), tick, camera, fxEntities, fxSprites, artReady, sigReady, sigArt, fxAt, get fxSound() { return soundDone; }, spawnFx, calcDamage, dodges, abort, get active() { return active; }, get mineEntity() { return mineE; }, get wildEntity() { return wildE; } };
+  return { _armGlow: () => { glowArm = true; }, _catchFilm: (f) => catchFilm(f), get surge() { return { on: !!surgeK, mine: surged(mine), shield: surgeShield, n: surgeN(), busy, active }; }, cantLink, _cd: { wait: cdWait, heal: healAmt, use: (k, n) => { cdOf(k).at[n] = turn; }, tick: () => ++turn, pick: () => wildChoose() }, get bossFight() { return !!(active && wildE && (bossKin() || wildE.finalBoss || wildE.isLegend || wildE.isApex || wildE.isMythic || wildE.isWarden || wildE.isLabBoss)); }, get net() { return snareState && snareState.net; }, fxTest, init, start, _end: (r) => end(r), tick, camera, fxEntities, fxSprites, artReady, sigReady, sigArt, fxAt, get fxSound() { return soundDone; }, spawnFx, calcDamage, dodges, abort, get active() { return active; }, get mineEntity() { return mineE; }, get wildEntity() { return wildE; } };
 })();
 
 </script>
@@ -23634,8 +23708,14 @@ const Hazards = (() => {
     G.shake = 0.6;
   }
   function puff(x, y, z, n, col) { for (let i = 0; i < n; i++) fx.push({ x: x + (Math.random() - 0.5) * 1.6, y, z: z + (Math.random() - 0.5) * 1.6, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4, vz: (Math.random() - 0.5) * 3, t: 0, dur: 0.6 + Math.random() * 0.5, col, size: 0.12 + Math.random() * 0.14 }); }
-  // smoke: a soft grey puff that rises slowly and thins out (chimneys, the train)
-  function smoke(x, y, z, n, col = [0.72, 0.72, 0.75], size = 0.3) { for (let i = 0; i < n; i++) fx.push({ x: x + (Math.random() - 0.5) * 0.25, y: y + (Math.random() - 0.5) * 0.2, z: z + (Math.random() - 0.5) * 0.25, vx: (Math.random() - 0.5) * 0.6, vy: 0.9 + Math.random() * 0.8, vz: (Math.random() - 0.5) * 0.6, t: 0, dur: 1.3 + Math.random() * 0.9, col, size: size * (0.8 + Math.random() * 0.5) }); }
+  /* smoke: round puffs that rise, swell as they go and thin away (the train).
+     v337 (Dude, 23 Dec: "have smoke at the front of it, like smoke coming out of it ... when the train pulls in there's nothing spectacular"). There always was smoke, and nobody ever saw it:
+     each puff was a grey cube the size of an apple, and it fell under the same gravity as the dust, so it dropped out of the chimney and was gone under the wheels. A puff is a cloud now: it goes up, it grows, it drifts.
+     o: { vx, vy, vz: the shove it starts with, rise: how fast it ends up climbing, drag, dur, spread, g0: how big it is as it leaves, as a part of its full size } */
+  function smoke(x, y, z, n, col = [0.72, 0.72, 0.75], size = 0.3, o) { o = o || {}; const sp = o.spread == null ? 1 : o.spread; for (let i = 0; i < n; i++) { if (fx.length > 420) break; fx.push({ x: x + (Math.random() - 0.5) * 0.3 * sp, y: y + (Math.random() - 0.5) * 0.2 * sp, z: z + (Math.random() - 0.5) * 0.3 * sp, vx: (o.vx || 0) + (Math.random() - 0.5) * 0.7, vy: (o.vy == null ? 2.4 : o.vy) * (0.8 + Math.random() * 0.4), vz: (o.vz || 0) + (Math.random() - 0.5) * 0.7, t: 0, dur: (o.dur || 2.6) * (0.75 + Math.random() * 0.5), col, size: size * (0.8 + Math.random() * 0.5), ball: true, rise: o.rise == null ? 0.9 : o.rise, drag: o.drag == null ? 0.9 : o.drag, g0: o.g0 || 0.3, sd: Math.random() * 6.283 }); } }
+  /* confetti: scraps of coloured paper thrown up, that flutter down slowly (an unlock, a crowd on a platform) */
+  const CONF = [[1.0, 0.84, 0.42], [1.0, 0.42, 0.37], [0.42, 0.84, 1.0], [0.55, 0.89, 0.55], [1, 1, 1], [0.77, 0.61, 1.0]];
+  function confetti(x, y, z, n, spread = 2) { for (let i = 0; i < n; i++) { if (fx.length > 420) break; const a = Math.random() * 6.283, sp = spread * (0.3 + Math.random()); fx.push({ x: x + (Math.random() - 0.5) * 0.6, y: y + (Math.random() - 0.5) * 0.4, z: z + (Math.random() - 0.5) * 0.6, vx: Math.cos(a) * sp, vy: 3.5 + Math.random() * 4, vz: Math.sin(a) * sp, t: 0, dur: 2.4 + Math.random() * 1.6, col: CONF[i % CONF.length], size: 0.5 + Math.random() * 0.4, conf: true, sd: Math.random() * 6.283 }); } }
   // sparks: a tight burst from a hit, bright and short, every way at once with a little lift
   function sparks(x, y, z, n, col, spread = 3.5) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, el = (Math.random() - 0.3) * 1.2; const sp = spread * (0.5 + Math.random()); fx.push({ x: x + (Math.random() - 0.5) * 0.2, y: y + (Math.random() - 0.5) * 0.2, z: z + (Math.random() - 0.5) * 0.2, vx: Math.cos(a) * Math.cos(el) * sp, vy: Math.sin(el) * sp + 1.5, vz: Math.sin(a) * Math.cos(el) * sp, t: 0, dur: 0.18 + Math.random() * 0.2, col, size: 0.06 + Math.random() * 0.06, emis: true }); } }
 
@@ -23705,7 +23785,7 @@ const Hazards = (() => {
     }
   }
   function update(dt, p, inBattle) {
-    for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; f.x += f.vx * dt; f.z += f.vz * dt; f.vy -= 9 * dt; f.y += f.vy * dt; if (f.t > f.dur) fx.splice(i, 1); }
+    for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; f.x += f.vx * dt; f.z += f.vz * dt; if (f.ball) { const k = Math.exp(-f.drag * dt); f.vx *= k; f.vz *= k; f.vy += (f.rise - f.vy) * Math.min(1, dt * 1.6); } /* smoke is lighter than air: it slows to a steady climb */ else if (f.conf) { f.vy -= 9 * dt; if (f.vy < -1.3) f.vy = -1.3; const k = Math.exp(-1.6 * dt); f.vx = f.vx * k + Math.sin(f.t * 6 + f.sd) * 0.9 * dt; f.vz = f.vz * k + Math.cos(f.t * 5 + f.sd) * 0.9 * dt; } /* paper: up fast, down slowly, side to side */ else f.vy -= 9 * dt; f.y += f.vy * dt; if (f.t > f.dur) fx.splice(i, 1); }
     if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 1.5);
     if (!world.preset.worms && !world.preset.ringfall) return;
     if (inBattle || Dialogue.active() || p.flying || p.frozen || UI.panelOpen) return;
@@ -23726,6 +23806,11 @@ const Hazards = (() => {
     }
     for (const s of shards) if (s.t > s.warn - 1.2 && !s.done) out.push({ x: s.x, y: s.y, z: s.z, yaw: s.t * 7, scale: 1.2, hover: 0, skyMul: 1, isFx: true, mesh: R.entityMesh('shard', (mb) => { mb.box(-0.3, -0.5, -0.3, 0.3, 0.5, 0.3, [1.0, 0.94, 0.75], 1, true); mb.box(-0.15, 0.5, -0.15, 0.15, 1.6, 0.15, [1.0, 0.8, 0.4], 1, true); }), model: { height: 1 } });
     for (const f of fx) {
+      if (f.ball) { /* a puff: three lumps run together so it reads as a cloud and not a ball; small as it leaves the chimney, full size a third of the way through its life, then thinning to nothing */
+        const u = f.t / f.dur, g = f.g0 + (1 - f.g0) * Math.min(1, u / 0.3) + 0.4 * u, fade = u > 0.5 ? Math.max(0, 1 - (u - 0.5) / 0.5) : 1; /* solid while it is young, then it goes thin and you see through it */
+        out.push({ x: f.x, y: f.y, z: f.z, yaw: f.sd + f.t * 0.5, alpha: fade < 1 ? Math.pow(fade, 0.8) * 0.95 : undefined, scale: Math.max(0.01, f.size * 2.3 * g), hover: 0, skyMul: 1, isFx: true, noOutline: true, noShadow: true, mesh: R.entityMesh('hpuff:' + f.col.join(','), (mb) => { const c = f.col, d = [c[0] * 0.88, c[1] * 0.88, c[2] * 0.9]; mb.ball(0, 0, 0, 0.42, c, { n: 2 }); mb.ball(0.28, 0.12, 0.1, 0.3, c, { n: 2 }); mb.ball(-0.24, -0.06, 0.16, 0.32, d, { n: 2 }); mb.ball(0.02, 0.2, -0.26, 0.28, c, { n: 2 }); }), model: { height: 1 } });
+        continue; }
+      if (f.conf) { const u = f.t / f.dur; out.push({ x: f.x, y: f.y, z: f.z, yaw: f.sd + f.t * 9, scale: f.size * (u > 0.8 ? (1 - u) / 0.2 : 1) * (0.55 + 0.45 * Math.abs(Math.cos(f.t * 8 + f.sd))), hover: 0, skyMul: 1, isFx: true, noOutline: true, noShadow: true, mesh: R.entityMesh('hconf:' + f.col.join(','), (mb) => mb.box(-0.11, -0.012, -0.07, 0.11, 0.012, 0.07, f.col, 1, true)), model: { height: 1 } }); continue; }
       if (f.emis) { // a spark: a bright streak along its flight, gone in a blink
         out.push({ x: f.x, y: f.y, z: f.z, yaw: Math.atan2(f.vx, f.vz), scale: Math.max(0.01, f.size * 6 * (1 - f.t / f.dur)), hover: 0, skyMul: 1, isFx: true, noOutline: true, noShadow: true, mesh: R.entityMesh('hspark:' + f.col.join(','), (mb) => { mb.box(-0.03, -0.03, -0.16, 0.03, 0.03, 0.16, f.col, 1, true); mb.box(-0.06, -0.06, -0.05, 0.06, 0.06, 0.05, [1, 1, 1], 1, true); }), model: { height: 1 } });
         continue;
@@ -23740,7 +23825,7 @@ const Hazards = (() => {
     for (const s of shards) if (!s.done) { const u = s.t / s.warn; out.push({ data: R.ringLines(s.x, s.gy + 0.05, s.z, 2.6), color: [1, 0.55, 0.1, 0.9] }); out.push({ data: R.ringLines(s.x, s.gy + 0.08, s.z, 2.6 * (1 - u) + 0.2), color: [1, 0.2, 0.1, 0.95] }); }
     return out;
   }
-  return { init, update, entities, lines, sparks, puff, smoke, get worms() { return worms; }, get shards() { return shards; } };
+  return { init, update, entities, lines, sparks, puff, smoke, confetti, get worms() { return worms; }, get shards() { return shards; } };
 })();
 
 </script>
@@ -25975,14 +26060,17 @@ const Music = (() => {
   function recPause(r, secs) { if (!r || !r.gain) return; ramp(r.gain, 0, secs); const el = r.el, src = r.src; if (src) { r.at = ctx.currentTime - r.t0; r.src = null; }
     setTimeout(() => { try { if (src) { src.stop(); src.disconnect(); } if (el && r.mode === 'element' && rec !== r) el.pause(); /* unless it was asked for again meanwhile */ } catch (e) { /* already stopped */ } }, secs * 1000 + 80); if (rec === r) rec = null; }
   function stop() { if (cur) { fadeOut(cur, 0.8); cur = null; } if (timer) { clearInterval(timer); timer = null; } if (rec) recPause(rec, 0.8); }
-  function update(name, key) { want = name; wantRec = key || null; if (!enabled) return;
+  /* v337: the engine can be asleep (a phone only lets sound start inside a tap). Ask it to wake every time the game asks for music, and again on every tap (UI calls kick): it used to be asked only while a generated mood was playing,
+     so once a recorded track took over nothing asked again and the music sat silent until some other sound happened to be played inside a tap */
+  function kick() { try { if (!ctx) { if (enabled && (want || wantRec)) update(want, wantRec); return; } if (ctx.state !== 'running') ctx.resume().catch(() => {}); if (rec && rec.mode === 'element' && rec.el && rec.el.paused) { const pr = rec.el.play(); if (pr && pr.catch) pr.catch(() => {}); } } catch (e) {} }
+  function update(name, key) { want = name; wantRec = key || null; if (!enabled) return; if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
     if (key) { const r = recLoad(key); if (r.state === 'ready') { recPlay(key); return; } if (r.state === 'loading' && rec) return; /* still fetching: the track that is playing carries on */ }
     if (rec) recPause(rec, 1.4);
     if (name && (!cur || cur.name !== name)) play(name); }
   function setEnabled(v) { enabled = !!v; try { localStorage.setItem('stratakin-music', enabled ? '1' : '0'); } catch (e) {} if (!enabled) stop(); else if (want || wantRec) update(want, wantRec); }
   function duck(on) { if (!master) return; const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(on ? 0.1 : 0.22, t + 0.5); }
   try { enabled = localStorage.getItem('stratakin-music') !== '0'; } catch (e) {}
-  return { update, play, stop, setEnabled, duck, get enabled() { return enabled; }, get current() { return cur ? cur.name : null; }, get notes() { return notes; }, get state() { return ctx ? ctx.state : 'none'; }, get track() { return rec ? rec.key : null; }, get trackInfo() { return rec ? { key: rec.key, mode: rec.mode, vol: rec.gain ? rec.gain.gain.value : 0, t: rec.el ? rec.el.currentTime : rec.src ? ctx.currentTime - rec.t0 : 0 } : null; }, set forceDecode(v) { forceDecode = !!v; }, REC, MOODS };
+  return { kick, update, play, stop, setEnabled, duck, get enabled() { return enabled; }, get current() { return cur ? cur.name : null; }, get notes() { return notes; }, get state() { return ctx ? ctx.state : 'none'; }, get track() { return rec ? rec.key : null; }, get trackInfo() { return rec ? { key: rec.key, mode: rec.mode, vol: rec.gain ? rec.gain.gain.value : 0, t: rec.el ? rec.el.currentTime : rec.src ? ctx.currentTime - rec.t0 : 0 } : null; }, set forceDecode(v) { forceDecode = !!v; }, REC, MOODS };
 })();
 
 </script>
@@ -26567,6 +26655,11 @@ const UI = (() => {
   }
   // ---------- sounds ----------
   function audio() { try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); return audioCtx; } catch (e) { return null; } }
+  /* v337 (Dude, 23 Dec: "at the very beginning, when Maren is speaking with us, there's no music whatsoever ... for the first 10 or 15 seconds it's completely bland, no noise").
+     A phone only lets sound start inside a tap. The sound engine was made after the world had loaded, well after the tap on New game, so it was born asleep, and nothing in Maren's talk tried to wake it:
+     the first thing that did was the tap that ate the bread. Now every finger lifted off the screen wakes it, starting with the tap on the title screen, so it is already running when the game opens. */
+  function wakeSound() { try { if (!soundOn) return; const c = audio(); if (c && c.state !== 'running') c.resume().catch(() => {}); if (typeof Music !== 'undefined' && Music.kick) Music.kick(); } catch (e) {} }
+  if (typeof window !== 'undefined') for (const ev of ['touchend', 'pointerup', 'mouseup', 'click', 'keydown']) window.addEventListener(ev, wakeSound, { capture: true, passive: true });
   /* ---- recorded sounds (made on Higgsfield, assets/*.mp3), beside the synthesised bleeps of sfx() ----
      sample(name, delay, vol) plays one if it has been fetched and decoded and says so (true); the first call for a name starts the fetch and returns false,
      so a caller can fall back to a bleep that once. preload(names) fetches ahead. Silent when sound is off. */
@@ -26597,6 +26690,7 @@ const UI = (() => {
       const E = 82.41, G2 = 98.0, A = 110.0, D = 73.42, Bb = 116.54;
       if (kind === 'surge') { /* chug chug chug, G, A, chug chug, then the big E left to ring */ [[0, E, 1], [0.13, E, 1], [0.26, E, 1], [0.39, G2, 0, 0.22], [0.62, A, 0, 0.22], [0.86, E, 1], [0.97, E, 1], [1.1, Bb, 0, 0.18], [1.3, A, 0, 0.2], [1.52, E, 0, 1.5]].forEach(([dt, f, palm, d]) => chord(ctx, pre, t + dt, f, d || 0.2, !!palm)); }
       else if (kind === 'doom') { /* v328 his sting: the low E left hanging, the flat fifth over it, two sullen chugs, and back down. The hero's riff climbs; this one sulks */ vol.gain.value = 0.085; [[0, E, 0, 0.5], [0.5, Bb, 0, 0.45], [0.98, D, 1], [1.12, D, 1], [1.3, E, 0, 1.1]].forEach(([dt, f, palm, d]) => chord(ctx, pre, t + dt, f, d || 0.2, !!palm)); }
+      else if (kind === 'hero') { /* v337 the riff for an unlock: two chugs, then it climbs E, G, A, B and lands on the high E, which is left to ring. 'doom' sulks its way down; this one goes up */ const B2 = 123.47; vol.gain.value = 0.11; [[0, E, 1], [0.12, E, 1], [0.25, G2, 0, 0.2], [0.47, A, 0, 0.2], [0.7, B2, 0, 0.24], [0.98, E * 2, 0, 1.7], [0.98, E, 0, 1.7]].forEach(([dt, f, palm, d]) => chord(ctx, pre, t + dt, f, d || 0.2, !!palm)); }
       else { const roots = [E, G2, A, D], f = roots[Math.floor(Math.random() * roots.length)]; chord(ctx, pre, t, f, 0.12, true); chord(ctx, pre, t + 0.1, f, 0.55, false); }
     } catch (e) { /* no sound is better than a stall */ } }
   function sfx(name) {
@@ -26611,7 +26705,19 @@ const UI = (() => {
         g.gain.setValueAtTime(vol, t + delay); g.gain.exponentialRampToValueAtTime(0.001, t + delay + dur);
         o.connect(g); g.connect(audioCtx.destination); o.start(t + delay); o.stop(t + delay + dur + 0.02);
       };
+      /* v337: sounds made of air (steam, a crowd, brakes): filtered noise with its own swell and fade */
+      const hiss = (dur, f0, f1, vol = 0.08, delay = 0, type = 'bandpass', q = 0.8, att = 0.02) => { if (!sfx.nz) { const nb = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 3.2), audioCtx.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; sfx.nz = nb; }
+        const src = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain(); src.buffer = sfx.nz; src.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t + delay); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + delay + dur);
+        g.gain.setValueAtTime(0.0001, t + delay); g.gain.exponentialRampToValueAtTime(vol, t + delay + att); g.gain.exponentialRampToValueAtTime(0.0008, t + delay + dur); src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start(t + delay, Math.random() * 2); src.stop(t + delay + dur + 0.05); };
       switch (name) {
+        case 'steam': hiss(1.8, 5200, 2600, 0.12, 0, 'highpass', 0.5, 0.06); hiss(1.2, 1800, 900, 0.05, 0.05); break; /* the cylinders blown clear as she stops */
+        case 'chuff': hiss(0.17, 430, 250, 0.14, 0, 'bandpass', 1.2, 0.012); tone(92, 60, 0.12, 'sine', 0.07); break; /* one beat of the engine */
+        case 'bell': for (const d of [0, 0.42, 0.84]) { tone(1318, 1310, 0.75, 'sine', 0.085, d); tone(2637, 2620, 0.4, 'sine', 0.03, d); tone(1976, 1965, 0.55, 'triangle', 0.025, d); } break; /* the station bell, three strokes */
+        case 'brake': tone(2900, 2300, 1.3, 'sine', 0.03); tone(3350, 2500, 1.2, 'triangle', 0.018, 0.05); hiss(1.2, 3000, 1500, 0.04, 0, 'bandpass', 3); break; /* iron on iron */
+        case 'cheer': hiss(2.6, 900, 1300, 0.11, 0, 'bandpass', 0.7, 0.5); hiss(2.2, 2200, 2600, 0.05, 0.2, 'bandpass', 1.0, 0.6); for (let i = 0; i < 7; i++) tone(500 + Math.random() * 500, 800 + Math.random() * 600, 0.28, 'triangle', 0.018, 0.2 + Math.random() * 1.5); break; /* a crowd going up */
+        case 'clack': tone(190, 90, 0.09, 'square', 0.1); tone(900, 400, 0.05, 'square', 0.04, 0.02); hiss(0.08, 1500, 700, 0.07); break; /* a lever thrown, a signal arm dropping */
+        case 'steamwhistle': for (const f of [698.5, 880, 1046.5]) { tone(f * 0.97, f, 0.14, 'sawtooth', 0.028); tone(f, f * 0.995, 1.7, 'sawtooth', 0.034, 0.12); tone(f * 2, f * 1.99, 1.5, 'sine', 0.018, 0.12); } hiss(1.9, 3800, 3000, 0.05, 0, 'highpass', 0.5, 0.08); break; /* a long three-note chime whistle with the steam in it */
+        case 'fanfare': { const seq = [[329.63, 0, 0.12], [329.63, 0.12, 0.12], [392, 0.25, 0.2], [440, 0.47, 0.2], [493.88, 0.7, 0.26], [659.25, 0.98, 1.5]]; for (const [f, d, len] of seq) { tone(f, f, len, 'sawtooth', 0.045, d); tone(f * 0.5, f * 0.5, len, 'square', 0.022, d); tone(f * 2, f * 2, len * 0.8, 'triangle', 0.02, d); } tone(493.88, 493.88, 1.5, 'sawtooth', 0.03, 0.98); for (const [f, d] of [[1318.5, 1.0], [1975.5, 1.12], [2637, 1.24]]) tone(f, f, 0.5, 'sine', 0.035, d); break; } /* brass under the hero's riff, the same six steps, and three bright notes on top where it lands */
         case 'mine': tone(180, 120, 0.06, 'square', 0.05); break;
         case 'laugh': for (let i = 0; i < 5; i++) { tone(330 - i * 26, 250 - i * 24, 0.13, 'sawtooth', 0.06, i * 0.19); tone(165 - i * 13, 125 - i * 12, 0.13, 'square', 0.035, i * 0.19); } break; /* ha, ha, ha, ha, haaa: five barks going down */
         case 'gift': tone(784, 784, 0.1, 'triangle', 0.08); tone(988, 988, 0.1, 'triangle', 0.08, 0.1); tone(1175, 1175, 0.1, 'triangle', 0.08, 0.2); tone(1568, 1568, 0.3, 'triangle', 0.09, 0.3); tone(784, 1568, 0.3, 'sine', 0.04, 0.3); break; /* something put in your hands: four notes going up */
@@ -26675,8 +26781,65 @@ const UI = (() => {
     for (const e of L) { const row = box.querySelector(`[data-fx="${e.id}"]`); if (!row) continue; const bar = row.querySelector('i'), low = e.f < 0.15; bar.style.width = (e.f * 100).toFixed(1) + '%'; bar.style.background = low ? '#ff5a5a' : e.col; row.style.opacity = low && Math.floor(now / 350) % 2 ? '0.55' : '1'; row.querySelector('b').textContent = e.name + ' ' + (e.s >= 60 ? Math.floor(e.s / 60) + ':' + String(e.s % 60).padStart(2, '0') : e.s + 's'); } }
   const TQ = []; let tCur = null, tTimer = 0, tWasFight = false, tHeld = [];
   const tFight = () => (typeof Battle !== 'undefined' && Battle.active) || (typeof Device !== 'undefined' && Device.open) || document.body.classList.contains('cine-on');
-  function toast(msg, cls) { msg = String(msg == null ? '' : msg); if (!msg) return; toast.n = (toast.n || 0) + 1; if ((tCur && tCur.msg === msg) || TQ.some(t => t.msg === msg) || tHeld.some(t => t.msg === msg)) return;
+  function toast(msg, cls) { msg = String(msg == null ? '' : msg); if (!msg) return; toast.n = (toast.n || 0) + 1; if (cls !== 'bad') ulScan(msg); if ((tCur && tCur.msg === msg) || TQ.some(t => t.msg === msg) || tHeld.some(t => t.msg === msg)) return;
     TQ.push({ msg, cls: cls || '', fight: tFight() }); while (TQ.length > 6) { const k = TQ.findIndex(t => !t.cls); TQ.splice(k >= 0 ? k : 0, 1); } if (!tCur) tNext(); else tBadge(); }
+  /* ---- v337 (Dude, 23 Dec: "you just activated the train ... make a big thing out of it. For all these things that you can unlock, you need to make a big thing out of them every time") ----
+     One shared moment for every unlock: the screen flashes gold, rays turn behind a big title, confetti goes up, the hero's riff plays with brass under it, and round your feet in the world there is a burst of light.
+     UI.unlock(title, sub, { kicker }) asks for one. It waits out a fight, a film or somebody talking, and two unlocks at once take turns.
+     UNLOCKS below turns the announcements the game already makes into unlocks, so a place that only ever said "X is yours" in a line of text now gets the whole thing.
+     THE RULE: anything new the player can now use, ride, enter or reach gets UI.unlock (or a line in UNLOCKS). A line of text on its own is not enough. */
+  const ULQ = []; let ulBusy = false, ulStyle = false; const ulSeen = new Map();
+  const UNLOCKS = [
+    [/^(.+) is free\.$/, (m) => ['Freed', m[1], 'The gates are open and every door in the place is yours to walk through.']],
+    [/^(.+): the flour thief is dealt with\. The bakery is open/, (m) => ['Open for business', 'The Bakery', m[1]]],
+    [/^(.+) is yours\. The spell on its warriors breaks/, (m) => ['Keep taken', m[1], 'A shard of the Binding Crystal is left on the dais.']],
+    [/^(.+) is settled\./, (m) => ['Settled', m[1], 'Nobody is coming back for it now.']],
+    [/^(.+) is yours again\. It will not stay/, (m) => ['Retaken', m[1], '']],
+    [/^The courtyard of (.+) is yours to build in/, (m) => ['Yours to build in', 'The courtyard of ' + m[1], '']],
+    [/^The last relay falls\./, () => ['Dome down', 'The dome is out', 'The way in is open.']],
+    [/^The last cell goes\./, () => ['Mast dead', 'The mast is finished', 'Your Link is clear here for good.']],
+    [/^Every mast on Earth is dead/, () => ['Earth is clear', 'Every mast is dead', 'Your Kin are with you again.']],
+    [/^Three for three\./, () => ['Open', 'The last gate', 'A counterweight drops and it grinds open.']],
+    [/^Professor Finch is free/, () => ['Freed', 'Professor Finch', 'He sets off for the Mining Camp.']],
+    [/^The Garrison is yours/, () => ['Taken', 'The Garrison', '600 shards and the breather collar.']],
+    [/^The Lost World is on your map/, () => ['On your map', 'The Lost World', 'Follow the 🦖 on your compass.']],
+    [/^The Starwell is lit/, () => ['The way to Halo', 'The Starwell is lit', 'The Starlark can reach Halo now.']],
+    [/^The Loom is open a crack/, () => ['The Loom', 'Open a crack', 'Five new kinds of Kin are out on Earth.']],
+    [/^It looked at you first\./, () => ['Hatched', 'The Tyrannorex', 'It chose you, and it will grow fast.']],
+    [/^Your raptor has grown/, () => ['New ride', 'Your raptor', 'It will carry you now.']],
+    [/^You have the Sea Key/, () => ['Found', 'The Sea Key', 'The Abyssaurus will not fight you again.']],
+    [/^The Duststrider lets you up/, () => ['New ride', 'The Duststrider', 'Faster than anything on legs.']],
+    [/^Thunderhoof is yours/, () => ['New ride', 'Thunderhoof', '']],
+    [/^A Garrow Kin-Link, gold and oxblood/, () => ['Yours now', 'The Kin-Link', 'Hold it up to a dazed Kin to link it.']],
+    [/The incubator is yours/, () => ['Yours', 'The Incubator', '']],
+    [/^Void Shard: every Fusion Table now takes dark materials/, () => ['Unlocked', 'Dark fusion', 'Every Fusion Table takes dark materials while you carry the Void Shard.']],
+    [/^The Deep Chart:/, () => ['On your map', 'The island on the lava sea', '']],
+    [/^Sky Cartridge recipe learned/, () => ['New recipe', 'Sky Cartridges', 'They lock from the air only.']],
+    [/^Captain Merrow re-rigs your glider/, () => ['Upgraded', 'Your glider', 'It flies further and faster now.']],
+    [/^Atlantis\. A city under glass/, () => ['Found', 'Atlantis', 'A city under glass on the floor of the sea.']],
+    [/^(.+)… it evolved into (.+)!$/, (m) => ['Evolved', m[2], 'That was ' + m[1] + ', a moment ago.']],
+    [/^The Kinmaster is finished\./, () => ['Halo', 'The Kinmaster is finished', 'Umbrarch is not.']],
+  ];
+  function unlock(title, sub, o) { title = String(title || ''); if (!title) return; const now = performance.now(), was = ulSeen.get(title); if (was && now - was < 20000) return; ulSeen.set(title, now); ULQ.push({ title, sub: String(sub || ''), o: o || {}, w: 0 }); if (!ulBusy) { ulBusy = true; ulNext(); } }
+  function ulNext() { const u = ULQ[0]; if (!u) { ulBusy = false; return; }
+    let held = false; try { held = !u.o.now && ((typeof Battle !== 'undefined' && Battle.active) || (typeof Cine !== 'undefined' && Cine.active && Cine.active()) || (typeof Dialogue !== 'undefined' && Dialogue.active && Dialogue.active()) || (typeof Film !== 'undefined' && Film.playing)); } catch (e) {}
+    if (held && u.w++ < 240) { setTimeout(ulNext, 500); return; } ULQ.shift();
+    if (!ulStyle) { ulStyle = true; const st = document.createElement('style'); st.textContent = '@keyframes ulIn{0%{transform:scale(.5);opacity:0}55%{transform:scale(1.09);opacity:1}100%{transform:scale(1);opacity:1}}@keyframes ulOut{to{opacity:0;transform:translateY(-14px) scale(.98)}}@keyframes ulRays{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes ulShine{0%{background-position:130% 0}100%{background-position:-130% 0}}@keyframes ulFlash{0%{opacity:.9}100%{opacity:0}}'
+      + '#unlock{position:fixed;inset:0;z-index:72;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden}#unlock .ul-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,rgba(255,244,200,.95),rgba(255,214,120,.5) 38%,rgba(255,190,80,0) 72%);animation:ulFlash .9s ease-out both}'
+      + '#unlock .ul-rays{position:absolute;left:50%;top:46%;width:160vmax;height:160vmax;background:repeating-conic-gradient(from 0deg,rgba(255,226,140,.26) 0 7deg,rgba(255,226,140,0) 7deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 20%,transparent 44%);mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 20%,transparent 44%);animation:ulRays 16s linear infinite}#unlock canvas{position:absolute;inset:0;width:100%;height:100%}'
+      + '#unlock .ul-card{position:relative;text-align:center;padding:0 6vw;max-width:92vw;animation:ulIn .55s cubic-bezier(.2,1.2,.3,1) both}#unlock .ul-card::before{content:"";position:absolute;inset:-34px -8vw;background:radial-gradient(closest-side,rgba(12,9,4,.7),rgba(12,9,4,.38) 60%,rgba(12,9,4,0));z-index:-1}'
+      + '#unlock .ul-kick{font:800 12px/1 system-ui,sans-serif;letter-spacing:.34em;color:#ffe9a8;text-transform:uppercase;margin:0 0 10px .34em;text-shadow:0 1px 6px #000}#unlock .ul-title{font:900 clamp(30px,10.5vmin,58px)/1.06 Georgia,serif;color:#ffe08a;background:linear-gradient(100deg,#ffc94d 0%,#ffe9a8 38%,#ffffff 50%,#ffe9a8 62%,#ffb82e 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:ulShine 1.7s .3s ease-in-out both;filter:drop-shadow(0 3px 8px rgba(0,0,0,.8))}'
+      + '#unlock .ul-line{height:2px;width:min(60vw,280px);margin:12px auto 10px;background:linear-gradient(90deg,transparent,#ffd76a,transparent)}#unlock .ul-sub{font:600 15px/1.35 system-ui,sans-serif;color:#fff;text-shadow:0 1px 6px #000,0 0 2px #000;max-width:30em;margin:0 auto}#unlock.out .ul-card{animation:ulOut .45s ease-in both}#unlock.out .ul-rays,#unlock.out canvas{transition:opacity .45s;opacity:0}'; document.head.appendChild(st); }
+    const old = document.getElementById('unlock'); if (old) old.remove(); const root = document.createElement('div'); root.id = 'unlock'; const esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    root.innerHTML = '<div class="ul-flash"></div><div class="ul-rays"></div><canvas></canvas><div class="ul-card"><div class="ul-kick">' + esc(u.o.kicker || 'Unlocked') + '</div><div class="ul-title">' + esc(u.title) + '</div>' + (u.sub ? '<div class="ul-line"></div><div class="ul-sub">' + esc(u.sub) + '</div>' : '') + '</div>'; document.body.appendChild(root);
+    try { const cv = root.querySelector('canvas'), W = cv.width = window.innerWidth, H = cv.height = window.innerHeight, cx = cv.getContext('2d'), cols = ['#ffd76a', '#ff6b5e', '#6bd6ff', '#8be28b', '#ffffff', '#c59bff'], ps = [];
+      for (let i = 0; i < 110; i++) { const side = i % 2 ? 1 : -1, a = -Math.PI / 2 + side * (0.25 + Math.random() * 0.75), sp = (0.55 + Math.random() * 0.75) * Math.max(520, H * 1.5); ps.push({ x: W / 2 + side * W * (0.18 + Math.random() * 0.3), y: H * 1.02, vx: 0, vy: Math.sin(a) * sp, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 16, w: 6 + Math.random() * 7, h: 4 + Math.random() * 4, c: cols[i % cols.length], f: Math.random() * 6.28 }); }
+      for (const q of ps) q.vx = (W / 2 - q.x) * (0.5 + Math.random() * 0.9); /* two cannons at the foot of the screen, firing up and in */
+      let last = performance.now(); const step = (now) => { if (!root.isConnected) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; cx.clearRect(0, 0, W, H); for (const q of ps) { q.vy += 900 * dt; const dr = Math.exp(-1.5 * dt); q.vx *= dr; q.vy *= q.vy > 0 ? Math.exp(-2.6 * dt) : dr; q.f += dt * 7; q.x += (q.vx + Math.sin(q.f) * 40) * dt; q.y += q.vy * dt; q.r += q.vr * dt; cx.save(); cx.translate(q.x, q.y); cx.rotate(q.r); cx.fillStyle = q.c; const hh = q.h * (0.35 + 0.65 * Math.abs(Math.cos(q.f))); cx.fillRect(-q.w / 2, -hh / 2, q.w, hh); cx.restore(); } requestAnimationFrame(step); }; requestAnimationFrame(step); } catch (e) {}
+    if (!u.o.quiet) { try { riff('hero'); sfx('fanfare'); } catch (e) {} } try { if (navigator.vibrate) navigator.vibrate([25, 50, 90]); } catch (e) {}
+    try { if (typeof G !== 'undefined' && G.player && typeof Hazards !== 'undefined' && !u.o.noWorld) { const p = G.player; Hazards.sparks(p.x, p.y + 1.2, p.z, 46, [1.0, 0.86, 0.4], 5.5); if (Hazards.confetti) Hazards.confetti(p.x, p.y + 2.4, p.z, 60, 2.4); } } catch (e) {}
+    const life = u.o.secs ? u.o.secs * 1000 : 3600; setTimeout(() => { root.classList.add('out'); setTimeout(() => { root.remove(); setTimeout(ulNext, 200); }, 480); }, life); }
+  function ulScan(msg) { for (const [re, f] of UNLOCKS) { const m = re.exec(msg); if (m) { try { const r = f(m); unlock(r[1], r[2], { kicker: r[0] }); } catch (e) {} return; } } }
   function tBadge() { if (!tCur) return; let b = tCur.d.querySelector('.tq'); if (!TQ.length) { if (b) b.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'tq'; b.style.cssText = 'margin-left:8px;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.14);font-size:11px;white-space:nowrap'; tCur.d.appendChild(b); } b.textContent = '+' + TQ.length; }
   function tDrop(dir) { const c = tCur; if (!c) return; tCur = null; clearTimeout(tTimer); const d = c.d; d.style.transition = 'all .22s'; d.style.opacity = '0'; d.style.transform = dir ? `translateX(${dir * 120}%)` : 'translateY(-6px)'; setTimeout(() => d.remove(), 240); setTimeout(tNext, dir ? 60 : 180); }
   function tNext() { if (tCur) return; const t = TQ.shift(); if (!t) return; const d = document.createElement('div'); d.className = 'toast' + (t.cls ? ' ' + t.cls : ''); d.textContent = t.msg; d.style.pointerEvents = 'auto'; d.style.touchAction = 'pan-y'; d.style.userSelect = 'none';
@@ -27145,6 +27308,12 @@ const UI = (() => {
       <div class="settings"><button class="btn ghost" id="m-go-atl">Go to Atlantis</button><button class="btn ghost" id="m-go-west">Go to the Wild West</button><button class="btn ghost" id="m-go-home">Back to the first village</button></div>
       <div class="settings"><button class="btn ghost" id="m-go-train">See a station open and ride the train</button></div>
       <div class="settings"><button class="btn ghost" id="m-go-keep">Go to the next keep</button><button class="btn ghost" id="m-go-mast">Lightning on a mast</button></div>
+      <p class="small"><b>Try things</b> that are built and waiting to be seen. Some of these set the story up so the thing can happen, or lend you a Kin: each says what it did.</p>
+      <div class="settings"><button class="btn ghost" id="m-try-unlock">An unlock, the way it looks now</button><button class="btn ghost" id="m-try-fight">A fight with fire</button></div>
+      <div class="settings"><button class="btn ghost" id="m-try-catch">The first-catch film</button><button class="btn ghost" id="m-try-glow">The wish glow</button></div>
+      <div class="settings"><button class="btn ghost" id="m-try-rust">Rustcoat camp and cage</button><button class="btn ghost" id="m-try-rook">Rook: the collar, then his father</button></div>
+      <div class="settings"><button class="btn ghost" id="m-try-finch">Finch owns up</button><button class="btn ghost" id="m-try-plant">The lava plant</button></div>
+      <div class="settings"><button class="btn ghost" id="m-try-legends">Halo's three, walking</button><button class="btn ghost" id="m-try-sails">Moon sails, moving</button></div>
       <p class="small"><b>The train</b>: unlike the others this one hands things over. It takes you to the nearest town on the line whose station is still shut, frees the town if a tyrant holds it, puts the iron and planks for the repair in your bag and opens one more station to ride to. Then talk to the stationmaster.</p>
       <p class="small"><b>Land on the Moon</b> is different, because nobody lasts up there empty-handed: it gives you the Space Suit, the Starlark, six Kin at level 32, cartridges and tonics, and sets you down on the pad at the Starwell with Professor Finch's greeting still to come. <b>Four hearts</b> puts the Starwell's missing hearts in your bag, so you can seat them and light it without doing the four tests.</p>
       <div class="settings"><button class="btn" id="m-go-moon">Land on the Moon</button><button class="btn ghost" id="m-go-hearts">Four hearts</button></div>
@@ -27167,7 +27336,7 @@ const UI = (() => {
     q('m-save').addEventListener('click', () => { toast(G.save() ? `Saved${G.gameName ? ' · ' + G.gameName : ''}.` : 'Saving is not available here.'); });
     q('m-games').addEventListener('click', () => G.toGames(false));
     { const ab = q('m-arrows'); if (ab) ab.addEventListener('click', () => { const p = G.player; if (!p.has('bow')) p.add('bow', 1); for (const k of ['arrow', 'arrow_ember', 'arrow_frost', 'arrow_spark', 'arrow_tide', 'arrow_gale', 'arrow_bloom', 'arrow_barbed', 'arrow_heavy', 'arrow_sleep', 'arrow_void']) if (ITEMS[k]) p.add(k, 20); renderHotbar(); closePanel(); toast('A bow and 20 of every arrow. Pick the bow or an arrow in your bar, hold to draw, let go to loose. Element arrows hit harder on a Kin weak to their element.', 'good'); }); }
-    q('m-go-atl').addEventListener('click', () => G.designerJump('atlantis')); { const tb = q('m-go-train'); if (tb) tb.addEventListener('click', () => Village.designerStation()); } for (const wh of ['keep', 'mast']) { const b = q('m-go-' + wh); if (b) b.addEventListener('click', () => G.designerJump(wh)); } { const wb = q('m-go-west'); if (wb) wb.addEventListener('click', () => G.designerJump('west')); } { const kb = q('m-kin3d'); if (kb) kb.addEventListener('click', () => G.showNewKin()); } q('m-go-lost').addEventListener('click', () => G.designerLost()); q('m-go-home').addEventListener('click', () => G.designerJump('home')); q('m-go-moon').addEventListener('click', () => G.designerMoon()); q('m-go-hearts').addEventListener('click', () => { closePanel(); Hub.giveAll(); }); q('m-go-halo').addEventListener('click', () => G.designerHalo()); q('m-go-pit').addEventListener('click', () => G.designerPit());
+    q('m-go-atl').addEventListener('click', () => G.designerJump('atlantis')); { const tb = q('m-go-train'); if (tb) tb.addEventListener('click', () => Village.designerStation()); } for (const wh of ['keep', 'mast']) { const b = q('m-go-' + wh); if (b) b.addEventListener('click', () => G.designerJump(wh)); } for (const wh of ['unlock', 'fight', 'catch', 'glow', 'rust', 'rook', 'finch', 'plant', 'legends', 'sails']) { const b = q('m-try-' + wh); if (b) b.addEventListener('click', () => G.designerTry(wh)); } { const wb = q('m-go-west'); if (wb) wb.addEventListener('click', () => G.designerJump('west')); } { const kb = q('m-kin3d'); if (kb) kb.addEventListener('click', () => G.showNewKin()); } q('m-go-lost').addEventListener('click', () => G.designerLost()); q('m-go-home').addEventListener('click', () => G.designerJump('home')); q('m-go-moon').addEventListener('click', () => G.designerMoon()); q('m-go-hearts').addEventListener('click', () => { closePanel(); Hub.giveAll(); }); q('m-go-halo').addEventListener('click', () => G.designerHalo()); q('m-go-pit').addEventListener('click', () => G.designerPit());
     q('m-sound').addEventListener('click', () => { soundOn = !soundOn; if (!soundOn) Music.stop(); renderMenu(); });
     q('m-music').addEventListener('click', () => { Music.setEnabled(!Music.enabled); renderMenu(); });
     q('m-map').addEventListener('click', () => { setMinimap(!MM.on); renderMenu(); });
@@ -27659,7 +27828,7 @@ const UI = (() => {
   function lookLabel(t) { const e = document.getElementById('look'); if (e.textContent !== t) e.textContent = t; }
   function hideStart() { el.start.classList.add('hidden'); el.hud.classList.remove('hidden'); document.body.classList.toggle('desktop', !Controls.isTouch); }
   function loading(v) { el.loading.classList.toggle('hidden', !v); }
-  return { panelOpen: () => !!panelOpen, init, sfx, riff, sample, sampleData, preload, audio, toast, explain, renderHud, renderMinimap, renderHotbar, openPanel, closePanel, showStart, hideStart, showTutorial, lookLabel, setButtons, renderSky, loading, floater, floatersTick, get panelOpen() { return panelOpen; }, get soundOn() { return soundOn; } };
+  return { unlock, panelOpen: () => !!panelOpen, init, sfx, riff, sample, sampleData, preload, audio, toast, explain, renderHud, renderMinimap, renderHotbar, openPanel, closePanel, showStart, hideStart, showTutorial, lookLabel, setButtons, renderSky, loading, floater, floatersTick, get panelOpen() { return panelOpen; }, get soundOn() { return soundOn; } };
 })();
 
 </script>
@@ -30110,6 +30279,7 @@ const Cine = (() => {
   }
   const q = (k) => el.querySelector('[data-k="' + k + '"]');
   /* beats: { orbit: { x, y, z, r: [from, to], h: [from, to], a: [from, to] }, secs, title, glow: 'gold' | 'violet' | 'red', sfx, mood }
+            { shot: (t, dt) => ({ cam: [x, y, z], look: [x, y, z] }), tick: (t, dt) => {}, secs, title, ... }   a camera the film places itself, frame by frame
             { say: [who, text], at: { x, y, z, h }, secs }   the view goes to `at` from your side; without it the last view holds
             { flash: [line, line, ...] }                      a memory
             { run: fn }                                       something happens in the world between two beats */
@@ -30121,9 +30291,9 @@ const Cine = (() => {
     q('title').textContent = b.title || ''; q('title').style.opacity = b.title ? '1' : '0';
     const sy = q('say'); if (b.say) { sy.style.display = 'block'; q('who').textContent = b.say[0]; q('text').textContent = b.say[1]; } else sy.style.display = 'none';
     cur.actors = (b.actors || []).map(mkActor).filter(Boolean); cur.sayAt = b.say && b.at ? b.at : null; /* who is speaking stands here: whoever it is nods as they talk */
-    const m = q('memo'); m.style.justifyContent = b.orbit ? 'flex-end' : 'center'; m.style.paddingBottom = b.orbit ? '15vh' : '0'; m.style.background = b.orbit ? 'radial-gradient(circle at 50% 45%,rgba(60,40,20,0),rgba(20,12,4,.5))' : 'radial-gradient(circle at 50% 45%,rgba(60,40,20,.15),rgba(20,12,4,.78))'; m.style.backdropFilter = m.style.webkitBackdropFilter = b.orbit ? 'sepia(.85) saturate(.8) brightness(.9)' : 'sepia(1) saturate(.7) brightness(.62) blur(1.5px)'; /* a memory you can see into: the picture stays sharp and brown, the words sit at the foot of it */
+    const mov = b.orbit || b.shot; const m = q('memo'); m.style.justifyContent = mov ? 'flex-end' : 'center'; m.style.paddingBottom = mov ? '15vh' : '0'; m.style.background = mov ? 'radial-gradient(circle at 50% 45%,rgba(60,40,20,0),rgba(20,12,4,.5))' : 'radial-gradient(circle at 50% 45%,rgba(60,40,20,.15),rgba(20,12,4,.78))'; m.style.backdropFilter = m.style.webkitBackdropFilter = mov ? 'sepia(.85) saturate(.8) brightness(.9)' : 'sepia(1) saturate(.7) brightness(.62) blur(1.5px)'; /* a memory you can see into: the picture stays sharp and brown, the words sit at the foot of it */
     if (b.plain) { m.style.background = 'linear-gradient(to top,rgba(0,0,0,.5),rgba(0,0,0,0) 38%)'; m.style.backdropFilter = m.style.webkitBackdropFilter = 'none'; } /* not a memory: what is happening now, in its own colours, with the lines at the foot */
-    if (b.flash && b.orbit) { m.innerHTML = '<div style="position:relative;width:100%;height:4.4em">' + b.flash.map((l, i) => `<div style="position:absolute;left:0;right:0;bottom:0;opacity:0;animation:cinecap 3s ${0.4 + i * 3}s both">${l}</div>`).join('') + '</div>'; m.style.opacity = '1'; } /* over a moving picture the lines come one at a time, so they never sit on top of what is being shown */
+    if (b.flash && mov) { m.innerHTML = '<div style="position:relative;width:100%;height:4.4em">' + b.flash.map((l, i) => `<div style="position:absolute;left:0;right:0;bottom:0;opacity:0;animation:cinecap 3s ${0.4 + i * 3}s both">${l}</div>`).join('') + '</div>'; m.style.opacity = '1'; } /* over a moving picture the lines come one at a time, so they never sit on top of what is being shown */
     else if (b.flash) { m.innerHTML = b.flash.map((l, i) => `<div style="opacity:0;transition:opacity 1.1s ${0.5 + i * 1.9}s">${l}</div>`).join(''); m.style.opacity = '1'; requestAnimationFrame(() => { for (const c of m.children) c.style.opacity = '1'; }); } else m.style.opacity = '0';
     const g = q('glow'); g.style.background = b.glow === 'violet' ? 'radial-gradient(circle at 50% 40%,rgba(190,120,255,.8),rgba(120,40,200,.4) 45%,rgba(60,0,120,0) 80%)' : b.glow === 'red' ? 'radial-gradient(circle at 50% 40%,rgba(255,90,60,.7),rgba(160,20,20,.35) 45%,rgba(80,0,0,0) 80%)' : 'radial-gradient(circle at 50% 38%,rgba(255,236,170,.95),rgba(255,200,90,.55) 45%,rgba(255,170,60,0) 80%)'; cur.glow = !!b.glow;
     if (b.say && b.at) { const p = G.player, a = b.at, dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz) || 1, h = a.h || 1.6, D = a.d || 4.2; cur.cam = clear(a.x, a.y + h, a.z, a.x + dx / d * D + -dz / d * 1.1, a.y + h + 0.5, a.z + dz / d * D + dx / d * 1.1); cur.look = [a.x, a.y + h, a.z]; } }
@@ -30138,6 +30308,8 @@ const Cine = (() => {
   function update(dt) { if (!cur) return; if (typeof Battle !== 'undefined' && Battle.active) { el.style.display = 'none'; G.cutCam = null; return; } el.style.display = 'block';
     const p = G.player, b = cur.beats[cur.i]; if (!b) { stop(); return; } cur.t += dt; p.frozen = true; p.vx = p.vz = 0; G.repelUntil = Math.max(G.repelUntil || 0, performance.now() + 4000); G.talkNpc = null; G.sceneHold = 0;
     if (b.orbit) { const o = b.orbit, k = U.smooth(Math.min(1, cur.t / (b.secs || 5))), L = (v) => v[0] + (v[1] - v[0]) * k, a = L(o.a), r = L(o.r), h = L(o.h); cur.look = [o.x, o.y + (o.ly || 1.5), o.z]; cur.cam = [o.x + Math.sin(a) * r, o.y + h, o.z + Math.cos(a) * r]; }
+    if (b.shot) { try { const sh = b.shot(cur.t, dt); if (sh) { cur.cam = sh.cam; cur.look = sh.look; } } catch (e) {} } /* v337 a shot the film works out for itself each frame: a camera on a crane, one that follows a moving thing */
+    if (b.tick) { try { b.tick(cur.t, dt); } catch (e) {} } /* and something that goes on happening while the beat plays: steam, a crowd */
     if (cur.cam && cur.look) setCam(cur.cam, cur.look);
     q('glow').style.opacity = cur.glow ? String(cur.t < 0.5 ? cur.t * 1.3 : Math.max(0, 0.65 - (cur.t - 0.5) * 0.22)) : '0';
     const secs = b.secs || (b.say ? 9 : b.flash ? 2.2 + b.flash.length * 2.6 : 5); if (cur.t >= secs) next(); }
@@ -31024,7 +31196,7 @@ const Ruins = (() => {
     const [x, g, z] = spot; if (w.getBlock(x, g + 1, z) !== B.CAMPFIRE) w.setBlock(x, g + 1, z, B.CAMPFIRE);
     const mk = (i, name, dx, dz, tag, lines) => { const n = Village.makeNpc(900 + i, 'explorer', x + dx, z + dz, name, null, ground(x + dx, z + dz, g) + 1, 'expedition', 'land', false); n.wander = false; n.tag = tag; n.onTalk = () => { G.talkNpc = n; const L = lines(); if (L.film) Cine.tell(name, n, L.film(), L, null); else Dialogue.show(name, L, null); }; Village.addLoose(n); return n; };
     /* v320 (Dude: yes to Finch as the Link's inventor). Once you have taken a keep and seen a mast, Finch knows his own work turned inside out. He retunes your Link: dead ground reaches a fifth less far for you. */
-    const finchLink = () => { const k = G.stats.keeps || {}; if (G.stats.finchLink || !Object.keys(k).some(q => k[q] === 'taken')) return null; G.stats.finchLink = 1; try { UI.sfx('gift'); UI.toast('Finch retuned your Kin-Link. Dead ground reaches a fifth less far for you now.', 'good'); } catch (e) {}
+    const finchLink = () => { const k = G.stats.keeps || {}; if (G.stats.finchLink || !(G.stats.finchReady || Object.keys(k).some(q => k[q] === 'taken'))) return null; /* finchReady: the designer's button asks for it without a keep taken */ G.stats.finchLink = 1; try { UI.sfx('gift'); UI.toast('Finch retuned your Kin-Link. Dead ground reaches a fifth less far for you now.', 'good'); } catch (e) {}
       return ['Stop. Hold your Link up. No, the back of it. ... Yes. Thought so.', 'You have been inside one of his rings. I can hear it in the coil. It is still ringing, poor thing.', 'I am going to tell you something the Society asked me not to. I made that. The Link. Thirty years ago, in a shed, to find out whether a person and a Kin could hear each other. They could. I wrote it all down, because I was young and thought writing things down was safe.', 'The notes went from my desk the winter the Garrows started selling Links with their ring stamped on them. I told myself that was the worst of it. A stolen patent. One learns to live with a stolen patent.', 'Those masts are my coil wound backwards. What holds on, turned inside out, cuts. He did not invent a thing. He read my handwriting and did the opposite.', 'Give it here. ... There. I have wound yours a little tighter than his masts expect. It will hold on a fifth further in than it did. It is not much. It is what a man can do with a penknife at a camp fire.', 'Bring the big one down and I will do better.']; };
     camp = [mk(0, 'Professor Finch', 1, 1, 'Geographical Society', () => finchLink() || ((G.stats.finch = (G.stats.finch || 0) + 1) === 1 ? Object.assign(['Finch. Geographical Society, or what is left of it. We have been camped at this gate eleven weeks.', 'The valley past that tunnel is older than anything with a name. The folk who live in it will not have it dug, cut or built on, and they are right. Go in as a guest.', 'Everything in there is bigger than you. If you mean to link one, lock on the head, and bring a longer reach than that. There was a woman in the desert who made them: Copper, I think. Her boards are still standing out there.', 'Rest at our fire before you go through. Nobody has come back out of that tunnel wishing they had gone in tired.'], { film: lostFilm }) : G.player.has('lariat') ? ['Is that a Copper lariat? Then you read the boards. Good. Go for the head and do not let go.'] : ['Still here. Still not allowed to dig. The fire is yours if you want it.'])),
       mk(1, 'Tobias', -1, 1, 'carries the bags', () => ['I carry the bags. Nobody said the bags would include a tooth the length of my arm.', 'Third lamp on the left is out. Mind the step.'])]; }
@@ -32562,6 +32734,16 @@ const Rust = (() => {
     if (t.w !== G.worldId) return; const d = dist(t.x, t.z); if (!camp && d < 70) { const p = G.player; let y = null, x = t.x, z = t.z; for (let i = 0; i < 14 && y == null; i++) { x = t.x + (i ? Math.round((Math.random() - 0.5) * 16) : 0); z = t.z + (i ? Math.round((Math.random() - 0.5) * 16) : 0); y = ground(x, z, G.world.groundY(x, z, 200) || p.y); } if (y == null) return;
       camp = { x, z, y, men: men(x, z, y), e: theirKin(x, z + 2.4, ground(x, z + 2.4, y) || y, 2), n: 0, at: 'camp', said: false }; }
     else if (camp && d > 110 && !Battle.active) { clear(camp); camp = null; cageE = null; } }
+  /* v337 a designer's shortcut (Dude: "give me the buttons ... try everything"): their camp, with a Kin in the crate, a short walk in front of you.
+     Nothing of yours is taken for it: the Kin in the crate is a spare, and it is yours once you have beaten the pair of them */
+  function designerCamp() { if (!G || Battle.active) return false; const s = S(), p = G.player; if (camp) { clear(camp); camp = null; cageE = null; } if (sq) { clear(sq); sq = null; }
+    if (!s.taken) { const dex = KIN.dex(G.worldId === 'moon' || G.worldId === 'halo' ? G.worldId : 'earth').filter(q => !q.legend && !q.mythic && !q.dino && !q.fusion && !q.noWild && (q.rarity || 0) <= 2), sp = dex[Math.floor(Math.random() * dex.length)], best = Math.max(1, ...G.kin.map(k => k.level || 1)), k = KIN.create(sp, Math.max(4, best - 1)); s.taken = { kin: KIN.serialize(k), name: nameOf(k), day: day(), x: 0, z: 0, w: G.worldId, price: 400 }; }
+    const f = U.forwardVec(p.yaw, 0); let spot = null;
+    for (let i = 0; i < 26 && !spot; i++) { const a = Math.atan2(f[0], f[2]) + (i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.25 : 0), d = 26 + (i % 3) * 4, x = Math.floor(p.x + Math.sin(a) * d), z = Math.floor(p.z + Math.cos(a) * d), y = ground(x, z, p.y); if (y == null) continue;
+      if ([[3, -2], [-3, -2], [0, 3], [0, 8], [0, 11]].every(([a2, b2]) => { const y2 = ground(x + a2, z + b2, y); return y2 != null && Math.abs(y2 - y) <= 2; })) spot = { x, z, y }; } /* level ground with room for the tent, the crate, the two of them and you */
+    if (!spot) return false; s.taken.x = spot.x; s.taken.z = spot.z; s.taken.day = day(); s.taken.w = G.worldId; G.pin = { x: spot.x, z: spot.z }; tick = 1.5; tendCamp(); if (!camp) return false;
+    const sy = ground(camp.x, camp.z + 11, camp.y); p.x = camp.x + 0.5; p.z = camp.z + 11.5; p.y = (sy == null ? camp.y : sy) + 1.05; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.yaw = Math.atan2(-(camp.x - p.x), -(camp.z - p.z)); p.pitch = 0; if (G.orbit) { G.orbit.yaw = p.yaw; G.orbit.pitch = -0.1; }
+    return s.taken.name; }
   function update(dt) { if (!G || !G.player) return; tick -= dt; if (tick > 0) return; tick = 1.5; const p = G.player; try { infTick(p); } catch (e) { if (!update._w) { update._w = 1; console.warn('rust inf:', e.message); } } if (S().caught && sq) { clear(sq); sq = null; }
     try { tendCamp(); } catch (err) { console.warn('rust: ' + err.message); }
     const unseen = typeof Veil !== 'undefined' && Veil.hidden(); /* v187: hidden by Veilwisp, they walk straight past */
@@ -32581,7 +32763,7 @@ const Rust = (() => {
   /* rows for the Kin Sale Yard: anything of yours they sold on */
   function rows() { const s = G && G.stats.rust; if (!s || !s.market || !s.market.length) return []; return s.market.map((e, i) => ({ service: 'rustbuy', idx: i, name: `The back room: ${e.name}`, sub: 'Briggs does not ask where it came from and would rather you did not either. It knows you through the bars.', price: e.price, btn: 'Buy back' })); }
   function buyBack(i) { const s = S(), e = s.market[i]; if (!e) return false; if (G.shards < e.price) { UI.toast('Not enough Shards.', 'bad'); return false; } G.shards -= e.price; s.market.splice(i, 1); const k = KIN.deserialize(e.data); k.hp = KIN.stats(k).hp; const where = G.addKin(k); UI.toast(`${e.name} is yours again${where === 'party' ? '' : ', and gone to your box'}. It does not let go of your sleeve for a while.`, 'good'); return true; }
-  return { get informants() { return inf; }, coat, init, update, entities, fightEnd, rows, buyBack, victim, _ambush: ambush, _meet: meet, get squad() { return sq; }, get camp() { return camp; }, WINDOW };
+  return { _designerCamp: designerCamp, get informants() { return inf; }, coat, init, update, entities, fightEnd, rows, buyBack, victim, _ambush: ambush, _meet: meet, get squad() { return sq; }, get camp() { return camp; }, WINDOW };
 })();
 
 </script>
@@ -33055,11 +33237,17 @@ const RookArc = (() => {
     cur.said = true; Dialogue.show('Rook', b.hello(), () => { if (!cur) return; if (b.fight == null) return finish(null);
       try { const L = Math.max(3, best() + b.fight), e = Wild.makeEntity(sp(), L, cur.x + 1.2, cur.y + 1, cur.z + 0.8, { plain: true }); e.duel = true; e.rookArc = b.id; e.fought = true; Wild.list.push(e); cur.e = e; Battle.start(e, false); } catch (err) { console.warn('rook fight off:', err.message); finish(null); } }); }
   function fightEnd(result, e) { if (!cur || !e || !e.rookArc) return; try { Wild.remove(e); } catch (err) {} cur.e = null; const b = cur.b, r = result === 'won' ? 'won' : 'lost'; G.talkNpc = cur.n; setTimeout(() => { if (!cur) return; Dialogue.show('Rook', (r === 'won' ? b.won : b.lost)(), () => { if (cur) finish(r); }); }, 600); }
+  /* v337 a designer's shortcut: one of his talks, here and now, whatever the story has reached. He is put down a little way off and walks up to you before he opens his mouth
+     (Dude, 20 Dec: nobody is dropped into a conversation from nowhere) */
+  function play(id) { if (!G || Battle.active || Dialogue.active()) return false; const b = BEATS.find(q => q.id === id); if (!b) return false; drop(); leave = 0; const p = G.player, f = U.forwardVec(p.yaw, 0);
+    for (let i = 0; i < 16; i++) { const ang = Math.atan2(f[0], f[2]) + (i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.35 : 0), d = 13 + (i % 3) * 2, x = p.x + Math.sin(ang) * d, z = p.z + Math.cos(ang) * d, y = ground(x, z, p.y); if (y == null) continue;
+      const n = Village.makeNpc(983, 'traveller', x, z, 'Rook', null, y + 1, 'shore'); n.wander = false; n.tag = 'Rook Garrow'; n.yaw = Math.atan2(p.x - x, p.z - z); n.onTalk = () => meet(); Village.addLoose(n); cur = { b, n, x, z, y, said: false, e: null, walk: 9 }; delete S().done[id]; return true; } return false; }
   function update(dt) { if (!G || !G.player || G.worldId !== 'earth') return; const p = G.player;
+    if (cur && cur.walk > 0) { const n = cur.n, dx = p.x - n.x, dz = p.z - n.z, d2 = Math.hypot(dx, dz); cur.walk -= dt; if (d2 > 3.6 && cur.walk > 0 && !Dialogue.active() && !Battle.active) { const st = Math.min(d2 - 3.4, 2.7 * dt), nx = n.x + dx / d2 * st, nz = n.z + dz / d2 * st, gy = ground(nx, nz, n.y); if (gy != null) { n.x = nx; n.z = nz; n.y = gy + 1; } else cur.walk = 0; n.yaw = Math.atan2(dx, dz); n.moving = true; cur.x = n.x; cur.z = n.z; return; } n.moving = false; cur.walk = 0; cur.x = n.x; cur.z = n.z; }
     if (cur) { const d = Math.hypot(cur.x - p.x, cur.z - p.z); if (!cur.said && d < 9 && !Dialogue.active() && !Battle.active && !G.paused) meet(); /* he does not wait to be spoken to */ if (leave > 0 && !Dialogue.active()) { leave -= dt; if (leave <= 0) drop(); } else if (d > 90 && !Battle.active) drop(); return; }
     tick -= dt; if (tick > 0) return; tick = 1.5; if (Battle.active || Dialogue.active()) return; const s = S();
     for (const b of BEATS) { if (s.done[b.id]) continue; let ok = false; try { ok = b.when(); } catch (e) {} if (!ok) continue; const a = b.at(); if (!a || Math.hypot(a.x - p.x, a.z - p.z) > 26) continue; place(b); return; } }
-  return { init, update, fightEnd, BEATS, _cur: () => cur };
+  return { _play: play, init, update, fightEnd, BEATS, _cur: () => cur };
 })();
 
 </script>
@@ -33654,6 +33842,52 @@ G.showNewKin = function () {
   let off = -total / 2; const out = []; ms.forEach((m, k) => { off += gaps[k] / 2; const x = cx + rx * off, z = cz + rz * off; out.push({ x, z, y: gy(x, z), yaw, yaw0: yaw, model: m, mesh: R.entityMesh(KIN.meshKey(sp, k + 1), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: m.hover || 0, skyMul: 1, _an: { ph: 0, mv: 0, lx: x, lz: z, ly: 0, lt: performance.now(), vy: 0, seed: k + 1, air: 0 } }); off += gaps[k] / 2; });
   this.showcase = out; this.showcaseWorld = this.worldId; this.showcaseT0 = performance.now(); UI.sfx && UI.sfx('gift');
   UI.toast(sp.names.slice(0, n).join(', then ') + '. Walk round them. Same button puts them away' + (this.NEW_KIN.length > 1 ? ', and pressing it again after shows the next line.' : '.'), 'good');
+};
+/* v337 (Dude, 23 Dec: "give me the buttons ... add all the buttons, try everything"). One shortcut for each thing that is built and has not been seen in play.
+   Unlike the jumps below, some of these set the story up so that the thing can happen, or lend you a Kin: each one says what it did in the line that comes up. */
+G.designerParade = function (kind) {
+  const p = this.player; if (this.showcase && this.showcase.length && this.showcaseKind === kind) { this.showcase = null; this.showcaseKind = null; UI.toast('Sent on their way.'); return; }
+  const all = KIN.dex('earth').concat(KIN.dex('moon'), KIN.dex('halo')), list = [];
+  if (kind === 'legends') { for (const nm of ['Searkemon', 'Volmogar', 'Halcyre']) { const sp = all.find(q => q.names && q.names.includes(nm)); if (sp) list.push([sp, KIN.maxStage(sp)]); } }
+  else { for (const sp of KIN.dex('moon')) { if (list.length >= 6) break; try { const st = KIN.maxStage(sp), m = KIN.model(sp, st); if (m && m.sail) list.push([sp, st]); } catch (e) {} } }
+  if (!list.length) { UI.toast('None of them are in this version.', 'bad'); return; }
+  const out = [], n = list.length, R0 = (kind === 'legends' ? 6.5 : 3.4) + n * 0.7; /* the big three need room; the Moon's are small and come closer */ list.forEach(([sp, st], i) => { const m = KIN.model(sp, st); out.push({ x: p.x, z: p.z, y: p.y, yaw: 0, yaw0: 0, model: m, mesh: R.entityMesh(KIN.meshKey(sp, st), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: m.hover || 0, skyMul: 1, par: { a0: i / n * Math.PI * 2, r: R0 + (i % 2) * 1.6, w: 2.4 / R0 }, _an: { ph: 0, mv: 0, lx: p.x, lz: p.z, ly: 0, lt: performance.now(), vy: 0, seed: i + 1, air: 0 } }); });
+  this.showcase = out; this.showcaseKind = kind; this.showcaseWorld = this.worldId; this.showcaseT0 = performance.now(); { const f = U.forwardVec(p.yaw, 0); this.showcaseC = { x: p.x + f[0] * (R0 + 2.5), z: p.z + f[2] * (R0 + 2.5), y: p.y }; } /* the ring is in front of you, so the whole of it is in the picture without turning round */ UI.sfx('gift');
+  UI.toast(list.map(([sp, st]) => sp.names[Math.min(sp.names.length, st) - 1]).join(', ') + (kind === 'legends' ? ': the three of Halo, walking a ring in front of you.' : ': Moon Kin under sail, going round in front of you.') + ' Walk in among them if you like. The same button sends them away.', 'good');
+};
+G.designerTry = function (what) {
+  const p = this.player, w = this.world; if (Battle.active || Taming.active) { UI.toast('Finish the fight first.', 'bad'); return; } if (typeof Cine !== 'undefined' && Cine.active()) Cine.stop(true); UI.closePanel();
+  const f = U.forwardVec(p.yaw, 0), ahead = (d, sd) => [p.x + f[0] * d + f[2] * (sd || 0), p.z + f[2] * d - f[0] * (sd || 0)];
+  const stand = (x, z) => { const fx = Math.floor(x), fz = Math.floor(z), y = w.groundY(fx, fz, Math.floor(p.y) + 6); if (y == null || Math.abs(y - p.y) > 6) return null; if (isSolid(w.getBlock(fx, y + 1, fz)) || isSolid(w.getBlock(fx, y + 2, fz))) return null; const b = w.getBlock(fx, y, fz); return b === B.WATER || b === B.LAVA ? null : y; };
+  const jammed = () => { if (typeof Masts !== 'undefined' && Masts.dead && Masts.dead()) { UI.toast('You are on dead ground: no Link opens here. Walk out of the mast\'s ring and press again.', 'bad'); return true; } return false; };
+  const best = Math.max(1, ...this.kin.map(k => k.level || 1));
+  const foe = (lv) => { /* something small to fight, a few steps in front of you */ const dex = KIN.dex(this.worldId === 'moon' || this.worldId === 'halo' ? this.worldId : 'earth').filter(q => !q.legend && !q.mythic && !q.dino && !q.fusion && !q.noWild && (q.rarity || 0) <= 1), sp = dex[Math.floor(Math.random() * dex.length)];
+    for (const [d, sd] of [[6, 0], [6, 2], [6, -2], [8, 0], [5, 3], [5, -3], [9, 3], [9, -3], [4, 0]]) { const [x, z] = ahead(d, sd), y = stand(x, z); if (y == null) continue; const e = Wild.makeEntity(sp, lv, x, y + 1, z, { plain: true }); e.fought = true; Wild.list.push(e); return e; } UI.toast('No room in front of you. Face open ground and press again.', 'bad'); return null; };
+  if (what === 'unlock') { UI.unlock('The Starwell is lit', 'The Starlark can reach Halo now.', { kicker: 'The way to Halo', now: true }); return; }
+  if (what === 'legends' || what === 'sails') { this.designerParade(what); return; }
+  if (what === 'rust') { const nm = typeof Rust !== 'undefined' && Rust._designerCamp ? Rust._designerCamp() : false; if (!nm) { UI.toast('No level ground near here for their camp. Walk somewhere flatter and press again.', 'bad'); return; } this.repelUntil = performance.now() + 30000; if (this.meshPass) this.meshPass(60);
+    UI.toast(`The Rustcoats' camp. ${nm} is on the crate by the tent, with a Black Link wired to the lid. It is a spare, not one of yours. Walk up to the two of them: beat both their Kin and it comes with you.`, 'good'); return; }
+  if (what === 'rook') { if (this.worldId !== 'earth') { UI.toast('Rook is on Earth.', 'bad'); return; } const id = this._djRook === 'collar' ? 'turn' : 'collar'; if (!RookArc._play(id)) { UI.toast('No room here for him to walk up to you. Try on open ground, and finish any talk first.', 'bad'); return; } this._djRook = id; this.repelUntil = performance.now() + 30000;
+    UI.toast(id === 'collar' ? 'Rook is walking over. This is what he says after you empty your first keep. Press again afterwards for the one where he has had it out with his father.' : 'Rook again: he has been home. This one ends with the pen whistle in your hand, and that is real: his father\'s collared Kin fight a quarter weaker from now on.', 'good'); return; }
+  if (what === 'finch') { if (this.worldId !== 'earth') { UI.toast('Finch is camped on Earth.', 'bad'); return; } const T = w.lost && w.lostTunnel(); if (!T) { UI.toast('This Earth has no Lost World, so he has no gate to camp at.', 'bad'); return; }
+    this.stats.finchReady = 1; this.stats.finchLink = 0; w.ensureAround(Math.floor(T.ax / CH), Math.floor(T.az / CH), 3, 9999); let spot = null;
+    for (let k = -6; k <= T.pa && !spot; k++) { const x = T.ax + 0.5 + T.ix * k, z = T.az + 0.5 + T.iz * k, yy = Math.round(T.ya + (T.yb - T.ya) * Math.max(0, k) / T.len); for (let dy = -3; dy <= 4; dy++) { const y = yy + dy, b0 = w.getBlock(Math.floor(x), y - 1, Math.floor(z)), b1 = w.getBlock(Math.floor(x), y, Math.floor(z)), b2 = w.getBlock(Math.floor(x), y + 1, Math.floor(z)); if (isSolid(b0) && b0 !== B.WATER && !isSolid(b1) && b1 !== B.WATER && !isSolid(b2) && b2 !== B.WATER) { spot = { x, y, z }; break; } } }
+    if (!spot) spot = { x: T.ax + 0.5, y: T.ya + 1.2, z: T.az + 0.5 }; p.mount = null; p.flying = false; p.gliding = false; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.frozen = false; p.x = spot.x; p.z = spot.z; p.y = spot.y + 0.02; p.yaw = Math.atan2(-T.ix, -T.iz); p.pitch = 0; this.repelUntil = performance.now() + 60000; if (this.meshPass) this.meshPass(80);
+    let n = 0; const iv = setInterval(() => { n++; try { const c = typeof Ruins !== 'undefined' ? Ruins.camp : null; if (c && c.length) { clearInterval(iv); const fn = c[0]; for (const [dx, dz] of [[2.5, 2.5], [2.5, -2.5], [-2.5, 2.5], [-2.5, -2.5], [3.5, 0], [0, 3.5], [-3.5, 0], [0, -3.5]]) { const y = stand(fn.x + dx, fn.z + dz); if (y == null) continue; p.x = fn.x + dx; p.z = fn.z + dz; p.y = y + 1.05; p.vx = p.vy = p.vz = 0; p.yaw = Math.atan2(-(fn.x - p.x), -(fn.z - p.z)); p.pitch = 0; if (this.orbit) { this.orbit.yaw = p.yaw; this.orbit.pitch = -0.08; } break; }
+        UI.toast('Professor Finch, at his fire by the tunnel. Talk to him: he has something to own up to about your Link. (This retunes it for real: dead ground reaches a fifth less far for you.)', 'good'); } else if (n > 40) { clearInterval(iv); UI.toast('His camp did not come up. Walk along the sand at the tunnel mouth: it is to one side of the way in.', 'bad'); } } catch (e) { clearInterval(iv); } }, 300); return; }
+  if (what === 'plant') { if (this.worldId !== 'earth') { UI.toast('The lava plant is under Earth.', 'bad'); return; } let k = null; try { k = Keeps.sites().find(q => q.core); } catch (e) {} if (!k) { UI.toast('This Earth has no lava plant.', 'bad'); return; }
+    w.ensureAround(Math.floor(k.x / CH), Math.floor(k.z / CH), 2, 9999); p.mount = null; p.flying = false; p.gliding = false; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.frozen = false; p.x = k.x + 0.5; p.z = k.z - 21.5; p.y = k.y + 1.05; try { Keeps.update(0.016, p); } catch (e) {} /* it is built the first time anybody comes near */
+    p.x = k.x + 0.5; p.z = k.z - 21.5; p.y = k.y + 1.05; p.yaw = Math.PI; p.pitch = 0; if (this.orbit) { this.orbit.yaw = p.yaw; this.orbit.pitch = -0.05; } p.breath = 1; this.repelUntil = performance.now() + 60000; if (this.meshPass) this.meshPass(99);
+    UI.toast('The lava plant, down in the Core. You are in its gate. Four heat cores in the yard feed every mast on Earth, and his men will come for you when you walk in. The arch to the right of the middle wakes when the cores are dead.', 'good'); return; }
+  if (what === 'glow') { const i = this.kin.findIndex(k => k.hp > 0 && k.sp && (k.sp.wish || k.sp.wishOf)); if (i < 0) { UI.toast('The glow belongs to the Kin out of Maren\'s egg, and it is not in your party, or it is down.', 'bad'); return; } if (jammed()) return;
+    const e = foe(1); if (!e) return; this.activeIdx = i; Battle.start(e, false); if (!Battle.active) { try { Wild.remove(e); } catch (er) {} return; } Battle._armGlow(); UI.toast(`${KIN.name(this.kin[i])} against something small. Use any attack: the glow comes on its own once the blows have been traded.`, 'good'); return; }
+  if (what === 'catch') { if (jammed()) return; if (!this.kin.some(k => k.hp > 0)) { UI.toast('You need a Kin on its feet to open a fight.', 'bad'); return; } const e = foe(1); if (!e) return; Battle.start(e, false); if (!Battle.active) { try { Wild.remove(e); } catch (er) {} return; } UI.toast('The film a first catch gets, played on whatever that is. Hands off and watch.', 'good');
+    setTimeout(async () => { try { if (Battle.active) await Battle._catchFilm(true); } catch (er) {} try { if (Battle.active) Battle._end('fled'); } catch (er) {} try { Wild.remove(e); } catch (er) {} UI.toast('That was the first-catch film. Nothing was linked.', 'good'); }, 1800); return; }
+  if (what === 'fight') { if (jammed()) return; const isFlame = (k) => { try { return KIN.dominant(k.sp.elem, 1)[0] === 'Flame'; } catch (e) { return false; } }; let i = this.kin.findIndex(k => k.hp > 0 && isFlame(k)), lent = '';
+    if (i < 0 && !this.partyFull()) { const sp = KIN.dex('earth').find(q => !q.legend && !q.mythic && !q.fusion && !q.noWild && !q.dino && isFlame({ sp: q })); if (sp) { const k = KIN.create(sp, Math.max(12, best)); this.kin.push(k); i = this.kin.length - 1; lent = ` ${KIN.name(k)} is a loan for the purpose and stays with you.`; if (sp.dex) { this.stats.dex = this.stats.dex || {}; this.stats.dex[sp.seed] = this.stats.dex[sp.seed] || 'caught'; } } }
+    if (i < 0) i = this.kin.findIndex(k => k.hp > 0); if (i < 0) { UI.toast('No Kin fit to fight. Heal one first.', 'bad'); return; }
+    const e = foe(Math.max(2, (this.kin[i].level || 2) - 1)); if (!e) return; this.activeIdx = i; Battle.start(e, false); if (!Battle.active) { try { Wild.remove(e); } catch (er) {} return; }
+    UI.toast((isFlame(this.kin[i]) ? `${KIN.name(this.kin[i])} is up, with fire.` : 'None of yours has fire and the party is full, so this is your own lead.') + lent + ' Watch where each attack lands: on the other Kin, never beside it or behind it.', 'good'); return; }
 };
 // designer shortcuts (in the menu): stand somewhere without making the journey, to look at new work. They only move you
 G.designerJump = function (where) {
@@ -34454,7 +34688,7 @@ G.loop = function (t) {
   if (this.extraEnts && this.extraEnts.length) ents.push(...this.extraEnts); /* figures set into the world from outside the usual lists: models from files while they are being tried out */
   ents.push(...Village.entities()); if (typeof Episodes !== 'undefined') ents.push(...Episodes.entities()); if (typeof Lost !== 'undefined') ents.push(...Lost.entities()); if (typeof Loom !== 'undefined') ents.push(...Loom.entities()); if (typeof Rust !== 'undefined') ents.push(...Rust.entities()); if (typeof Fray !== 'undefined') ents.push(...Fray.entities()); if (typeof Patrol !== 'undefined') ents.push(...Patrol.entities()); if (typeof Favours !== 'undefined') ents.push(...Favours.entities());
     if (this.showcase && this.showcase.length) { const s0 = this.showcase[0]; if (Math.hypot(s0.x - p.x, s0.z - p.z) > 60 || this.worldId !== this.showcaseWorld) this.showcase = null; /* walk away and the test is put away */
-    else { const tt = (performance.now() - (this.showcaseT0 || performance.now())) / 1000; for (const e of this.showcase) { e.yaw = e.yaw0 + Math.max(0, tt - 4) * 0.35; if (e.glb) e.glb.ry = e.yaw; } ents.push(...this.showcase); } } /* the 3D Kin test: face on for four seconds, then turning slowly */
+    else { const tt = (performance.now() - (this.showcaseT0 || performance.now())) / 1000; for (const e of this.showcase) { if (e.par) { /* v337 on the move: round you in a ring, each at its own pace, so the legs, wings and sails are seen working */ const C = this.showcaseC, a = e.par.a0 + tt * e.par.w, x = C.x + Math.sin(a) * e.par.r, z = C.z + Math.cos(a) * e.par.r, g = w.groundY(Math.floor(x), Math.floor(z), Math.floor(C.y) + 3); e.x = x; e.z = z; e.y = g != null && Math.abs(g + 1 - C.y) < 2.2 ? g + 1 : C.y; /* never up a tree or down a hole: on your own level */ e.yaw = a + Math.PI / 2; e.moving = true; continue; } e.yaw = e.yaw0 + Math.max(0, tt - 4) * 0.35; if (e.glb) e.glb.ry = e.yaw; } ents.push(...this.showcase); } } /* the 3D Kin test: face on for four seconds, then turning slowly */
   /* the Starlark. Professor Finch built ships for an observatory before he built them for anyone else, and it shows: a cream hull banded in brass, a
      domed canopy that swings up on its hinge, feathered wings like the bird she is named for, a telescope slung under the nose, three engine bells.
      You climb in and the canopy shuts; from then on it is the ship you see, not him. Parked, the canopy stands open */

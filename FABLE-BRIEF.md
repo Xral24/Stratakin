@@ -298,3 +298,9 @@ The antennas tie the whole game together. Check every quest, film and line again
 7. The Black Citadel, once the crystal is whole: the master mast's dead ground over all of it. On foot: a torch for the thorns, the Rustcoats' Black Link for the dead gate (they are in a cage in the outer court), a pick for the rubble, the three targets, the stair. He talks over the speakers the whole way, petty and put out. The lever by the throne kills every mast; the Kin come back; only then does he come down, and it is your Kin against Gravemaw, then Vexmaw as he runs for the Nightwing.
 
 **After Earth, proposed, not yet agreed in detail.** The same idea, bigger each time: on the Moon the reactor could power an array that jams a whole world (he and the doctor want the same machine); on Halo, under the arena, one mast that reaches the Loom itself, which is where Umbrarch and the T-Rex come in. Atlantis is still where the truth about the weaving is told.
+
+## Unlocks are occasions (Dude, 23 Dec 2026)
+"You just activated the train. It's cool, make a big thing out of it. For all these things that you can unlock, you need to make a big thing out of them every time."
+- Anything new the player can now use, ride, enter or reach gets `UI.unlock(title, sub, { kicker })`: gold flash, turning rays, confetti, the hero's riff with brass, a burst of light round the player. A line of text on its own is not enough.
+- The announcements the game already made are turned into unlocks by the `UNLOCKS` table in ui.js. A new unlock needs either a line there or its own `UI.unlock` call.
+- The biggest ones get a film as well. The first train into a mended station is the model: five shots, each showing something the player caused.

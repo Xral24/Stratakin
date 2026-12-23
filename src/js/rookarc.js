@@ -51,9 +51,15 @@ const RookArc = (() => {
     cur.said = true; Dialogue.show('Rook', b.hello(), () => { if (!cur) return; if (b.fight == null) return finish(null);
       try { const L = Math.max(3, best() + b.fight), e = Wild.makeEntity(sp(), L, cur.x + 1.2, cur.y + 1, cur.z + 0.8, { plain: true }); e.duel = true; e.rookArc = b.id; e.fought = true; Wild.list.push(e); cur.e = e; Battle.start(e, false); } catch (err) { console.warn('rook fight off:', err.message); finish(null); } }); }
   function fightEnd(result, e) { if (!cur || !e || !e.rookArc) return; try { Wild.remove(e); } catch (err) {} cur.e = null; const b = cur.b, r = result === 'won' ? 'won' : 'lost'; G.talkNpc = cur.n; setTimeout(() => { if (!cur) return; Dialogue.show('Rook', (r === 'won' ? b.won : b.lost)(), () => { if (cur) finish(r); }); }, 600); }
+  /* v337 a designer's shortcut: one of his talks, here and now, whatever the story has reached. He is put down a little way off and walks up to you before he opens his mouth
+     (Dude, 20 Dec: nobody is dropped into a conversation from nowhere) */
+  function play(id) { if (!G || Battle.active || Dialogue.active()) return false; const b = BEATS.find(q => q.id === id); if (!b) return false; drop(); leave = 0; const p = G.player, f = U.forwardVec(p.yaw, 0);
+    for (let i = 0; i < 16; i++) { const ang = Math.atan2(f[0], f[2]) + (i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.35 : 0), d = 13 + (i % 3) * 2, x = p.x + Math.sin(ang) * d, z = p.z + Math.cos(ang) * d, y = ground(x, z, p.y); if (y == null) continue;
+      const n = Village.makeNpc(983, 'traveller', x, z, 'Rook', null, y + 1, 'shore'); n.wander = false; n.tag = 'Rook Garrow'; n.yaw = Math.atan2(p.x - x, p.z - z); n.onTalk = () => meet(); Village.addLoose(n); cur = { b, n, x, z, y, said: false, e: null, walk: 9 }; delete S().done[id]; return true; } return false; }
   function update(dt) { if (!G || !G.player || G.worldId !== 'earth') return; const p = G.player;
+    if (cur && cur.walk > 0) { const n = cur.n, dx = p.x - n.x, dz = p.z - n.z, d2 = Math.hypot(dx, dz); cur.walk -= dt; if (d2 > 3.6 && cur.walk > 0 && !Dialogue.active() && !Battle.active) { const st = Math.min(d2 - 3.4, 2.7 * dt), nx = n.x + dx / d2 * st, nz = n.z + dz / d2 * st, gy = ground(nx, nz, n.y); if (gy != null) { n.x = nx; n.z = nz; n.y = gy + 1; } else cur.walk = 0; n.yaw = Math.atan2(dx, dz); n.moving = true; cur.x = n.x; cur.z = n.z; return; } n.moving = false; cur.walk = 0; cur.x = n.x; cur.z = n.z; }
     if (cur) { const d = Math.hypot(cur.x - p.x, cur.z - p.z); if (!cur.said && d < 9 && !Dialogue.active() && !Battle.active && !G.paused) meet(); /* he does not wait to be spoken to */ if (leave > 0 && !Dialogue.active()) { leave -= dt; if (leave <= 0) drop(); } else if (d > 90 && !Battle.active) drop(); return; }
     tick -= dt; if (tick > 0) return; tick = 1.5; if (Battle.active || Dialogue.active()) return; const s = S();
     for (const b of BEATS) { if (s.done[b.id]) continue; let ok = false; try { ok = b.when(); } catch (e) {} if (!ok) continue; const a = b.at(); if (!a || Math.hypot(a.x - p.x, a.z - p.z) > 26) continue; place(b); return; } }
-  return { init, update, fightEnd, BEATS, _cur: () => cur };
+  return { _play: play, init, update, fightEnd, BEATS, _cur: () => cur };
 })();

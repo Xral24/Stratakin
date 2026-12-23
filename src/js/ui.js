@@ -42,6 +42,11 @@ const UI = (() => {
   }
   // ---------- sounds ----------
   function audio() { try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); return audioCtx; } catch (e) { return null; } }
+  /* v337 (Dude, 23 Dec: "at the very beginning, when Maren is speaking with us, there's no music whatsoever ... for the first 10 or 15 seconds it's completely bland, no noise").
+     A phone only lets sound start inside a tap. The sound engine was made after the world had loaded, well after the tap on New game, so it was born asleep, and nothing in Maren's talk tried to wake it:
+     the first thing that did was the tap that ate the bread. Now every finger lifted off the screen wakes it, starting with the tap on the title screen, so it is already running when the game opens. */
+  function wakeSound() { try { if (!soundOn) return; const c = audio(); if (c && c.state !== 'running') c.resume().catch(() => {}); if (typeof Music !== 'undefined' && Music.kick) Music.kick(); } catch (e) {} }
+  if (typeof window !== 'undefined') for (const ev of ['touchend', 'pointerup', 'mouseup', 'click', 'keydown']) window.addEventListener(ev, wakeSound, { capture: true, passive: true });
   /* ---- recorded sounds (made on Higgsfield, assets/*.mp3), beside the synthesised bleeps of sfx() ----
      sample(name, delay, vol) plays one if it has been fetched and decoded and says so (true); the first call for a name starts the fetch and returns false,
      so a caller can fall back to a bleep that once. preload(names) fetches ahead. Silent when sound is off. */
@@ -72,6 +77,7 @@ const UI = (() => {
       const E = 82.41, G2 = 98.0, A = 110.0, D = 73.42, Bb = 116.54;
       if (kind === 'surge') { /* chug chug chug, G, A, chug chug, then the big E left to ring */ [[0, E, 1], [0.13, E, 1], [0.26, E, 1], [0.39, G2, 0, 0.22], [0.62, A, 0, 0.22], [0.86, E, 1], [0.97, E, 1], [1.1, Bb, 0, 0.18], [1.3, A, 0, 0.2], [1.52, E, 0, 1.5]].forEach(([dt, f, palm, d]) => chord(ctx, pre, t + dt, f, d || 0.2, !!palm)); }
       else if (kind === 'doom') { /* v328 his sting: the low E left hanging, the flat fifth over it, two sullen chugs, and back down. The hero's riff climbs; this one sulks */ vol.gain.value = 0.085; [[0, E, 0, 0.5], [0.5, Bb, 0, 0.45], [0.98, D, 1], [1.12, D, 1], [1.3, E, 0, 1.1]].forEach(([dt, f, palm, d]) => chord(ctx, pre, t + dt, f, d || 0.2, !!palm)); }
+      else if (kind === 'hero') { /* v337 the riff for an unlock: two chugs, then it climbs E, G, A, B and lands on the high E, which is left to ring. 'doom' sulks its way down; this one goes up */ const B2 = 123.47; vol.gain.value = 0.11; [[0, E, 1], [0.12, E, 1], [0.25, G2, 0, 0.2], [0.47, A, 0, 0.2], [0.7, B2, 0, 0.24], [0.98, E * 2, 0, 1.7], [0.98, E, 0, 1.7]].forEach(([dt, f, palm, d]) => chord(ctx, pre, t + dt, f, d || 0.2, !!palm)); }
       else { const roots = [E, G2, A, D], f = roots[Math.floor(Math.random() * roots.length)]; chord(ctx, pre, t, f, 0.12, true); chord(ctx, pre, t + 0.1, f, 0.55, false); }
     } catch (e) { /* no sound is better than a stall */ } }
   function sfx(name) {
@@ -86,7 +92,19 @@ const UI = (() => {
         g.gain.setValueAtTime(vol, t + delay); g.gain.exponentialRampToValueAtTime(0.001, t + delay + dur);
         o.connect(g); g.connect(audioCtx.destination); o.start(t + delay); o.stop(t + delay + dur + 0.02);
       };
+      /* v337: sounds made of air (steam, a crowd, brakes): filtered noise with its own swell and fade */
+      const hiss = (dur, f0, f1, vol = 0.08, delay = 0, type = 'bandpass', q = 0.8, att = 0.02) => { if (!sfx.nz) { const nb = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 3.2), audioCtx.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; sfx.nz = nb; }
+        const src = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain(); src.buffer = sfx.nz; src.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t + delay); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + delay + dur);
+        g.gain.setValueAtTime(0.0001, t + delay); g.gain.exponentialRampToValueAtTime(vol, t + delay + att); g.gain.exponentialRampToValueAtTime(0.0008, t + delay + dur); src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start(t + delay, Math.random() * 2); src.stop(t + delay + dur + 0.05); };
       switch (name) {
+        case 'steam': hiss(1.8, 5200, 2600, 0.12, 0, 'highpass', 0.5, 0.06); hiss(1.2, 1800, 900, 0.05, 0.05); break; /* the cylinders blown clear as she stops */
+        case 'chuff': hiss(0.17, 430, 250, 0.14, 0, 'bandpass', 1.2, 0.012); tone(92, 60, 0.12, 'sine', 0.07); break; /* one beat of the engine */
+        case 'bell': for (const d of [0, 0.42, 0.84]) { tone(1318, 1310, 0.75, 'sine', 0.085, d); tone(2637, 2620, 0.4, 'sine', 0.03, d); tone(1976, 1965, 0.55, 'triangle', 0.025, d); } break; /* the station bell, three strokes */
+        case 'brake': tone(2900, 2300, 1.3, 'sine', 0.03); tone(3350, 2500, 1.2, 'triangle', 0.018, 0.05); hiss(1.2, 3000, 1500, 0.04, 0, 'bandpass', 3); break; /* iron on iron */
+        case 'cheer': hiss(2.6, 900, 1300, 0.11, 0, 'bandpass', 0.7, 0.5); hiss(2.2, 2200, 2600, 0.05, 0.2, 'bandpass', 1.0, 0.6); for (let i = 0; i < 7; i++) tone(500 + Math.random() * 500, 800 + Math.random() * 600, 0.28, 'triangle', 0.018, 0.2 + Math.random() * 1.5); break; /* a crowd going up */
+        case 'clack': tone(190, 90, 0.09, 'square', 0.1); tone(900, 400, 0.05, 'square', 0.04, 0.02); hiss(0.08, 1500, 700, 0.07); break; /* a lever thrown, a signal arm dropping */
+        case 'steamwhistle': for (const f of [698.5, 880, 1046.5]) { tone(f * 0.97, f, 0.14, 'sawtooth', 0.028); tone(f, f * 0.995, 1.7, 'sawtooth', 0.034, 0.12); tone(f * 2, f * 1.99, 1.5, 'sine', 0.018, 0.12); } hiss(1.9, 3800, 3000, 0.05, 0, 'highpass', 0.5, 0.08); break; /* a long three-note chime whistle with the steam in it */
+        case 'fanfare': { const seq = [[329.63, 0, 0.12], [329.63, 0.12, 0.12], [392, 0.25, 0.2], [440, 0.47, 0.2], [493.88, 0.7, 0.26], [659.25, 0.98, 1.5]]; for (const [f, d, len] of seq) { tone(f, f, len, 'sawtooth', 0.045, d); tone(f * 0.5, f * 0.5, len, 'square', 0.022, d); tone(f * 2, f * 2, len * 0.8, 'triangle', 0.02, d); } tone(493.88, 493.88, 1.5, 'sawtooth', 0.03, 0.98); for (const [f, d] of [[1318.5, 1.0], [1975.5, 1.12], [2637, 1.24]]) tone(f, f, 0.5, 'sine', 0.035, d); break; } /* brass under the hero's riff, the same six steps, and three bright notes on top where it lands */
         case 'mine': tone(180, 120, 0.06, 'square', 0.05); break;
         case 'laugh': for (let i = 0; i < 5; i++) { tone(330 - i * 26, 250 - i * 24, 0.13, 'sawtooth', 0.06, i * 0.19); tone(165 - i * 13, 125 - i * 12, 0.13, 'square', 0.035, i * 0.19); } break; /* ha, ha, ha, ha, haaa: five barks going down */
         case 'gift': tone(784, 784, 0.1, 'triangle', 0.08); tone(988, 988, 0.1, 'triangle', 0.08, 0.1); tone(1175, 1175, 0.1, 'triangle', 0.08, 0.2); tone(1568, 1568, 0.3, 'triangle', 0.09, 0.3); tone(784, 1568, 0.3, 'sine', 0.04, 0.3); break; /* something put in your hands: four notes going up */
@@ -150,8 +168,65 @@ const UI = (() => {
     for (const e of L) { const row = box.querySelector(`[data-fx="${e.id}"]`); if (!row) continue; const bar = row.querySelector('i'), low = e.f < 0.15; bar.style.width = (e.f * 100).toFixed(1) + '%'; bar.style.background = low ? '#ff5a5a' : e.col; row.style.opacity = low && Math.floor(now / 350) % 2 ? '0.55' : '1'; row.querySelector('b').textContent = e.name + ' ' + (e.s >= 60 ? Math.floor(e.s / 60) + ':' + String(e.s % 60).padStart(2, '0') : e.s + 's'); } }
   const TQ = []; let tCur = null, tTimer = 0, tWasFight = false, tHeld = [];
   const tFight = () => (typeof Battle !== 'undefined' && Battle.active) || (typeof Device !== 'undefined' && Device.open) || document.body.classList.contains('cine-on');
-  function toast(msg, cls) { msg = String(msg == null ? '' : msg); if (!msg) return; toast.n = (toast.n || 0) + 1; if ((tCur && tCur.msg === msg) || TQ.some(t => t.msg === msg) || tHeld.some(t => t.msg === msg)) return;
+  function toast(msg, cls) { msg = String(msg == null ? '' : msg); if (!msg) return; toast.n = (toast.n || 0) + 1; if (cls !== 'bad') ulScan(msg); if ((tCur && tCur.msg === msg) || TQ.some(t => t.msg === msg) || tHeld.some(t => t.msg === msg)) return;
     TQ.push({ msg, cls: cls || '', fight: tFight() }); while (TQ.length > 6) { const k = TQ.findIndex(t => !t.cls); TQ.splice(k >= 0 ? k : 0, 1); } if (!tCur) tNext(); else tBadge(); }
+  /* ---- v337 (Dude, 23 Dec: "you just activated the train ... make a big thing out of it. For all these things that you can unlock, you need to make a big thing out of them every time") ----
+     One shared moment for every unlock: the screen flashes gold, rays turn behind a big title, confetti goes up, the hero's riff plays with brass under it, and round your feet in the world there is a burst of light.
+     UI.unlock(title, sub, { kicker }) asks for one. It waits out a fight, a film or somebody talking, and two unlocks at once take turns.
+     UNLOCKS below turns the announcements the game already makes into unlocks, so a place that only ever said "X is yours" in a line of text now gets the whole thing.
+     THE RULE: anything new the player can now use, ride, enter or reach gets UI.unlock (or a line in UNLOCKS). A line of text on its own is not enough. */
+  const ULQ = []; let ulBusy = false, ulStyle = false; const ulSeen = new Map();
+  const UNLOCKS = [
+    [/^(.+) is free\.$/, (m) => ['Freed', m[1], 'The gates are open and every door in the place is yours to walk through.']],
+    [/^(.+): the flour thief is dealt with\. The bakery is open/, (m) => ['Open for business', 'The Bakery', m[1]]],
+    [/^(.+) is yours\. The spell on its warriors breaks/, (m) => ['Keep taken', m[1], 'A shard of the Binding Crystal is left on the dais.']],
+    [/^(.+) is settled\./, (m) => ['Settled', m[1], 'Nobody is coming back for it now.']],
+    [/^(.+) is yours again\. It will not stay/, (m) => ['Retaken', m[1], '']],
+    [/^The courtyard of (.+) is yours to build in/, (m) => ['Yours to build in', 'The courtyard of ' + m[1], '']],
+    [/^The last relay falls\./, () => ['Dome down', 'The dome is out', 'The way in is open.']],
+    [/^The last cell goes\./, () => ['Mast dead', 'The mast is finished', 'Your Link is clear here for good.']],
+    [/^Every mast on Earth is dead/, () => ['Earth is clear', 'Every mast is dead', 'Your Kin are with you again.']],
+    [/^Three for three\./, () => ['Open', 'The last gate', 'A counterweight drops and it grinds open.']],
+    [/^Professor Finch is free/, () => ['Freed', 'Professor Finch', 'He sets off for the Mining Camp.']],
+    [/^The Garrison is yours/, () => ['Taken', 'The Garrison', '600 shards and the breather collar.']],
+    [/^The Lost World is on your map/, () => ['On your map', 'The Lost World', 'Follow the 🦖 on your compass.']],
+    [/^The Starwell is lit/, () => ['The way to Halo', 'The Starwell is lit', 'The Starlark can reach Halo now.']],
+    [/^The Loom is open a crack/, () => ['The Loom', 'Open a crack', 'Five new kinds of Kin are out on Earth.']],
+    [/^It looked at you first\./, () => ['Hatched', 'The Tyrannorex', 'It chose you, and it will grow fast.']],
+    [/^Your raptor has grown/, () => ['New ride', 'Your raptor', 'It will carry you now.']],
+    [/^You have the Sea Key/, () => ['Found', 'The Sea Key', 'The Abyssaurus will not fight you again.']],
+    [/^The Duststrider lets you up/, () => ['New ride', 'The Duststrider', 'Faster than anything on legs.']],
+    [/^Thunderhoof is yours/, () => ['New ride', 'Thunderhoof', '']],
+    [/^A Garrow Kin-Link, gold and oxblood/, () => ['Yours now', 'The Kin-Link', 'Hold it up to a dazed Kin to link it.']],
+    [/The incubator is yours/, () => ['Yours', 'The Incubator', '']],
+    [/^Void Shard: every Fusion Table now takes dark materials/, () => ['Unlocked', 'Dark fusion', 'Every Fusion Table takes dark materials while you carry the Void Shard.']],
+    [/^The Deep Chart:/, () => ['On your map', 'The island on the lava sea', '']],
+    [/^Sky Cartridge recipe learned/, () => ['New recipe', 'Sky Cartridges', 'They lock from the air only.']],
+    [/^Captain Merrow re-rigs your glider/, () => ['Upgraded', 'Your glider', 'It flies further and faster now.']],
+    [/^Atlantis\. A city under glass/, () => ['Found', 'Atlantis', 'A city under glass on the floor of the sea.']],
+    [/^(.+)… it evolved into (.+)!$/, (m) => ['Evolved', m[2], 'That was ' + m[1] + ', a moment ago.']],
+    [/^The Kinmaster is finished\./, () => ['Halo', 'The Kinmaster is finished', 'Umbrarch is not.']],
+  ];
+  function unlock(title, sub, o) { title = String(title || ''); if (!title) return; const now = performance.now(), was = ulSeen.get(title); if (was && now - was < 20000) return; ulSeen.set(title, now); ULQ.push({ title, sub: String(sub || ''), o: o || {}, w: 0 }); if (!ulBusy) { ulBusy = true; ulNext(); } }
+  function ulNext() { const u = ULQ[0]; if (!u) { ulBusy = false; return; }
+    let held = false; try { held = !u.o.now && ((typeof Battle !== 'undefined' && Battle.active) || (typeof Cine !== 'undefined' && Cine.active && Cine.active()) || (typeof Dialogue !== 'undefined' && Dialogue.active && Dialogue.active()) || (typeof Film !== 'undefined' && Film.playing)); } catch (e) {}
+    if (held && u.w++ < 240) { setTimeout(ulNext, 500); return; } ULQ.shift();
+    if (!ulStyle) { ulStyle = true; const st = document.createElement('style'); st.textContent = '@keyframes ulIn{0%{transform:scale(.5);opacity:0}55%{transform:scale(1.09);opacity:1}100%{transform:scale(1);opacity:1}}@keyframes ulOut{to{opacity:0;transform:translateY(-14px) scale(.98)}}@keyframes ulRays{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes ulShine{0%{background-position:130% 0}100%{background-position:-130% 0}}@keyframes ulFlash{0%{opacity:.9}100%{opacity:0}}'
+      + '#unlock{position:fixed;inset:0;z-index:72;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden}#unlock .ul-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,rgba(255,244,200,.95),rgba(255,214,120,.5) 38%,rgba(255,190,80,0) 72%);animation:ulFlash .9s ease-out both}'
+      + '#unlock .ul-rays{position:absolute;left:50%;top:46%;width:160vmax;height:160vmax;background:repeating-conic-gradient(from 0deg,rgba(255,226,140,.26) 0 7deg,rgba(255,226,140,0) 7deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 20%,transparent 44%);mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 20%,transparent 44%);animation:ulRays 16s linear infinite}#unlock canvas{position:absolute;inset:0;width:100%;height:100%}'
+      + '#unlock .ul-card{position:relative;text-align:center;padding:0 6vw;max-width:92vw;animation:ulIn .55s cubic-bezier(.2,1.2,.3,1) both}#unlock .ul-card::before{content:"";position:absolute;inset:-34px -8vw;background:radial-gradient(closest-side,rgba(12,9,4,.7),rgba(12,9,4,.38) 60%,rgba(12,9,4,0));z-index:-1}'
+      + '#unlock .ul-kick{font:800 12px/1 system-ui,sans-serif;letter-spacing:.34em;color:#ffe9a8;text-transform:uppercase;margin:0 0 10px .34em;text-shadow:0 1px 6px #000}#unlock .ul-title{font:900 clamp(30px,10.5vmin,58px)/1.06 Georgia,serif;color:#ffe08a;background:linear-gradient(100deg,#ffc94d 0%,#ffe9a8 38%,#ffffff 50%,#ffe9a8 62%,#ffb82e 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:ulShine 1.7s .3s ease-in-out both;filter:drop-shadow(0 3px 8px rgba(0,0,0,.8))}'
+      + '#unlock .ul-line{height:2px;width:min(60vw,280px);margin:12px auto 10px;background:linear-gradient(90deg,transparent,#ffd76a,transparent)}#unlock .ul-sub{font:600 15px/1.35 system-ui,sans-serif;color:#fff;text-shadow:0 1px 6px #000,0 0 2px #000;max-width:30em;margin:0 auto}#unlock.out .ul-card{animation:ulOut .45s ease-in both}#unlock.out .ul-rays,#unlock.out canvas{transition:opacity .45s;opacity:0}'; document.head.appendChild(st); }
+    const old = document.getElementById('unlock'); if (old) old.remove(); const root = document.createElement('div'); root.id = 'unlock'; const esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    root.innerHTML = '<div class="ul-flash"></div><div class="ul-rays"></div><canvas></canvas><div class="ul-card"><div class="ul-kick">' + esc(u.o.kicker || 'Unlocked') + '</div><div class="ul-title">' + esc(u.title) + '</div>' + (u.sub ? '<div class="ul-line"></div><div class="ul-sub">' + esc(u.sub) + '</div>' : '') + '</div>'; document.body.appendChild(root);
+    try { const cv = root.querySelector('canvas'), W = cv.width = window.innerWidth, H = cv.height = window.innerHeight, cx = cv.getContext('2d'), cols = ['#ffd76a', '#ff6b5e', '#6bd6ff', '#8be28b', '#ffffff', '#c59bff'], ps = [];
+      for (let i = 0; i < 110; i++) { const side = i % 2 ? 1 : -1, a = -Math.PI / 2 + side * (0.25 + Math.random() * 0.75), sp = (0.55 + Math.random() * 0.75) * Math.max(520, H * 1.5); ps.push({ x: W / 2 + side * W * (0.18 + Math.random() * 0.3), y: H * 1.02, vx: 0, vy: Math.sin(a) * sp, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 16, w: 6 + Math.random() * 7, h: 4 + Math.random() * 4, c: cols[i % cols.length], f: Math.random() * 6.28 }); }
+      for (const q of ps) q.vx = (W / 2 - q.x) * (0.5 + Math.random() * 0.9); /* two cannons at the foot of the screen, firing up and in */
+      let last = performance.now(); const step = (now) => { if (!root.isConnected) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; cx.clearRect(0, 0, W, H); for (const q of ps) { q.vy += 900 * dt; const dr = Math.exp(-1.5 * dt); q.vx *= dr; q.vy *= q.vy > 0 ? Math.exp(-2.6 * dt) : dr; q.f += dt * 7; q.x += (q.vx + Math.sin(q.f) * 40) * dt; q.y += q.vy * dt; q.r += q.vr * dt; cx.save(); cx.translate(q.x, q.y); cx.rotate(q.r); cx.fillStyle = q.c; const hh = q.h * (0.35 + 0.65 * Math.abs(Math.cos(q.f))); cx.fillRect(-q.w / 2, -hh / 2, q.w, hh); cx.restore(); } requestAnimationFrame(step); }; requestAnimationFrame(step); } catch (e) {}
+    if (!u.o.quiet) { try { riff('hero'); sfx('fanfare'); } catch (e) {} } try { if (navigator.vibrate) navigator.vibrate([25, 50, 90]); } catch (e) {}
+    try { if (typeof G !== 'undefined' && G.player && typeof Hazards !== 'undefined' && !u.o.noWorld) { const p = G.player; Hazards.sparks(p.x, p.y + 1.2, p.z, 46, [1.0, 0.86, 0.4], 5.5); if (Hazards.confetti) Hazards.confetti(p.x, p.y + 2.4, p.z, 60, 2.4); } } catch (e) {}
+    const life = u.o.secs ? u.o.secs * 1000 : 3600; setTimeout(() => { root.classList.add('out'); setTimeout(() => { root.remove(); setTimeout(ulNext, 200); }, 480); }, life); }
+  function ulScan(msg) { for (const [re, f] of UNLOCKS) { const m = re.exec(msg); if (m) { try { const r = f(m); unlock(r[1], r[2], { kicker: r[0] }); } catch (e) {} return; } } }
   function tBadge() { if (!tCur) return; let b = tCur.d.querySelector('.tq'); if (!TQ.length) { if (b) b.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'tq'; b.style.cssText = 'margin-left:8px;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.14);font-size:11px;white-space:nowrap'; tCur.d.appendChild(b); } b.textContent = '+' + TQ.length; }
   function tDrop(dir) { const c = tCur; if (!c) return; tCur = null; clearTimeout(tTimer); const d = c.d; d.style.transition = 'all .22s'; d.style.opacity = '0'; d.style.transform = dir ? `translateX(${dir * 120}%)` : 'translateY(-6px)'; setTimeout(() => d.remove(), 240); setTimeout(tNext, dir ? 60 : 180); }
   function tNext() { if (tCur) return; const t = TQ.shift(); if (!t) return; const d = document.createElement('div'); d.className = 'toast' + (t.cls ? ' ' + t.cls : ''); d.textContent = t.msg; d.style.pointerEvents = 'auto'; d.style.touchAction = 'pan-y'; d.style.userSelect = 'none';
@@ -620,6 +695,12 @@ const UI = (() => {
       <div class="settings"><button class="btn ghost" id="m-go-atl">Go to Atlantis</button><button class="btn ghost" id="m-go-west">Go to the Wild West</button><button class="btn ghost" id="m-go-home">Back to the first village</button></div>
       <div class="settings"><button class="btn ghost" id="m-go-train">See a station open and ride the train</button></div>
       <div class="settings"><button class="btn ghost" id="m-go-keep">Go to the next keep</button><button class="btn ghost" id="m-go-mast">Lightning on a mast</button></div>
+      <p class="small"><b>Try things</b> that are built and waiting to be seen. Some of these set the story up so the thing can happen, or lend you a Kin: each says what it did.</p>
+      <div class="settings"><button class="btn ghost" id="m-try-unlock">An unlock, the way it looks now</button><button class="btn ghost" id="m-try-fight">A fight with fire</button></div>
+      <div class="settings"><button class="btn ghost" id="m-try-catch">The first-catch film</button><button class="btn ghost" id="m-try-glow">The wish glow</button></div>
+      <div class="settings"><button class="btn ghost" id="m-try-rust">Rustcoat camp and cage</button><button class="btn ghost" id="m-try-rook">Rook: the collar, then his father</button></div>
+      <div class="settings"><button class="btn ghost" id="m-try-finch">Finch owns up</button><button class="btn ghost" id="m-try-plant">The lava plant</button></div>
+      <div class="settings"><button class="btn ghost" id="m-try-legends">Halo's three, walking</button><button class="btn ghost" id="m-try-sails">Moon sails, moving</button></div>
       <p class="small"><b>The train</b>: unlike the others this one hands things over. It takes you to the nearest town on the line whose station is still shut, frees the town if a tyrant holds it, puts the iron and planks for the repair in your bag and opens one more station to ride to. Then talk to the stationmaster.</p>
       <p class="small"><b>Land on the Moon</b> is different, because nobody lasts up there empty-handed: it gives you the Space Suit, the Starlark, six Kin at level 32, cartridges and tonics, and sets you down on the pad at the Starwell with Professor Finch's greeting still to come. <b>Four hearts</b> puts the Starwell's missing hearts in your bag, so you can seat them and light it without doing the four tests.</p>
       <div class="settings"><button class="btn" id="m-go-moon">Land on the Moon</button><button class="btn ghost" id="m-go-hearts">Four hearts</button></div>
@@ -642,7 +723,7 @@ const UI = (() => {
     q('m-save').addEventListener('click', () => { toast(G.save() ? `Saved${G.gameName ? ' · ' + G.gameName : ''}.` : 'Saving is not available here.'); });
     q('m-games').addEventListener('click', () => G.toGames(false));
     { const ab = q('m-arrows'); if (ab) ab.addEventListener('click', () => { const p = G.player; if (!p.has('bow')) p.add('bow', 1); for (const k of ['arrow', 'arrow_ember', 'arrow_frost', 'arrow_spark', 'arrow_tide', 'arrow_gale', 'arrow_bloom', 'arrow_barbed', 'arrow_heavy', 'arrow_sleep', 'arrow_void']) if (ITEMS[k]) p.add(k, 20); renderHotbar(); closePanel(); toast('A bow and 20 of every arrow. Pick the bow or an arrow in your bar, hold to draw, let go to loose. Element arrows hit harder on a Kin weak to their element.', 'good'); }); }
-    q('m-go-atl').addEventListener('click', () => G.designerJump('atlantis')); { const tb = q('m-go-train'); if (tb) tb.addEventListener('click', () => Village.designerStation()); } for (const wh of ['keep', 'mast']) { const b = q('m-go-' + wh); if (b) b.addEventListener('click', () => G.designerJump(wh)); } { const wb = q('m-go-west'); if (wb) wb.addEventListener('click', () => G.designerJump('west')); } { const kb = q('m-kin3d'); if (kb) kb.addEventListener('click', () => G.showNewKin()); } q('m-go-lost').addEventListener('click', () => G.designerLost()); q('m-go-home').addEventListener('click', () => G.designerJump('home')); q('m-go-moon').addEventListener('click', () => G.designerMoon()); q('m-go-hearts').addEventListener('click', () => { closePanel(); Hub.giveAll(); }); q('m-go-halo').addEventListener('click', () => G.designerHalo()); q('m-go-pit').addEventListener('click', () => G.designerPit());
+    q('m-go-atl').addEventListener('click', () => G.designerJump('atlantis')); { const tb = q('m-go-train'); if (tb) tb.addEventListener('click', () => Village.designerStation()); } for (const wh of ['keep', 'mast']) { const b = q('m-go-' + wh); if (b) b.addEventListener('click', () => G.designerJump(wh)); } for (const wh of ['unlock', 'fight', 'catch', 'glow', 'rust', 'rook', 'finch', 'plant', 'legends', 'sails']) { const b = q('m-try-' + wh); if (b) b.addEventListener('click', () => G.designerTry(wh)); } { const wb = q('m-go-west'); if (wb) wb.addEventListener('click', () => G.designerJump('west')); } { const kb = q('m-kin3d'); if (kb) kb.addEventListener('click', () => G.showNewKin()); } q('m-go-lost').addEventListener('click', () => G.designerLost()); q('m-go-home').addEventListener('click', () => G.designerJump('home')); q('m-go-moon').addEventListener('click', () => G.designerMoon()); q('m-go-hearts').addEventListener('click', () => { closePanel(); Hub.giveAll(); }); q('m-go-halo').addEventListener('click', () => G.designerHalo()); q('m-go-pit').addEventListener('click', () => G.designerPit());
     q('m-sound').addEventListener('click', () => { soundOn = !soundOn; if (!soundOn) Music.stop(); renderMenu(); });
     q('m-music').addEventListener('click', () => { Music.setEnabled(!Music.enabled); renderMenu(); });
     q('m-map').addEventListener('click', () => { setMinimap(!MM.on); renderMenu(); });
@@ -1134,5 +1215,5 @@ const UI = (() => {
   function lookLabel(t) { const e = document.getElementById('look'); if (e.textContent !== t) e.textContent = t; }
   function hideStart() { el.start.classList.add('hidden'); el.hud.classList.remove('hidden'); document.body.classList.toggle('desktop', !Controls.isTouch); }
   function loading(v) { el.loading.classList.toggle('hidden', !v); }
-  return { panelOpen: () => !!panelOpen, init, sfx, riff, sample, sampleData, preload, audio, toast, explain, renderHud, renderMinimap, renderHotbar, openPanel, closePanel, showStart, hideStart, showTutorial, lookLabel, setButtons, renderSky, loading, floater, floatersTick, get panelOpen() { return panelOpen; }, get soundOn() { return soundOn; } };
+  return { unlock, panelOpen: () => !!panelOpen, init, sfx, riff, sample, sampleData, preload, audio, toast, explain, renderHud, renderMinimap, renderHotbar, openPanel, closePanel, showStart, hideStart, showTutorial, lookLabel, setButtons, renderSky, loading, floater, floatersTick, get panelOpen() { return panelOpen; }, get soundOn() { return soundOn; } };
 })();

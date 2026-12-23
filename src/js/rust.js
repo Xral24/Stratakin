@@ -86,6 +86,16 @@ const Rust = (() => {
     if (t.w !== G.worldId) return; const d = dist(t.x, t.z); if (!camp && d < 70) { const p = G.player; let y = null, x = t.x, z = t.z; for (let i = 0; i < 14 && y == null; i++) { x = t.x + (i ? Math.round((Math.random() - 0.5) * 16) : 0); z = t.z + (i ? Math.round((Math.random() - 0.5) * 16) : 0); y = ground(x, z, G.world.groundY(x, z, 200) || p.y); } if (y == null) return;
       camp = { x, z, y, men: men(x, z, y), e: theirKin(x, z + 2.4, ground(x, z + 2.4, y) || y, 2), n: 0, at: 'camp', said: false }; }
     else if (camp && d > 110 && !Battle.active) { clear(camp); camp = null; cageE = null; } }
+  /* v337 a designer's shortcut (Dude: "give me the buttons ... try everything"): their camp, with a Kin in the crate, a short walk in front of you.
+     Nothing of yours is taken for it: the Kin in the crate is a spare, and it is yours once you have beaten the pair of them */
+  function designerCamp() { if (!G || Battle.active) return false; const s = S(), p = G.player; if (camp) { clear(camp); camp = null; cageE = null; } if (sq) { clear(sq); sq = null; }
+    if (!s.taken) { const dex = KIN.dex(G.worldId === 'moon' || G.worldId === 'halo' ? G.worldId : 'earth').filter(q => !q.legend && !q.mythic && !q.dino && !q.fusion && !q.noWild && (q.rarity || 0) <= 2), sp = dex[Math.floor(Math.random() * dex.length)], best = Math.max(1, ...G.kin.map(k => k.level || 1)), k = KIN.create(sp, Math.max(4, best - 1)); s.taken = { kin: KIN.serialize(k), name: nameOf(k), day: day(), x: 0, z: 0, w: G.worldId, price: 400 }; }
+    const f = U.forwardVec(p.yaw, 0); let spot = null;
+    for (let i = 0; i < 26 && !spot; i++) { const a = Math.atan2(f[0], f[2]) + (i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.25 : 0), d = 26 + (i % 3) * 4, x = Math.floor(p.x + Math.sin(a) * d), z = Math.floor(p.z + Math.cos(a) * d), y = ground(x, z, p.y); if (y == null) continue;
+      if ([[3, -2], [-3, -2], [0, 3], [0, 8], [0, 11]].every(([a2, b2]) => { const y2 = ground(x + a2, z + b2, y); return y2 != null && Math.abs(y2 - y) <= 2; })) spot = { x, z, y }; } /* level ground with room for the tent, the crate, the two of them and you */
+    if (!spot) return false; s.taken.x = spot.x; s.taken.z = spot.z; s.taken.day = day(); s.taken.w = G.worldId; G.pin = { x: spot.x, z: spot.z }; tick = 1.5; tendCamp(); if (!camp) return false;
+    const sy = ground(camp.x, camp.z + 11, camp.y); p.x = camp.x + 0.5; p.z = camp.z + 11.5; p.y = (sy == null ? camp.y : sy) + 1.05; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.yaw = Math.atan2(-(camp.x - p.x), -(camp.z - p.z)); p.pitch = 0; if (G.orbit) { G.orbit.yaw = p.yaw; G.orbit.pitch = -0.1; }
+    return s.taken.name; }
   function update(dt) { if (!G || !G.player) return; tick -= dt; if (tick > 0) return; tick = 1.5; const p = G.player; try { infTick(p); } catch (e) { if (!update._w) { update._w = 1; console.warn('rust inf:', e.message); } } if (S().caught && sq) { clear(sq); sq = null; }
     try { tendCamp(); } catch (err) { console.warn('rust: ' + err.message); }
     const unseen = typeof Veil !== 'undefined' && Veil.hidden(); /* v187: hidden by Veilwisp, they walk straight past */
@@ -105,5 +115,5 @@ const Rust = (() => {
   /* rows for the Kin Sale Yard: anything of yours they sold on */
   function rows() { const s = G && G.stats.rust; if (!s || !s.market || !s.market.length) return []; return s.market.map((e, i) => ({ service: 'rustbuy', idx: i, name: `The back room: ${e.name}`, sub: 'Briggs does not ask where it came from and would rather you did not either. It knows you through the bars.', price: e.price, btn: 'Buy back' })); }
   function buyBack(i) { const s = S(), e = s.market[i]; if (!e) return false; if (G.shards < e.price) { UI.toast('Not enough Shards.', 'bad'); return false; } G.shards -= e.price; s.market.splice(i, 1); const k = KIN.deserialize(e.data); k.hp = KIN.stats(k).hp; const where = G.addKin(k); UI.toast(`${e.name} is yours again${where === 'party' ? '' : ', and gone to your box'}. It does not let go of your sleeve for a while.`, 'good'); return true; }
-  return { get informants() { return inf; }, coat, init, update, entities, fightEnd, rows, buyBack, victim, _ambush: ambush, _meet: meet, get squad() { return sq; }, get camp() { return camp; }, WINDOW };
+  return { _designerCamp: designerCamp, get informants() { return inf; }, coat, init, update, entities, fightEnd, rows, buyBack, victim, _ambush: ambush, _meet: meet, get squad() { return sq; }, get camp() { return camp; }, WINDOW };
 })();
