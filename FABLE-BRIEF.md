@@ -314,3 +314,11 @@ The antennas tie the whole game together. Check every quest, film and line again
 ## The glow, and how often (set 12 Dec 2026, asked again 23 Dec)
 - Only the egg Kin glows (Wishlop and what it grows into). Against Rook, always: it is how that fight ends. After that one fight in ten is primed, and in a primed fight it goes off once: on the press that would finish the other Kin, or when yours is about to be knocked to 30% or less. It wins the fight. The player cannot set it off.
 - Power Up is the one the player controls: any Kin, one notch per fight won, ready at 20 (10 once the Starwell is lit), won first at the Strata table.
+
+## He plays with the phone upright (24 Dec 2026)
+- Dude's phone is held upright: the screenshots he sends are 1080 x 2316, and manifest.json says portrait. A picture on his screen is about 40 degrees wide and 75 tall. Anything with a camera of its own (films, the glow, catch films, unlock banners, fights) is checked at 412 x 860 FIRST and on its side second. I staged the glow on a wide screen only, and on his it was a beam crossing an empty field with neither Kin in it.
+- `Battle frameOf()` gives what the screen can hold; a camera that must show two things asks it, instead of assuming a width.
+- Stills of anything timed are taken with the clock and camera stepped at 30 a second and then frozen (t-glowp.js shows how): the test machine's own slow frames otherwise run the moment on while the picture is taken.
+
+## Dinosaurs are flesh and blood (Dude, 24 Dec 2026)
+"The dinosaurs shouldn't glow in the evening or at night ... everything else is digital. The dinosaurs aren't, they're real and organic." No night markings on anything with `sp.dino` (render.js `kinGlowOf`), and nothing else that marks a creature as woven should ever be put on one.
