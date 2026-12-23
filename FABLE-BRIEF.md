@@ -304,3 +304,13 @@ The antennas tie the whole game together. Check every quest, film and line again
 - Anything new the player can now use, ride, enter or reach gets `UI.unlock(title, sub, { kicker })`: gold flash, turning rays, confetti, the hero's riff with brass, a burst of light round the player. A line of text on its own is not enough.
 - The announcements the game already made are turned into unlocks by the `UNLOCKS` table in ui.js. A new unlock needs either a line there or its own `UI.unlock` call.
 - The biggest ones get a film as well. The first train into a mended station is the model: five shots, each showing something the player caused.
+
+## Trains have two fronts (Dude, 23 Dec 2026)
+"The train, it could even have two fronts."
+- Stations are dead ends and a train cannot turn, so no train ever leads with a blank end. Each world's train has a front at both ends: the engine at the gate end (the end that pulls out on every ride, and the end the first-train film finishes on), and a second front on the carriage next the buffers, which is what leads her in.
+- Earth: a small smokebox, a lamp on the brow, two panes, a red buffer beam, a cowcatcher and its own little chimney, which smokes when she moves. Moon: the Glide has a nose on each end pod. Halo: the Rig carries a second plough and tusks on the wagon's tail, with a firepot for a lamp.
+- A longer train must keep this: whatever stands at the buffer end carries the second front.
+
+## The glow, and how often (set 12 Dec 2026, asked again 23 Dec)
+- Only the egg Kin glows (Wishlop and what it grows into). Against Rook, always: it is how that fight ends. After that one fight in ten is primed, and in a primed fight it goes off once: on the press that would finish the other Kin, or when yours is about to be knocked to 30% or less. It wins the fight. The player cannot set it off.
+- Power Up is the one the player controls: any Kin, one notch per fight won, ready at 20 (10 once the Starwell is lit), won first at the Strata table.

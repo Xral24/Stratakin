@@ -21856,16 +21856,20 @@ const Village = (() => {
     Dialogue.show(n.name, [U.rng(Date.now() | 0).pick(VILLAGER_LINES)]);
   }
   // ---- the train: a little tank engine and two coaches waiting at the platform of every open station, steam idling; it pulls out when you buy a fare ----
-  function trainMesh(kind) {
-    const wid = world.preset.id;
-    if (wid === 'moon') return R.entityMesh('glide2:' + kind, (mb) => { /* the Glide: three white pods with no wheels, a band of lit glass, a cold light underneath where it rides the beam. Forward is +z */
+  /* v340 (Dude, 23 Dec: "the train, it could even have two fronts"). A dead-end station and no way to turn: she used to come in tail first, a blank carriage end leading. Every train has a front at each end now.
+     The engine still stands facing the gate, as she did (it is the end you see pull out on every ride, and the end the film finishes on). The other end, the one that leads her IN, is a front of its own:
+     on Earth a little smokebox, a lamp on the brow, two panes, a red beam and a cowcatcher, with its own small chimney; on the Moon a second nose; on Halo a second plough and tusks. */
+  function trainMesh(kind, widOf) {
+    const wid = widOf || world.preset.id;
+    if (wid === 'moon') return R.entityMesh('glide3:' + kind, (mb) => { /* the Glide: three white pods with no wheels, a band of lit glass, a cold light underneath where it rides the beam. Forward is +z */
       const hull = [0.92, 0.94, 0.97], trimc = [0.62, 0.68, 0.78], glow = [0.5, 0.98, 1.0], glass = [0.1, 0.16, 0.24], lit = [0.75, 1.0, 1.0], nose = kind === 'loco', tail = kind === 'brown';
       mb.blob(-0.46, 0.5, -1.22, 0.46, 1.5, 1.22, 0.5, hull, { n: 3, tap: nose ? [1, 1] : [1, 1] });
       if (nose) { mb.blob(-0.4, 0.55, 1.0, 0.4, 1.3, 1.85, 0.5, hull, { n: 3 }); mb.blob(-0.3, 0.95, 1.25, 0.3, 1.32, 1.8, 0.5, glass, { n: 2 }); mb.ball(0, 0.72, 1.82, 0.07, lit, { emis: true }); }
+      if (kind === 'green') { mb.blob(-0.4, 0.55, -1.85, 0.4, 1.3, -1.0, 0.5, hull, { n: 3 }); mb.blob(-0.3, 0.95, -1.8, 0.3, 1.32, -1.25, 0.5, glass, { n: 2 }); mb.ball(0, 0.72, -1.82, 0.07, lit, { emis: true }); } /* the Glide's other nose */
       if (tail) { mb.blob(-0.4, 0.55, -1.8, 0.4, 1.3, -1.0, 0.5, hull, { n: 3 }); mb.plate([[0, 1.45, -1.0], [0, 1.45, -1.7], [0, 1.95, -1.75], [0, 1.6, -1.1]], 0.04, trimc); }
       for (const sx of [-1, 1]) { mb.box(Math.min(sx * 0.44, sx * 0.475), 0.98, -0.95, Math.max(sx * 0.44, sx * 0.475), 1.22, 0.95, lit, 1, true); mb.box(Math.min(sx * 0.44, sx * 0.47), 0.72, -1.1, Math.max(sx * 0.44, sx * 0.47), 0.78, 1.1, trimc); }
       mb.box(-0.24, 0.36, -1.05, 0.24, 0.44, 1.05, glow, 1, true); mb.box(-0.27, 0.44, -1.1, 0.27, 0.52, 1.1, trimc); });
-    if (wid === 'halo') return R.entityMesh('rig2:' + kind, (mb) => { /* the Rig: a hauler welded out of whatever would hold, a plough and tusks in front, two stacks behind, a caged wagon and a flatbed under sail. Forward is +z */
+    if (wid === 'halo') return R.entityMesh('rig3:' + kind, (mb) => { /* the Rig: a hauler welded out of whatever would hold, a plough and tusks in front, two stacks behind, a caged wagon and a flatbed under sail. Forward is +z */
       const iron = [0.17, 0.17, 0.2], rust = [0.5, 0.26, 0.15], rust2 = [0.62, 0.34, 0.16], steel = [0.4, 0.41, 0.44], dark = [0.1, 0.1, 0.12], bone = [0.9, 0.86, 0.74], fire = [1.0, 0.55, 0.15], cloth = [0.72, 0.24, 0.18];
       const wheels = (zs, r) => { for (const z of zs) for (const sx of [-1, 1]) { mb.tube([[sx * 0.15, r, z], [sx * 0.25, r, z]], [r, r], dark, { segs: 10, cap0: 'flat', cap1: 'flat' }); mb.tube([[sx * 0.2, r, z], [sx * 0.27, r, z]], [0.09, 0.02], steel, { segs: 6, cap0: 'flat', cap1: 'round' }); } }; /* spiked hubs, kept inside the width of the track now the Rig is big: they used to stand out half a block and would have ploughed through the platform */
       mb.box(-0.27, 0.34, -1.2, 0.27, 0.5, 1.2, iron);
@@ -21879,12 +21883,16 @@ const Village = (() => {
       else if (kind === 'green') { mb.box(-0.45, 0.5, -1.15, 0.45, 1.4, 1.15, rust); for (const [z0, c] of [[-1.0, steel], [-0.3, rust2], [0.45, [0.22, 0.5, 0.5]]]) for (const sx of [-1, 1]) mb.box(Math.min(sx * 0.45, sx * 0.49), 0.6 + (z0 + 1) * 0.1, z0, Math.max(sx * 0.45, sx * 0.49), 1.25, z0 + 0.6, c); /* plate over plate */
         for (const z of [-0.7, 0, 0.7]) for (const sx of [-1, 1]) mb.box(Math.min(sx * 0.49, sx * 0.5), 0.95, z - 0.13, Math.max(sx * 0.49, sx * 0.5), 1.08, z + 0.13, [1, 0.8, 0.4], 1, true);
         mb.plate([[-0.6, 1.5, -1.2], [0.6, 1.5, -1.2], [0.5, 1.72, 1.2], [-0.5, 1.72, 1.2]], 0.03, cloth); for (const z of [-1.1, 1.1]) for (const sx of [-1, 1]) mb.tube([[sx * 0.44, 1.4, z], [sx * 0.5, 1.62, z]], [0.03, 0.03], steel, { segs: 5 });
+        mb.plate([[-0.5, 0.95, -1.2], [0.5, 0.95, -1.2], [0.1, 0.1, -1.66], [-0.1, 0.1, -1.66]], 0.05, steel); /* the Rig's other end: a second plough, shorter, and its own pair of tusks */
+        for (const sx of [-1, 1]) mb.tube([[sx * 0.3, 0.75, -1.15], [sx * 0.52, 0.95, -1.5], [sx * 0.42, 1.3, -1.8]], [0.09, 0.07, 0.01], bone, { segs: 6, cap0: 'none', cap1: 'round' });
+        for (const x of [-0.2, -0.07, 0.07, 0.2]) mb.tube([[x, 0.2, -1.6], [x, 0.14, -1.82]], [0.04, 0.005], steel, { segs: 5, cap0: 'flat', cap1: 'round' });
+        mb.tube([[0, 1.0, -1.16], [0, 1.0, -1.3]], [0.13, 0.11], dark, { segs: 8, cap0: 'flat', cap1: 'flat' }); mb.ball(0, 1.0, -1.31, 0.09, fire, { emis: true }); /* a firepot bolted on for a lamp */
         wheels([-0.75, 0.75], 0.27); }
       else { for (const sx of [-1, 1]) mb.box(Math.min(sx * 0.42, sx * 0.47), 0.5, -1.15, Math.max(sx * 0.42, sx * 0.47), 0.85, 1.15, rust2); mb.box(-0.42, 0.5, -1.2, 0.42, 0.85, -1.12, steel);
         for (const [x, z] of [[-0.18, 0.6], [0.2, 0.2], [-0.1, -0.2]]) mb.tube([[x, 0.5, z], [x, 1.0, z]], [0.17, 0.17], [0.36, 0.24, 0.14], { segs: 8, cap0: 'flat', cap1: 'flat' }); /* barrels */
         mb.tube([[0, 0.5, -0.75], [0, 2.5, -0.75]], [0.05, 0.035], steel, { segs: 6, cap0: 'none', cap1: 'round' }); mb.plate([[0, 2.4, -0.72], [0, 1.1, -0.72], [0, 1.25, 0.75], [0, 1.9, 0.2]], 0.02, [0.84, 0.72, 0.5]); /* a patched sail, for when the stacks are cold */
         wheels([-0.75, 0.75], 0.27); } });
-    return R.entityMesh('train2:' + kind, (mb) => {
+    return R.entityMesh('train3:' + kind, (mb) => {
       const iron = [0.16, 0.17, 0.2], red = [0.6, 0.13, 0.12], brass = [0.85, 0.68, 0.3], dark = [0.1, 0.1, 0.12], glass = [0.62, 0.8, 0.9], gold = [1.0, 0.86, 0.45], lit = [1.0, 0.9, 0.62];
       const wheels = (zs, r) => { for (const z of zs) for (const sx of [-1, 1]) { mb.tube([[sx * 0.16, r, z], [sx * 0.24, r, z]], [r, r], dark, { segs: 10, cap0: 'flat', cap1: 'flat' }); mb.tube([[sx * 0.2, r, z], [sx * 0.26, r, z]], [r * 0.5, r * 0.5], brass, { segs: 8, cap0: 'flat', cap1: 'flat' }); } };
       if (kind === 'loco') { // forward is +z: smokebox and cowcatcher at the front, the cab at the back
@@ -21909,8 +21917,19 @@ const Village = (() => {
         mb.box(-0.46, 0.72, -1.16, 0.46, 0.78, 1.16, trim); // the waist line
         mb.blob(-0.5, 1.45, -1.25, 0.5, 1.68, 1.25, 0.45, dark, { n: 2 }); // the roof
         for (const z of [-0.8, -0.27, 0.27, 0.8]) for (const sx of [-1, 1]) mb.box(Math.min(sx * 0.47, sx * 0.44), 0.85, z - 0.17, Math.max(sx * 0.47, sx * 0.44), 1.25, z + 0.17, lit, 1, true);
-        for (const z of [-1.16, 1.16]) mb.box(-0.26, 0.5, z - 0.02, 0.26, 1.3, z + 0.02, dark);
-        for (const sx of [-1, 1]) for (const z of [-1.3, 1.3]) mb.tube([[sx * 0.4, 0.5, z], [sx * 0.4, 1.3, z]], [0.025, 0.025], brass, { segs: 6 }); // handrails at the doors
+        const front = kind === 'green'; /* the carriage next the buffers carries the second front on its -z end */
+        for (const z of front ? [1.16] : [-1.16, 1.16]) mb.box(-0.26, 0.5, z - 0.02, 0.26, 1.3, z + 0.02, dark);
+        for (const sx of [-1, 1]) for (const z of front ? [1.3] : [-1.3, 1.3]) mb.tube([[sx * 0.4, 0.5, z], [sx * 0.4, 1.3, z]], [0.025, 0.025], brass, { segs: 6 }); // handrails at the doors
+        if (front) {
+          mb.box(-0.45, 0.48, -1.19, 0.45, 1.45, -1.15, red); /* the end wall in the engine's red */
+          mb.tube([[0, 0.86, -1.15], [0, 0.86, -1.42]], [0.28, 0.26], iron, { segs: 12, cap0: 'flat', cap1: 'flat' }); /* a little smokebox standing out of it */
+          mb.tube([[0, 0.86, -1.37], [0, 0.86, -1.41]], [0.3, 0.3], brass, { segs: 12 }); mb.ball(0, 0.86, -1.43, 0.045, brass); /* brass round its rim, and the door's boss */
+          for (const sx of [-1, 1]) mb.box(Math.min(sx * 0.07, sx * 0.39), 1.17, -1.215, Math.max(sx * 0.07, sx * 0.39), 1.4, -1.185, glass); /* two panes for whoever drives her from this end */
+          mb.tube([[0, 1.55, -1.08], [0, 1.55, -1.3]], [0.14, 0.13], dark, { segs: 10, cap0: 'flat', cap1: 'flat' }); mb.ball(0, 1.55, -1.31, 0.105, gold, { emis: true }); /* the lamp on her brow */
+          mb.box(-0.42, 0.5, -1.31, 0.42, 0.62, -1.19, red); for (const sx of [-1, 1]) { mb.tube([[sx * 0.29, 0.56, -1.31], [sx * 0.29, 0.56, -1.4]], [0.05, 0.05], iron, { segs: 8, cap0: 'flat', cap1: 'flat' }); mb.tube([[sx * 0.29, 0.56, -1.4], [sx * 0.29, 0.56, -1.43]], [0.085, 0.085], brass, { segs: 8, cap0: 'flat', cap1: 'flat' }); } /* the buffer beam and its two buffers */
+          mb.plate([[-0.27, 0.36, -1.28], [0.27, 0.36, -1.28], [0.12, 0.08, -1.62], [-0.12, 0.08, -1.62]], 0.03, iron); /* and a cowcatcher, the engine's own in small */
+          mb.tube([[0, 1.6, -0.78], [0, 1.98, -0.78]], [0.08, 0.1], dark, { segs: 10, cap0: 'none', cap1: 'none' }); mb.tube([[0, 1.98, -0.78], [0, 2.07, -0.78]], [0.135, 0.12], brass, { segs: 10, cap0: 'flat', cap1: 'flat' }); /* its own small chimney through the roof */
+        }
         wheels([-0.78, 0.78], 0.22);
       }
     });
@@ -21968,6 +21987,7 @@ const Village = (() => {
     if (!run.prof) { const mt = run.t - (run.wait || 0); if (mt > 0 && mt < 0.9) { run.jetT = (run.jetT || 0) - dt; if (run.jetT <= 0) { run.jetT = 0.07; trainFx(loco, 'jets', 1); } if (!run.hissed) { run.hissed = 1; if (wid !== 'moon') UI.sfx('steam'); } } } /* pulling out: steam at the wheels as she takes the weight */
     run.puffT -= dt; if (run.puffT <= 0) { const sp = run.speed || 0; run.puffT = moving ? U.clamp(0.6 / Math.max(1, sp), 0.07, 0.3) : 0.8;
       if (STACKS.length) trainFx(loco, 'puff', moving ? 2 : 1, moving ? 0.9 + Math.min(0.45, sp * 0.06) : 0.42, moving ? { vy: 3.0, rise: 1.35, dur: 3.9, spread: 1.4, g0: 0.5 } : { vy: 1.6, rise: 0.7, dur: 3.0 }); /* working hard she throws up a column you can see from the far side of town */
+      if (moving && pieces[1]) { const S2 = coachStacks(); if (S2.length) trainFx(pieces[1], 'puff', 1, 0.5 + Math.min(0.3, sp * 0.04), { vy: 2.5, rise: 1.15, dur: 3.2, spread: 0.9, g0: 0.45 }, S2); } /* and the little chimney at her other end: coming in, that is the smoke at the front */
       if (moving && wid !== 'moon') { run.chN = (run.chN || 0) + 1; if (run.puffT > 0.15 || run.chN % 2 === 0) UI.sfx('chuff'); } } /* and you hear every beat of her */
     if (run.whistle != null && run.t >= run.whistle) { run.whistle = null; UI.sfx(world.preset.id === 'moon' ? 'glide' : world.preset.id === 'halo' ? 'righorn' : 'whistle'); }
     for (const ln of run.lines || []) if (!ln.said && run.t >= ln.t) { ln.said = true; const q = ln.at(); say(q[0], q[1], q[2], ln.text, ln.secs || 2.4); }
@@ -22024,9 +22044,10 @@ const Village = (() => {
         setTimeout(() => { if (f) f.style.opacity = 0; UI.toast(`${v.name} station. It is shut. The iron and planks are in your bag: talk to the stationmaster, watch the first train come in, then talk to him again and ride${other ? ' to ' + other.name : ''}.`, 'good'); }, 900); } catch (e) { if (f) f.style.opacity = 0; console.warn(e); UI.toast('The shortcut could not set the station up: ' + e, 'bad'); } }, 1600); }
   /* ---- v337: what comes out of an engine. m = [across, up, along] in the model's own measure, turned into the world from where the engine stands ---- */
   function trainStacks() { const wid = world.preset.id; return wid === 'halo' ? [[-0.34, 2.42, -0.95], [0.34, 2.42, -0.95]] : wid === 'moon' ? [] : [[0, 1.95, 0.8]]; }
+  function coachStacks() { const wid = world.preset.id; return wid === 'earth' ? [[0, 2.09, -0.78]] : []; } /* the second front's own chimney, on the carriage */
   function trainOn(loco, m) { const fx = Math.sin(loco.yaw), fz = Math.cos(loco.yaw), rx = Math.cos(loco.yaw), rz = -Math.sin(loco.yaw); return [loco.x + (fx * m[2] + rx * m[0]) * TS, loco.y + m[1] * TS, loco.z + (fz * m[2] + rz * m[0]) * TS]; }
-  function trainFx(loco, kind, n, size, o) { const wid = world.preset.id, fx = Math.sin(loco.yaw), fz = Math.cos(loco.yaw), rx = Math.cos(loco.yaw), rz = -Math.sin(loco.yaw);
-    if (kind === 'puff') { const LIGHT = wid === 'halo' ? [0.26, 0.24, 0.25] : [0.86, 0.86, 0.89], DARK = wid === 'halo' ? [0.12, 0.11, 0.12] : [0.56, 0.56, 0.6]; for (const m of trainStacks()) { const q = trainOn(loco, m); Hazards.smoke(q[0], q[1], q[2], n, Math.random() < 0.35 ? DARK : LIGHT, size || 0.5, o); } }
+  function trainFx(loco, kind, n, size, o, stacks) { const wid = world.preset.id, fx = Math.sin(loco.yaw), fz = Math.cos(loco.yaw), rx = Math.cos(loco.yaw), rz = -Math.sin(loco.yaw);
+    if (kind === 'puff') { const LIGHT = wid === 'halo' ? [0.26, 0.24, 0.25] : [0.86, 0.86, 0.89], DARK = wid === 'halo' ? [0.12, 0.11, 0.12] : [0.56, 0.56, 0.6]; for (const m of (stacks || trainStacks())) { const q = trainOn(loco, m); Hazards.smoke(q[0], q[1], q[2], n, Math.random() < 0.35 ? DARK : LIGHT, size || 0.5, o); } }
     else if (kind === 'jets') { if (wid === 'moon') { for (const sd of [-1, 1]) { const q = trainOn(loco, [sd * 0.3, 0.4, 0.6]); Hazards.sparks(q[0], q[1], q[2], n * 2, [0.5, 0.98, 1.0], 2.2); } return; } /* the Glide has no steam: light spills from under her */
       for (const sd of [-1, 1]) { const q = trainOn(loco, [sd * 0.5, 0.4, 0.75]); Hazards.smoke(q[0], q[1], q[2], n, [0.97, 0.97, 0.99], 0.5, { vx: rx * sd * 5 + fx * 1.5, vz: rz * sd * 5 + fz * 1.5, vy: 0.5, rise: 0.7, drag: 2.4, dur: 1.9, spread: 1.4 }); } } /* the cylinders blown clear: white steam out sideways at the wheels */
     else if (kind === 'whistle') { if (wid === 'moon') return; const q = trainOn(loco, [0.18, 1.7, -0.55]); Hazards.smoke(q[0], q[1], q[2], n, [0.98, 0.98, 1.0], 0.3, { vy: 6, rise: 1.4, drag: 1.2, dur: 1.2, spread: 0.5 }); } /* a white feather off the cab roof when she whistles */
@@ -22058,7 +22079,7 @@ const Village = (() => {
        she comes in through the gate under a column of smoke, the ground shaking, and the camera turns with her as she passes;
        brakes, a great cloud of white steam across the platform, and everyone in the town going up;
        and the camera climbs over her standing at the platform, with the name of the station across the screen and the hero's riff.
-     She backs in, coach first, so that she stands facing the gate ready to pull out: a dead-end station, and she has no way to turn. */
+     She comes in with her second front leading (v340: its lamp, its own smoke) and stands with the engine facing the gate ready to pull out: a dead-end station, and she has no way to turn. */
   function trainFilm(v) {
     const rl = trainOf(v); if (!rl || trains.has(v.id)) return false; try { if (UI.closePanel) UI.closePanel(); } catch (e) {}
     const p = G.player, P = trainPath(v, rl), ps = Math.sign(rl.plat - rl.line) || 1, room = P.room, g = room + 1.74, wid = world.preset.id, ride = RIDE();
@@ -22245,7 +22266,7 @@ const Village = (() => {
   /* who is standing about near a spot: the town's people, anyone loose in the country (Rook, Maren at the hatchery), a gang waiting its turn. For a camera that wants to know who would be in its way. */
   function peopleNear(x, z, r) { const out = [], r2 = r * r, take = (n) => { if (!n || n.hidden || n.x == null) return; const dx = n.x - x, dz = n.z - z; if (dx * dx + dz * dz <= r2) out.push({ x: n.x, y: n.y, z: n.z, h: 1.9 * (n.scale || 1) }); };
     try { if (active) { for (const n of active.npcs || []) take(n); if (active.gang) for (const g of active.gang) take(g); } for (const n of loose) take(n); } catch (e) {} return out; }
-  return { peopleNear, _trainFilm: (v) => trainFilm(v), _trainPieces: (v) => trainPieces(v), _trainHold: (v, off) => { if (off == null) trains.delete(v.id); else trains.set(v.id, { t: 0, off, wait: 1e9, dur: 1e9, puffT: 1e9 }); }, _trainPath: (v) => trainPath(v, layout(v).rail), _railReport: railReport, designerStation, _layout: (v) => layout(v), _trails: () => { if (!TRAILS) trailWear(0, 0); return TRAILS; }, breachLabel, breachTap, say, gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
+  return { peopleNear, _trainMesh: (kind, wid) => trainMesh(kind, wid), _TS: TS, _trainFilm: (v) => trainFilm(v), _trainPieces: (v) => trainPieces(v), _trainHold: (v, off) => { if (off == null) trains.delete(v.id); else trains.set(v.id, { t: 0, off, wait: 1e9, dur: 1e9, puffT: 1e9 }); }, _trainPath: (v) => trainPath(v, layout(v).rail), _railReport: railReport, designerStation, _layout: (v) => layout(v), _trails: () => { if (!TRAILS) trailWear(0, 0); return TRAILS; }, breachLabel, breachTap, say, gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
     get def() { return active ? { x: active.x, y: active.y, z: active.z } : null; }, set def(v) { restoreStart(v); }, get active() { return active; }, get boss() { return active ? active.boss : null; }, get elder() { return active ? active.elder : null; }, get walking() { return !!walkState; }, get fisher() { return fisher; } };
 })();
 

@@ -1874,3 +1874,14 @@ v338 staged the glow and I tried it with the menu button. Then I played the real
 - Butterflies stayed at full brightness when the world dims, and one near the lens was the brightest thing in the shot. They dim with the rest (`uLight`).
 - Seen: the real fight from the story, start to end, with stills of the leap, the column, the aim, the blow and the landing (docs/trial/glow_rook_v339.jpg). Rook 1.8 behind his Kin, Maren 3.1 off the line. Fight ends 'glow', Rook shouts after it, the Link drops. The menu button's fight and an ordinary fight play as before.
 - NOT seen: moving at speed, or heard. Other hatchling forms than Wishlop. A player who walks somewhere odd before Rook arrives (the places Rook and Maren step to are checked for dry ground, nothing more).
+
+## v340 (23 Dec 2026): two fronts on every train
+
+Dude, on whether she should come in nose first: "it's your call ... the train, it could even have two fronts". Two fronts it is.
+
+- The engine stays where it was, facing the gate. That end pulls out on every ride and is the end the first-train film finishes on, and he has seen that film and liked it, so its shots are untouched.
+- The carriage next the buffers carries a second front on its inner end (village.js `trainMesh`, keys train3/glide3/rig3). Earth: a red end wall, a small iron smokebox with a brass rim, two panes, a lamp on the brow, a red buffer beam with brass buffers, a cowcatcher, and a little chimney through the roof (`coachStacks`) that smokes whenever she moves, so coming in there is smoke at the front. Moon: the second pod has a nose, glass and light of its own. Halo: a second, shorter plough and a pair of tusks on the wagon's tail, and a firepot for a lamp.
+- Nothing about where she stands has changed, so the stations, the gate, boarding and the films are as they were. The new nose reaches 0.6 of a block further towards the buffer stop on Earth (tip 1.2 short of it), 1.0 on the Moon, 0.9 on Halo; the column over the rails is clear to five high from the buffers out (railReport, as before).
+- Seen: the three trains stood in the open, each from the front quarter, face on and from the side (docs/trial/train_two_fronts_v340.jpg); the first-train film in Brightstead stepped to the gate (the second front leading in under the smoke) and through every shot; the parked train from the buffer end. Boarding film runs to the end (t-board).
+- NOT seen: moving at speed; the Moon and Halo trains at a real station on their own worlds (looked at only as models); a ride's departure from the side with the small chimney smoking at the tail.
+- Also written into FABLE-BRIEF.md: the two-fronts rule, and the glow's odds (asked for as a reminder: egg Kin only, always against Rook, one fight in ten after that, never at the player's command; Power Up is the one he controls).
