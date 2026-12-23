@@ -858,7 +858,7 @@ const R = (() => {
       } catch (e) { console.warn('small life off:', e.message); lifeProg = false; return; } }
     const day = state.dayLight, night = state.night || 0; const rain = (typeof Weather !== 'undefined' && Weather.label && Weather.label() !== 'clear');
     gl.useProgram(lifeProg); gl.uniformMatrix4fv(lfloc.uPV, false, pv); gl.uniform3f(lfloc.uCam, cam.x, cam.y, cam.z); gl.uniform1f(lfloc.uTime, (performance.now() / 1000) % 3600);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, hmTex); gl.uniform1i(lfloc.uHM, 0); gl.uniform2f(lfloc.uHMO, hmCenter.ox, hmCenter.oz); gl.uniform1f(lfloc.uLight, 0.45 + 0.6 * day);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, hmTex); gl.uniform1i(lfloc.uHM, 0); gl.uniform2f(lfloc.uHMO, hmCenter.ox, hmCenter.oz); gl.uniform1f(lfloc.uLight, (0.45 + 0.6 * day) * (1 - 0.68 * dimK)); /* the butterflies go dark with the rest of the world when a fight dims it, or one of them near the lens is the brightest thing in the shot */
     gl.bindBuffer(gl.ARRAY_BUFFER, lifeBuf); gl.enableVertexAttribArray(lfloc.aQ); gl.vertexAttribPointer(lfloc.aQ, 2, gl.FLOAT, false, 0, 0);
     const go = (kind, box, size, n) => { gl.uniform1f(lfloc.uKind, kind); gl.uniform1f(lfloc.uBox, box); gl.uniform1f(lfloc.uSize, size); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n); };
     gl.disable(gl.CULL_FACE);
