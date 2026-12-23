@@ -1799,3 +1799,10 @@ Dude, 22 Dec: "isn't the T-Rex meant to be an egg? ... you got to hold it with y
 Dude: "I think it makes sense, you're to walk 5,000 steps. Whatever you think is best."
 - Replaces v332's warmth-only timer. 5,000 steps as before; hot country or the valley by day x1.5, mild x1, cold country / night away from a fire / underground x0.25; resting by a fire adds ten steps a second. No slipping back. Fight-based growth from v332 unchanged (8 young, 24 grown).
 - Tested (t-egg.js): 1,000 steps by day in hot country counted 1,500; 1,000 at night counted 250; the fire carried it to hatching; 4 wins young, 12 wins grown.
+
+## v334: a shortcut to open a station and ride
+Dude, 23 Dec: "can you get me a button where I get to the place... and then I can actually see the train station become alive and take the train?"
+- Menu → Designer shortcuts → "See a station open and ride the train" (village.js `designerStation`, Earth only). Takes you to the nearest railway town whose station is shut, frees the town if a tyrant holds it (the real `freed`, so its quests complete), puts 16 iron and 24 planks in the bag, opens one more station down the line, and stands you at street level facing the stationmaster. Talking to him does the rest through the normal game path.
+- Tested (t-station.js): set down 6 blocks from Stationmaster Pike in Brightstead, items in the bag; talking to him took the items, opened the station and started the arrival film (player frozen). First attempt landed on a roof: fixed and re-shot.
+- NOT seen: the train itself arriving, and the ride. The arrival film's camera may be aimed off the track (see the t-train.js stills): that is what he is going to look at.
+- t-train.js note: stills cannot catch a 6 s film here; screenshots take about 30 s each.
