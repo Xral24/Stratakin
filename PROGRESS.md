@@ -1806,3 +1806,9 @@ Dude, 23 Dec: "can you get me a button where I get to the place... and then I ca
 - Tested (t-station.js): set down 6 blocks from Stationmaster Pike in Brightstead, items in the bag; talking to him took the items, opened the station and started the arrival film (player frozen). First attempt landed on a roof: fixed and re-shot.
 - NOT seen: the train itself arriving, and the ride. The arrival film's camera may be aimed off the track (see the t-train.js stills): that is what he is going to look at.
 - t-train.js note: stills cannot catch a 6 s film here; screenshots take about 30 s each.
+
+## v335: a bigger train; the ground no longer vanishes when a hit shakes the camera
+Dude, from his phone (two screenshots): in the first fight "when I do some attacks, the whole ground will go transparent"; and "the train, it looks small... make it a lot bigger". He also said the intro is much better now.
+- Train (village.js `TS = 1.8`): engine and carriages 1.8x, spaced to match; chimney smoke, the door you walk to, the seat and the "All aboard!" bubble moved with them.
+- Fight camera (battle.js): the shake only lifts the lens, never drops it, and the lens is held at least 2.1 above the real ground under it. My reading of his screenshot is that the shake put the lens under the turf, where the ground is not drawn.
+- NOT seen: two stills of the bigger train both missed it (inside a building, then hidden by a fence). It may now brush the lamp post that stands beside the track in his screenshot. The ground fix is from reading the code and the screenshot; I did not reproduce the fault.

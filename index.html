@@ -21912,18 +21912,19 @@ const Village = (() => {
     if (!(G.stats.roosts || []).some(r => r.id === v.id)) return null; // the line only runs once the station is fixed
     return rl;
   }
+  const TS = 1.8; /* v335 (Dude, from his phone: "the train, it looks small. It really does ... make it a lot bigger"). The engine and carriages were built to the height of a person; they are nearly twice that now, so you look up at the roof and could plainly walk in at the door */
   function trainPieces(v) {
     const rl = trainOf(v); if (!rl) return [];
     const run = trains.get(v.id); const off = run ? run.off : 0; const yaw = rl.ax ? (rl.sgn > 0 ? Math.PI / 2 : -Math.PI / 2) : (rl.sgn > 0 ? 0 : Math.PI);
     const out = []; let i = 0;
-    for (const [kind, d] of [['loco', 4.9], ['green', 2], ['brown', -0.9]]) { const a = rl.along0 + 0.5 + rl.sgn * (d + off); const [x, z] = rl.ax ? [a, rl.line + 0.5] : [rl.line + 0.5, a];
-      out.push({ x, y: rl.y + 0.15, z, yaw, scale: 1, hover: run ? Math.sin(run.t * 30 + i) * 0.01 : 0, skyMul: 1, model: { height: 1.9, radius: 0.5 }, mesh: trainMesh(kind), isTrain: true, kind }); i++; }
+    for (const [kind, d] of [['loco', 4.9], ['green', 2], ['brown', -0.9]]) { const a = rl.along0 + 0.5 + rl.sgn * (d * TS + off); const [x, z] = rl.ax ? [a, rl.line + 0.5] : [rl.line + 0.5, a];
+      out.push({ x, y: rl.y + 0.15, z, yaw, scale: TS, hover: run ? Math.sin(run.t * 30 + i) * 0.01 : 0, skyMul: 1, model: { height: 1.9 * TS, radius: 0.5 * TS }, mesh: trainMesh(kind), isTrain: true, kind }); i++; }
     return out;
   }
   function trainTick(dt, player) {
     const v = active; const rl = trainOf(v); if (!rl) return;
     const run = trains.get(v.id); const pieces = trainPieces(v); const loco = pieces[0];
-    const chim = { x: loco.x + Math.sin(loco.yaw) * 0.8, y: loco.y + 1.9, z: loco.z + Math.cos(loco.yaw) * 0.8 };
+    const chim = { x: loco.x + Math.sin(loco.yaw) * 0.8 * TS, y: loco.y + 1.9 * TS, z: loco.z + Math.cos(loco.yaw) * 0.8 * TS };
     if (!run) { // idling: a wisp now and then, if anyone is near enough to see it
       if (world.preset.id !== 'moon' && Math.hypot(player.x - loco.x, player.z - loco.z) < 45) { v.puffT = (v.puffT || 0) - dt; if (v.puffT <= 0) { v.puffT = 1.4 + Math.random() * 1.2; Hazards.smoke(chim.x, chim.y, chim.z, 1, [0.8, 0.8, 0.84], 0.22); } }
       return;
@@ -21938,9 +21939,9 @@ const Village = (() => {
     const car = pieces[1], p = G.player;
     if (run.rider) { // the little film of getting aboard: he walks to the carriage, steps up, sits down; then it takes him away
       const tw = 1.3, sx = run.start[0], sz = run.start[1];
-      const side = run.cam ? run.cam.side : 1, doorX = car.x + (rl.ax ? 0 : side * 0.8), doorZ = car.z + (rl.ax ? side * 0.8 : 0); // the carriage door, on the platform side
+      const side = run.cam ? run.cam.side : 1, doorX = car.x + (rl.ax ? 0 : side * 0.8 * TS), doorZ = car.z + (rl.ax ? side * 0.8 * TS : 0); // the carriage door, on the platform side
       if (run.t < tw) { const k = run.t / tw, e = k * k * (3 - 2 * k); p.x = sx + (doorX - sx) * e; p.z = sz + (doorZ - sz) * e; p.y = run.y0; p.yaw = Math.atan2(-(doorX - sx), -(doorZ - sz)); const d = Math.hypot(doorX - sx, doorZ - sz) || 1; p.vx = (doorX - sx) / d * 2.2; p.vz = (doorZ - sz) / d * 2.2; p.vy = 0; G.hideMe = false; } // walking to it: the legs go
-      else { p.x = car.x; p.z = car.z; p.y = car.y + 1.3; p.vx = p.vy = p.vz = 0; G.hideMe = true; } // through the door and into a seat: he is inside now, and the carriage takes him with it
+      else { p.x = car.x; p.z = car.z; p.y = car.y + 1.3 * TS; p.vx = p.vy = p.vz = 0; G.hideMe = true; } // through the door and into a seat: he is inside now, and the carriage takes him with it
       p.onGround = true; p.frozen = true; }
     if (run.cam) { const tg = run.arrive ? { x: run.cam.lx, y: run.cam.ly - 1.2, z: run.cam.lz } : (run.t < 1.3 ? p : car), /* coming in, the camera holds on the platform and lets the train roll into the picture; leaving, it follows the carriage */ tx = tg.x, ty = (tg.y || 0) + (tg === p ? 1.0 : 1.2), tz = tg.z; const c = run.cam; c.lx += (tx - c.lx) * Math.min(1, dt * 4); c.ly += (ty - c.ly) * Math.min(1, dt * 4); c.lz += (tz - c.lz) * Math.min(1, dt * 4);
       G.cutCam = { x: c.x, y: c.y, z: c.z, yaw: Math.atan2(-(c.lx - c.x), -(c.lz - c.z)), pitch: Math.atan2(c.ly - c.y, Math.hypot(c.lx - c.x, c.lz - c.z)) }; } // the camera stands on the platform and turns its head to watch
@@ -21966,8 +21967,8 @@ const Village = (() => {
   function boardTrain(v, done) {
     if (typeof Fields !== 'undefined' && Fields.shunRail()) { UI.toast('The stationmaster shakes his head. Men in black neckerchiefs have been asking up and down the line for somebody of your build. No train for you until it blows over.', 'bad'); return false; }
     const rl = trainOf(v); if (!rl) return false; const p = G.player, cam = filmCam(v, rl, p), W = (al, pp) => rl.ax ? [al, rl.line + 0.5 + pp] : [rl.line + 0.5 + pp, al];
-    const carA = rl.along0 + 0.5 + rl.sgn * 2, st = W(carA, cam.side * 2.6), yaw = rl.ax ? (rl.sgn > 0 ? Math.PI / 2 : -Math.PI / 2) : (rl.sgn > 0 ? 0 : Math.PI), lo = W(rl.along0 + 0.5 + rl.sgn * 4.9, 0);
-    trains.set(v.id, { t: 0, off: 0, wait: 2.1, dur: 5.6, puffT: 0, rider: true, cam, start: st, y0: rl.y + 0.05, whistle: 1.75, lines: [{ t: 1.5, at: () => [lo[0], rl.y + 3.3, lo[1]], text: 'All aboard!', secs: 1.8 }], done: () => { done(); } });
+    const carA = rl.along0 + 0.5 + rl.sgn * 2 * TS, st = W(carA, cam.side * (2.6 + (TS - 1) * 1.2)), yaw = rl.ax ? (rl.sgn > 0 ? Math.PI / 2 : -Math.PI / 2) : (rl.sgn > 0 ? 0 : Math.PI), lo = W(rl.along0 + 0.5 + rl.sgn * 4.9 * TS, 0);
+    trains.set(v.id, { t: 0, off: 0, wait: 2.1, dur: 5.6, puffT: 0, rider: true, cam, start: st, y0: rl.y + 0.05, whistle: 1.75, lines: [{ t: 1.5, at: () => [lo[0], rl.y + 2.6 * TS, lo[1]], text: 'All aboard!', secs: 1.8 }], done: () => { done(); } });
     p.frozen = true; p.wasThird = G.thirdPerson; G.thirdPerson = true; p.x = st[0]; p.z = st[1]; p.y = rl.y + 0.05; p.yaw = yaw + Math.PI;
     UI.sfx('quest'); return true;
   }
@@ -23110,7 +23111,10 @@ const Battle = (() => {
     let dy = yaw - camState.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
     camState.yaw += dy * k; camState.pitch += (pitch - camState.pitch) * k;
     const sk = shakeT > 0 ? shakeT * 0.55 : 0; /* a hit shakes the view */
-    return { x: camState.x + rnd(sk), y: camState.y + rnd(sk), z: camState.z + rnd(sk), yaw: camState.yaw + rnd(sk * 0.05), pitch: camState.pitch + rnd(sk * 0.05) };
+    /* v335 (Dude, from his phone, the first fight: "when I do some attacks, the whole ground will go transparent"). A hit shook the lens half a block any way, down included, and a lens that sat low on a slope went under the turf:
+       from underneath the ground is not drawn, so it vanished for as long as the shake lasted. The shake only ever lifts now, and the lens is held above the real ground under it whatever else happens. */
+    let ox = camState.x + rnd(sk), oy = camState.y + Math.abs(rnd(sk)), oz = camState.z + rnd(sk); try { const gy = G.world.groundY(Math.floor(ox), Math.floor(oz), Math.floor(oy) + 6); if (gy != null && oy < gy + 2.1) { oy = gy + 2.1; if (camState.y < gy + 2.0) camState.y = gy + 2.0; } } catch (er) {}
+    return { x: ox, y: oy, z: oz, yaw: camState.yaw + rnd(sk * 0.05), pitch: camState.pitch + rnd(sk * 0.05) };
   }
   function tick(dt) {
     const fdt = G.fxHold != null ? 0 : dt; /* a test can stop the pictures to look at them: Battle.fxAt(seconds) */

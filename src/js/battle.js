@@ -945,7 +945,10 @@ const Battle = (() => {
     let dy = yaw - camState.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
     camState.yaw += dy * k; camState.pitch += (pitch - camState.pitch) * k;
     const sk = shakeT > 0 ? shakeT * 0.55 : 0; /* a hit shakes the view */
-    return { x: camState.x + rnd(sk), y: camState.y + rnd(sk), z: camState.z + rnd(sk), yaw: camState.yaw + rnd(sk * 0.05), pitch: camState.pitch + rnd(sk * 0.05) };
+    /* v335 (Dude, from his phone, the first fight: "when I do some attacks, the whole ground will go transparent"). A hit shook the lens half a block any way, down included, and a lens that sat low on a slope went under the turf:
+       from underneath the ground is not drawn, so it vanished for as long as the shake lasted. The shake only ever lifts now, and the lens is held above the real ground under it whatever else happens. */
+    let ox = camState.x + rnd(sk), oy = camState.y + Math.abs(rnd(sk)), oz = camState.z + rnd(sk); try { const gy = G.world.groundY(Math.floor(ox), Math.floor(oz), Math.floor(oy) + 6); if (gy != null && oy < gy + 2.1) { oy = gy + 2.1; if (camState.y < gy + 2.0) camState.y = gy + 2.0; } } catch (er) {}
+    return { x: ox, y: oy, z: oz, yaw: camState.yaw + rnd(sk * 0.05), pitch: camState.pitch + rnd(sk * 0.05) };
   }
   function tick(dt) {
     const fdt = G.fxHold != null ? 0 : dt; /* a test can stop the pictures to look at them: Battle.fxAt(seconds) */
