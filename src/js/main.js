@@ -63,7 +63,7 @@ G.newWorld = function (seed, starterIdx, name) {
      and they keep coming through the wait. It used to start 30 ms after the tap, often before anything had been drawn at all. A page that is given no frames (in the background) starts anyway */
   const painted = (fn) => { let did = false; const go = () => { if (did) return; did = true; fn(); }; if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 0))); setTimeout(go, 600); };
   painted(() => {
-    this.stats = freshStats(); this.questState = null; this.xp = 0; this.trainerLevel = 1; this.mythicCaught = false; this.kin = []; this.box = []; this.eggs = []; this.activeIdx = 0; this.shards = 0; this.village = null; this.secure = {}; this.respawnPoint = null; this.worlds = {}; this.worldId = 'earth';
+    this.stats = freshStats(); this.stats.bornV = 346; /* the version a game was begun on (v346 on; older games have none). Used where a rule changed under games already being played: see the Skyroot's place */ this.questState = null; this.xp = 0; this.trainerLevel = 1; this.mythicCaught = false; this.kin = []; this.box = []; this.eggs = []; this.activeIdx = 0; this.shards = 0; this.village = null; this.secure = {}; this.respawnPoint = null; this.worlds = {}; this.worldId = 'earth';
     this.villageState = {}; this.poiState = {}; this.chests = {}; this.npcState = {}; this.labState = {}; this.amulet = { cd: 0, kind: null, until: 0, charges: 0 }; this.skin = 'ranger'; this.thirdPerson = true; this.lastVillage = null; this.fisherSpot = null; this.fisherTarget = null; this.founded = []; this.dayCount = 0; this.wasNight = null; this.fisherTried = false;
     this.player = null; this.setupWorld(seed, 'earth');
     const w = this.world, s = w.spawn;
@@ -111,6 +111,8 @@ G.start = function () {
   if (this.village && this.worldId === 'earth') { Village.restoreStart(this.village); Wild.noSpawn = { x: this.village.x, z: this.village.z, r: 15 }; w.ensureAround(Math.floor(this.village.x / CH), Math.floor(this.village.z / CH), 1, 99); }
   if (this.worldId !== 'earth' && w.pad) Wild.noSpawn = { x: w.pad.x, z: w.pad.z, r: 10 };
   if (this.camp && this.worldId === 'earth' && w.getBlock(this.camp.x, this.camp.y, this.camp.z) !== B.CAMPFIRE) w.setBlock(this.camp.x, this.camp.y, this.camp.z, B.CAMPFIRE);
+  /* v346: has the Skyroot moved from under him since this game was saved (it stands on land now)? Asked here, while he is still where the save left him: by the first tick he has dropped to whatever is below */
+  if (this.worldId === 'earth' && typeof Sky !== 'undefined' && Sky.rootCheck) { try { Sky.rootCheck(p); } catch (e) { /* asked again on the first tick */ } }
   this.meshPass(99);
   UI.loading(false); UI.hideStart();
   this.running = true; this.lastT = performance.now();
@@ -171,7 +173,7 @@ G.sendIn = function (k, e) {
   this.stats.buddyOff = false;
   this.activeIdx = this.kin.indexOf(k);
   if (e && e.kin && !e.isFoe && !Battle.active) { UI.closePanel && UI.closePanel(); Battle.start(e, false); if (Battle.active) return; } /* Deploy is the battle: Kin against Kin, on the battle card */
-  UI.toast(`${KIN.name(k)} goes in.`); Buddy.rally(e);
+  if (Buddy.rally(e) === false) UI.toast(`No room for ${KIN.name(k)} here.`, 'bad'); else UI.toast(`${KIN.name(k)} goes in.`);
 };
 // ---------- riding ----------
 // what a Kin's body lets it carry you through: legs on land, fins in water, wings or hovering in the air
@@ -340,21 +342,26 @@ G.designerJump = function (where) {
 };
 /* v345 (Dude, 24 Dec 2026: "Put me in a button as well so I can go to the sky route. Beginning, I want to explore that whole area"): the Skyroot, from wherever you are and whatever world you are on.
    It only moves you. You are set down at the beginning, on the ground at the foot of the great tree, in front of the ladder up its south face and looking at it. Wild Kin leave you be for a minute */
-G.designerSkyroot = function () {
-  if (Battle.active || Taming.active) return; UI.closePanel(); if (typeof Cine !== 'undefined' && Cine.active()) Cine.stop(true);
+G.designerSkyroot = function (why, say) {
+  if (Battle.active || Taming.active) return; if (why !== 'moved') { UI.closePanel(); if (typeof Cine !== 'undefined' && Cine.active()) Cine.stop(true); }
   if (typeof Sky === 'undefined') { UI.toast('The Skyroot is not in this build.', 'bad'); return; }
   let ready = true; try { const cs = typeof Campaign !== 'undefined' && Campaign.C ? Campaign.C().sites : null; if (!cs || !cs.mine) ready = !(this.questState && this.questState.ord === 2); } catch (e) { ready = false; }
   if (!ready) { UI.toast('The Skyroot is not on the map yet: the road to it is laid once you have left the first village. Press again then.', 'bad'); return; }
   if (this.worldId !== 'earth') this.travel('earth');
+  try { if (typeof Campaign !== 'undefined' && Campaign.sites) Campaign.sites(); } catch (e) { /* the story's places could not be laid out yet */ } /* the sky's places hang off the story's road out of home: have that laid before the sky is asked, or a new game would be sent to a pencilled-in tree that moves when the road is drawn */
   const p = this.player, w = this.world; let k = null; try { k = Sky.sites().find(s => s.kind === 'tree'); } catch (e) { k = null; } if (!k) { UI.toast('This Earth has no Skyroot.', 'bad'); return; }
   const X = k.x, Z = k.z; p.mount = null; p.flying = false; p.gliding = false; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.frozen = false; this._wasFly = null; this.shipPark = null;
   /* the tree is stood into the world when you come near it (Sky.update), so come near first, then look for the ground */
   p.x = X + 0.5; p.z = Z + 6.5; p.y = k.h + 3; w.ensureAround(Math.floor(X / CH), Math.floor(Z / CH), 3, 9999); for (let i = 0; i < 6; i++) { try { Sky.update(0.6, p); } catch (e) { /* not laid yet */ } }
   /* the ground in front of the ladder (it is at Z + 3, with a root for a step at Z + 4): the lowest place a body can stand, looked for upwards from just under the land so that a perch or the crown's deck overhead is never taken for it */
-  let best = null; for (const [ox, oz] of [[0, 6.5], [0, 5.5], [0, 7.5], [1, 6.5], [-1, 6.5], [0, 8.5], [2, 7.5], [-2, 7.5]]) { const x = X + 0.5 + ox, z = Z + oz, g = w.colInfo(Math.floor(x), Math.floor(z)).h; for (let yy = g - 2; yy <= g + 5; yy += 0.1) if (!p.collides(x, yy, z) && p.collides(x, yy - 0.12, z, 0)) { const sc = Math.abs(yy - (k.h + 1)) + Math.abs(ox) * 0.3 + Math.abs(oz - 6.5) * 0.3; if (!best || sc < best.sc) best = { x, y: yy + 0.05, z, sc }; break; } }
+  /* v346 ("I'm literally in the water"): and never in water. A place whose standing room is under water does not count; the south side is tried first, then round the tree, and if every side is wet he is stood on the root at the ladder's foot */
+  const wet = (x, y, z) => { const b0 = w.getBlock(Math.floor(x), Math.floor(y + 0.2), Math.floor(z)), b1 = w.getBlock(Math.floor(x), Math.floor(y + 1.2), Math.floor(z)); return b0 === B.WATER || b1 === B.WATER || b0 === B.BRINE || b0 === B.LAVA; };
+  let best = null; for (const [ox, oz] of [[0, 6.5], [0, 5.5], [0, 7.5], [1, 6.5], [-1, 6.5], [0, 8.5], [2, 7.5], [-2, 7.5], [3, 6.5], [-3, 6.5], [4.5, 5], [-4.5, 5], [6, 3], [-6, 3], [6.5, 0], [-6.5, 0], [6, -3], [-6, -3], [0, -6.5]]) { const x = X + 0.5 + ox, z = Z + oz, g = w.colInfo(Math.floor(x), Math.floor(z)).h; for (let yy = g - 2; yy <= g + 5; yy += 0.1) if (!p.collides(x, yy, z) && p.collides(x, yy - 0.12, z, 0)) { if (wet(x, yy, z)) break; const sc = Math.abs(yy - (k.h + 1)) + Math.abs(ox) * 0.3 + Math.abs(oz - 6.5) * 0.3; if (!best || sc < best.sc) best = { x, y: yy + 0.05, z, sc }; break; } }
+  if (!best) { const rx = X + 0.5, rz = Z + 4.5; for (let yy = k.h - 2; yy <= k.h + 6; yy += 0.1) if (!p.collides(rx, yy, rz) && p.collides(rx, yy - 0.12, rz, 0) && !wet(rx, yy, rz)) { best = { x: rx, y: yy + 0.05, z: rz }; break; } }
   if (!best) best = { x: X + 0.5, y: w.groundY(Math.floor(X), Math.floor(Z + 6)) + 1.2, z: Z + 6.5 };
   p.x = best.x; p.y = best.y; p.z = best.z; p.breath = 1; p.yaw = Math.atan2(-(X + 0.5 - p.x), -(Z + 0.5 - p.z)); p.pitch = 0; if (this.orbit) { this.orbit.yaw = p.yaw; this.orbit.pitch = -0.08; } this.repelUntil = performance.now() + 60000; if (this.meshPass) this.meshPass(80);
-  UI.toast('The Skyroot. The ladder is in front of you: walk into it and push forward to climb, ▼ to come down. ' + Math.max(1, Math.round(k.y + 1 - k.h)) + ' rungs up is the deck in its crown, and from there the Tangle runs out over the clouds.', 'good');
+  if (why === 'moved') { /* a card, and a moment after the game has opened: he has just woken somewhere he did not save, and a line that came and went under the loading screen would explain nothing */ const t = say || 'The Skyroot grows on dry land now, and you have been set down at its foot: the ladder is in front of you.'; setTimeout(() => { try { G.explain('The Skyroot has moved', t); } catch (e) { UI.toast(t, 'good'); } }, 1500); }
+  else UI.toast('The Skyroot. The ladder is in front of you: walk into it and push forward to climb, ▼ to come down. ' + Math.max(1, Math.round(k.y + 1 - k.h)) + ' rungs up is the deck in its crown, and from there the Tangle runs out over the clouds.', 'good');
 };
 /* a designer's way to the Moon without playing Earth through. Unlike the other shortcuts this one has to give things, because nobody lasts a minute up there without them:
    the suit, the Starlark, a party of six at level 32, nets and tonics. It also puts the professor's greeting back, so the landing can be watched as often as wanted */

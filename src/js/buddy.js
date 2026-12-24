@@ -11,7 +11,7 @@ const Buddy = (() => {
     Stone: 'scrapes at the ground and turns up', Bloom: 'roots under a bush and comes back with', Flame: 'sniffs out something warm:', Tide: 'paddles back with',
     Gale: 'snatches something out of the air:', Frost: 'digs in the cold and finds', Spark: 'crackles at a rock and knocks loose', Void: 'stares into a crack in the ground and pulls out', Light: 'glows brighter and leads you to',
   };
-  function init(game) { G = game; e = null; key = null; walked = 0; dash = null; pending = null; lastFoe = null; }
+  function init(game) { G = game; e = null; key = null; walked = 0; dash = null; pending = null; lastFoe = null; noRoom = false; tightT = 0; roomyT = 0; setDowns = []; cameOut = false; outToFight = false; roomChk = 0; lastRoom = 11; }
   // ---- the fight: your Kin fights beside you. Whatever turns on you, it squares up to with its own moves and its battle strength,
   // far more than any blade of yours. It takes the lunges too, and goes down if they are too much. ----
   let foe = null, atkCd = 1.2, pending = null, flinchT = 0, lastFoe = null;
@@ -35,6 +35,8 @@ const Buddy = (() => {
     if (r.crit && dealt > 0) UI.toast(`${KIN.name(k)}: critical!`);
     if (move.drain) { const st = KIN.stats(k); k.hp = Math.min(st.hp, k.hp + Math.round(dealt / 3)); }
   }
+  /* v346: in a fight over a drop (a rope bridge, a ledge) its lunge can carry it out over the air. It is held at the level of the fight there, as a leap, instead of sinking to the ground far below and out of the fight */
+  const fightY = (p, T) => { const g = ground(e.x, e.z, Math.max(p.y, e.y)), lvl = Math.min(p.y, T && T.y != null ? T.y : p.y); return g < lvl - 3 ? lvl : g; };
   function fight(dt, p, k) {
     if (flinchT > 0) flinchT -= dt; if (e && e.hitT > 0) e.hitT -= dt; /* the white of a hit fades: it used to stay, and washed the Kin's colours out for good */
     if (pending) { pending.t -= dt; if (pending.t <= 0) { land(k, pending.T, pending.move); pending = null; } }
@@ -47,7 +49,7 @@ const Buddy = (() => {
     if (dash) { dash.t += dt; const u = Math.min(1, dash.t / 0.26);
       if (!dash.hit) { e.x = dash.x0 + (T.x - dash.x0) * u * 0.78; e.z = dash.z0 + (T.z - dash.z0) * u * 0.78; e.hover = (e.model.hover || 0) + Math.sin(u * Math.PI) * 0.4 * Math.min(1.5, e.model.height); if (u >= 1) { dash.hit = true; land(k, T, dash.move); } }
       else { const back = Math.min(1, (dash.t - 0.26) / 0.3); e.x = T.x - (dx / (d || 1)) * (r0 * (0.6 + back * 0.6)); e.z = T.z - (dz / (d || 1)) * (r0 * (0.6 + back * 0.6)); if (dash.t > 0.56) dash = null; }
-      e.yaw = Math.atan2(T.x - e.x, T.z - e.z); e.y += ((e.flying ? p.y + 1.0 : ground(e.x, e.z, Math.max(p.y, e.y))) - e.y) * Math.min(1, dt * 12); return true; }
+      e.yaw = Math.atan2(T.x - e.x, T.z - e.z); e.y += ((e.flying ? p.y + 1.0 : fightY(p, T)) - e.y) * Math.min(1, dt * 12); return true; }
     e.yaw = Math.atan2(dx, dz);
     if (d > r0 + 0.25 && pd < 16) { const sp = Math.max(3.2, (e.speed || 0) * 1.2); const step = Math.min(d - r0, sp * dt); const nx = e.x + dx / d * step, nz = e.z + dz / d * step;
       const gy = e.flying ? p.y + 1.0 : ground(nx, nz, Math.max(p.y, e.y)); if (e.flying || Math.abs(gy - e.y) < 1.6) { e.x = nx; e.z = nz; if (gy > e.y) e.y = gy; else e.y += (gy - e.y) * Math.min(1, dt * 10); }
@@ -70,7 +72,7 @@ const Buddy = (() => {
   function down() { const k = e.kin; UI.sfx('down'); UI.toast(`${KIN.name(k)} is down. Deploy another, or it is just you.`, 'bad'); Hazards.puff(e.x, e.y + 0.3, e.z, 10, [0.9, 0.9, 0.95]); pending = null; dash = null; e = null; }
   function current() { return e && !e.away && !hidden(G.player) ? e : null; }
   // sent in by hand: at your side at once, and straight at whatever is on you
-  function rally(T) { atkCd = 0; lastFoe = null; pending = null; dash = null; hopT = 0.5; if (e) { e.away = false; place(G.player, true); } if (T && T.chase) T.chase.foe = 'buddy', T.chase.foeT = 4; }
+  function rally(T) { if (e && noRoom && !e.flying && (!T || gone(T))) return false; /* v346: not where there is no room for it (see ROOM), unless there is something to fight */ atkCd = 0; lastFoe = null; pending = null; dash = null; hopT = 0.5; if (e) { e.away = false; place(G.player, true); } if (T && T.chase) T.chase.foe = 'buddy', T.chase.foeT = 4; return true; }
   function lead() { const k = G.activeKin ? G.activeKin() : (G.kin && G.kin[G.activeIdx]); return k && k.hp > 0 ? k : null; } // the same Kin the rest of the game calls the lead (the next healthy one when the chosen one is down)
   function hidden(p) {
     if (Battle.active || p.flying || p.mount || (G.stats && G.stats.buddyOff)) return true;
@@ -86,8 +88,8 @@ const Buddy = (() => {
     key = k.id || k; wearSeen = KIN.wearKey(k.wear); place(p, true);
   }
   function spot(p) { const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); const back = -0.3, side = 1.6 + (e.model.radius || 0.6) * e.scale, first = { x: p.x + sy * back + cy * side, z: p.z + cy * back - sy * side };
-    if (e.flying || !p.onGround || footing(first.x, first.z, p.y + 0.05, true) != null) return first; /* v343: its place is at your right hand; with a wall there, at your left, or behind you */
-    for (const [b, sd] of [[-0.3, -side], [-side, 0], [-0.3, side * 0.6], [-0.3, -side * 0.6]]) { const x = p.x + sy * b + cy * sd, z = p.z + cy * b - sy * sd; if (footing(x, z, p.y + 0.05, true) != null) return { x, z }; } return first; }
+    if (e.flying || !p.onGround || landing(first.x, first.z, p.y + 0.05, true) != null) return first; /* v343: its place is at your right hand; with a wall there (v346: or a drop), at your left, or behind you */
+    for (const [b, sd] of [[-0.3, -side], [-side, 0], [-0.3, side * 0.6], [-0.3, -side * 0.6], [-1.3, 0], [-2.1, 0]]) { const x = p.x + sy * b + cy * sd, z = p.z + cy * b - sy * sd; if (landing(x, z, p.y + 0.05, true) != null) return { x, z }; } return first; }
   function ground(x, z, fromY) { const w = G.world; const y = w.groundY(Math.floor(x), Math.floor(z), Math.floor(fromY) + 3); if (y == null) return fromY; return R.standY(w, x, z, y + 1, e ? Math.min(0.5, (e.model.radius || 0.5) * e.scale * 0.6) : 0.3); } // on the drawn slope, not the block grid, so it never sinks into a rise
   /* ---- v343: it goes round things, as you do. It used to make straight for its place at your side through whatever stood between: a wall, a hut, a mast, the corner of a house. Now every step asks first.
      footing: where it would stand at (x, z) coming from height y0. No more than a step up and any way down; a wall of blocks, no room for its head, or a model in the way (unless it is in one already, and must be let out) is null ---- */
@@ -96,6 +98,10 @@ const Buddy = (() => {
   function footing(x, z, y0, strict) { const w = G.world, g = column(x, z, y0); if (g == null) return null; for (const [ax, az] of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]]) if (column(x + ax, z + az, y0) == null) return null; /* its middle a hand clear of any wall */
     const r = bodyR(), h = bodyH(), lo = Math.min(0.35, h * 0.3), y = R.standY(w, x, z, g, Math.min(0.5, (e.model.radius || 0.5) * e.scale * 0.6));
     if (typeof Solids !== 'undefined' && Solids.at(w, x, y, z, r, h, lo) && (strict || !Solids.at(w, e.x, e.y, e.z, r, h, lo))) return null; return y; } /* strict: for somewhere to be set down, where being in a model already is no excuse */
+  /* v346: AND IT DOES NOT WALK OFF A DROP. footing() allows "any way down", which is right for hopping down a bank after you and wrong on a rope bridge: its place at your right hand was then the open air beside the bridge,
+     it walked off to get there, fell out of reach and was set down beside you again, over and over (the "boom, boom, boom" Dude saw in the Tangle). A step it takes, or a place for it at your side, now has to be
+     no more than seven below where it is coming from; with nowhere at your side it walks behind you, in single file */
+  const DROP = 7, landing = (x, z, y0, strict) => { const g = footing(x, z, y0, strict); return g != null && y0 - g > DROP ? null : g; };
   let stuckT = 0;
   /* set down beside you: at your side if there is room there, otherwise wherever round you there is, on your own level. Never on the roof over your head or inside the wall beside you */
   function place(p, snap) { if (e.flying) { const s = spot(p); e.x = s.x; e.z = s.z; e.y = p.y + 1.2; gy = e.y; return; } stuckT = 0;
@@ -133,20 +139,56 @@ const Buddy = (() => {
     if (f > 0.75 && (glintT -= dt) <= 0) { glintT = 70 + Math.random() * 80; emote('✦', '#ffe08a'); } // nearly there: now and then it catches the light
     if (f >= 1 && (k.bond || 0) >= 0.9 && !fighting) { k.bonded = true; hopT = 1.4; feel('joy', 6, '✦', '#ffe08a'); UI.sfx('gift'); UI.toast(`${KIN.name(k)} shakes itself, and its coat catches fire with light. It is bonded to you, for good.`, 'good');
       G.explain && G.explain('Bonded', `You and ${KIN.name(k)} have been through enough together that it has changed. Its coat shines, and its cartridge has turned with it. Nothing undoes this: not time apart, not fusion, not a trade, because a bonded Kin cannot be traded.`); } }
+  /* ---- v346 ROOM. Dude, 24 Dec 2026, from a rope bridge in the Tangle: "my buddy does not like not having room. Basically, he doesn't know where to go. He just keeps like walking, then just regenerates back where he started ...
+     boom, boom, boom ... there should be a rule where when there's less than, let's say, 5 blocks or 6 blocks or 10 blocks in diameter, your buddy can't walk with you ... a general rule, just so we're always sure that there's room
+     and this thing won't happen again."
+     THE RULE: a Kin that walks keeps you company only where there is room for it, and room is measured as he said it, in blocks across. From where you stand it is asked how far a Kin could walk each way along four lines
+     (north-south, east-west and the two diagonals), a block at a time and never more than a step up or down, five blocks at most each way. The shortest of the four lines is HOW MUCH ROOM THERE IS.
+       NO ROOM  fewer than FIVE blocks across (a rope bridge, a ledge, a passage, a stair, a scrap of cloud, the inside of a hut): after six tenths of a second of that it goes back on its cartridge, with a puff;
+       ROOM     SIX blocks across or more: after a second and a half of that it comes out again beside you, with a puff and a hop;
+       five across changes nothing either way, so it does not pop in and out at the edge of the rule. Six tenths of a second is longer than walking through a doorway takes, so a door on the way does not send it back.
+     A wall, a cliff edge or the shore beside you is not "no room": the line runs on the other way. It is the narrow place that counts, not the thing next to you. And a tree is not a wall: a line runs on past
+     a trunk or a post standing by itself (see reach), so woods and jungle have room in them.
+     WHAT IS NOT ASKED: a Kin that flies (it keeps up in the air); you in the water or in the air (nothing changes until your feet are on the ground again); and A FIGHT. When something turns on you the Kin comes out
+     and fights whatever the room, as it always has, and goes back afterwards if there is still none: the rule is about walking with you, not about standing up for you.
+     AND THE NET UNDER IT: whatever the ground measures, a Kin that has had to be set down beside you again twice within six seconds has shown it cannot keep up here. It goes back quietly and comes out when there is ROOM.
+     That is the "boom, boom, boom" itself, stopped wherever it starts, including in places nobody has thought of yet ---- */
+  const ROOM_OUT = 5, ROOM_IN = 6;
+  let roomChk = 0, tightT = 0, roomyT = 0, noRoom = false, setDowns = [], roomSaid = -1e9, cameOut = false, outToFight = false, lastRoom = 11, clock = 0;
+  /* one line out from where you stand. A DROP ends it (the edge of a bridge, a ledge, a cloud). Something IN THE WAY ends it only if it is a wall, that is, if it goes on to both sides; a tree trunk, a post or a lamp
+     standing by itself does not, the line runs on past it: a forest has room in it however many trunks there are */
+  function reach(p, ux, uz) { let y = p.y, n = 0; const ok = (g) => g != null && Math.abs(g - y) <= 1.3;
+    for (let i = 1; i <= 5; i++) { const x = p.x + ux * i, z = p.z + uz * i, g = footing(x, z, y + 0.05, true); if (ok(g)) { y = g; n = i; continue; } if (g != null) break; /* a drop */
+      if (!ok(footing(x - uz, z + ux, y + 0.05, true)) && !ok(footing(x + uz, z - ux, y + 0.05, true))) break; /* a wall, or a post on a ledge: nothing to either side of it to walk on */ }
+    return n; }
+  function roomAcross(p) { let least = 11; for (const [ux, uz] of [[1, 0], [0, 1], [0.7071, 0.7071], [0.7071, -0.7071]]) { const w = reach(p, ux, uz) + reach(p, -ux, -uz) + 1; if (w < least) { least = w; if (least < ROOM_OUT) break; } } return least; }
+  const puff = (k) => { try { Hazards.puff(e.x, e.y + (e.model.height || 1) * e.scale * 0.5, e.z, 9, elemCol(KIN.dominant(k.sp.elem, 1)[0])); } catch (er) { /* no puff */ } };
+  function sendBack(k, why) { if (noRoom) return; noRoom = true; roomyT = 0; pending = null; dash = null; if (e && !e.away) { puff(k); UI.sfx && UI.sfx('click'); }
+    if (e) e.away = true; if (why !== 'tight') return; /* the net says nothing: there may be room enough, it just could not keep up */ const now = clock;
+    if (G.stats && !G.stats.buddyRoomTold) { G.stats.buddyRoomTold = true; roomSaid = now; G.explain && G.explain('No room for ' + KIN.name(k), 'A Kin walks with you only where there is room for it. On a rope bridge, a ledge, a stair or anywhere else less than five blocks across it goes back on its cartridge, and it comes out again by itself once you are standing on open ground six blocks across. If something turns on you it comes out and fights wherever you are. A Kin that flies stays with you everywhere.'); }
+    else if (now - roomSaid > 45 && G.stats && (G.stats.buddyRoomSaid || 0) < 3) { roomSaid = now; G.stats.buddyRoomSaid = (G.stats.buddyRoomSaid || 0) + 1; UI.toast(`No room for ${KIN.name(k)} here. It is back on its cartridge until there is.`); } } /* said three times in a game and then left to the puff: a line every time you step into a hut would be nagging */
+  let ruleOn = true; /* tests switch the rule off to see what is left without it */
+  function roomRule(dt, p, k) { if (e.flying || !ruleOn) { noRoom = false; return true; } roomChk -= dt;
+    if (roomChk <= 0 && p.onGround && !p.inWater) { roomChk = 0.2; const w = lastRoom = roomAcross(p); tightT = w < ROOM_OUT ? tightT + 0.2 : 0; roomyT = w >= ROOM_IN ? roomyT + 0.2 : 0;
+      if (!noRoom && tightT >= 0.55) sendBack(k, 'tight'); else if (noRoom && roomyT >= 1.45) { noRoom = false; setDowns.length = 0; tightT = 0; cameOut = true; } }
+    return !noRoom; }
+  const setDownAgain = (k) => { setDowns = setDowns.filter(t => clock - t < 6); setDowns.push(clock); if (setDowns.length >= 2) { sendBack(k, 'lost'); return true; } return false; }; /* by the game's own clock */
   const BONDS = ['It hardly knows you yet', 'It is getting used to you', 'It trusts you', 'It would follow you anywhere'];
   function update(dt, p) {
-    const k = lead();
+    const k = lead(); clock += dt;
     if (!k) { e = null; return; }
     if (!e || e.kin !== k || KIN.wearKey(k.wear) !== wearSeen) make(k, p); // a change of outfit rebuilds it
     if (hidden(p)) { e.away = true; return; }
-    if (e.away) { e.away = false; place(p, true); }
+    if (!roomRule(dt, p, k)) { const T = foeNear(p); /* v346: no room for it here (see ROOM), unless something is on you: then it comes out and fights, room or no room */
+      if (!T || gone(T)) { if (outToFight && !e.away) puff(k); outToFight = false; e.away = true; return; } if (e.away) cameOut = true; outToFight = true; } else outToFight = false;
+    if (e.away) { e.away = false; place(p, true); if (cameOut) { cameOut = false; hopT = 0.7; puff(k); } }
     e.bob += dt;
     const inFight = fight(dt, p, k); heart(dt, p, k, inFight);
     shine(dt, p, k, inFight);
-    if (inFight) { e.y += ((e.flying ? p.y + 1.0 : ground(e.x, e.z, Math.max(p.y, e.y))) - e.y) * Math.min(1, dt * 10); return; }
+    if (inFight) { e.y += ((e.flying ? p.y + 1.0 : fightY(p, lastFoe)) - e.y) * Math.min(1, dt * 10); return; }
     const s = spot(p); const dx = s.x - e.x, dz = s.z - e.z, d = Math.hypot(dx, dz);
     const gliding = p.gliding;
-    if (d > 18 || Math.abs(p.y - e.y) > 8 || (gliding && !e.flying)) { if (gliding && !e.flying) { e.away = true; return; } place(p, true); return; }
+    if (d > 18 || Math.abs(p.y - e.y) > 8 || (gliding && !e.flying)) { if (gliding && !e.flying) { e.away = true; return; } if (!e.flying && setDownAgain(k)) return; /* v346: left out of reach twice in six seconds (up a ladder, down a shaft, over an edge): back on its cartridge, see ROOM */ place(p, true); return; }
     const pv = Math.hypot(p.vx, p.vz);
     if (d > 0.4) {
       /* a drowsy one dawdles until it knows you: it falls behind and you wait for it. A bright one is always at your heel */
@@ -154,8 +196,8 @@ const Buddy = (() => {
       if (lag < 1 && d > 7 && !lagTold) { lagTold = 40; emote('z', '#bcd0ff'); } if (lagTold > 0) lagTold -= dt;
       const sp = Math.min(d, Math.max(3.2 * lag, pv * 1.15 * lag) * (d > 4 && lag >= 1 ? 1.6 : 1) * dt);
       if (e.flying) { e.x += dx / d * sp; e.z += dz / d * sp; }
-      else { let went = false; for (const da of [0, 0.7, -0.7, 1.35, -1.35]) { const c = Math.cos(da), sn = Math.sin(da), vx = (dx * c - dz * sn) / d, vz = (dx * sn + dz * c) / d; if (footing(e.x + vx * (sp + 0.12), e.z + vz * (sp + 0.12), e.y) == null) continue; e.x += vx * sp; e.z += vz * sp; went = true; break; }
-        stuckT = went ? Math.max(0, stuckT - dt * 0.5) : stuckT + dt; if (stuckT > 1.0 && (d > 3.2 || Math.abs(p.y - e.y) > 1.5)) { place(p, true); return; } /* no way round that it can find: it turns up at your side again, as it does when you have left it far behind */ }
+      else { let went = false; for (const da of [0, 0.7, -0.7, 1.35, -1.35]) { const c = Math.cos(da), sn = Math.sin(da), vx = (dx * c - dz * sn) / d, vz = (dx * sn + dz * c) / d; if (landing(e.x + vx * (sp + 0.12), e.z + vz * (sp + 0.12), e.y) == null) continue; e.x += vx * sp; e.z += vz * sp; went = true; break; }
+        stuckT = went ? Math.max(0, stuckT - dt * 0.5) : stuckT + dt; if (stuckT > 1.0 && (d > 3.2 || Math.abs(p.y - e.y) > 1.5)) { if (setDownAgain(k)) return; place(p, true); return; } /* no way round that it can find: it turns up at your side again, as it does when you have left it far behind */ }
       const ty = Math.atan2(dx, dz); let dy = ty - e.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; e.yaw += dy * Math.min(1, dt * 8);
     } else { const ty = Math.atan2(p.x - e.x, p.z - e.z); let dy = ty - e.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; e.yaw += dy * Math.min(1, dt * 3); }
     gyT -= dt; if (gyT <= 0 || !e.flying) { gyT = 0.15; gy = e.flying ? p.y + 1.3 + Math.sin(e.bob * 1.4) * 0.25 : (() => { const f = footing(e.x, e.z, e.y); return f != null ? f : ground(e.x, e.z, Math.max(p.y, e.y)); })(); } /* (v343: from where it is, so a ceiling three blocks over it is not ground to stand on) */
@@ -193,5 +235,5 @@ const Buddy = (() => {
     feel('joy', 3.5, lv === 2 ? '♥' : lv === 1 ? '♪' : null, lv === 2 ? '#ff7a9a' : '#ffe27a');
     UI.toast(`${KIN.name(k)}, Lv ${KIN.lv(k)} · ${hp}% health. A ${tp} one: it ${PET[tp][lv]}. ${k.bonded ? 'Bonded to you, for good' : BONDS[bd < 0.15 ? 0 : bd < 0.5 ? 1 : bd < 0.9 ? 2 : 3]}.`);
   }
-  return { init, update, entities, pick, tap, current, hurt, rally, get entity() { return e; } };
+  return { init, update, entities, pick, tap, current, hurt, rally, get entity() { return e; }, get noRoom() { return noRoom; }, _rule: (on) => { ruleOn = !!on; }, _room: (p) => (e ? roomAcross(p || G.player) : null), _lines: (p) => (e ? [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7071, 0.7071], [-0.7071, -0.7071], [0.7071, -0.7071], [-0.7071, 0.7071]].map(([ux, uz]) => reach(p || G.player, ux, uz)) : null) };
 })();

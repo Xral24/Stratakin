@@ -849,6 +849,9 @@ class World {
     }
     if (!this.spawn) this.spawn = fallback;
     if (!this.spawn) { const info = this.colInfo(0, 0); this.spawn = { x: 0.5, y: Math.max(info.h, SEA) + 2, z: 0.5 }; }
+    /* v346: where the start was FOUND, kept apart from where a new game then moves its camp (it shifts this.spawn itself, out from the village, in the session the game is begun in; a loaded game has only the found point).
+       Whatever is laid out afresh each session from the start point must use this one, or it stands somewhere else in the first session than in every later one: the sky's places did, by the camp's offset */
+    this.spawn0 = { x: this.spawn.x, y: this.spawn.y, z: this.spawn.z };
     const a = this.heartAngle;
     this.heart = { x: Math.round(this.spawn.x + Math.cos(a) * 1050), z: Math.round(this.spawn.z + Math.sin(a) * 1050) }; // a long way out: you only find it with the Deep Chart
     // the body's one legendary creature: a fixed lair a long way out from the landing pad, in a zone nothing ordinary survives

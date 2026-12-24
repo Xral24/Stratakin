@@ -22,10 +22,51 @@ const Sky = (() => {
     { id: 'sky_trader', name: 'Fennick the Windtrader', job: 'skytrader', col: { body: '#4a7ab0', belly: '#e8c39e', accent: '#ffd040' }, dx: -8, dz: -3 },
     { id: 'sky_guard', name: 'Captain Ilse', job: 'skyguard', col: { body: '#b8c4d8', belly: '#e0b896', accent: '#3a5a8a' }, dx: 6, dz: -9 },
   ];
-  function init(game) { G = game; world = game.world; SITES = null; LAY.clear(); try { TANGLES.clear(); patched.clear(); } catch (e) {} }
+  function init(game) { G = game; world = game.world; SITES = null; LAY.clear(); try { TANGLES.clear(); patched.clear(); } catch (e) {} try { rootChecked = false; } catch (e) { /* declared further down */ } }
+  /* ---- WHERE THE SKYROOT STANDS (v346. Dude, 24 Dec 2026, having pressed the new button: "the tree is in the water ... I'm literally in the water").
+     Its own spot was asked to be above the sea and nothing was asked of the ground round it, so it could stand on the last block of a beach with the sea at its foot; and v345's "lowest dry ground" for hill country
+     all but chose the shoreline, since that is where land is lowest. THE TREE STANDS ON LAND: a place counts only if there is no sea, no river and none of the Lost World within twelve blocks of it any way you look.
+       1  where it stood up to v345, when that is on land: a tree that was never in the water does not move;
+       2  otherwise the nearest land to where it stood (within 72), so it stays in the country the story sends you to for it;
+       3  otherwise the first of the two dozen places that is low, clear of hills and on land;  4  the lowest of them on land;  5  the nearest low land to where it stood, up to 480 out;
+       6  land near any of the two dozen;  7  land anywhere round the start (the start is on land, so there is some);  8  only then where it stood.
+     A place it MOVES to also keeps clear of what is already there: a town, a keep and the dead ground round its mast, any of the story's camps, a hermit's cave. (Where it stood all along is not asked that: it stays.)
+     The answer is kept with the game (stats.sky.tree), as the story's places are: a tree does not move under a player again because a rule changed, and two sessions cannot disagree. ---- */
+  let ROOTMEMO = null;
+  function rootSite(sp, ang, pending, bare) {
+    const spots = []; /* what is already there: [x, z, how far to keep off] */
+    if (!bare) try { if (typeof Village !== 'undefined' && Village.townList) for (const v of Village.townList()) spots.push([v.x, v.z, (v.R || 40) + 60]); } catch (e) { /* no towns yet */ }
+    if (!bare) try { const hs = G.stats.holds && G.stats.holdsV === 6 ? G.stats.holds : (!pending && typeof Keeps !== 'undefined' && Keeps.sites ? Keeps.sites() : []); for (const kp of hs) spots.push([kp.x, kp.z, kp.core ? 90 : 236]); } catch (e) { /* no keeps yet */ }
+    if (!bare) try { const cs = Campaign.C().sites; for (const id in cs || {}) { const q = cs[id]; if (q && typeof q === 'object' && typeof q.x === 'number' && typeof q.z === 'number') spots.push([q.x, q.z, 45]); } } catch (e) { /* no story places yet */ }
+    const mk = [world.seed, sp.x, sp.z, ang.toFixed(4), pending ? 1 : 0, spots.length, spots.reduce((n, q) => n + q[0] * 3 + q[1] * 7 + q[2], 0)].join(','); if (ROOTMEMO && ROOTMEMO.k === mk) return ROOTMEMO.r;
+    const hermit = (x, z) => { if (pending || bare) return false; try { return !!(typeof Village !== 'undefined' && Village.hermitNear && Village.hermitNear(x, z, 40)); } catch (e) { return false; } };
+    const taken = (x, z) => spots.some(q => Math.hypot(dW(x, q[0]), dW(z, q[1])) < q[2]) || hermit(x, z);
+    const wet = (x, z) => { const ci = world.colInfo(x, z); return ci.h <= SEA || !!ci.river || !!ci.lost || !!ci.lostRim; };
+    const dry = (x, z) => { for (let dx = -12; dx <= 12; dx += 3) for (let dz = -12; dz <= 12; dz += 3) if (wet(x + dx, z + dz)) return false; return true; };
+    const hills = (x, z) => { for (let dx = -150; dx <= 150; dx += 15) for (let dz = -150; dz <= 150; dz += 15) if (world.colInfo(x + dx, z + dz).h > 64) return true; return false; };
+    const cand = []; for (let t = 0; t < 24; t++) { const a = ang + t * 0.13, D = 360 + t * 35, x = Math.round(sp.x + Math.cos(a) * D), z = Math.round(sp.z + Math.sin(a) * D); cand.push({ x, z, h: world.colInfo(x, z).h }); }
+    /* where it stood up to v345: the first place on low ground with no hill near; none, the lowest ground tried (v345); none above the sea at all, the first place */
+    let old = null, low = null; for (const c of cand) { if (c.h <= SEA + 1) continue; if (!low || c.h < low.h) low = c; if (c.h > 58 || hills(c.x, c.z)) continue; old = { x: c.x, z: c.z, h: c.h, found: true }; break; }
+    if (!old) old = low ? { x: low.x, z: low.z, h: low.h, found: false } : { x: cand[0].x, z: cand[0].z, h: cand[0].h, found: false };
+    /* how tall: on low ground its top is at 72 (v345: where the ground is high the top goes up with it, to 86 at most, since the Tangle climbs twelve above the crown and the sky ends at 104) */
+    const done = (c, found, step, moved) => { const r = { x: c.x, z: c.z, h: c.h, y: found || c.h <= 54 ? Math.min(72, c.h + 30) : Math.min(86, c.h + 18), step, was: moved ? [old.x, old.z] : null }; ROOTMEMO = { k: mk, r, dbg: { sp: [sp.x, sp.z], ang: +ang.toFixed(4), pending: !!pending, spots: spots.map(q => q.join(':')), old: [old.x, old.z, old.h, old.found] } }; return r; };
+    const near = (c, test, step, n0) => { for (let r = step; r <= 72; r += step) { const n = n0 || Math.max(8, Math.round(r * 0.9)); for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + r * 0.37, x = Math.round(c.x + Math.cos(a) * r), z = Math.round(c.z + Math.sin(a) * r), h = world.colInfo(x, z).h; if (h <= SEA + 1 || taken(x, z)) continue; if (test(x, z, h)) return { x, z, h }; } } return null; };
+    if (dry(old.x, old.z)) return done(old, old.found, 1, false);
+    let got = near(old, (x, z, h) => (old.found ? h <= 58 : h <= old.h + 6) && dry(x, z) && (!old.found || !hills(x, z)), 6); if (got) return done(got, old.found, 2, true);
+    for (const c of cand) if (c.h > SEA + 1 && c.h <= 58 && !taken(c.x, c.z) && dry(c.x, c.z) && !hills(c.x, c.z)) return done(c, true, 3, true);
+    let best = null; for (const c of cand) if (c.h > SEA + 1 && (!best || c.h < best.h) && !taken(c.x, c.z) && dry(c.x, c.z)) best = c; if (best) return done(best, false, 4, true);
+    /* 5: the nearest LOW land to where it stood, a good way out;  6: land near any of the two dozen places;  7: land anywhere round the start, low for choice (the start is on land, so there is some);  8: only then where it stood */
+    const rings = (c, r0, r1, dr, n, test) => { for (let r = r0; r <= r1; r += dr) for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + r * 0.011, x = Math.round(c.x + Math.cos(a) * r), z = Math.round(c.z + Math.sin(a) * r), h = world.colInfo(x, z).h; if (h <= SEA + 1 || taken(x, z)) continue; if (test(x, z, h)) return { x, z, h }; } return null; };
+    const off = (x, z) => Math.hypot(x - sp.x, z - sp.z) >= 300; /* and never on top of the start: it was always a walk away (360 and more) */
+    got = rings(old, 96, 480, 24, 24, (x, z, h) => h <= 58 && off(x, z) && dry(x, z) && !hills(x, z)); if (got) return done(got, true, 5, true);
+    got = rings(old, 96, 480, 24, 24, (x, z, h) => h <= 58 && off(x, z) && dry(x, z)) || rings(old, 96, 480, 24, 24, (x, z, h) => h <= 58 && Math.hypot(x - sp.x, z - sp.z) >= 200 && dry(x, z)); if (got) return done(got, false, 5, true);
+    for (let i = 0; i < cand.length; i += 3) { got = near(cand[i], (x, z) => dry(x, z), 12, 16); if (got) return done(got, false, 6, true); }
+    got = rings(sp, 300, 1600, 50, 24, (x, z, h) => h <= 58 && dry(x, z)) || rings(sp, 300, 1600, 50, 24, (x, z) => dry(x, z)); if (got) return done(got, false, 7, true);
+    return done(old, old.found, 8, false);
+  }
   function sites() {
     if (SITES) return SITES; if (!onEarth()) return (SITES = []); if (!world.spawn) return [];
-    const sp = world.spawn || { x: 0, z: 0 }, s = world.seed || 1; let skyA = null, skyD = 560, pending = false; /* v168: in a game laid out by region, Highmere hangs 300 past the snow camp on the road you are already on, and Stormspire near it, not on the far side of the world.
+    const sp = world.spawn0 || world.spawn || { x: 0, z: 0 } /* v346: the found start, the same in every session (see World.findSpawn) */, s = world.seed || 1; let skyA = null, skyD = 560, pending = false; /* v168: in a game laid out by region, Highmere hangs 300 past the snow camp on the road you are already on, and Stormspire near it, not on the far side of the world.
        The story's places are only read here, never worked out: asking for them this early, before the start point has settled, laid the whole map out from the wrong spot. Until they exist the answer is not kept. */
     try { const cs = typeof Campaign !== 'undefined' && Campaign.C ? Campaign.C().sites : null; if (!cs || !cs.mine) pending = !!(G && G.questState && G.questState.ord === 2); else if (cs.regions && cs.skyA != null) { skyA = cs.skyA; if (cs.snow) skyD = Math.max(560, Math.hypot(cs.snow.x - sp.x, cs.snow.z - sp.z) + 300); } } catch (e) { pending = true; }
     const a0 = skyA != null ? skyA : U.hash3(3, 401, 7, s) * Math.PI * 2, fortOff = skyA != null ? 0.5 : 2.6, treeOff = skyA != null ? 0.3 : 4.4; /* the Skyroot too: on the road out, a little past the Lab */
@@ -34,13 +75,13 @@ const Sky = (() => {
     const fit = (a, d, y) => { for (let t = 0; t < 14; t++) { const D = d + t * 70, x = Math.round(sp.x + Math.cos(a) * D), z = Math.round(sp.z + Math.sin(a) * D); if (clear(x, z, y)) return { x, z }; } return { x: Math.round(sp.x + Math.cos(a) * d), z: Math.round(sp.z + Math.sin(a) * d) }; };
     const out = [Object.assign({ id: 'highmere', kind: 'city', name: 'Highmere', y: 92, R: 26 }, fit(a0, skyD, 92)), Object.assign({ id: 'stormspire', kind: 'fort', name: 'Stormspire', y: 94, R: 35 }, fit(a0 + fortOff, 1350, 94))];
     for (let i = 0; i < 6; i++) { const a = a0 + 0.7 + i * 1.03 + U.hash3(i, 402, 1, s) * 0.4, d = 280 + i * 210 + U.hash3(i, 403, 2, s) * 90; const y = 88 + (i % 3) * 2; out.push(Object.assign({ id: 'isle' + i, kind: 'isle', name: ISLE_FOLK[i].name.split(' ').slice(-1)[0] + '\'s Cloud', folk: ISLE_FOLK[i], y, R: 9 + (i % 3) }, fit(a, d, y))); }
-    // the Skyroot: a giant tree on low ground, with nothing high within reach of the cloud chain above it
-    { let tree = null, low = null; for (let t = 0; t < 24 && !tree; t++) { const a = a0 + treeOff + t * 0.13, D = 360 + t * 35; const x = Math.round(sp.x + Math.cos(a) * D), z = Math.round(sp.z + Math.sin(a) * D); const h = world.colInfo(x, z).h; if (h > SEA + 1 && (!low || h < low.h)) low = { x, z, h }; if (h <= SEA + 1 || h > 58) continue; let ok = true; for (let dx = -150; dx <= 150 && ok; dx += 15) for (let dz = -150; dz <= 150; dz += 15) if (world.colInfo(x + dx, z + dz).h > 64) { ok = false; break; } if (ok) tree = { x, z, h }; }
-      /* v345: in hill country none of the two dozen places passes (low ground, no hill near), and the tree was then stood at the first place whatever its height with its top still held at 72: on ground at 68 the "tree taller than the hills"
-         was a stump four blocks high with its crown's deck over your head at the foot (seed look-3), and on ground above 72 its top was under its roots. When no place passes, it now grows on the LOWEST dry ground that was tried,
-         and where even that is high its top goes up with it (to 86 at most: the Tangle climbs twelve above the crown and the sky ends at 104). A world whose tree found its low ground is not touched */
-      const found = !!tree; if (!tree) { if (low) tree = low; else { const x = Math.round(sp.x + Math.cos(a0 + treeOff) * 360), z = Math.round(sp.z + Math.sin(a0 + treeOff) * 360); tree = { x, z, h: world.colInfo(x, z).h }; } }
-      out.push({ id: 'skyroot', kind: 'tree', name: 'the Skyroot', x: tree.x, z: tree.z, h: tree.h, y: found || tree.h <= 54 ? Math.min(72, tree.h + 30) : Math.min(86, tree.h + 18), R: 12 }); }
+    // the Skyroot: a giant tree on low ground, with nothing high within reach of the cloud chain above it. Where it stands is worked out once for a game and then kept with it (rootSite, below)
+    { const S0 = G && G.stats ? st() : {}, kept = S0.tree && S0.tree.v === 1 ? S0.tree : null;
+      if (kept) out.push({ id: 'skyroot', kind: 'tree', name: 'the Skyroot', x: kept.x, z: kept.z, h: kept.h, y: kept.y, R: 12 });
+      else { /* not kept until the towns are on the map as well as the story's places: the tree keeps clear of both */
+        if (!pending) { try { if (typeof Village !== 'undefined' && Village.planReady && world.preset && world.preset.villages && !Village.planReady()) pending = true; } catch (e) { /* no plan to wait for */ } }
+        const r = rootSite(sp, a0 + treeOff, pending); out.push({ id: 'skyroot', kind: 'tree', name: 'the Skyroot', x: r.x, z: r.z, h: r.h, y: r.y, R: 12 });
+        if (!pending && G && G.stats) { S0.tree = { v: 1, x: r.x, z: r.z, h: r.h, y: r.y, rule: r.step }; if (r.was && !G.stats.bornV) { S0.treeWas = r.was; S0.treeMoved = 1; } /* only a game begun before v346 ever had a tree anywhere else */ } } }
     if (pending) return out; return (SITES = out);
   }
   // ---------- drawing ----------
@@ -135,7 +176,11 @@ const Sky = (() => {
       for (const [a, b] of P.links) bridge(P.pieces[a], P.pieces[b]);
       // the gate in the crown's rail where the first bridge leaves, the far cloud's chest, lamp and flowers
       const first = P.pieces[0]; const ga = Math.atan2(first.z - Z, first.x - X); put(X + Math.round(Math.cos(ga) * 4.7), T + 1, Z + Math.round(Math.sin(ga) * 4.7), B.PLANKS); put(X + Math.round(Math.cos(ga) * 5), T + 1, Z + Math.round(Math.sin(ga) * 5), B.PLANKS);
-      for (let d = 4; d <= 12; d += 0.5) for (let off = -1.5; off <= 1.5; off += 0.5) for (let dy = 1; dy <= 4; dy++) put(Math.round(X + Math.cos(ga) * d - Math.sin(ga) * off), T + dy, Math.round(Z + Math.sin(ga) * d + Math.cos(ga) * off), B.AIR); // the way out through the leaves
+      for (let d = 4; d <= 12; d += 0.5) for (let off = -1.5; off <= 1.5; off += 0.5) for (let dy = 2; dy <= 4; dy++) put(Math.round(X + Math.cos(ga) * d - Math.sin(ga) * off), T + dy, Math.round(Z + Math.sin(ga) * d + Math.cos(ga) * off), B.AIR); // the way out through the leaves
+      /* v346: THE WAY OUT OF THE CROWN HAD NO FLOOR. The way through the leaves was cut from the deck's own level (dy 1), so it took the deck's boards and the gate's with it, and beyond the rail there was nothing at all:
+         the Tangle's first scrap hangs thirteen out from the trunk and the deck is five across. He walked out through the gap in the rail and fell (t-tangle, on v345). The cut now starts above the boards, and one more bridge
+         runs from the deck's edge to that first scrap, written after the cut so that nothing takes it away */
+      bridge({ x: X, y: T + 1, z: Z, r: 5.5 }, first);
       for (const [a, b] of P.links) { const A = P.pieces[a], Bp = P.pieces[b]; const dx = Bp.x - A.x, dz = Bp.z - A.z, L = Math.hypot(dx, dz) || 1; for (let t = 0; t <= L; t += 0.5) { const x = Math.round(A.x + dx / L * t), z = Math.round(A.z + dz / L * t), y = Math.round(A.y + (Bp.y - A.y) * t / L); for (let yy = y + 1; yy <= y + 3; yy++) for (const [ox, oz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (world.getBlock(x + ox, yy, z + oz) === B.LEAVES) put(x + ox, yy, z + oz, B.AIR); } }
       const end = P.pieces[P.end]; put(end.x + 3, end.y + 1, end.z + 3, B.CHEST); put(end.x - 3, end.y + 1, end.z - 3, B.LAMP); for (let dx = -5; dx <= 5; dx++) for (let dz = -5; dz <= 5; dz++) if (Math.hypot(dx, dz) < 5 && U.hash3(end.x + dx, 410, end.z + dz, 5) < 0.12) put(end.x + dx, end.y + 1, end.z + dz, B.FLOWERS);
     } else {
@@ -152,7 +197,7 @@ const Sky = (() => {
   const limbA = (i) => { let a = i * 1.05 + 0.6; const off = Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2)); if (Math.abs(off) < 0.85) a = Math.PI / 2 + (off < 0 ? -1.1 : 1.1); return a; };
   function tangle(k) {
     const tk = k.id + '@' + k.x + ',' + k.z; if (TANGLES.has(tk)) return TANGLES.get(tk);
-    const s = world.seed || 1; const hp = (i, j) => U.hash3(i, j, 411, s); const sp = world.spawn || { x: 0, z: 0 };
+    const s = world.seed || 1; const hp = (i, j) => U.hash3(i, j, 411, s); const sp = world.spawn0 || world.spawn || { x: 0, z: 0 };
     let ang = Math.atan2(k.z - sp.z, k.x - sp.x) + (hp(0, 0) - 0.5) * 1.2; // out, away from the start
     const pieces = [], links = []; let px = k.x + Math.cos(ang) * 13, pz = k.z + Math.sin(ang) * 13, py = k.y + 1;
     pieces.push({ x: Math.round(px), y: py, z: Math.round(pz), r: 2.6 });
@@ -349,8 +394,21 @@ const Sky = (() => {
   function entities() { const out = []; if (!onEarth() || !G) return out; for (const b of sites()) { if ((b.kind !== 'city' && b.kind !== 'fort') || dist(b, G.player) > 230) continue; if (b.kind === 'fort') out.push({ x: b.x + 0.5, y: b.y + 1, z: b.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true /* the fort alone stays soft: its yard and rooms have not been walked with it solid (v343); its blocks stop you, as before */, noOutline: true, mesh: fortMesh(b) }); else out.push({ x: b.x + 0.5, y: b.y + 1, z: b.z - 9.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh: spireMesh(b) }); }
     const k = sites().find(x => x.kind === 'tree'); if (!k || dist(k, G.player) > 260) return out; if (!k._bridges) layout(k); out.push({ x: k.x + 0.5, y: k.h - 2, z: k.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true /* v344: soft again, see the bridges just below */, mesh: trunkMesh(k) }); if (dist(k, G.player) > 150) return out; /*B*/ (k._bridges || []).forEach((c, i) => { if (c.length < 2) return; out.push({ x: c[0][0] + 0.5, y: c[0][1], z: c[0][2] + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true, mesh: bridgeMesh(k, i) }); }); return out; }
   /* v344: THE SKYROOT'S BRIDGES AND BARK ARE SOFT AGAIN. v343 made them solid and shipped before the walk over them had been run (t-climb was queued, not run): with the bridge's own ropes and sagging boards in the book he dropped a block into the first bridge and stuck there, 51 steps in. With them soft he crosses in 100, as he always did: the boards he walks on are blocks. They stay soft until the bridge can be crossed and the ladder climbed with them solid. The city's spire stays solid (walked round, t-reach) */
+  /* v346: THE TREE MOVED UNDER A PLAYER. Where the Skyroot stood in the water it now stands on land (rootSite), and whoever was up it or out on the Tangle when the game was last saved would wake in the air where it used to be,
+     with the sea under him. The game remembers that the tree moved and where from (stats.sky.treeMoved, treeWas). Once, on the first tick after that: if he is near where it stood (within 200, which takes in the
+     whole Tangle) and over the sea, in the water, in the air or falling, he is set down at its foot on dry land and told why; if he is standing on land there, he is only told which way it went.
+     Anywhere else, nothing: he will find it where the map says */
+  let rootChecked = false;
+  function rootMoved(p) { rootChecked = true; let k = null; try { k = SITES.find(x => x.kind === 'tree'); } catch (e) { return; } const s = st(); if (s.treeMoved !== 1 || !s.treeWas || !k) return; s.treeMoved = 2;
+    if (p.flying || p.gliding || p.mount || (typeof Battle !== 'undefined' && Battle.active)) return; if (Math.hypot(dW(p.x, s.treeWas[0]), dW(p.z, s.treeWas[1])) > 200) return;
+    const stood = world.colInfo(s.treeWas[0], s.treeWas[1]).h <= SEA ? 'The Skyroot stood in the sea.' : 'The Skyroot stood at the water\'s edge.', far = Math.hypot(dW(k.x, s.treeWas[0]), dW(k.z, s.treeWas[1])); s.seen_skyroot = true; /* he was at it: it is on his map, wherever it has gone */
+    /* by WHERE he is, not by how high: a game that opens with him in mid-air has him on the sea bed before this is first asked (found by t-rootsave3: 74 up at the load, 34 and under twelve blocks of water at the first tick,
+       judged "standing on the ground", told which way the tree went, and drowned). Over the sea, in the water, in the air or falling: set down at the foot. Standing on land: told */
+    const g0 = world.colInfo(Math.floor(p.x), Math.floor(p.z)).h, up = p.y - g0; if (g0 <= SEA || up >= 3 || p.inWater || p.vy < -1) { try { G.designerSkyroot('moved', `${stood} It grows on dry land now${far < 30 ? ', a few steps back from the water' : ''}, and you have been set down at its foot: the ladder is in front of you.`); } catch (e) { /* he drops into the sea, as he would have */ } return; }
+    if (far < 30) return; /* it has only stepped back from the water: it is right there in front of him */ const dx = dW(k.x, p.x), dz = dW(k.z, p.z), dirs = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
+    const t = `${stood} It grows on dry land now, ${Math.round(Math.hypot(dx, dz))} blocks to the ${dirs[((Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) % 8) + 8) % 8]}. The map shows where.`; setTimeout(() => { try { G.explain('The Skyroot has moved', t); } catch (e) { UI.toast(t, 'good'); } }, 1500); }
   function update(dt, p) {
-    if (!onEarth()) return; stepPuffs(dt, p); tick += dt; if (tick < 0.5) return; tick = 0;
+    if (!onEarth()) return; if (!rootChecked && SITES) rootMoved(p); stepPuffs(dt, p); tick += dt; if (tick < 0.5) return; tick = 0;
     for (const k of sites()) {
       const d = dist(k, p); if (d > 170) continue;
       patchLoaded(k);
@@ -359,7 +417,8 @@ const Sky = (() => {
       if (k.kind === 'fort') fortTick(k, p, d);
       if (k.kind === 'tree') treeTick(k, p, d);
     }
+    if (!rootChecked && SITES) rootMoved(p);
   }
   function mapMarks() { if (!onEarth()) return []; return sites().filter(k => (k.kind === 'tree' && (st().rootTold || st().seen_skyroot)) || (k.kind === 'city' && G.questState && Quests.isDone && (Quests.isDone('glider'))) || st()['seen_' + k.id] || (k.kind === 'fort' && st().fortSeen)).map(k => ({ x: k.x, z: k.z, t: k.kind === 'tree' ? '🌳' : k.kind === 'city' ? '☁' : k.kind === 'fort' ? (st().fortTaken ? '♜' : '⛈') : '☁', name: k.name + (k.kind === 'fort' && !st().fortTaken ? ' (the Storm Warden)' : '') })); }
-  return { init, sites, overlay, update, talk, onBattle, inFort, gloom, mapMarks, layout, tangle, rootHint, puffEntities, entities, skyrootLog, skyCap, hideFor, kit };
+  return { init, sites, overlay, update, talk, onBattle, inFort, gloom, mapMarks, layout, tangle, rootHint, puffEntities, entities, skyrootLog, skyCap, hideFor, kit, rootCheck: (p) => { if (rootChecked || !onEarth()) return; try { sites(); } catch (e) { return; } if (SITES) rootMoved(p); }, _rootMemo: () => ROOTMEMO, _rootSite: (sp, ang, bare) => { ROOTMEMO = null; const r = rootSite(sp, ang, true, bare); ROOTMEMO = null; return r; } };
 })();
