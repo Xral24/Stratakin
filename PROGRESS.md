@@ -1994,4 +1994,8 @@ He played all afternoon on the Moon and Halo and sent what he found as he found 
   - A Moon city's fountain is a FOUNTAIN OF LIGHT: the same basin, column and bowl in basalt on a basalt floor, the jet and the spill are moonglow, the pool is light. No water is drawn. Halo's cities keep the stone fountain for now.
   - Stills: docs/trial/wells_and_fountain_v344.jpg. A game already begun keeps the well it has in towns already visited (the plan is laid when a town is first come to).
 - CHECKED on the built file: the bridge walk (across, twice), t-zfight on Earth (figures above, no errors), the wells and the fountain as stills on an upright screen, the story start (t-link).
-- NOT CHECKED: the opening's lines during the wait (t-introcast is written, not yet run); the reef and the other worlds were not scanned again after the awning, fence and palisade changes; nothing on a real phone.
+- RUN AFTER v344 WENT OUT, on the same built file:
+  - the opening's lines during the wait, at last as pictures: t-introcast records the browser's own screencast from the tap (a screenshot cannot be asked of a busy page). 164 frames in 10.6 s, and the three lines are there each in its turn at 0.8 s, 4.2 s and 7.6 s (docs/trial/opening_cards_v344.jpg);
+  - t-zfight on the other worlds: same-side overlaps left are Halo 0.5 square blocks (173 this morning), the Moon 0.03, the reef villages 2 (15: the decks no longer share a height), Earth 11 (121);
+  - the Lost World sweep: everything it lists is leaf, fern or cloud (materials 29, 31, 16), which are soft on purpose. No rock or bark in the list.
+- NOT CHECKED: the light of the crossing as a picture (the same screencast would do it; its opacity was measured frame by frame in v343); nothing on a real phone.
