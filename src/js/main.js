@@ -936,7 +936,7 @@ G.streamChunks = function () {
   const pcx = Math.floor(p.x / CH), pcz = Math.floor(p.z / CH);
   w.ensureAround(pcx, pcz, this.viewR + 1, p.flying ? 4 : 2);
   this.meshPass(p.flying ? 4 : (this.mobile ? 2 : 3));
-  if ((this.frame & 63) === 0) w.unloadFar(pcx, pcz, this.viewR + 3, (c) => R.freeChunk(c));
+  if ((this.frame & 63) === 0) w.unloadFar(pcx, pcz, this.viewR + 3, (c) => { R.freeChunk(c); Solids.chunkBegin(w, c.cx + ',' + c.cz); Solids.chunkEnd(); /* v342: and what its mesher said was solid goes with it; it is said again when the chunk is next drawn */ });
 };
 
 // ---------- loop ----------
@@ -1155,6 +1155,7 @@ G.loop = function (t) {
   for (const e of ents) if (e.isStatue || e.isFx || e.isMount || e.isBuddy || e.isFoe || !e.model) { /* static */ } else if (e.chase || e.dazed > 0 || e.stunT > 0 || e.flee > 0) { /* the live fight sets its own stance */ } else if (e.hitT > 0) { e.hover = (e.model.hover || 0) + Math.sin(e.hitT * 60) * 0.08; } else if (e.breach == null) e.hover = e.model.hover + (e.flying ? Math.sin((e.bob || 0) * 2) * 0.08 : 0);
   const held = (!inBattle && !this.thirdPerson && !p.mount && !p.flying && this.talkK <= 0 && !this.grassCamOn) ? Held.describe(p, dt, input) : null; if (held) { const top = w.topAt(Math.floor(p.x), Math.floor(p.z)); held.skyMul = eye.y >= top ? 1 : Math.max(0.2, 1 - (top - eye.y) * 0.11); }
   this.camNow = cam; /* the bow aims down the middle of what you see */
+  Solids.off = !!(G.stats && G.stats.softModels); if (!Solids.off) Solids.frame(w, ents, performance.now()); /* v342: what is drawn as a thing stops you as that thing */
   R.render(w, p, ents, cam, { lights, lines, held, sprites: Battle.fxSprites ? Battle.fxSprites() : null });
   if ((this.frame & 3) === 0) UI.renderHud(dt);
   UI.floatersTick(dt);

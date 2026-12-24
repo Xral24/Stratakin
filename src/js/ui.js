@@ -689,6 +689,7 @@ const UI = (() => {
       <h4>Settings</h4>
       <div class="settings"><button class="btn ghost tog ${soundOn ? 'on' : ''}" id="m-sound">Sound <span>${soundOn ? 'on' : 'off'}</span></button><button class="btn ghost tog ${Music.enabled ? 'on' : ''}" id="m-music">Music <span>${Music.enabled ? 'on' : 'off'}${Music.enabled && Music.current ? ' · ' + Music.current : ''}</span></button><button class="btn ghost tog ${MM.on ? 'on' : ''}" id="m-map">Minimap <span>${MM.on ? 'on' : 'off'}</span></button>
       <button class="btn ghost tog ${G.player.autoJump ? 'on' : ''}" id="m-autojump">Auto-jump <span>${G.player.autoJump ? 'on' : 'off'}</span></button>
+      <button class="btn ghost tog ${G.stats.softModels ? '' : 'on'}" id="m-solid">Solid models <span>${G.stats.softModels ? 'off' : 'on'}</span></button>
       <button class="btn ghost tog on" id="m-gfx">Graphics <span>${({ full: 'full', balanced: 'balanced', light: 'light' })[R.state.quality || 'full']}</span></button><button class="btn ghost tog ${R.state.shadows === false ? '' : 'on'}" id="m-shadows">Shadows <span>${R.state.shadows === false ? 'off' : 'on'}</span></button></div>
       <p class="small">Graphics: <b>full</b> is shadows, dense grass and a sharp picture; <b>balanced</b> thins the grass and the pixels; <b>light</b> drops the shadows and most of the grass for a steadier frame rate. The number in the corner of the screen is frames per second.</p>
       <div class="settings"><button class="btn ghost tog on" id="m-camera">Camera <span>${G.thirdPerson ? 'third person' : 'first person'}</span></button><button class="btn ghost tog on" id="m-skins">Skin <span>${Avatar.skin().name}</span></button></div>
@@ -732,6 +733,7 @@ const UI = (() => {
     q('m-music').addEventListener('click', () => { Music.setEnabled(!Music.enabled); renderMenu(); });
     q('m-map').addEventListener('click', () => { setMinimap(!MM.on); renderMenu(); });
     q('m-autojump').addEventListener('click', () => { G.player.autoJump = !G.player.autoJump; renderMenu(); });
+    { const sb = q('m-solid'); if (sb) sb.addEventListener('click', () => { G.stats.softModels = !G.stats.softModels; if (typeof Solids !== 'undefined') Solids.off = !!G.stats.softModels; renderMenu(); UI.toast(G.stats.softModels ? 'Models no longer stop you (as before 24 Dec). If one was in your way, tell me which.' : 'Models stop you where they are drawn.'); }); } /* v342: a way out, should a model ever stand in a way it should not */
     q('m-gfx').addEventListener('click', () => { const order = ['full', 'balanced', 'light']; R.setQuality(order[(order.indexOf(R.state.quality || 'full') + 1) % 3]); renderMenu(); });
     q('m-shadows').addEventListener('click', () => { R.state.shadows = R.state.shadows === false; renderMenu(); });
     q('m-camera').addEventListener('click', () => { G.toggleCamera(); renderMenu(); });

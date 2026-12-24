@@ -1139,7 +1139,10 @@ const R = (() => {
   const WALLY = (b) => b === B.PLANKS || b === B.PLASTER || b === B.BEAM || b === B.MASONRY || b === B.BRICK || b === B.HALOWALL || b === B.HALFTIMBER || b === B.HALFTIMBER_O || b === B.HALFTIMBER_W || b === B.IRONWALL || b === B.VOIDWALL || b === B.SELGLASS;
   const surfCov = new Int16Array(18 * 18), surfCut = new Uint8Array(18 * 18); const surfTop = new Int16Array(18 * 18), surfWet = new Int16Array(18 * 18), cornerH = new Float32Array(17 * 17); const cornerCol = new Float32Array(17 * 17 * 6); const cornerTurf = new Float32Array(17 * 17); const cornerSky = new Float32Array(17 * 17);
   const FLOWERS = [[0.95, 0.85, 0.25], [0.95, 0.95, 0.95], [0.85, 0.35, 0.55], [0.6, 0.5, 0.95], [0.95, 0.5, 0.25]];
-  function buildChunk(world, chunk) {
+  let chunkProbe = null;
+  function buildChunk(world, chunk) { /* v342: whatever the mesher says is solid while it builds this chunk belongs to the chunk (Solids, player.js), and is said afresh each time it is built */
+    const own = typeof Solids !== 'undefined' && Solids.chunkBegin; if (own) Solids.chunkBegin(world, chunk.cx + ',' + chunk.cz); try { return buildChunk0(world, chunk); } finally { if (own) Solids.chunkEnd(); } }
+  function buildChunk0(world, chunk) {
     const cx = chunk.cx, cz = chunk.cz, ox = cx * CH, oz = cz * CH;
     const lod = chunk.lod = chunk.wantLod || 0; // 1 = far: no surface studs, fewer facets on leaves and clouds
     const nb = [];
@@ -1239,15 +1242,19 @@ const R = (() => {
     const cornerN = (x, z) => { const h = CHt(x, z); if (h < 0) return [0, 1, 0]; const g = (a, b) => { const v = (a >= 0 && a <= 16 && b >= 0 && b <= 16) ? CHt(a, b) : -1; return v >= 0 ? v : h; }; const dx = (g(x + 1, z) - g(x - 1, z)) * 0.5, dz = (g(x, z + 1) - g(x, z - 1)) * 0.5; const l = Math.hypot(dx, 1, dz); return [-dx / l, 1 / l, -dz / l]; };
     const moonPods = world.preset.id === 'moon'; let _crowns = null;
     const podCrowns = () => { if (_crowns) return _crowns; _crowns = []; for (let x = -5; x <= 20; x++) for (let z = -5; z <= 20; z++) for (let y = 3; y < WH - 2; y++) if (get(x, y, z) === B.BASALT && get(x, y + 1, z) === B.MOONGLOW && get(x + 1, y - 1, z) === B.SELGLASS && get(x - 1, y - 1, z) === B.SELGLASS) _crowns.push([x, y, z]); return _crowns; };
+    /* v342: something drawn here that is not a block, said to the collision as the shape it was drawn as: the triangles written to op between i0 and i1, measured from (cx, cy, cz) in this chunk. See Solids in player.js */
+    const solidOp = (id, i0, i1, cx, cy, cz, mb) => { if (i1 <= i0 || typeof Solids === 'undefined' || !Solids.addTris) return; const P = (mb || op).pos, I = (mb || op).idx, out = new Float32Array((i1 - i0) * 3); let n = 0; for (let t = i0; t < i1; t++) { const v = I[t] * 3; out[n++] = P[v] - cx; out[n++] = P[v + 1] - cy; out[n++] = P[v + 2] - cz; } Solids.addTris(world, id, ox + cx, cy, oz + cz, out); };
     const drawPod = (lx, cy, lz) => { const vy = cy - 4, X = lx + 0.5, Z = lz + 0.5, R = 3.8, SEG = 20, RING = 6, TAU = Math.PI * 2; const sk = skyAt(lx, cy + 1, lz);
       let door = null; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (get(lx + a * 3, vy, lz + b * 3) === B.AIR && get(lx + a * 3, vy + 1, lz + b * 3) === B.AIR && get(lx + a * 4, vy, lz + b * 4) === B.AIR) { door = Math.atan2(b, a); break; }
       const inDoor = (ang, w) => { if (door == null) return false; const d = ang - door; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < w; };
       const gc = BLOCKS[B.SELGLASS].top, bs = BLOCKS[B.BASALT].side; const gcol = [gc, gc, gc, gc], bcol = [bs, bs, bs, bs], sks = [sk, sk, sk, sk];
       const N = (th, ph) => [Math.cos(th) * Math.cos(ph), Math.sin(ph), Math.sin(th) * Math.cos(ph)]; const P = (th, ph, r) => { const n = N(th, ph); return [X + n[0] * r, vy + n[1] * r, Z + n[2] * r]; }; const neg = (n) => [-n[0], -n[1], -n[2]];
+      const iB = op.ni, iG = gs.ni, wx = ox + lx, wz = oz + lz; /* v342: the pod stops you as the dome it is drawn as (see the Halo hut below, and Solids in player.js): land on it from a Moon jump and you stand on the glass, not in it */
       for (let i = 0; i < SEG; i++) for (let j = 0; j < RING; j++) { const t0 = i / SEG * TAU, t1 = (i + 1) / SEG * TAU, p0 = j / RING * Math.PI / 2, p1 = (j + 1) / RING * Math.PI / 2;
         if (inDoor((t0 + t1) / 2, 0.3) && Math.sin((p0 + p1) / 2) * R < 2.35) continue; // the doorway
         const vo = [P(t1, p0, R), P(t0, p0, R), P(t0, p1, R), P(t1, p1, R)], no = [N(t1, p0), N(t0, p0), N(t0, p1), N(t1, p1)]; const vi = [vo[1], vo[0], vo[3], vo[2]], ni = [neg(no[1]), neg(no[0]), neg(no[3]), neg(no[2])];
         if (j === 0) { op.curMat = 15; op.quad(vo, bcol, sks, false, no); op.quad(vi, bcol, sks, false, ni); op.curMat = 0; } else { gs.quad(vo, gcol, sks, false, no); gs.quad(vi, gcol, sks, false, ni); } }
+      solidOp('pod:' + wx + ',' + vy + ',' + wz + ':base', iB, op.ni, X, vy, Z); solidOp('pod:' + wx + ',' + vy + ',' + wz + ':glass', iG, gs.ni, X, vy, Z, gs);
       const rib = (th, ph0, ph1, rad) => { const pts = []; for (let k = 0; k <= 6; k++) pts.push(P(th, ph0 + (ph1 - ph0) * k / 6, R + 0.02)); op.tube(pts, pts.map(() => rad), bs, { sky: sk, segs: 5, cap0: 'none', cap1: 'none' }); };
       for (let k = 0; k < 8; k++) { const th = (k + 0.5) / 8 * TAU; if (!inDoor(th, 0.34)) rib(th, Math.PI / 12, Math.PI / 2 - 0.12, 0.045); }
       if (door != null) { const pd = Math.asin(2.35 / R); for (const sd of [-1, 1]) rib(door + sd * 0.31, 0, pd, 0.1); const pts = []; for (let k = 0; k <= 6; k++) pts.push(P(door - 0.31 + 0.62 * k / 6, pd, R + 0.02)); op.tube(pts, pts.map(() => 0.1), bs, { sky: sk, segs: 5, cap0: 'round', cap1: 'round' }); }
@@ -1262,19 +1269,27 @@ const R = (() => {
       const inDoor = (ang, w) => { if (door == null) return false; const d = ang - door; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < w; };
       const clay = [[0.82, 0.63, 0.42], [0.78, 0.56, 0.38], [0.86, 0.7, 0.5]][Math.floor(hh(1) * 3)], rust = [0.5, 0.26, 0.15], steel = [0.4, 0.41, 0.44], bone = [0.9, 0.86, 0.74], sand = BLOCKS[B.DUNE].top, mul = (c, m) => [c[0] * m, c[1] * m, c[2] * m];
       const N = (th, ph) => [Math.cos(th) * Math.cos(ph), Math.sin(ph), Math.sin(th) * Math.cos(ph)], SQ = 0.9, P = (th, ph, r) => { const n = N(th, ph); return [X + n[0] * r, vy + n[1] * r * SQ, Z + n[2] * r]; }, neg = (n) => [-n[0], -n[1], -n[2]];
+      const iDome = op.ni; /* v342: the skin itself is said to the collision too (solidOp, after the door frame). The blocks under it are a stepped dome that sticks out past the clay low down and falls short of it higher up: you were stopped by steps you could not see, and could climb them and stand inside the roof */
       for (let i = 0; i < SEG; i++) for (let j = 0; j < RING; j++) { const t0 = i / SEG * TAU, t1 = (i + 1) / SEG * TAU, p0 = j / RING * Math.PI / 2, p1 = (j + 1) / RING * Math.PI / 2;
         if (inDoor((t0 + t1) / 2, 0.3) && Math.sin((p0 + p1) / 2) * R * SQ < 2.3) continue; /* the doorway */
         const vo = [P(t1, p0, R), P(t0, p0, R), P(t0, p1, R), P(t1, p1, R)], no = [N(t1, p0), N(t0, p0), N(t0, p1), N(t1, p1)], vi = [vo[1], vo[0], vo[3], vo[2]], ni = [neg(no[1]), neg(no[0]), neg(no[3]), neg(no[2])];
         const c = mul(clay, 0.9 + 0.18 * U.hash3(wx + i, j, wz, 734)), ci = mul(clay, 0.62); op.curMat = MAT_OF[B.PLASTER] || 0; op.quad(vo, [c, c, c, c], sks, false, no); op.quad(vi, [ci, ci, ci, ci], sks, false, ni); op.curMat = 0;
         const k = U.hash3(wx + i * 3, j * 7, wz, 735); if (k < 0.2 && j >= 1 && j <= 4) { const pc = mul(k < 0.11 ? rust : steel, 0.85 + 0.3 * U.hash3(i, j, wx, 736)), sh = 0.08, m = (a, b, f) => a + (b - a) * f, q = [P(m(t1, t0, sh), m(p0, p1, sh), R + 0.05), P(m(t0, t1, sh), m(p0, p1, sh), R + 0.05), P(m(t0, t1, sh), m(p1, p0, sh), R + 0.05), P(m(t1, t0, sh), m(p1, p0, sh), R + 0.05)]; op.quad(q, [pc, pc, pc, pc], sks, false, no); } } /* a welded patch of plate */
-      for (let i = 0; i < SEG; i++) { const t0 = i / SEG * TAU, t1 = (i + 1) / SEG * TAU; if (inDoor((t0 + t1) / 2, 0.42)) continue; const r1 = 5.1 + 0.5 * U.hash3(wx + i, 9, wz, 737), r2 = 5.1 + 0.5 * U.hash3(wx + (i + 1) % SEG, 9, wz, 737), h1 = 1.0 + 0.5 * U.hash3(wx + i, 8, wz, 738), h2 = 1.0 + 0.5 * U.hash3(wx + (i + 1) % SEG, 8, wz, 738), up = [0, 1, 0], c = mul(sand, 0.96);
-        op.curMat = MAT_OF[B.SAND] || 0; op.quad([[X + Math.cos(t1) * r2, vy - 0.05, Z + Math.sin(t1) * r2], [X + Math.cos(t0) * r1, vy - 0.05, Z + Math.sin(t0) * r1], [X + Math.cos(t0) * 3.55, vy + h1, Z + Math.sin(t0) * 3.55], [X + Math.cos(t1) * 3.55, vy + h2, Z + Math.sin(t1) * 3.55]], [c, c, c, c], sks, false, [up, up, [Math.cos(t0) * 0.6, 0.8, Math.sin(t0) * 0.6], [Math.cos(t1) * 0.6, 0.8, Math.sin(t1) * 0.6]]); op.curMat = 0; } /* the sand drifted up against it */
+      solidOp('hut:' + wx + ',' + vy + ',' + wz + ':skin', iDome, op.ni, X, vy, Z);
+      /* the sand drifted up against it. v342 (Dude, on Halo: "these dome things ... I can walk through them"): the dome itself always stopped you at its skin; what you walked through was this drift, a slope drawn
+         a block and more high with nothing under it, so you waded in to the chest before the wall stopped you. The drift is said to the collision as the slope it is drawn as (solidOp, below): you walk up it and stand on it.
+         Its two cut ends either side of the doorway are closed, drawn and solid, so the way in has a bank each side and not a hollow one. */
+      { const i0 = op.ni, rOf = (i) => 5.1 + 0.5 * U.hash3(wx + i % SEG, 9, wz, 737), hOf = (i) => 1.0 + 0.5 * U.hash3(wx + i % SEG, 8, wz, 738), cut = (i) => inDoor((i + 0.5) / SEG * TAU, 0.42), up = [0, 1, 0], c = mul(sand, 0.96), c2 = mul(sand, 0.8); op.curMat = MAT_OF[B.SAND] || 0;
+        for (let i = 0; i < SEG; i++) { if (cut(i)) continue; const t0 = i / SEG * TAU, t1 = (i + 1) / SEG * TAU, r1 = rOf(i), r2 = rOf(i + 1), h1 = hOf(i), h2 = hOf(i + 1);
+          op.quad([[X + Math.cos(t1) * r2, vy - 0.05, Z + Math.sin(t1) * r2], [X + Math.cos(t0) * r1, vy - 0.05, Z + Math.sin(t0) * r1], [X + Math.cos(t0) * 3.55, vy + h1, Z + Math.sin(t0) * 3.55], [X + Math.cos(t1) * 3.55, vy + h2, Z + Math.sin(t1) * 3.55]], [c, c, c, c], sks, false, [up, up, [Math.cos(t0) * 0.6, 0.8, Math.sin(t0) * 0.6], [Math.cos(t1) * 0.6, 0.8, Math.sin(t1) * 0.6]]);
+          for (const [j, t, r, h, sg] of [[i - 1 + SEG, t0, r1, h1, 1], [i + 1, t1, r2, h2, -1]]) { if (!cut(j % SEG)) continue; const a = [X + Math.cos(t) * r, vy - 0.05, Z + Math.sin(t) * r], b = [X + Math.cos(t) * 3.55, vy - 0.05, Z + Math.sin(t) * 3.55], d = [X + Math.cos(t) * 3.55, vy + h, Z + Math.sin(t) * 3.55], n = [Math.sin(t) * sg, 0, -Math.cos(t) * sg], q = sg > 0 ? [a, b, d, d] : [b, a, d, d]; op.quad(q, [c2, c2, c2, c2], sks, false, [n, n, n, n]); } }
+        op.curMat = 0; solidOp('hut:' + wx + ',' + vy + ',' + wz + ':drift', i0, op.ni, X, vy, Z); }
       const arc = (th, ph0, ph1, rad, col, out) => { const pts = []; for (let k = 0; k <= 6; k++) pts.push(P(th, ph0 + (ph1 - ph0) * k / 6, R + (out || 0.03))); op.tube(pts, pts.map(() => rad), col, { sky: sk, segs: 5, cap0: 'round', cap1: 'round' }); };
-      if (door != null) { const pd = Math.asin(2.3 / (R * SQ)); for (const sd of [-1, 1]) arc(door + sd * 0.32, 0, pd, 0.14, rust); const pts = []; for (let k = 0; k <= 6; k++) pts.push(P(door - 0.32 + 0.64 * k / 6, pd, R + 0.03)); op.tube(pts, pts.map(() => 0.14), rust, { sky: sk, segs: 5, cap0: 'round', cap1: 'round' });
+      if (door != null) { const pd = Math.asin(2.3 / (R * SQ)), iFr = op.ni; for (const sd of [-1, 1]) arc(door + sd * 0.32, 0, pd, 0.14, rust); const pts = []; for (let k = 0; k <= 6; k++) pts.push(P(door - 0.32 + 0.64 * k / 6, pd, R + 0.03)); op.tube(pts, pts.map(() => 0.14), rust, { sky: sk, segs: 5, cap0: 'round', cap1: 'round' }); solidOp('hut:' + wx + ',' + vy + ',' + wz + ':frame', iFr, op.ni, X, vy, Z);
         const dx = Math.cos(door), dz = Math.sin(door), px = -dz, pz = dx, cl = [[0.72, 0.24, 0.18], [0.86, 0.62, 0.22], [0.2, 0.5, 0.52], [0.8, 0.76, 0.66]][Math.floor(hh(2) * 4)], y0 = vy + 2.75, y1 = vy + 2.25, a0 = 3.3, a1 = 5.5, w = 1.5, dn = [0, -1, 0]; /* the awning: a rag of sailcloth out over the door on two poles */
         const A = [X + dx * a0 - px * w, y0, Z + dz * a0 - pz * w], Bq = [X + dx * a0 + px * w, y0, Z + dz * a0 + pz * w], C = [X + dx * a1 + px * w, y1, Z + dz * a1 + pz * w], D = [X + dx * a1 - px * w, y1, Z + dz * a1 - pz * w], M2 = [(C[0] + D[0]) / 2, y1 - 0.22, (C[2] + D[2]) / 2], c2 = mul(cl, 0.8);
         op.quad([A, Bq, C, D], [cl, cl, c2, c2], sks, false); op.quad([D, C, Bq, A], [c2, c2, c2, c2], sks, false, [dn, dn, dn, dn]); op.quad([D, C, M2, M2], [c2, c2, c2, c2], sks, false);
-        for (const q of [C, D]) op.tube([[q[0], vy - 0.1, q[2]], [q[0], y1 + 0.25, q[2]]], [0.07, 0.06], steel, { sky: sk, segs: 5, cap0: 'none', cap1: 'round' }); }
+        { const i0 = op.ni; for (const q of [C, D]) op.tube([[q[0], vy - 0.1, q[2]], [q[0], y1 + 0.25, q[2]]], [0.07, 0.06], steel, { sky: sk, segs: 5, cap0: 'none', cap1: 'round' }); solidOp('hut:' + wx + ',' + vy + ',' + wz + ':poles', i0, op.ni, X, vy, Z); } } /* (the two poles stop you; the cloth is over your head) */
       for (let k = 0; k < 5; k++) { const th = (k + 0.5) / 5 * TAU + hh(3) * 2; if (inDoor(th, 0.5)) continue; const a = P(th, 1.02, R - 0.1), n = N(th, 0.75), L = 1.25 + 0.5 * U.hash3(wx + k, 4, wz, 739); op.tube([a, [a[0] + n[0] * L * 0.55, a[1] + n[1] * L * 0.5 + 0.1, a[2] + n[2] * L * 0.55], [a[0] + n[0] * L * 0.8, a[1] + L, a[2] + n[2] * L * 0.8]], [0.17, 0.11, 0.02], bone, { sky: sk, segs: 6, cap0: 'none', cap1: 'round' }); } /* tusks round the crown */
       op.tube([[X, cy - 0.7, Z], [X, cy + 0.55, Z]], [0.62, 0.5], rust, { sky: sk, segs: 8, cap0: 'none', cap1: 'round' }); op.tube([[X, cy + 0.4, Z], [X, cy + 0.6, Z]], [0.7, 0.7], steel, { sky: sk, segs: 8, cap0: 'round', cap1: 'round' }); /* the vent stack the light stands on */
       if (hh(5) < 0.55) { const th = (door == null ? 0 : door) + 2.4 + hh(6), bx = X + Math.cos(th) * 3.2, bz = Z + Math.sin(th) * 3.2, top = vy + 6.6 + hh(7), fc = [[0.75, 0.2, 0.16], [0.9, 0.7, 0.2], [0.15, 0.15, 0.17]][Math.floor(hh(8) * 3)]; op.tube([[bx, vy + 1.6, bz], [bx + 0.1, top, bz]], [0.07, 0.04], steel, { sky: sk, segs: 5, cap0: 'none', cap1: 'round' });
@@ -2074,13 +2089,13 @@ const R = (() => {
         if (id === B.FOUNTAIN) { // a city fountain: a round basin of dressed stone, water in it, a column with an upper bowl, a jet, and the water falling back
           const sk = skyAt(lx, y + 1, lz); const cx = lx + 0.5, cz = lz + 0.5; const stone = [0.6, 0.62, 0.66], dark = [0.46, 0.48, 0.52];
           const ring = (r, segs) => { const pts = []; for (let i = 0; i <= segs; i++) { const a = i / segs * 6.2832; pts.push([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r]); } return pts; };
-          op.curMat = 14;
+          op.curMat = 14; const iF = op.ni;
           const rim = ring(2.3, 28); op.tube(rim.map(p => [p[0], y + 0.42, p[2]]), rim.map(() => [0.28, 0.3]), stone, { sky: sk, segs: 8, cap0: 'none', cap1: 'none' }); // the kerb
           op.tube([[cx, y - 0.02, cz], [cx, y + 0.2, cz]], [2.35, 2.35], dark, { sky: sk, segs: 28, cap0: 'none', cap1: 'none' }); // the basin wall below the kerb
           op.tube([[cx, y + 0.7, cz], [cx, y + 1.6, cz], [cx, y + 1.75, cz]], [0.34, 0.26, 0.5], stone, { sky: sk, segs: 12, cap0: 'none', cap1: 'none' }); // the column, flaring into the bowl
           op.tube([[cx, y + 1.75, cz], [cx, y + 1.95, cz], [cx, y + 2.0, cz]], [0.8, 0.85, 0.7], stone, { sky: sk, segs: 16, cap0: 'none', cap1: 'none' }); // the upper bowl
           op.tube([[cx, y + 2.0, cz], [cx, y + 2.1, cz], [cx, y + 2.5, cz]], [0.2, 0.14, 0.09], stone, { sky: sk, segs: 8, cap0: 'none', cap1: 'none' }); // the spout
-          op.curMat = 0;
+          op.curMat = 0; solidOp('fountain:' + wx + ',' + y + ',' + wz, iF, op.ni, cx, y, cz); /* v342: the round kerb, the column and the bowl stop you where they are drawn (the square of blocks under the basin did, and still does) */
           op.tube([[cx, y + 2.5, cz], [cx, y + 3.3, cz], [cx, y + 3.5, cz]], [0.07, 0.1, 0.16], [0.78, 0.9, 0.98], { sky: 1, segs: 6, cap0: 'none', cap1: 'round', emis: true }); // the jet
           for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832 + 0.3; const r0 = 0.7, r1 = 1.9; const path = []; for (let i = 0; i <= 4; i++) { const t = i / 4; path.push([cx + Math.cos(a) * (r0 + (r1 - r0) * t), y + 2.0 - t * t * 1.45, cz + Math.sin(a) * (r0 + (r1 - r0) * t)]); } op.tube(path, [0.06, 0.05, 0.045, 0.04, 0.03], [0.74, 0.88, 0.98], { sky: 1, segs: 5, cap0: 'none', cap1: 'round', emis: true }); } // water spilling from the bowl
           // the water surface in the basin, on the water mesh so it shimmers and reflects
@@ -2500,6 +2515,7 @@ const R = (() => {
           op.push(); op.rotate(0.15, h1 * 6.283, 0.1, [lx + 0.5, gy + 0.3, lz + 0.5]);
           op.blob(lx - 0.25 - h1 * 0.2, gy - 0.35, lz - 0.2, lx + 1.25 + h0 * 0.2, gy + 0.75 + h0 * 0.3, lz + 1.2, 0.75, c, { sky: sk, n: 3, tap: [1.08, 0.78] });
           op.pop();
+          if (typeof Solids !== 'undefined') Solids.add(world, { id: 'rock:' + wx + ',' + y + ',' + wz, t: 'cyl', x: wx + 0.5, z: wz + 0.5, r: 0.7 + (h0 + h1) * 0.05, y0: gy - 0.2, y1: gy + 0.66 + h0 * 0.28 }); /* v342: the rock is drawn half as wide again as the block it stands for; it stops you as the round thing it is, and you can stand on it */
           if (h0 > 0.5) op.blob(lx + 0.2, gy + 0.55 + h0 * 0.3, lz + 0.15, lx + 0.9, gy + 0.8 + h0 * 0.3, lz + 0.85, 0.9, [0.4, 0.55, 0.28], { sky: sk, n: 2 }); // a cushion of moss
           continue;
         }
@@ -2628,7 +2644,7 @@ const R = (() => {
             op.plate(pts, 0.012, k % 2 ? g : g2, { sky: sk, edge: g }); }
           continue;
         }
-        if (world.preset.spires && (id === B.BASALT || id === B.VOID || (id === B.CLOUD && (get(lx, y - 1, lz) === B.BASALT || get(lx, y + 1, lz) === B.BASALT || get(lx, y + 1, lz) === B.VOID))) && !isOpaque(get(lx + 1, y, lz)) && !isOpaque(get(lx - 1, y, lz)) && !isOpaque(get(lx, y, lz + 1)) && !isOpaque(get(lx, y, lz - 1))) { /* the Moon's needles: a lone column of basalt is a crag of rock that leans and thins as it climbs, and the void at its tip is a spray of violet crystal. Still one block wide to climb and to mine */
+        if (world.preset.spires && (id === B.BASALT || id === B.VOID || (id === B.CLOUD && (get(lx, y - 1, lz) === B.BASALT || get(lx, y + 1, lz) === B.BASALT || get(lx, y + 1, lz) === B.VOID))) && !isOpaque(get(lx + 1, y, lz)) && !isOpaque(get(lx - 1, y, lz)) && !isOpaque(get(lx, y, lz + 1)) && !isOpaque(get(lx, y, lz - 1)) && !(moonPods && id === B.BASALT && podCrowns().some((c) => c[0] === lx && c[1] === y && c[2] === lz)) /* v342: not the cap on a pod's crown. It is a lone block of basalt with nothing beside it, so this took it for a needle, drew a crag there and went on, and the pod branch below never saw its crown: every pod on the Moon stood without its dome, the glass you could not see still stopping you */) { /* the Moon's needles: a lone column of basalt is a crag of rock that leans and thins as it climbs, and the void at its tip is a spray of violet crystal. Still one block wide to climb and to mine */
           const sk = skyAt(lx, y + 1, lz), hx = U.hash3(wx, 3, wz, 88), rad = (yy) => 0.44 + 0.07 * Math.sin(yy * 1.9 + hx * 6.28) + 0.03 * Math.sin(yy * 4.3 + hx * 11), ox2 = (yy) => 0.5 + 0.09 * Math.sin(yy * 0.9 + hx * 9), oz2 = (yy) => 0.5 + 0.09 * Math.cos(yy * 0.7 + hx * 5);
           if (id === B.CLOUD) { const c = [0.5, 0.5, 0.56]; op.tube([[lx + ox2(y), y, lz + oz2(y)], [lx + ox2(y + 0.5), y + 0.5, lz + oz2(y + 0.5)], [lx + ox2(y + 1), y + 1, lz + oz2(y + 1)]], [rad(y), 0.66, rad(y + 1)], c, { sky: sk, segs: 8, cap0: 'flat', cap1: 'flat' }); continue; } /* a paler knuckle in the needle */
           if (id === B.BASALT) { const c0 = BLOCKS[B.BASALT].side, m = 0.9 + 0.2 * U.hash3(wx, y, wz, 89), c = [c0[0] * m, c0[1] * m, c0[2] * m]; op.tube([[lx + ox2(y), y, lz + oz2(y)], [lx + ox2(y + 0.5), y + 0.5, lz + oz2(y + 0.5)], [lx + ox2(y + 1), y + 1, lz + oz2(y + 1)]], [rad(y), rad(y + 0.5) + 0.03, rad(y + 1)], c, { sky: sk, segs: 7, cap0: 'flat', cap1: 'flat' }); continue; }
@@ -2819,6 +2835,7 @@ const R = (() => {
       }
     }
     if (chunk.mesh) { freeMesh(chunk.mesh.op); freeMesh(chunk.mesh.wa); freeMesh(chunk.mesh.gs); freeMesh(chunk.mesh.gr); }
+    if (chunkProbe) { try { chunkProbe(chunk, op, gs, ox, oz); } catch (er) { console.warn('probe:', er.message); } } /* a test's eye on what was just drawn, before it goes to the card (see t-solid.js: drawn walls against what actually stops you) */
     chunk.mesh = { op: upload(op), wa: upload(wa), gs: upload(gs), gr: upload(gr) };
     { let a = 1e9, b = -1e9; for (const m of [chunk.mesh.op, chunk.mesh.wa, chunk.mesh.gs, chunk.mesh.gr]) if (m && m.y0 != null) { a = Math.min(a, m.y0); b = Math.max(b, m.y1); } chunk.yb = a < b ? [a - 1, b + 2] : null; }
     chunk.dirty = false;
@@ -2835,11 +2852,19 @@ const R = (() => {
     const sx = (cx * 0.5 + 0.5) * canvas.clientWidth, sy = (0.5 - cy * 0.5) * canvas.clientHeight;
     return { x: sx, y: sy, on: cx > -1.1 && cx < 1.1 && cy > -1.1 && cy < 1.1, depth: cw };
   }
-  function entityMesh(key, buildFn) {
+  function entityMesh(key, buildFn, soft) { /* soft: a thing you are meant to walk through (standing corn, a spider's web), whatever it is listed as */
     let m = entityMeshes.get(key);
-    if (!m) { const mb = new MeshBuilder(1024, true); buildFn(mb); let r2 = 0; for (let i = 0; i < mb.nv * 3; i += 3) { const d = mb.pos[i] * mb.pos[i] + mb.pos[i + 1] * mb.pos[i + 1] + mb.pos[i + 2] * mb.pos[i + 2]; if (d > r2) r2 = d; } m = upload(mb) || { count: 0 }; m.rad = Math.sqrt(r2); entityMeshes.set(key, m); } // rad: how far the mesh reaches from its own origin, for leaving it out when it is off the screen
+    if (!m) { const mb = new MeshBuilder(1024, true); buildFn(mb); let r2 = 0; for (let i = 0; i < mb.nv * 3; i += 3) { const d = mb.pos[i] * mb.pos[i] + mb.pos[i + 1] * mb.pos[i + 1] + mb.pos[i + 2] * mb.pos[i + 2]; if (d > r2) r2 = d; } m = upload(mb) || { count: 0 }; m.rad = Math.sqrt(r2); m.key = key; m.fn = buildFn; if (soft) m.soft = true; entityMeshes.set(key, m); } // rad: how far the mesh reaches from its own origin, for leaving it out when it is off the screen
     return m;
   }
+  /* v342: the same model as a list of triangles to be stopped by (player.js, Solids). Built the first time somebody stands near one, from the same builder that drew it, so the two cannot disagree.
+     Light is not a thing: whatever is drawn as pure glow (a beam, the film across a portal, a lit band) is left out, and you walk through it as you would through light. */
+  function meshSolid(m) { if (!m || !m.fn) return null; if (m.sol !== undefined) return m.sol; let mb; try { mb = new MeshBuilder(2048, true); m.fn(mb); } catch (e) { return (m.sol = null); }
+    const P = mb.pos, C = mb.col, I = mb.idx, out = new Float32Array(mb.ni * 3); let n = 0;
+    for (let t = 0; t < mb.ni; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2]; if (C[a * 4 + 3] === 255 && C[b * 4 + 3] === 255 && C[c * 4 + 3] === 255) continue;
+      const ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2], ux = P[b * 3] - ax, uy = P[b * 3 + 1] - ay, uz = P[b * 3 + 2] - az, vx = P[c * 3] - ax, vy = P[c * 3 + 1] - ay, vz = P[c * 3 + 2] - az; if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-5) continue;
+      out[n++] = ax; out[n++] = ay; out[n++] = az; out[n++] = P[b * 3]; out[n++] = P[b * 3 + 1]; out[n++] = P[b * 3 + 2]; out[n++] = P[c * 3]; out[n++] = P[c * 3 + 1]; out[n++] = P[c * 3 + 2]; }
+    return (m.sol = { tri: out.slice(0, n), n: n / 9 }); }
   function dropEntityMesh(key) { const m = entityMeshes.get(key); if (m) { freeMesh(m); entityMeshes.delete(key); } }
   // ---------- drawing the entity list (shared by the frame and by portraits) ----------
   let entPV = null;
@@ -3179,6 +3204,9 @@ const R = (() => {
   // where a creature's feet should rest: on soil the drawn ground is a smooth slope between block corners, so stand on the highest
   // of it under the footprint (centre and four points at radius r), never more than a block's worth from the block top
   function standY(world, x, z, top, r) {
+    const h = standY0(world, x, z, top, r); /* v342: and if something drawn as a model or a drift stands there with a top no more than a stride and a half up (the sand against a Halo hut, a plate, a low deck), on that */
+    if (typeof Solids !== 'undefined' && Solids.topAt) { const t = Solids.topAt(world, x, h - 0.3, h + 1.3, z); if (t != null && t > h) return t; } return h; }
+  function standY0(world, x, z, top, r) {
     const below = world.getBlock(Math.floor(x), Math.floor(top - 0.5), Math.floor(z)); if (!isSoil(below)) return top;
     let s = null; for (const [ox, oz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) { const t = surfaceAt(world, x + ox, z + oz); if (t != null && (s == null || t > s)) s = t; }
     return s == null ? top : Math.max(top - 1.2, Math.min(top + 2.5, s)); // never left buried in a bank; the land is gentle, so this is rarely more than half a block
@@ -3210,5 +3238,5 @@ const R = (() => {
     return out;
   }
 
-  return { setDim: (k) => { dimK = Math.min(1, Math.max(0, k || 0)); }, setTimeScale: (k) => { aScale = k > 0 ? Math.min(1, k) : 1; }, glowPoint, nightOf, canvasMesh, spriteAtlas, spriteReady, setGloom: (k) => { gloomK = k; }, setSeason: (k) => { seasonK = k; }, grassZone, init, resize, buildChunk, freeChunk, entityMesh, dropEntityMesh, glbUpload, renderPortrait, render, project, surfaceAt, standY, under, isSoil, boxLines, targetLines, ringLines, state, setQuality, QUALITY, get gl() { return gl; }, get scratch() { return scratchOpaque; } }; // scratch: the last chunk's solid mesh as it was built, for the tests to measure
+  return { meshSolid, _setProbe: (fn) => { chunkProbe = fn || null; }, setDim: (k) => { dimK = Math.min(1, Math.max(0, k || 0)); }, setTimeScale: (k) => { aScale = k > 0 ? Math.min(1, k) : 1; }, glowPoint, nightOf, canvasMesh, spriteAtlas, spriteReady, setGloom: (k) => { gloomK = k; }, setSeason: (k) => { seasonK = k; }, grassZone, init, resize, buildChunk, freeChunk, entityMesh, dropEntityMesh, glbUpload, renderPortrait, render, project, surfaceAt, standY, under, isSoil, boxLines, targetLines, ringLines, state, setQuality, QUALITY, get gl() { return gl; }, get scratch() { return scratchOpaque; } }; // scratch: the last chunk's solid mesh as it was built, for the tests to measure
 })();

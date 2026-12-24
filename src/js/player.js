@@ -155,6 +155,98 @@ for (const e of ELEMENTS) ITEMS['stone_' + e] = { name: e + ' Stone', col: ELEM_
 for (const e of ELEMENTS) ITEMS['lure_' + e] = { name: e + ' Lure', col: ELEM_COLOR[e], use: 'self', lure: e, crafted: true, desc: 'Drink it and ' + e + ' Kin come to you for four minutes, twice as often and far more of them.' };
 const HOTBAR_ORDER = ['torch', 'warmask', 'bandana', 'snare', 'snare2', 'snare_sky', 'bread', 'corn', 'sunseed', 'wheat', 'stardust', 'stormcell', 'smoothie', 'tonic_revive', 'tonic_heal', 'tonic_vigor', 'tonic_might', 'tonic_swift', 'wood', 'planks', 'glass', 'door', 'ladder', 'chest', 'ironwall', 'voidwall', 'kit_house', 'kit_bakery', 'kit_juice', 'kit_trader', 'kit_voodoo', 'kit_post', 'kit_wall', 'kit_wall_stone', 'kit_wall_iron', 'kit_bridge', 'kit_portal', 'kit_dome', 'rod', 'rod_iron', 'rod_void', 'tonic_hush', 'draught_calm', 'draught_sleep', 'moonlamp', 'selglass', 'stone', 'dirt', 'sand', 'gravel', 'snow', 'basalt', 'cloud', 'fusion', 'berry', 'glowworm', 'frond', 'copper', 'iron', 'ember', 'void', 'selenite', 'tycho', 'starsalt', 'amber', 'sulfur', 'ringshard', 'coral', 'pearl', 'gold', 'diamond', ...ELEMENTS.map(e => 'ess_' + e), 'bulb', 'glider', 'lavasuit'];
 
+/* ---- v342: solid things that are not square (Dude, 24 Dec 2026: "anything that's supposed to be a solid, you can't walk through it ... just one of those, it makes the game look pretty shit").
+   What stops you is blocks, and blocks are square. A wall drawn as a true circle over square blocks lets you stand most of a block inside it wherever the blocks fall short of the curve, and a post drawn two fingers thick
+   over no block at all does not stop you in the least. A thing that is drawn round says so here, in its own measure, and the player is stopped at exactly what he sees:
+     ring: { t: 'ring', x, z, r0, r1, y0, y1, gap(dx, dz) }   a wall round a middle, open wherever gap() says a gate is
+     cyl:  { t: 'cyl', x, z, r, y0, y1 }                      a post, a drum, a pillar
+     mesh: a model, or a shape the land's mesher drew, as its own triangles (see below)
+   Kept per chunk so that asking costs nothing where there is none, and in a book of its own for each world. The rule and the tests that keep it are in FABLE-BRIEF.md, "What is drawn stops you". ---- */
+const Solids = (() => { let stamp = 0; const books = new WeakMap(); /* one book of solid things per world: going to the Moon and back loses nothing, and nothing of the Moon's stops you on Earth */
+  const book = (w, make) => { let k = books.get(w); if (!k && make) { k = { cells: new Map(), all: [], ids: new Set(), owned: new Map(), live: new Map(), frameNo: 0 }; books.set(w, k); } return k || null; };
+  const wd = (d) => U.mod(d + WORLD_W / 2, WORLD_W) - WORLD_W / 2, key = (cx, cz) => U.mod(cx, WORLD_W / CH) * 65536 + U.mod(cz, WORLD_W / CH);
+  function reset(w) { if (w) books.delete(w); }
+  const span = (s, f) => { const R = (s.t === 'ring' ? s.r1 : s.r) + 1; for (let cx = Math.floor((s.x - R) / CH); cx <= Math.floor((s.x + R) / CH); cx++) for (let cz = Math.floor((s.z - R) / CH); cz <= Math.floor((s.z + R) / CH); cz++) f(key(cx, cz)); };
+  let owner = null; /* while the land's mesher is building a chunk, what it says here belongs to that chunk, and is taken back when the chunk is built again (a boulder mined away must not go on stopping you) */
+  function add(w, s, forGood) { if (!w) return; const k = book(w, true); if (s.id) { if (k.ids.has(s.id)) return; k.ids.add(s.id); } k.all.push(s); span(s, (c) => { let L = k.cells.get(c); if (!L) k.cells.set(c, L = []); L.push(s); }); if (owner != null && !forGood) { let O = k.owned.get(owner); if (!O) k.owned.set(owner, O = []); O.push(s); } } /* forGood: said by somebody who will not say it again (the Starwell's wall), whoever happens to be building at the time */
+  function remove(w, s) { const k = book(w); if (!k) return; if (s.id) k.ids.delete(s.id); const i = k.all.indexOf(s); if (i >= 0) k.all.splice(i, 1); span(s, (c) => { const L = k.cells.get(c); if (!L) return; const j = L.indexOf(s); if (j >= 0) L.splice(j, 1); if (!L.length) k.cells.delete(c); }); }
+  function drop(w, pre) { const k = book(w); if (!k) return; for (const s of k.all.filter(q => q.id && String(q.id).startsWith(pre))) remove(w, s); }
+  function chunkBegin(w, id) { const k = book(w); owner = id; if (!k) return; const O = k.owned.get(id); if (!O) return; k.owned.delete(id); for (const s of O) remove(w, s); }
+  function chunkEnd() { owner = null; }
+  /* ---- a model, stopped at its own faces. Everything drawn as a model and not as land (a goblet as big as a house, a ship, a signal, the cradle of the Starwell) is triangles, and the body is a box:
+     the question "is the box touching a triangle" has an exact answer (Akenine-Moller's separating axes), so nothing is rounded off to blocks and nobody has to say by hand how big each thing is. ---- */
+  const sep = (ux, uy, uz, ax, ay, az, bx, by, bz, qx, qy, qz, hx, hy, hz) => { const pa = ax * ux + ay * uy + az * uz, pb = bx * ux + by * uy + bz * uz, pq = qx * ux + qy * uy + qz * uz, r = hx * Math.abs(ux) + hy * Math.abs(uy) + hz * Math.abs(uz); return (pa > r && pb > r && pq > r) || (pa < -r && pb < -r && pq < -r); };
+  function triBox(cx, cy, cz, hx, hy, hz, T, i) { const ax = T[i] - cx, ay = T[i + 1] - cy, az = T[i + 2] - cz, bx = T[i + 3] - cx, by = T[i + 4] - cy, bz = T[i + 5] - cz, qx = T[i + 6] - cx, qy = T[i + 7] - cy, qz = T[i + 8] - cz;
+    if ((ax > hx && bx > hx && qx > hx) || (ax < -hx && bx < -hx && qx < -hx) || (ay > hy && by > hy && qy > hy) || (ay < -hy && by < -hy && qy < -hy) || (az > hz && bz > hz && qz > hz) || (az < -hz && bz < -hz && qz < -hz)) return false;
+    const e0x = bx - ax, e0y = by - ay, e0z = bz - az, e1x = qx - bx, e1y = qy - by, e1z = qz - bz, e2x = ax - qx, e2y = ay - qy, e2z = az - qz;
+    if (sep(0, -e0z, e0y, ax, ay, az, bx, by, bz, qx, qy, qz, hx, hy, hz) || sep(e0z, 0, -e0x, ax, ay, az, bx, by, bz, qx, qy, qz, hx, hy, hz) || sep(-e0y, e0x, 0, ax, ay, az, bx, by, bz, qx, qy, qz, hx, hy, hz)) return false;
+    if (sep(0, -e1z, e1y, ax, ay, az, bx, by, bz, qx, qy, qz, hx, hy, hz) || sep(e1z, 0, -e1x, ax, ay, az, bx, by, bz, qx, qy, qz, hx, hy, hz) || sep(-e1y, e1x, 0, ax, ay, az, bx, by, bz, qx, qy, qz, hx, hy, hz)) return false;
+    if (sep(0, -e2z, e2y, ax, ay, az, bx, by, bz, qx, qy, qz, hx, hy, hz) || sep(e2z, 0, -e2x, ax, ay, az, bx, by, bz, qx, qy, qz, hx, hy, hz) || sep(-e2y, e2x, 0, ax, ay, az, bx, by, bz, qx, qy, qz, hx, hy, hz)) return false;
+    const nx = e0y * e1z - e0z * e1y, ny = e0z * e1x - e0x * e1z, nz = e0x * e1y - e0y * e1x; return Math.abs(nx * ax + ny * ay + nz * az) <= hx * Math.abs(nx) + hy * Math.abs(ny) + hz * Math.abs(nz); }
+  /* one model stood in the world: its triangles turned and sized as it is drawn, measured from where it stands, and sorted into one-block squares so that asking looks at a handful of them */
+  function stand(geo, e, y) { const n = geo.n, src = geo.tri, sc = e.scale || 1, yaw = e.yaw || 0, c = Math.cos(yaw) * sc, sn = Math.sin(yaw) * sc, T = new Float32Array(n * 9);
+    for (let i = 0; i < n * 9; i += 3) { const x = src[i], z = src[i + 2]; T[i] = c * x + sn * z; T[i + 1] = src[i + 1] * sc; T[i + 2] = -sn * x + c * z; } return index(T, n, e.x, y, e.z, e.mesh.key); }
+  function index(T, n, x, y, z, name) { const tmin = new Float32Array(n), tmax = new Float32Array(n), flat = new Uint8Array(n), grid = new Map(), big = [], bb = []; let R = 0, lo = 1e9, hi = -1e9;
+    for (let t = 0; t < n; t++) { const i = t * 9, x0 = Math.min(T[i], T[i + 3], T[i + 6]), x1 = Math.max(T[i], T[i + 3], T[i + 6]), y0 = Math.min(T[i + 1], T[i + 4], T[i + 7]), y1 = Math.max(T[i + 1], T[i + 4], T[i + 7]), z0 = Math.min(T[i + 2], T[i + 5], T[i + 8]), z1 = Math.max(T[i + 2], T[i + 5], T[i + 8]);
+      tmin[t] = y0; tmax[t] = y1; if (y0 < lo) lo = y0; if (y1 > hi) hi = y1; R = Math.max(R, Math.abs(x0), Math.abs(x1), Math.abs(z0), Math.abs(z1)); { const ax = T[i + 3] - T[i], ay = T[i + 4] - T[i + 1], az = T[i + 5] - T[i + 2], bx = T[i + 6] - T[i], by = T[i + 7] - T[i + 1], bz = T[i + 8] - T[i + 2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; flat[t] = Math.abs(ny) >= 0.5 * Math.hypot(nx, ny, nz) ? 1 : 0; } /* a face you could stand on */ const cx0 = Math.floor(x0), cx1 = Math.floor(x1), cz0 = Math.floor(z0), cz1 = Math.floor(z1);
+      if ((cx1 - cx0 + 1) * (cz1 - cz0 + 1) > 48) { big.push(t); bb.push(x0, x1, z0, z1); continue; } /* a long thin one (a stay, a spoke) would be written into hundreds of squares: kept on a short list of its own */
+      for (let cx = cx0; cx <= cx1; cx++) for (let cz = cz0; cz <= cz1; cz++) { const k = (cx + 4096) * 8192 + cz + 4096; let L = grid.get(k); if (!L) grid.set(k, L = []); L.push(t); } }
+    return { t: 'mesh', x, z, y, dy: 0, r: R, R, ly0: lo, ly1: hi, tri: T, tmin, tmax, flat, grid, big, bb, mark: new Uint32Array(n), n, key: name }; }
+  /* something the land's own mesher drew that is not a block (the sand drifted up against a Halo hut): its triangles, measured from (x, y, z). Said once per thing; said again, nothing happens */
+  function addTris(w, id, x, y, z, tris) { if (!w || !tris || tris.length < 9) return; const k = book(w, true); if (k.ids.has(id)) return; const T = new Float32Array(tris.length); let n = 0;
+    for (let i = 0; i + 8 < tris.length; i += 9) { const ux = tris[i + 3] - tris[i], uy = tris[i + 4] - tris[i + 1], uz = tris[i + 5] - tris[i + 2], vx = tris[i + 6] - tris[i], vy = tris[i + 7] - tris[i + 1], vz = tris[i + 8] - tris[i + 2]; if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-5) continue; /* a sliver with no area would answer for its whole box */ for (let j = 0; j < 9; j++) T[n++] = tris[i + j]; }
+    if (!n) return; const s = index(T.slice(0, n), n / 9, x, y, z, id); s.id = id; add(w, s); }
+  let hitTick = 0; const hitN = [0, 1, 0]; /* the face that answered last: which way it leans decides whether you can stand on it */
+  function faceUp(T, i) { const e0x = T[i + 3] - T[i], e0y = T[i + 4] - T[i + 1], e0z = T[i + 5] - T[i + 2], e1x = T[i + 6] - T[i], e1y = T[i + 7] - T[i + 1], e1z = T[i + 8] - T[i + 2], nx = e0y * e1z - e0z * e1y, ny = e0z * e1x - e0x * e1z, nz = e0x * e1y - e0y * e1x, l = Math.hypot(nx, ny, nz) || 1; hitN[0] = nx / l; hitN[1] = ny / l; hitN[2] = nz / l; return Math.abs(ny) / l; }
+  function meshHit(s, dx, dz, by0, by1, hw, minUp) { if (by1 <= s.ly0 || by0 >= s.ly1) return false; const T = s.tri, mk = s.mark, cy = (by0 + by1) / 2, hy = (by1 - by0) / 2; if (++stamp > 4e9) { stamp = 1; } const st = stamp;
+    for (let cx = Math.floor(dx - hw); cx <= Math.floor(dx + hw); cx++) for (let cz = Math.floor(dz - hw); cz <= Math.floor(dz + hw); cz++) { const L = s.grid.get((cx + 4096) * 8192 + cz + 4096); if (!L) continue;
+      for (let j = 0; j < L.length; j++) { const t = L[j]; if (mk[t] === st) continue; mk[t] = st; if (s.tmax[t] <= by0 || s.tmin[t] >= by1) continue; if (triBox(dx, cy, dz, hw, hy, hw, T, t * 9)) { const up = faceUp(T, t * 9); if (minUp && up < minUp) continue; /* turned to point from the face to the body */ if (hitN[0] * (dx - T[t * 9]) + hitN[1] * (cy - T[t * 9 + 1]) + hitN[2] * (dz - T[t * 9 + 2]) < 0) { hitN[0] = -hitN[0]; hitN[1] = -hitN[1]; hitN[2] = -hitN[2]; } hitTick++; return true; } } }
+    for (let j = 0; j < s.big.length; j++) { const t = s.big[j]; if (s.tmax[t] <= by0 || s.tmin[t] >= by1 || s.bb[j * 4] > dx + hw || s.bb[j * 4 + 1] < dx - hw || s.bb[j * 4 + 2] > dz + hw || s.bb[j * 4 + 3] < dz - hw) continue; if (triBox(dx, cy, dz, hw, hy, hw, T, t * 9)) { const up = faceUp(T, t * 9); if (minUp && up < minUp) continue; if (hitN[0] * (dx - T[t * 9]) + hitN[1] * (cy - T[t * 9 + 1]) + hitN[2] * (dz - T[t * 9 + 2]) < 0) { hitN[0] = -hitN[0]; hitN[1] = -hitN[1]; hitN[2] = -hitN[2]; } hitTick++; return true; } }
+    return false; }
+  /* does a body hw wide and H tall, feet at (x, y, z), touch one of them? Returns the thing, or null. lo: how much of the foot of the body does not count (see FOOTSKIN) */
+  let mute = 0; /* tests only: 1 leaves the models out, 2 leaves everything here out, to ask what the world was like without */
+  function at(w, x, y, z, hw, H, lo, minUp) { const k = books.get(w); if (!k || !k.all.length || mute > 1 || api.off) return null; /* minUp: only faces you could stand on (0.5: no steeper than sixty degrees), and only models */ const L = k.cells.get(key(Math.floor(x / CH), Math.floor(z / CH))); if (!L) return null; lo = lo || 0;
+    for (const s of L) { const dx = wd(x - s.x), dz = wd(z - s.z);
+      if (s.t === 'mesh') { if (mute || Math.abs(dx) > s.R + hw || Math.abs(dz) > s.R + hw) continue; const b = s.y + s.dy; if (meshHit(s, dx, dz, y + lo - b, y + H - b, hw, minUp)) return s; continue; }
+      if (minUp) continue;
+      if (y + H <= s.y0 || y + lo >= s.y1) continue; const ax = Math.abs(dx), az = Math.abs(dz), dmin = Math.hypot(Math.max(0, ax - hw), Math.max(0, az - hw));
+      if (s.t === 'ring') { if (dmin >= s.r1 || Math.hypot(ax + hw, az + hw) <= s.r0) continue; if (s.gap && s.gap(dx, dz)) continue; return s; } else if (dmin < s.r) return s; }
+    return null; }
+  /* the highest top of a model at (x, z) between y0 and y1, or null: where a creature that does not ask before it walks (a wild Kin, your own at heel) should put its feet, so that it stands on the drift, the plate, the deck
+     that you stand on and not up to its belly in it. Only faces that could be stood on count */
+  function topAt(w, x, y0, y1, z) { const k = books.get(w); if (!k || !k.all.length || mute || api.off) return null; const L = k.cells.get(key(Math.floor(x / CH), Math.floor(z / CH))); if (!L) return null; let best = null;
+    for (const s of L) { if (s.t !== 'mesh') continue; const dx = wd(x - s.x), dz = wd(z - s.z); if (Math.abs(dx) > s.R || Math.abs(dz) > s.R) continue; const b = s.y + s.dy, a0 = y0 - b, a1 = y1 - b; if (a1 <= s.ly0 || a0 >= s.ly1) continue; const T = s.tri;
+      const one = (t) => { if (!s.flat[t] || s.tmax[t] < a0 || s.tmin[t] > a1) return; const i = t * 9, x0 = T[i], z0 = T[i + 2], x1 = T[i + 3], z1 = T[i + 5], x2 = T[i + 6], z2 = T[i + 8], d = (z1 - z2) * (x0 - x2) + (x2 - x1) * (z0 - z2); if (Math.abs(d) < 1e-9) return; const u = ((z1 - z2) * (dx - x2) + (x2 - x1) * (dz - z2)) / d, v = ((z2 - z0) * (dx - x2) + (x0 - x2) * (dz - z2)) / d, q = 1 - u - v; if (u < -0.001 || v < -0.001 || q < -0.001) return; const yy = u * T[i + 1] + v * T[i + 4] + q * T[i + 7]; if (yy >= a0 && yy <= a1 && (best == null || yy + b > best)) best = yy + b; };
+      const G2 = s.grid.get((Math.floor(dx) + 4096) * 8192 + Math.floor(dz) + 4096); if (G2) for (let j = 0; j < G2.length; j++) one(G2[j]); for (let j = 0; j < s.big.length; j++) one(s.big[j]); }
+    return best; }
+  /* every frame the game says what it is drawing. A model that is a thing and not a creature (isStatue, or solid: true), that has stood in one place for a third of a second, is stood here too;
+     one that has moved on, or is no longer drawn, is taken away again. So a train is solid at the platform and not while it runs, and nothing has to be registered by whoever draws it. */
+  function frame(w, ents, now) { if (!w || typeof R === 'undefined' || !R.meshSolid) return; const k = book(w, true), live = k.live; k.frameNo++; let built = 0;
+    for (const e of ents) { if (!e || !e.mesh || !e.mesh.fn || e.M || e.soft || e.mesh.soft || !(e.isStatue || e.solid) || e.isFx || (e.alpha != null && e.alpha < 0.6)) continue;
+      const id = e.mesh.key + '|' + Math.round(e.x * 4) + '|' + Math.round(e.z * 4) + '|' + Math.round((e.yaw || 0) * 40) + '|' + Math.round((e.scale || 1) * 100), y = e.y + (e.hover || 0); let rec = live.get(id);
+      if (!rec) live.set(id, rec = { t0: now, n: 0, f: k.frameNo, s: null, y }); rec.f = k.frameNo; rec.n++;
+      if (rec.s) rec.s.dy = y - rec.s.y;
+      else if (rec.s === null && rec.n >= 3 && now - rec.t0 > 330 && built < 1) { if (Math.abs(y - rec.y) > 0.6) { rec.y = y; rec.t0 = now; rec.n = 0; continue; } /* still coming down, or going up */
+        const geo = R.meshSolid(e.mesh); built++; if (!geo || !geo.n) { rec.s = false; continue; } rec.s = stand(geo, e, y); add(w, rec.s, true); } }
+    for (const [id, rec] of live) if (k.frameNo - rec.f > 2) { if (rec.s) remove(w, rec.s); live.delete(id); } }
+  /* how many of eight ways he could take a step from (x, y, z), and whether a thing from this book is what bars any of the others */
+  function ways(w, p, x, y, z) { let free = 0, mine = false; for (let i = 0; i < 8; i++) { const a = i * 0.7854, nx = x + Math.cos(a) * 0.4, nz = z + Math.sin(a) * 0.4; if (!p.collides(nx, y, nz) || !p.collides(nx, y + 0.6, nz)) free++; else if (at(w, nx, y, nz, p.W, p.H, FOOTSKIN)) mine = true; } return { free, mine }; }
+  /* shut in: he cannot take a step in any direction, and it is a model that shuts him in (the inside of a hollow stem, a crate, the foot of a mast). A pit of blocks is not this: he can dig or jump */
+  function boxed(w, p) { if (api.off || !books.get(w)) return false; const q = ways(w, p, p.x, p.y, p.z); return q.free === 0 && q.mine; }
+  /* somebody who finds himself inside one (an old save, a jump that set him down there, a train that drew up where he stood) is stood clear of it, not left unable to move:
+     up on to it if it is no more than a step high, otherwise out to the nearest clear ground beside it. shutIn: he is not touching anything, he is walled in by it (boxed, above): out to the nearest ground with room to walk */
+  function eject(w, p, shutIn) { const s = shutIn ? null : at(w, p.x, p.y, p.z, p.W, p.H, FOOTSKIN); if (!s && !shutIn) return false;
+    if (s && s.t !== 'mesh') { const dx = wd(p.x - s.x), dz = wd(p.z - s.z), d = Math.hypot(dx, dz) || 0.001, ux = dx / d, uz = dz / d, pad = p.W * 1.45 + 0.06; const to = s.t === 'ring' ? (d - s.r0 < s.r1 - d ? s.r0 - pad : s.r1 + pad) : s.r + pad; const nx = s.x + ux * to, nz = s.z + uz * to; if (!p.collides(nx, p.y, nz)) { p.x = nx; p.z = nz; return true; } }
+    if (!shutIn) for (const up of [0.2, 0.4, 0.6]) if (!p.collides(p.x, p.y + up, p.z)) { p.y += up; p.vy = 0; return true; }
+    for (let r = shutIn ? 0.6 : 0.2; r <= 14; r += 0.2) for (let i = 0; i < 16; i++) { const a = i * 0.3927 + r * 1.7, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; for (const up of shutIn ? [0, -0.5, -1, -1.5, -2, 0.5, 1.05] : [0, 0.3, 0.6, 1.05]) { if (p.collides(x, p.y + up, z) || !p.collides(x, p.y + up - 1.3, z)) continue; if (shutIn && ways(w, p, x, p.y + up, z).free < 3) continue; /* out, not into the next cupboard */ p.x = x; p.z = z; p.y += up; p.vy = 0; return true; } }
+    return false; }
+  const api = { off: false /* the menu's "Solid models" switch: everything in the book is let through, as before v342 */, get hitTick() { return hitTick; }, hitN, add, addTris, remove, drop, chunkBegin, chunkEnd, at, topAt, eject, boxed, reset, frame, triBox, get count() { const k = typeof G !== 'undefined' && G.world ? books.get(G.world) : null; return k ? k.all.length : 0; }, get _all() { const k = typeof G !== 'undefined' && G.world ? books.get(G.world) : null; return k ? k.all : []; }, _mute: (n) => { mute = n | 0; } };
+  return api;
+})();
+/* how much of the foot of the body is let through a model: a ring let into a deck, a plate a finger thick, the lip of a step are walked over, not walked into */
+const FOOTSKIN = 0.12;
+/* a lamp post or a fingerpost stands in the middle of its block and is a hand wide: it stops you as that, not as a block and not as nothing */
+const POSTS = new Set([B.LAMP, B.SIGNPOST]);
 class Player {
   constructor(world) {
     this.world = world;
@@ -185,13 +277,13 @@ class Player {
   gearMul(item) { const g = this.gearPower[item]; return g ? g.power : 1; }
   // ---- physics ----
   solidAt(x, y, z) { return isSolid(this.world.getBlock(Math.floor(x), Math.floor(y), Math.floor(z))); }
-  collides(x, y, z) {
+  collides(x, y, z, skin) {
     const w = this.W;
     for (let bx = Math.floor(x - w); bx <= Math.floor(x + w); bx++)
       for (let bz = Math.floor(z - w); bz <= Math.floor(z + w); bz++)
         for (let by = Math.floor(y); by <= Math.floor(y + this.H - 0.001); by++)
-          if (isSolid(this.world.getBlock(bx, by, bz))) return true;
-    return false;
+          { const id = this.world.getBlock(bx, by, bz); if (isSolid(id)) return true; if (POSTS.has(id) && Math.abs(x - bx - 0.5) < w + 0.11 && Math.abs(z - bz - 0.5) < w + 0.11 && !(id === B.LAMP && isSolid(this.world.getBlock(bx, by + 1, bz)) && !isSolid(this.world.getBlock(bx, by - 1, bz)))) return true; /* (a lantern hung from a beam is over your head: walk under it) */ }
+    return !!Solids.at(this.world, x, y, z, w, this.H, skin == null ? FOOTSKIN : skin);
   }
   blockInBody(id) {
     const w = this.W;
@@ -207,14 +299,20 @@ class Player {
     while (Math.abs(remaining) > 1e-6) {
       const d = Math.abs(remaining) > step ? Math.sign(remaining) * step : remaining;
       const nx = this.x + (axis === 0 ? d : 0), ny = this.y + (axis === 1 ? d : 0), nz = this.z + (axis === 2 ? d : 0);
-      if (this.collides(nx, ny, nz)) return true;
+      const tk = Solids.hitTick;
+      if (this.collides(nx, ny, nz, axis === 1 && d < 0 ? 0 : FOOTSKIN)) { /* coming down, the whole foot counts: you land on a thing, not a finger into it */
+        if (axis === 1 && d < 0 && Solids.hitTick !== tk && Math.abs(Solids.hitN[1]) < 0.5) { /* ...unless what caught you is the side of something (a leaning pylon, the flank of a hull): nobody stands on a wall. You slip down it */
+          const hl = Math.hypot(Solids.hitN[0], Solids.hitN[2]) || 1, hx = Solids.hitN[0] / hl, hz = Solids.hitN[2] / hl; let slid = false;
+          for (const sl of [0.03, 0.06, 0.1]) if (!this.collides(nx + hx * sl, ny, nz + hz * sl, 0)) { this.x = nx + hx * sl; this.y = ny; this.z = nz + hz * sl; remaining -= d; slid = true; break; }
+          if (slid) continue; }
+        return true; }
       this.x = nx; this.y = ny; this.z = nz; remaining -= d;
     }
     return false;
   }
   update(dt, input) {
     if (this.frozen) return;
-    const w = this.world;
+    const w = this.world; Solids.eject(w, this);
     if (this.flying) { this.updateFlight(dt, input); return; }
     this.hurtFlash = Math.max(0, this.hurtFlash - dt);
     const feet = w.getBlock(Math.floor(this.x), Math.floor(this.y + 0.3), Math.floor(this.z));
@@ -323,11 +421,19 @@ class Player {
         if (this.bankT > 0.12) { this.bankT = 0; this.y = fy + 2.001; this.stepLag = Math.min(2.2, (this.stepLag || 0) + 2); this.vy = 0; if (hitX) this.moveAxis(0, this.vx * dt); if (hitZ) this.moveAxis(2, this.vz * dt); }
       }
     }
+    if ((hitX || hitZ) && this.onGround && ml > 0.2) { /* v342: a low thing that is a model (the foot of a goblet, a plate under a pylon, a pipe across a deck, a ramp) is stepped up on to like a kerb, not walked into and not a wall.
+         Two things have to be true: there is room for him that much higher, and there is a top there to stand on, a face no steeper than sixty degrees between his ankle and the step. A pylon that only leans away from him has no top, and is not a staircase. */
+      const ux = mx / ml, uz = mz / ml, bx = this.x + (hitX ? Math.sign(this.vx) * 0.09 : 0), bz = this.z + (hitZ ? Math.sign(this.vz) * 0.09 : 0);
+      for (const k of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]) { if (!Solids.at(w, this.x + ux * 0.3, this.y + 0.06, this.z + uz * 0.3, this.W, k - 0.06, 0, 0.5)) continue; if (this.collides(this.x, this.y + k, this.z) || this.collides(bx, this.y + k, bz)) continue;
+        this.y += k; this.stepLag = Math.min(1.2, (this.stepLag || 0) + k); this.vy = 0; if (hitX) this.moveAxis(0, this.vx * dt); if (hitZ) this.moveAxis(2, this.vz * dt); break; }
+    }
     if ((hitX || hitZ) && this.onGround && (this.autoJump || this.autoJumpTrait) && !this.sneak && ml > 0.3) {
       // auto jump over one-block steps
       const ahead = [this.x + mx * 0.7, this.y, this.z + mz * 0.7];
       if (this.collides(ahead[0], this.y, ahead[2]) && !this.collides(ahead[0], this.y + 1.05, ahead[2])) { this.vy = 8.0; this.onGround = false; }
     }
+    /* v342: pushing at something for a second and getting nowhere, with no way to step in any direction and a model to blame: he is shut in (set down inside a hollow thing by a jump or an old save). He is stood outside it */
+    if ((hitX || hitZ) && ml > 0.2) { this._jam = (this._jam || 0) + dt; if (this._jam > 1.1) { this._jam = 0; if (Solids.boxed(w, this)) Solids.eject(w, this, true); } } else this._jam = 0;
     if (hitX) this.vx = 0; if (hitZ) this.vz = 0;
     { // how steep the way ahead is, in the direction he is walking: he leans into it, more the steeper it gets
       let lean = 0; const sp = Math.hypot(this.vx, this.vz);
@@ -363,7 +469,7 @@ class Player {
       this.vy = 0;
     } else if (this.vy !== 0) this.onGround = false;
     // sneaking: do not walk off edges
-    if (this.sneak && this.onGround && !this.collides(this.x, this.y - 0.1, this.z) && !this.collides(this.x, this.y - 2.1, this.z)) { /* only a real drop stops you: a step or two down a hillside does not */
+    if (this.sneak && this.onGround && !this.collides(this.x, this.y - 0.1, this.z, 0) && !this.collides(this.x, this.y - 2.1, this.z, 0)) { /* only a real drop stops you: a step or two down a hillside does not */
       // stepped off: nudge back
       this.x -= this.vx * dt * 1.2; this.z -= this.vz * dt * 1.2; this.vx = 0; this.vz = 0;
     }

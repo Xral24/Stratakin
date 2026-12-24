@@ -1106,7 +1106,7 @@ const Village = (() => {
   function pod(hx, hz, vy, dirX, dirZ, marker, furnish) {
     const M = MAT; const set = (x, y, z, id) => world.setBlock(x, y, z, id); const R = 3.6;
     for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) {
-      set(hx + dx, vy - 1, hz + dz, Math.hypot(dx, dz) <= R ? M.floor : world.getBlock(hx + dx, vy - 1, hz + dz));
+      if (Math.hypot(dx, dz) <= R) set(hx + dx, vy - 1, hz + dz, M.floor); else if (!M.hut) set(hx + dx, vy - 1, hz + dz, world.getBlock(hx + dx, vy - 1, hz + dz)); /* v342: round a Halo hut the ground is left as it is. In a planned town the layout answers every question about what is there with "air", so "put back what was there" dug a ditch a block deep round every hut, hidden under the sand drawn drifted against it: you walked down into the ditch and stood chest-deep in the drift. (A Moon pod keeps the hollow it has always stood in.) */
       for (let dy = 0; dy <= 4; dy++) {
         const d = Math.hypot(dx, dy + 0.5, dz); const y = vy + dy;
         if (d > R + 0.5) { if (world.getBlock(hx + dx, y, hz + dz) !== B.AIR) set(hx + dx, y, hz + dz, B.AIR); continue; }
@@ -3171,7 +3171,7 @@ const Village = (() => {
     const run = trains.get(v.id); if (run && run.hide) return []; const off = run ? run.off : 0, P = trainPath(v, rl);
     const out = []; let i = 0;
     for (const [kind, d] of PIECES) { const q = P.at(d + off);
-      out.push({ x: q.x, y: q.y + 0.15, z: q.z, yaw: q.yaw, scale: TS, outlineMul: 1 / TS, /* the ink line stays the width it is on everything else: scaled up with her it turned her into a black shape from across the town */ hover: run ? Math.sin(run.t * 30 + i) * 0.01 : 0, skyMul: 1, model: { height: 1.9 * TS, radius: 0.5 * TS }, mesh: trainMesh(kind), isTrain: true, kind }); i++; }
+      out.push({ x: q.x, y: q.y + 0.15, z: q.z, yaw: q.yaw, scale: TS, outlineMul: 1 / TS, /* the ink line stays the width it is on everything else: scaled up with her it turned her into a black shape from across the town */ hover: run ? Math.sin(run.t * 30 + i) * 0.01 : 0, skyMul: 1, model: { height: 1.9 * TS, radius: 0.5 * TS }, mesh: trainMesh(kind), isTrain: true, solid: true /* v342: standing at the platform she stops you like anything else made of iron (Solids only stands what has stood still; on the move she is left out) */, kind }); i++; }
     return out;
   }
   function trainTick(dt, player) {

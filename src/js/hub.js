@@ -20,7 +20,11 @@ const Hub = (() => {
     const sx = Math.floor(w.spawn.x), sz = Math.floor(w.spawn.z); let y; if (w.pad) y = Math.round(w.pad.y) - 1; else { try { y = w.colInfo(sx, sz).h; } catch (e) { return null; } }
     /* the pad stays where the ship comes down. The Starwell goes on whichever side of it keeps clear of the Glide line: north, east, south or west */
     let best = null; for (let k = 0; k < 4; k++) { const o = turn(k, 0, PADZ), cx = sx - o[0], cz = sz - o[1]; let n = 0; if (w.trackAt) for (let dx = -R0 - 3; dx <= R0 + 3; dx += 2) for (let dz = -R0 - 3; dz <= R0 + 3; dz += 2) if (Math.hypot(dx, dz) < R0 + 3 && w.trackAt(cx + dx, cz + dz)) n++; if (!best || n < best.n) best = { x: cx, z: cz, y, k, n }; if (!n) break; }
-    siteW = w; site = best; return site; }
+    siteW = w; site = best; try { solids(w, best); } catch (e) {} return site; }
+  /* v342 (Dude, with a picture of himself half inside it: "the big circle that goes around the whole thing"). The wall is drawn as a true circle, 2.9 thick, over blocks that can only follow it in steps: wherever a step
+     fell short you could stand most of a block inside the white. It stops you now as the ring it is drawn as, open at the four gates, and the gate pylons as the drums they are. The blocks stay for everything else that asks. */
+  function solids(w, s) { const cx = s.x + 0.5, cz = s.z + 0.5, y0 = s.y + 1; Solids.add(w, { id: 'hub:wall', t: 'ring', x: cx, z: cz, r0: R0 - 1.95, r1: R0 + 0.95, y0: y0 - 0.2, y1: y0 + WALLH + 0.3, gap: gate }, true);
+    for (let k = 0; k < 4; k++) for (const sd of [-1, 1]) { const a = k * 1.5708 + sd * (3.6 / R0); Solids.add(w, { id: 'hub:post' + k + sd, t: 'cyl', x: cx + Math.cos(a) * (R0 - 0.5), z: cz + Math.sin(a) * (R0 - 0.5), r: 1.12, y0: y0 - 0.2, y1: y0 + WALLH + 2.2 }, true); } }
   const turn = (k, x, z) => k === 1 ? [z, -x] : k === 2 ? [-x, -z] : k === 3 ? [-z, x] : [x, z]; /* the plan is drawn with the pad to the south; this turns a point of it to wherever the pad really is */
   const gate = (dx, dz) => { const d = Math.hypot(dx, dz), a = Math.atan2(dx, dz), q = Math.round(a / (Math.PI / 2)) * (Math.PI / 2); return Math.abs(a - q) * d < 3.3; };
   const FEET = [[0, 13], [13, 0], [0, -13], [-13, 0]], DISH = 8, DISH_R = 32;
