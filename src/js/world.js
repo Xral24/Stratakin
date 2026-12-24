@@ -158,7 +158,7 @@ defBlock(B.PEBBLES, 'Pebbles', '#8e9197', '#86898f', { solid: false, hard: 0.2, 
 // blocks that light their surroundings, and how far
 const LIGHT_R = { [B.TORCH]: 10, [B.CAMPFIRE]: 14, [B.FIREPIT]: 13, [B.MOONGLOW]: 12, [B.RINGSHARD]: 10, [B.PEARLCORAL]: 8, [B.INCUBATOR]: 9, [B.LAMP]: 12, [B.ALIGHT]: 14 };
 // blocks the sky light passes through when working out how deep a column is
-const SKY_CLEAR = { [B.TRACK]: 1, [B.GLOWLINE]: 1, [B.CHIMNEY]: 1, [B.FALLS]: 1, [B.BUNTING]: 1, [B.SIGNPOST]: 1, [B.SAILS]: 1, [B.LAMP]: 1, [B.FLOWERBOX]: 1, [B.RAIL]: 1, [B.BANNER]: 1, [B.BASIN]: 1, [B.FOUNTAIN]: 1, [B.TIPI]: 1, [B.LODGE]: 1, [B.HIDE]: 1, [B.FENCE]: 1, [B.FIREPIT]: 1, [B.TOTEM]: 1, [B.FROND]: 1, [B.MUSHROOM]: 1, [B.FLOWERS]: 1, [B.PEBBLES]: 1, [B.LADDER]: 1, [B.TORCH]: 1, [B.GLASS]: 1, [B.SELGLASS]: 1, [B.CAMPFIRE]: 1, [B.MOONGLOW]: 1, [B.GLOWWORM]: 1, [B.FERN]: 1, [B.PORTAL]: 1, [B.BERRY]: 1, [B.RINGSHARD]: 1, [B.AGLASS]: 1, [B.ALIGHT]: 1, [B.GATE]: 1 };
+const SKY_CLEAR = { [B.CLOUD]: 1, [B.ROPEBRIDGE]: 1, /* v345: a scrap of cloud or a rope bridge overhead is not a cave roof: the Tangle's scraps hang 20 blocks over the land, and by the nine-block rule everything under them (leaves, the ground, the sea) went black */ [B.TRACK]: 1, [B.GLOWLINE]: 1, [B.CHIMNEY]: 1, [B.FALLS]: 1, [B.BUNTING]: 1, [B.SIGNPOST]: 1, [B.SAILS]: 1, [B.LAMP]: 1, [B.FLOWERBOX]: 1, [B.RAIL]: 1, [B.BANNER]: 1, [B.BASIN]: 1, [B.FOUNTAIN]: 1, [B.TIPI]: 1, [B.LODGE]: 1, [B.HIDE]: 1, [B.FENCE]: 1, [B.FIREPIT]: 1, [B.TOTEM]: 1, [B.FROND]: 1, [B.MUSHROOM]: 1, [B.FLOWERS]: 1, [B.PEBBLES]: 1, [B.LADDER]: 1, [B.TORCH]: 1, [B.GLASS]: 1, [B.SELGLASS]: 1, [B.CAMPFIRE]: 1, [B.MOONGLOW]: 1, [B.GLOWWORM]: 1, [B.FERN]: 1, [B.PORTAL]: 1, [B.BERRY]: 1, [B.RINGSHARD]: 1, [B.AGLASS]: 1, [B.ALIGHT]: 1, [B.GATE]: 1 };
 const isSolid = (id) => BLOCKS[id].solid;
 const isLeaf = (id) => id === B.LEAVES || id === B.BERRYLEAF || id === B.NEEDLES;
 const isTrunk = (id) => id === B.LOG || id === B.BIRCHLOG || id === B.PALMLOG || id === B.JLOG;
@@ -199,6 +199,9 @@ class Chunk {
   recomputeTop(lx, lz) {
     const base = (lx * CH + lz) * WH;
     let y = SKY_SPLIT - 1;
+    /* v345: a thing that stands high in the open on a stem (the deck in the Skyroot's crown, twenty blocks up) is not a roof over the land. Counted as one, everything under it deeper than nine blocks was unlit:
+       the tree's lower leaves, its perches and the rungs between were drawn BLACK in daylight. Where Sky says so the search for cover starts under that thing */
+    if (typeof Sky !== 'undefined' && Sky.skyCap) { const cap = Sky.skyCap(this.cx * CH + lx, this.cz * CH + lz); if (cap > 0 && cap < y) y = cap; }
     for (; y > 0; y--) { const b = this.blocks[base + y]; if (b !== B.AIR && !isLeaf(b) && !SKY_CLEAR[b]) break; }
     this.tops[lx * CH + lz] = y;
     let ys = WH - 1;

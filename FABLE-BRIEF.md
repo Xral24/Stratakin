@@ -363,3 +363,10 @@ After a catch the cartridge screen has two buttons: Discard it (left, asks once 
 
 ## The crossing between worlds (Dude, 24 Dec 2026)
 "It takes me back to the spaceship being on the ground ... which is weird because I'm already in the air ... it just kind of stays there for like 3 seconds, 4 seconds." A film starts from where he is, never from where the story would like him to be. And he is never left looking at a frozen picture: the seconds a phone needs to make a world are behind the blaze (`#warp`), which is on the screen before the work starts and goes only when the new ground is drawn.
+
+## The Skyroot (v345, 24 Dec 2026)
+"Put me in a button as well so I can go to the sky route. Beginning, I want to explore that whole area." Menu, settings, Designer shortcuts, "Go to the Skyroot": from any world, set down at the foot in front of the ladder.
+- The tree is the way up: a ladder up the south face in a groove in the bark, a plank perch every ten rungs, a deck in the crown, and from the deck the Tangle (scraps of cloud on rope bridges, dead ends, a nest at the far end).
+- It could not be climbed until v345 (no middle to the ladder, a limb through it, a stump in hill country) and nobody knew, because the one test world's tree was a stump. A PLACE IS NOT DONE UNTIL IT HAS BEEN WALKED END TO END BY THE TEST'S OWN LEGS ON A WORLD WHERE IT IS ITS REAL SIZE. t-skybtn does the foot, the ladder, the deck and the first bridge; the rest of the Tangle is still to walk.
+- In a layout, what is written last stands: clear a space first and put the thing in after, never the other way round.
+- Light: a deck on a stem, a scrap of cloud or a rope bridge is not a cave roof (`Sky.skyCap`, `SKY_CLEAR`). If something outdoors is drawn black by day, look for what is counted as cover far above it.

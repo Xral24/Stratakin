@@ -2845,7 +2845,7 @@ const R = (() => {
           else if (id === B.BERRYLEAF) c = f === 2 ? [tint[0] * 0.7 + 0.3, tint[1] * 0.8, tint[2] * 0.6] : [0.62, 0.22, 0.26];
           const shade = FACE_SHADE[f] * vr;
           const emis = info.emissive && !(id === B.FUSION || id === B.DARKTABLE);
-          const sk = skyAt(nx, ny, nz);
+          const sk = id === B.CLOUD ? Math.max(0.6, skyAt(nx, ny, nz)) : skyAt(nx, ny, nz); /* v345: cloud is never black. The underside of a cloud isle lies nine blocks under its own top, which the light rule calls a cave: seen from below it was a black slab in a bright sky */
           const surf = SOIL.has(id) && ST(lx, lz) >= 0 && y <= ST(lx, lz);
           if (surf && f !== 2 && f !== 3) { // a side face exposed only by a small step: the slope covers it now
             const nxl = lx + n[0], nzl = lz + n[2]; const tn = ST(nxl, nzl);

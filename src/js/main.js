@@ -338,6 +338,24 @@ G.designerJump = function (where) {
   w.ensureAround(Math.floor(x / CH), Math.floor(z / CH), 2, 9999); if (y == null) y = w.groundY(Math.floor(x), Math.floor(z)) + 1.2;
   p.x = x; p.y = y; p.z = z; p.breath = 1; if (this._westFace) { const fx = this._westFace; this._westFace = null; p.yaw = Math.atan2(-(U.mod(fx.x - x + WORLD_W / 2, WORLD_W) - WORLD_W / 2), -(U.mod(fx.z - z + WORLD_W / 2, WORLD_W) - WORLD_W / 2)); p.pitch = 0; if (this.orbit) { this.orbit.yaw = p.yaw; this.orbit.pitch = -0.08; } } UI.closePanel(); if (this.meshPass) this.meshPass(80); UI.toast(say, 'good');
 };
+/* v345 (Dude, 24 Dec 2026: "Put me in a button as well so I can go to the sky route. Beginning, I want to explore that whole area"): the Skyroot, from wherever you are and whatever world you are on.
+   It only moves you. You are set down at the beginning, on the ground at the foot of the great tree, in front of the ladder up its south face and looking at it. Wild Kin leave you be for a minute */
+G.designerSkyroot = function () {
+  if (Battle.active || Taming.active) return; UI.closePanel(); if (typeof Cine !== 'undefined' && Cine.active()) Cine.stop(true);
+  if (typeof Sky === 'undefined') { UI.toast('The Skyroot is not in this build.', 'bad'); return; }
+  let ready = true; try { const cs = typeof Campaign !== 'undefined' && Campaign.C ? Campaign.C().sites : null; if (!cs || !cs.mine) ready = !(this.questState && this.questState.ord === 2); } catch (e) { ready = false; }
+  if (!ready) { UI.toast('The Skyroot is not on the map yet: the road to it is laid once you have left the first village. Press again then.', 'bad'); return; }
+  if (this.worldId !== 'earth') this.travel('earth');
+  const p = this.player, w = this.world; let k = null; try { k = Sky.sites().find(s => s.kind === 'tree'); } catch (e) { k = null; } if (!k) { UI.toast('This Earth has no Skyroot.', 'bad'); return; }
+  const X = k.x, Z = k.z; p.mount = null; p.flying = false; p.gliding = false; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.frozen = false; this._wasFly = null; this.shipPark = null;
+  /* the tree is stood into the world when you come near it (Sky.update), so come near first, then look for the ground */
+  p.x = X + 0.5; p.z = Z + 6.5; p.y = k.h + 3; w.ensureAround(Math.floor(X / CH), Math.floor(Z / CH), 3, 9999); for (let i = 0; i < 6; i++) { try { Sky.update(0.6, p); } catch (e) { /* not laid yet */ } }
+  /* the ground in front of the ladder (it is at Z + 3, with a root for a step at Z + 4): the lowest place a body can stand, looked for upwards from just under the land so that a perch or the crown's deck overhead is never taken for it */
+  let best = null; for (const [ox, oz] of [[0, 6.5], [0, 5.5], [0, 7.5], [1, 6.5], [-1, 6.5], [0, 8.5], [2, 7.5], [-2, 7.5]]) { const x = X + 0.5 + ox, z = Z + oz, g = w.colInfo(Math.floor(x), Math.floor(z)).h; for (let yy = g - 2; yy <= g + 5; yy += 0.1) if (!p.collides(x, yy, z) && p.collides(x, yy - 0.12, z, 0)) { const sc = Math.abs(yy - (k.h + 1)) + Math.abs(ox) * 0.3 + Math.abs(oz - 6.5) * 0.3; if (!best || sc < best.sc) best = { x, y: yy + 0.05, z, sc }; break; } }
+  if (!best) best = { x: X + 0.5, y: w.groundY(Math.floor(X), Math.floor(Z + 6)) + 1.2, z: Z + 6.5 };
+  p.x = best.x; p.y = best.y; p.z = best.z; p.breath = 1; p.yaw = Math.atan2(-(X + 0.5 - p.x), -(Z + 0.5 - p.z)); p.pitch = 0; if (this.orbit) { this.orbit.yaw = p.yaw; this.orbit.pitch = -0.08; } this.repelUntil = performance.now() + 60000; if (this.meshPass) this.meshPass(80);
+  UI.toast('The Skyroot. The ladder is in front of you: walk into it and push forward to climb, ▼ to come down. ' + Math.max(1, Math.round(k.y + 1 - k.h)) + ' rungs up is the deck in its crown, and from there the Tangle runs out over the clouds.', 'good');
+};
 /* a designer's way to the Moon without playing Earth through. Unlike the other shortcuts this one has to give things, because nobody lasts a minute up there without them:
    the suit, the Starlark, a party of six at level 32, nets and tonics. It also puts the professor's greeting back, so the landing can be watched as often as wanted */
 G.designerMoon = function () {
