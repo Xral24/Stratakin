@@ -2129,7 +2129,8 @@ const R = (() => {
         }
         if (id === B.FENCE) { // a rail fence: a post, and two rails to each neighbouring fence or wall
           const sk = skyAt(lx, y + 1, lz); const wood = [0.5, 0.36, 0.2], rail = [0.56, 0.42, 0.24]; const gy = gnd(lx, y, lz);
-          op.box(lx + 0.4, gy - 0.1, lz + 0.4, lx + 0.6, gy + 1.05, lz + 0.6, wood, sk, false); op.blob(lx + 0.38, gy + 1.0, lz + 0.38, lx + 0.62, gy + 1.14, lz + 0.62, 0.4, wood, { sky: sk, n: 1 });
+          /* v344 (the flicker scan): a railing two fences high is two posts, and each ran a hand past its own block, the lower one up and the upper one down, so for that hand's height two posts of one wood shared a place under two lights. Where a fence stands on a fence the posts now meet at the joint, and only the top one wears the cap */
+          { const fB = get(lx, y - 1, lz) === B.FENCE, fA = get(lx, y + 1, lz) === B.FENCE; op.box(lx + 0.4, fB ? y : gy - 0.1, lz + 0.4, lx + 0.6, fA ? y + 1 : gy + 1.05, lz + 0.6, wood, sk, false); if (!fA) op.blob(lx + 0.38, gy + 1.05, lz + 0.38, lx + 0.62, gy + 1.19, lz + 0.62, 0.4, wood, { sky: sk, n: 1 }); /* the cap sits ON the post's top now: it began a finger below it, and its sides and the post's shared that finger's height */ }
           for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nb = get(lx + a, y, lz + b); if (!(nb === B.FENCE || isOpaque(nb))) continue;
             for (const ry of [0.38, 0.8]) { if (a) op.box(lx + 0.5 + Math.min(0, a * 0.5), gy + ry, lz + 0.44, lx + 0.5 + Math.max(0, a * 0.5), gy + ry + 0.1, lz + 0.56, rail, sk, false); else op.box(lx + 0.44, gy + ry, lz + 0.5 + Math.min(0, b * 0.5), lx + 0.56, gy + ry + 0.1, lz + 0.5 + Math.max(0, b * 0.5), rail, sk, false); } }
           continue;
@@ -2156,7 +2157,9 @@ const R = (() => {
           continue;
         }
         if (id === B.FOUNTAIN) { // a city fountain: a round basin of dressed stone, water in it, a column with an upper bowl, a jet, and the water falling back
-          const sk = skyAt(lx, y + 1, lz); const cx = lx + 0.5, cz = lz + 0.5; const stone = [0.6, 0.62, 0.66], dark = [0.46, 0.48, 0.52];
+          /* v344 (Dude: "Moon: glow, nothing Earth-like"): a Moon city's square had Earth's fountain in it, pale dressed stone with water jumping in the vacuum. On the Moon it is a fountain of LIGHT: the same basin, column and bowl in basalt,
+             and what rises from the spout and spills from the bowl is moonglow, into a pool of light. No water is drawn there at all */
+          const sk = skyAt(lx, y + 1, lz); const cx = lx + 0.5, cz = lz + 0.5; const stone = moonPods ? [0.25, 0.23, 0.28] : [0.6, 0.62, 0.66], dark = moonPods ? [0.16, 0.15, 0.19] : [0.46, 0.48, 0.52], jet = moonPods ? [0.78, 1.0, 0.5] : [0.78, 0.9, 0.98], spill = moonPods ? [0.7, 1.0, 0.48] : [0.74, 0.88, 0.98];
           const ring = (r, segs) => { const pts = []; for (let i = 0; i <= segs; i++) { const a = i / segs * 6.2832; pts.push([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r]); } return pts; };
           op.curMat = 14; const iF = op.ni;
           const rim = ring(2.3, 28); op.tube(rim.map(p => [p[0], y + 0.42, p[2]]), rim.map(() => [0.28, 0.3]), stone, { sky: sk, segs: 8, cap0: 'none', cap1: 'none' }); // the kerb
@@ -2165,8 +2168,11 @@ const R = (() => {
           op.tube([[cx, y + 1.75, cz], [cx, y + 1.95, cz], [cx, y + 2.0, cz]], [0.8, 0.85, 0.7], stone, { sky: sk, segs: 16, cap0: 'none', cap1: 'none' }); // the upper bowl
           op.tube([[cx, y + 2.0, cz], [cx, y + 2.1, cz], [cx, y + 2.5, cz]], [0.2, 0.14, 0.09], stone, { sky: sk, segs: 8, cap0: 'none', cap1: 'none' }); // the spout
           op.curMat = 0; solidOp('fountain:' + wx + ',' + y + ',' + wz, iF, op.ni, cx, y, cz); /* v342: the round kerb, the column and the bowl stop you where they are drawn (the square of blocks under the basin did, and still does) */
-          op.tube([[cx, y + 2.5, cz], [cx, y + 3.3, cz], [cx, y + 3.5, cz]], [0.07, 0.1, 0.16], [0.78, 0.9, 0.98], { sky: 1, segs: 6, cap0: 'none', cap1: 'round', emis: true }); // the jet
-          for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832 + 0.3; const r0 = 0.7, r1 = 1.9; const path = []; for (let i = 0; i <= 4; i++) { const t = i / 4; path.push([cx + Math.cos(a) * (r0 + (r1 - r0) * t), y + 2.0 - t * t * 1.45, cz + Math.sin(a) * (r0 + (r1 - r0) * t)]); } op.tube(path, [0.06, 0.05, 0.045, 0.04, 0.03], [0.74, 0.88, 0.98], { sky: 1, segs: 5, cap0: 'none', cap1: 'round', emis: true }); } // water spilling from the bowl
+          op.tube([[cx, y + 2.5, cz], [cx, y + 3.3, cz], [cx, y + 3.5, cz]], [0.07, 0.1, 0.16], jet, { sky: 1, segs: 6, cap0: 'none', cap1: 'round', emis: true }); // the jet
+          for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832 + 0.3; const r0 = 0.7, r1 = 1.9; const path = []; for (let i = 0; i <= 4; i++) { const t = i / 4; path.push([cx + Math.cos(a) * (r0 + (r1 - r0) * t), y + 2.0 - t * t * 1.45, cz + Math.sin(a) * (r0 + (r1 - r0) * t)]); } op.tube(path, [0.06, 0.05, 0.045, 0.04, 0.03], spill, { sky: 1, segs: 5, cap0: 'none', cap1: 'round', emis: true }); } // water spilling from the bowl
+          if (moonPods) { /* the pool of light in the basin and in the bowl: two glowing discs on the solid mesh (the water mesh would give them waves and a sky to mirror) */
+            for (const [yy, rr, nn] of [[y + 0.5, 2.2, 24], [y + 1.98, 0.72, 12]]) { const c0 = op.nv, gc = [0.5, 0.92, 0.5]; op.vert(cx, yy, cz, 0, 1, 0, gc[0], gc[1], gc[2], 1, true); for (let i = 0; i < nn; i++) { const a2 = i / nn * 6.2832; op.vert(cx + Math.cos(a2) * rr, yy, cz + Math.sin(a2) * rr, 0, 1, 0, gc[0] * 0.8, gc[1] * 0.8, gc[2] * 0.8, 1, true); } for (let i = 0; i < nn; i++) op.tri(c0, c0 + 1 + i, c0 + 1 + (i + 1) % nn); }
+            continue; }
           // the water surface in the basin, on the water mesh so it shimmers and reflects
           wa.curMat = 0; const wc = [0.1, 0, 0]; const N = 24; const c0 = wa.nv; wa.vert(cx, y + 0.5, cz, 0, 1, 0, wc[0], wc[1], wc[2], sk, false); for (let i = 0; i < N; i++) { const a = i / N * 6.2832; wa.vert(cx + Math.cos(a) * 2.2, y + 0.5, cz + Math.sin(a) * 2.2, 0, 1, 0, wc[0], wc[1], wc[2], sk, false); } for (let i = 0; i < N; i++) wa.tri(c0, c0 + 1 + i, c0 + 1 + (i + 1) % N);
           const b0 = wa.nv; wa.vert(cx, y + 1.98, cz, 0, 1, 0, 0, 0, 0, sk, false); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; wa.vert(cx + Math.cos(a) * 0.72, y + 1.98, cz + Math.sin(a) * 0.72, 0, 1, 0, 0, 0, 0, sk, false); } for (let i = 0; i < 12; i++) wa.tri(b0, b0 + 1 + i, b0 + 1 + (i + 1) % 12);
@@ -2282,8 +2288,11 @@ const R = (() => {
             const q = runX ? [[lx + t0, yAt(t0), lz], [lx + t0, yAt(t0), lz + 1], [lx + t1, yAt(t1), lz + 1], [lx + t1, yAt(t1), lz]] : [[lx, yAt(t0), lz + t0], [lx + 1, yAt(t0), lz + t0], [lx + 1, yAt(t1), lz + t1], [lx, yAt(t1), lz + t1]];
             op.quad(q, [c, c, c, c], [sk, sk, sk, sk], false, [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]]); op.quad([q[3], q[2], q[1], q[0]], [c, c, c, c], [sk * 0.7, sk * 0.7, sk * 0.7, sk * 0.7], false, [[0, -1, 0], [0, -1, 0], [0, -1, 0], [0, -1, 0]]); }
           for (let i = 0; i < 4; i++) { const t = (i + 0.5) / 4; const c = i % 2 ? c2 : c1; const yy = yAt(t); // the fringe along both long edges
-            if (runX) { for (const ez of [lz, lz + 1]) op.plate([[lx + t - 0.125, yy, ez], [lx + t + 0.125, yy, ez], [lx + t, yy - 0.16, ez]], 0.01, c, { sky: sk }); }
-            else { for (const ex of [lx, lx + 1]) op.plate([[ex, yy, lz + t - 0.125], [ex, yy, lz + t + 0.125], [ex, yy - 0.16, lz + t]], 0.01, c, { sky: sk }); } }
+            /* v344 (the flicker scan): the fringe hangs in the plane of the block's edge. Where that edge is against the shop's wall the fringe lay IN the wall's face, half a centimetre proud of it, and its cream and red
+               took turns with the boards behind from any distance. An edge against a wall, or against the next strip of the same awning, has no fringe: there is nothing to hang it from and nobody to see it */
+            const open = (da, db) => { const nb = get(lx + da, y, lz + db); return !isOpaque(nb) && nb !== B.AWNING; };
+            if (runX) { for (const [ez, dz] of [[lz, -1], [lz + 1, 1]]) if (open(0, dz)) op.plate([[lx + t - 0.125, yy, ez], [lx + t + 0.125, yy, ez], [lx + t, yy - 0.16, ez]], 0.01, c, { sky: sk }); }
+            else { for (const [ex, dx] of [[lx, -1], [lx + 1, 1]]) if (open(dx, 0)) op.plate([[ex, yy, lz + t - 0.125], [ex, yy, lz + t + 0.125], [ex, yy - 0.16, lz + t]], 0.01, c, { sky: sk }); } }
           continue;
         }
         if (id === B.BANNER) { // a banner hanging from the wall behind it: a pole bracketed out, cloth falling from it, a device in the middle
@@ -2413,7 +2422,7 @@ const R = (() => {
           const tip = !isP(get(lx, y + 1, lz)) && !isOpaque(get(lx, y + 1, lz)); const bark = [0.5, 0.36, 0.2]; const seed = wx * 3 + wz * 7;
           for (const t of [0.27, 0.73]) {
             const cx = ax === 'x' ? lx + t : lx + 0.5, cz = ax === 'x' ? lz + 0.5 : lz + t; const r = 0.23; const h0 = U.hash3(wx, t * 10, wz, 150);
-            const path = [[cx, y - 0.1, cz], [cx, y + (tip ? 0.86 : 1.0), cz]]; const rad = [r, r];
+            const path = [[cx, y - (isP(get(lx, y - 1, lz)) ? 0 : 0.1), cz], [cx, y + (tip ? 0.86 : 1.0), cz]]; const rad = [r, r]; /* v344 (the flicker scan): a post two blocks high is two tubes, and the upper began a hand below its own block, inside the top of the lower one: for that hand's height two skins of one post shared a place, each shaded its own way, and a band flickered round every post at the joint. On a palisade block the tube now starts at the joint */
             if (tip) { path.push([cx, y + 1.08 + h0 * 0.25, cz], [cx, y + 1.42 + h0 * 0.3, cz]); rad.push(r * 0.72, 0.01); }
             op.tube(path, rad, bark, { sky: sk, segs: 7, cap0: 'none', cap1: tip ? 'none' : 'none', shade: (p, nx, ny, nz, tt) => { const seg = Math.floor(Math.atan2(nx, nz) * 1.11 + 7); const k = U.hash3(seg, seed, Math.round(t * 10), 5); const m = (0.8 + k * 0.4) * (tt > 0.6 && tip ? 1.15 : 1); return [bark[0] * m, bark[1] * m, bark[2] * m]; } });
           }

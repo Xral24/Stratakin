@@ -1971,3 +1971,27 @@ He played all afternoon on the Moon and Halo and sent what he found as he found 
   - after the last changes (reef deck heights, the masts' square) only t-rigs was run again. The longer walks queued for this build were not run on it: reach on the Moon, Halo and Atlantis, villagers on Earth and the Moon, the reef's deck edges, the Skyroot climb, the Lost World sweep. They ran earlier in the day on the same collision code;
   - nothing was seen moving, or heard, on a real phone.
 - KNOWN AND LEFT: the Stormspire fort is still soft; camp folk, travellers, patrols and anything that flies do not ask the book; the town well on the Moon and Halo is Earth's (stone kerb, water, log posts, tiled roof) and should be the world's own; Moon and Halo trains were never seen at their stations; the glow against a big Kin on an upright screen.
+
+## v344 (24 Dec 2026, evening): a bridge I broke, the last flicker strips, and each world's own well
+
+- A FAULT OF MINE IN v343, MENDED: the Skyroot's rope bridges could not be crossed. v343 put the bridges' own ropes and sagging boards in the book of solid things and was sent out before the walk over them had been run (t-climb sat in the queue). Run an hour later on the build he had: he dropped a block into the first bridge and stuck there, 51 steps in. The bridges and the bark are SOFT again, as they were in v342 (sky.js): he walks on the blocks, 100 steps, across. He had v343 for about an hour. The city's spire stays solid. Rule for me: a thing is not made solid until someone has walked it, and "queued" is not "run".
+- THE LONG WALKS, run on the v343 build after it went out (the ones v343's log lists as not run):
+  - reach on the Moon (the Starwell, a hamlet, a town, a city): nobody out of reach; everything cut off is the hidden ledge round a pod's foot, which is the point;
+  - reach on Halo (a city, a town, a hamlet): nobody out of reach; cut off are roof and awning tops he could only get to by the huts' hidden steps;
+  - reach in Atlantis, r 64: 2,355 cells cut off, all inside what the city draws;
+  - villagers, 90 s in a freed town: Earth 33 people, 20 walking, none stuck, 0 steps inside a model; the Moon 34, 20, none, 0;
+  - a train at its platform: in the book, stops him, boarding still runs its 113 steps;
+  - reef: off a tent deck's edge and across the middle deck with no hitch;
+  - NOT run: the Lost World sweep (its browser was killed by another test of mine; to do).
+- THE LAST FLICKER STRIPS (the same-side overlaps the facing rule cannot settle). Earth's three towns: 121 square blocks in 50 kinds this morning, 11 in 13 now.
+  - Palisade: a post two blocks high is two tubes and the upper began a hand inside the lower, so a band flickered round every post at the joint (27). On a palisade block the tube starts at the joint.
+  - Fences: the same, for a railing two fences high; and the cap sat a finger down over the post's top. Posts meet at the joint, the cap sits on top.
+  - Awnings: the fringe hangs in the plane of the block's edge, so against the shop's wall it lay in the wall's own face, 5 mm proud. No fringe on an edge that is against a wall or the next strip of the same awning.
+  - Left: the round ends of stacked logs (same colour, nothing to see), window-box leaves 5 mm over their soil (4), one roof corner.
+- EACH WORLD'S OWN WELL AND FOUNTAIN ("Moon: glow, nothing Earth-like"). The town well was Earth's everywhere: dressed stone, water, log posts, a red tiled roof, in a town of glass pods with no air. Seen in the Moon's own freeing film.
+  - The Moon: a LIGHT WELL. A basalt kerb round a bulb of moonglow, one of the town's own lamp posts each side, no roof.
+  - Halo: a CISTERN. Sandstone kerb and posts, an iron lid, the town's whitewashed roof, a ring shard standing on the lid for its light.
+  - A Moon city's fountain is a FOUNTAIN OF LIGHT: the same basin, column and bowl in basalt on a basalt floor, the jet and the spill are moonglow, the pool is light. No water is drawn. Halo's cities keep the stone fountain for now.
+  - Stills: docs/trial/wells_and_fountain_v344.jpg. A game already begun keeps the well it has in towns already visited (the plan is laid when a town is first come to).
+- CHECKED on the built file: the bridge walk (across, twice), t-zfight on Earth (figures above, no errors), the wells and the fountain as stills on an upright screen, the story start (t-link).
+- NOT CHECKED: the opening's lines during the wait (t-introcast is written, not yet run); the reef and the other worlds were not scanned again after the awning, fence and palisade changes; nothing on a real phone.

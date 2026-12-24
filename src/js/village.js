@@ -435,16 +435,25 @@ const Village = (() => {
     // the square: a fountain in the cities, the Fusion Table to one side
     const stalls = [];
     if (city) {
-      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { push(vx + a, vy - 1, vz + b, B.MASONRY); if (Math.hypot(a, b) <= 2.5) push(vx + a, vy, vz + b, (a || b) ? B.BASIN : B.FOUNTAIN); }
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { push(vx + a, vy - 1, vz + b, M.pod ? M.plazaEdge : B.MASONRY /* v344: on the Moon the fountain is light in basalt (render.js), and stands on basalt, not on Earth's dressed stone */); if (Math.hypot(a, b) <= 2.5) push(vx + a, vy, vz + b, (a || b) ? B.BASIN : B.FOUNTAIN); }
       push(vx + 5, vy, vz - 5, B.FUSION);
     } else {
       push(vx, vy, vz, B.FUSION); if (M.houses) push(vx + 3, vy, vz - 6, B.SIGNPOST);
       // the town well, off to one side of the square: a stone kerb round the water, two posts and a little tiled roof
       const wx0 = vx - 4, wz0 = vz + 4;
+      /* v344 (Dude: "Moon: glow, nothing Earth-like", and of the ground, "on Halo there should be its own equivalent"; seen in the Moon's own freeing film: a well of dressed stone and water with log posts and a red tiled roof, in a town of glass pods on a world with no air and no trees).
+         Each world has its own. THE MOON: a light well. A kerb of basalt round a bulb of moonglow where the water would be, and one of the town's own lamp posts at each side of it. No roof: there is no weather.
+         HALO: a cistern. Sandstone kerb, an iron lid where open water would foul with dust, sandstone posts, the whitewashed roof the town's houses have and a ring shard for its light. */
+      if (M.pod) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { push(wx0 + a, vy - 1, wz0 + b, M.plazaEdge); push(wx0 + a, vy, wz0 + b, (a || b) ? B.BASALT : B.MOONGLOW); }
+        for (const a of [-1, 1]) { for (let y = vy + 1; y <= vy + 2; y++) push(wx0 + a, y, wz0, B.BASALT); push(wx0 + a, vy + 3, wz0, B.MOONGLOW); } }
+      else if (M.hut) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { push(wx0 + a, vy - 1, wz0 + b, M.plazaEdge); push(wx0 + a, vy, wz0 + b, (a || b) ? B.HALOWALL : B.IRONWALL); }
+        for (const a of [-1, 1]) for (let y = vy + 1; y <= vy + 2; y++) push(wx0 + a, y, wz0, B.HALOWALL);
+        for (let b = -1; b <= 1; b++) { push(wx0 - 1, vy + 3, wz0 + b, B.SALTROOF); push(wx0, vy + 4, wz0 + b, B.SALTROOF); push(wx0 + 1, vy + 3, wz0 + b, B.SALTROOF); } push(wx0, vy + 1, wz0, B.RINGSHARD); /* standing on the lid with open air over it, so it is drawn as the cluster of crystals it is in the open and not as a cube */ }
+      else {
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { push(wx0 + a, vy - 1, wz0 + b, M.plazaEdge); push(wx0 + a, vy, wz0 + b, (a || b) ? B.MASONRY : B.WATER); }
       for (const a of [-1, 1]) for (let y = vy + 1; y <= vy + 2; y++) push(wx0 + a, y, wz0, B.LOG);
       { const WR = M.west ? B.PLANKS : B.TILES; for (let b = -1; b <= 1; b++) { push(wx0 - 1, vy + 3, wz0 + b, WR); push(wx0, vy + 4, wz0 + b, WR); push(wx0 + 1, vy + 3, wz0 + b, WR); } }
-      push(wx0, vy + 3, wz0, B.BEAM); // the windlass beam under the ridge
+      push(wx0, vy + 3, wz0, B.BEAM); } // the windlass beam under the ridge
       // market stalls on the square, in the hamlets and the towns: two posts, a counter with what is for sale on it, an awning, and somebody behind it. The first village has none: it is the small one
       if (!v.starter) for (const [k, sx, sz, fx, fz] of (v.size === 'town' ? [['stall_fruit', 4, -5, 0, 1], ['stall_tackle', -4, -5, 0, 1], ['stall_sundry', 5, 4, -1, 0]] : [['stall_fruit', 4, -5, 0, 1], ['stall_tackle', -4, -5, 0, 1]])) { const x = vx + sx, z = vz + sz, ax = Math.abs(fz), az = Math.abs(fx); // (fx, fz): the way it faces; (ax, az): along the counter
         for (const a of [-1, 1]) { push(x + ax * a, vy, z + az * a, M.post); push(x + ax * a, vy + 1, z + az * a, M.post); }
