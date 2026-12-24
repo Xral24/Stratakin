@@ -30367,12 +30367,13 @@ const Buddy = (() => {
   /* in how many of nine places (over you, and two blocks out each way and cornerwise) is the air clear from your feet to eight blocks above them. Out to the side the ground may be a step or two higher: the air is asked for from there up.
      Over you, a roof that is a model and not blocks counts too */
   const SKY9 = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, 2], [2, -2], [-2, -2]];
-  /* returns [clear of everything, clear of everything but leaves]: the first is "open sky", the second tells a ROOF (rock, planks, a model) from a tree */
-  function skyOver(p) { const w = G.world, f = Math.floor(p.y + 0.1); let n = 0, nRoof = 0; const pass = (b) => clearB(b) || isLeaf(b);
-    for (const [dx, dz] of SKY9) { const bx = Math.floor(p.x + dx), bz = Math.floor(p.z + dz); let y = f; if (dx || dz) { let up = 0; while (up < 3 && !pass(w.getBlock(bx, y, bz))) { y++; up++; } if (up >= 3) continue; /* a wall there */ }
+  /* returns [clear of everything, clear of everything but leaves, how many of the nine are places at all]: the first is "open sky", the second tells a ROOF (rock, planks, a model) from a tree, and the third
+     leaves the house beside you out of it: a wall next to him is not sky he is missing (v348: counted as missing, a flier went six times in two minutes round a hamlet's houses) */
+  function skyOver(p) { const w = G.world, f = Math.floor(p.y + 0.1); let n = 0, nRoof = 0, places = 0; const pass = (b) => clearB(b) || isLeaf(b);
+    for (const [dx, dz] of SKY9) { const bx = Math.floor(p.x + dx), bz = Math.floor(p.z + dz); let y = f; if (dx || dz) { let up = 0; while (up < 3 && !pass(w.getBlock(bx, y, bz))) { y++; up++; } if (up >= 3) continue; /* a wall there: not a place to have sky over */ } places++;
       let ok = true, okRoof = true; for (; y < f + AIR_UP; y++) { const b = w.getBlock(bx, y, bz); if (!clearB(b)) { ok = false; if (!isLeaf(b)) { okRoof = false; break; } } }
       if (okRoof && !dx && !dz && typeof Solids !== 'undefined' && (Solids.at(w, p.x, p.y + 2.6, p.z, 0.3, 1.2, 0) || Solids.at(w, p.x, p.y + 5, p.z, 0.3, 1.2, 0))) ok = okRoof = false; if (ok) n++; if (okRoof) nRoof++; }
-    return [n, nRoof]; }
+    return [n, nRoof, places]; }
   function spot(p) { const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); const back = -0.3, side = 1.6 + (e.model.radius || 0.6) * e.scale, first = { x: p.x + sy * back + cy * side, z: p.z + cy * back - sy * side };
     if (e.flying) { /* v347: in the air too, a place with nothing in it: at your right hand, your left, behind you; at your own height for choice, over something low if it must */ const cands = [[back, side], [-0.3, -side], [-side, 0], [-0.3, side * 0.6], [-0.3, -side * 0.6], [-1.3, 0], [-2.1, 0]].map(([b, sd]) => ({ x: p.x + sy * b + cy * sd, z: p.z + cy * b - sy * sd }));
       for (const c of cands) { const fb = flyBase(c.x, c.z, p); if (fb != null && fb <= p.y + 1.05) return c; } for (const c of cands) if (flyBase(c.x, c.z, p) != null) return c; return first; }
@@ -30382,7 +30383,10 @@ const Buddy = (() => {
   /* ---- v343: it goes round things, as you do. It used to make straight for its place at your side through whatever stood between: a wall, a hut, a mast, the corner of a house. Now every step asks first.
      footing: where it would stand at (x, z) coming from height y0. No more than a step up and any way down; a wall of blocks, no room for its head, or a model in the way (unless it is in one already, and must be let out) is null ---- */
   const bodyR = () => Math.min(0.45, Math.max(0.22, (e.model.radius || 0.5) * e.scale * 0.5)), bodyH = () => Math.min(1.7, Math.max(0.5, (e.model.height || 1) * e.scale));
-  function column(x, z, y0) { const w = G.world, bx = Math.floor(x), bz = Math.floor(z), g = w.groundY(bx, bz, Math.floor(y0 + 1.15)) + 1; if (g - y0 > 1.15 || g < 2) return null; if (typeof Solids !== 'undefined' && Solids.isGhost && Solids.isGhost(w, bx, g - 1, bz)) return null; /* the hidden shell of a hut is nothing to stand on */ if (isSolid(w.getBlock(bx, g, bz)) || (bodyH() > 1.3 && isSolid(w.getBlock(bx, g + 1, bz)))) return null; return g; }
+  /* v348: where the ground is looked for from. With something AT ITS FEET in that column (a step, a kerb, a wall) it is looked for from a step up, as before. With NOTHING at its feet there the ground is under it, and whatever
+     hangs overhead is not ground: a Kin that had hopped onto a flower box under a stall's awning found every column round it "blocked" by the awning at its own head height, could not get down, and was set down beside
+     him again a second later (t-setdown: both of the set-downs in a 39 second walk round the first village were that) */
+  function column(x, z, y0) { const w = G.world, bx = Math.floor(x), bz = Math.floor(z), f = Math.floor(y0 + 0.05), g = w.groundY(bx, bz, isSolid(w.getBlock(bx, f, bz)) ? Math.floor(y0 + 1.15) : f) + 1; if (g - y0 > 1.15 || g < 2) return null; if (typeof Solids !== 'undefined' && Solids.isGhost && Solids.isGhost(w, bx, g - 1, bz)) return null; /* the hidden shell of a hut is nothing to stand on */ if (isSolid(w.getBlock(bx, g, bz)) || (bodyH() > 1.3 && isSolid(w.getBlock(bx, g + 1, bz)))) return null; return g; }
   function footing(x, z, y0, strict) { const w = G.world, g = column(x, z, y0); if (g == null) return null; for (const [ax, az] of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]]) if (column(x + ax, z + az, y0) == null) return null; /* its middle a hand clear of any wall */
     const r = bodyR(), h = bodyH(), lo = Math.min(0.35, h * 0.3), y = R.standY(w, x, z, g, Math.min(0.5, (e.model.radius || 0.5) * e.scale * 0.6));
     if (typeof Solids !== 'undefined' && Solids.at(w, x, y, z, r, h, lo) && (strict || !Solids.at(w, e.x, e.y, e.z, r, h, lo))) return null; return y; } /* strict: for somewhere to be set down, where being in a model already is no excuse */
@@ -30461,10 +30465,10 @@ const Buddy = (() => {
   function roomRule(dt, p, k) { if (!ruleOn) { noRoom = false; return true; } roomChk -= dt;
     if (e.flying) { /* v347: the air it needs (see A KIN THAT FLIES NEEDS AIR). Asked whether your feet are on the ground or not: it is in the air either way */
       if (roomChk <= 0) { roomChk = 0.2; const a = airAcross(p), sky = skyOver(p), sk = sky[0]; lastRoom = a; lastSky = sk;
-        /* SHUT IN (walls under five across, or a ROOF over him: rock, planks or a model overhead in all but two of the nine places): a tunnel, a room, a doorway. Gone in six tenths of a second.
-           UNDER THE TREES (the sky clear in four of nine or fewer, leaves counted) is slower: two seconds of it without a break, so it does not come and go under every other tree in open woodland;
-           in thick forest it goes and stays gone. OPEN is six across and seven of nine clear, for two seconds */
-        const shut = a < ROOM_OUT || sky[1] <= 2, under = shut || sk <= 4, open = a >= ROOM_IN && sk >= 7; tightT = shut ? tightT + 0.2 : 0; softT = under ? softT + 0.2 : 0; roomyT = open ? roomyT + 0.2 : 0;
+        /* Of the nine places, those that are not walls. SHUT IN (walls under five across, or a ROOF, rock or planks or a model, over more than seven in ten of them): a tunnel, a room, a doorway. Gone in six tenths of a second.
+           UNDER THE TREES (the sky clear over half of them or fewer, leaves counted) is slower: two seconds of it without a break, so it does not come and go under every other tree in open woodland;
+           in thick forest it goes and stays gone. OPEN is six across and the sky clear over three quarters of them, for two seconds */
+        const pl = Math.max(1, sky[2]), shut = a < ROOM_OUT || sky[1] <= pl * 0.3, under = shut || sk <= pl * 0.5, open = a >= ROOM_IN && pl >= 3 && sk >= pl * 0.75; tightT = shut ? tightT + 0.2 : 0; softT = under ? softT + 0.2 : 0; roomyT = open ? roomyT + 0.2 : 0;
         if (!noRoom && (tightT >= 0.55 || softT >= 1.95)) sendBack(k, 'air'); else if (noRoom && roomyT >= 1.95) { noRoom = false; setDowns.length = 0; tightT = 0; softT = 0; cameOut = true; } }
       return !noRoom; }
     if (roomChk <= 0 && p.onGround && !p.inWater) { roomChk = 0.2; const w = lastRoom = roomAcross(p); tightT = w < ROOM_OUT ? tightT + 0.2 : 0; roomyT = w >= ROOM_IN ? roomyT + 0.2 : 0;
@@ -30495,7 +30499,7 @@ const Buddy = (() => {
       const sp = Math.min(d, Math.max(3.2 * lag, pv * 1.15 * lag) * (d > 4 && lag >= 1 ? 1.6 : 1) * dt);
       if (e.flying) { let went = false; for (const da of [0, 0.7, -0.7, 1.35, -1.35]) { const c = Math.cos(da), sn = Math.sin(da), vx = (dx * c - dz * sn) / d, vz = (dx * sn + dz * c) / d; const nb = flyBase(e.x + vx * (sp + 0.15), e.z + vz * (sp + 0.15), p); if (nb == null || nb - e.y > 2.4) continue; e.x += vx * sp; e.z += vz * sp; went = true; break; } /* v347: it flies round things or over them, not through them */
         stuckT = went ? Math.max(0, stuckT - dt * 0.5) : stuckT + dt; if (stuckT > 1.0 && d > 3.2) { if (setDownAgain(k)) return; place(p, true); return; } }
-      else { let went = false; for (const da of [0, 0.7, -0.7, 1.35, -1.35]) { const c = Math.cos(da), sn = Math.sin(da), vx = (dx * c - dz * sn) / d, vz = (dx * sn + dz * c) / d; if (landing(e.x + vx * (sp + 0.12), e.z + vz * (sp + 0.12), e.y) == null) continue; e.x += vx * sp; e.z += vz * sp; went = true; break; }
+      else { let went = false; for (const da of [0, 0.7, -0.7, 1.35, -1.35]) { const c = Math.cos(da), sn = Math.sin(da), vx = (dx * c - dz * sn) / d, vz = (dx * sn + dz * c) / d; const g2 = landing(e.x + vx * (sp + 0.12), e.z + vz * (sp + 0.12), e.y); if (g2 == null || (g2 > e.y + 0.3 && g2 > p.y + 1.6)) continue; /* v348: nor does it climb up onto what is higher than you are (a stall, a well's roof, a wall top): it was seen three blocks over his head in two towns */ e.x += vx * sp; e.z += vz * sp; went = true; break; }
         stuckT = went ? Math.max(0, stuckT - dt * 0.5) : stuckT + dt; if (stuckT > 1.0 && (d > 3.2 || Math.abs(p.y - e.y) > 1.5)) { if (setDownAgain(k)) return; place(p, true); return; } /* no way round that it can find: it turns up at your side again, as it does when you have left it far behind */ }
       const ty = Math.atan2(dx, dz); let dy = ty - e.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; e.yaw += dy * Math.min(1, dt * 8);
     } else { const ty = Math.atan2(p.x - e.x, p.z - e.z); let dy = ty - e.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; e.yaw += dy * Math.min(1, dt * 3); }
@@ -30534,7 +30538,7 @@ const Buddy = (() => {
     feel('joy', 3.5, lv === 2 ? '♥' : lv === 1 ? '♪' : null, lv === 2 ? '#ff7a9a' : '#ffe27a');
     UI.toast(`${KIN.name(k)}, Lv ${KIN.lv(k)} · ${hp}% health. A ${tp} one: it ${PET[tp][lv]}. ${k.bonded ? 'Bonded to you, for good' : BONDS[bd < 0.15 ? 0 : bd < 0.5 ? 1 : bd < 0.9 ? 2 : 3]}.`);
   }
-  return { init, update, entities, pick, tap, current, hurt, rally, get entity() { return e; }, get noRoom() { return noRoom; }, _air: (p) => (e ? [airAcross(p || G.player), skyOver(p || G.player)[0], skyOver(p || G.player)[1]] : null), _rule: (on) => { ruleOn = !!on; }, _room: (p) => (e ? roomAcross(p || G.player) : null), _lines: (p) => (e ? [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7071, 0.7071], [-0.7071, -0.7071], [0.7071, -0.7071], [-0.7071, 0.7071]].map(([ux, uz]) => reach(p || G.player, ux, uz)) : null) };
+  return { init, update, entities, pick, tap, current, hurt, rally, get entity() { return e; }, get noRoom() { return noRoom; }, _air: (p) => (e ? [airAcross(p || G.player)].concat(skyOver(p || G.player)) : null), _rule: (on) => { ruleOn = !!on; }, _room: (p) => (e ? roomAcross(p || G.player) : null), _lines: (p) => (e ? [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7071, 0.7071], [-0.7071, -0.7071], [0.7071, -0.7071], [-0.7071, 0.7071]].map(([ux, uz]) => reach(p || G.player, ux, uz)) : null) };
 })();
 
 </script>
