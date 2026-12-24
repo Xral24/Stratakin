@@ -21,10 +21,12 @@ const Harvest = (() => {
   function landIn(v) { const w = G.world, r = (v.R || 16) + 40; for (let x = v.x - r; x <= v.x + r; x += CH) for (let z = v.z - r; z <= v.z + r; z += CH) if (!w.chunks.get(Math.floor(x / CH) + ',' + Math.floor(z / CH))) return false; return true; }
   /* a ring of them outside the wall, each on ground that is level and has nothing built on it */
   function lay(v) { const w = G.world, HT = (x, z) => w.colInfo(x, z).h /* the land as the world makes it, so a town's bowls can be placed before you have walked all the way round it */, out = [], wr = Math.max(v.R || 16, (Village.wallRadiusOf && Village.wallRadiusOf(v)) || 0), want = (v.R || 16) > 30 ? 6 : (v.R || 16) > 20 ? 4 : 3, a0 = U.hash3(Math.round(v.x), 9, Math.round(v.z), w.seed + 77) * 6.283, moon = G.worldId === 'moon', rad = moon ? 4 : 2;
-    for (let i = 0; i < 40 && out.length < want; i++) { const a = a0 + i * 0.83, dist = wr + 13 + (i % 4) * 6 + (i >= 20 ? 3 : 0), x = Math.round(v.x + Math.sin(a) * dist), z = Math.round(v.z + Math.cos(a) * dist), g = HT(x, z); let ok = g > 2 && Math.abs(g - (v.y || g)) < 9 && !(w.preset.brine && g < w.preset.brineLevel + 1);
+    /* v343: a town's wall is a SQUARE of half-side wr (Village ringCols), and these were laid on a circle. Towards a corner of the square a circle thirteen out from the middle of a side is INSIDE the wall:
+       a mast stood on a hut at the edge of Great Amberspire, one on the very corner of Ringridge's wall and two against Hazewell's (t-rigs, t-rigs3). The ring is now the square's own shape, the same distance out all the way round */
+    for (let i = 0; i < 40 && out.length < want; i++) { const a = a0 + i * 0.83, dist = (wr + 13 + (i % 4) * 6 + (i >= 20 ? 3 : 0)) / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))), x = Math.round(v.x + Math.sin(a) * dist), z = Math.round(v.z + Math.cos(a) * dist), g = HT(x, z); let ok = g > 2 && Math.abs(g - (v.y || g)) < 9 && !(w.preset.brine && g < w.preset.brineLevel + 1);
       for (let dx = -rad; dx <= rad && ok; dx += 2) for (let dz = -rad; dz <= rad && ok; dz += 2) { const X = x + dx, Z = z + dz, gg = HT(X, Z); if (Math.abs(gg - g) > (i >= 14 ? 2 : 1) || (w.trackAt && w.trackAt(X, Z)) || (w.trailWear && w.trailWear(X, Z) > 0.3)) ok = false; }
       if (ok) for (const o of [typeof Arena !== 'undefined' && Arena.site && Arena.site(), typeof Garrison !== 'undefined' && Garrison.site && Garrison.site()]) if (o && Math.hypot(o.x - x, o.z - z) < 62) ok = false;
-      if (ok && out.some(o => Math.hypot(o.x - x, o.z - z) < 12)) ok = false; if (!ok) continue;
+      if (ok && out.some(o => Math.hypot(o.x - x, o.z - z) < 12)) ok = false; if (ok && Village.builtNear && Village.builtNear(x + 0.5, z + 0.5, rad + 4.5)) ok = false; /* v343: never on a hut, a pod or anything else the town has stood up out here */ if (!ok) continue;
       out.push({ x: x + 0.5, z: z + 0.5, y: g + 1, v, key: G.worldId + ':' + x + ',' + z, yaw: U.hash3(x, 2, z, 5) * 6.283, sc: 0.88 + U.hash3(x, 3, z, 5) * 0.3 }); }
     return out; }
   function keeperTalk(n, v) { const k = K(), moon = G.worldId === 'moon'; G.talkNpc = n;
@@ -88,7 +90,7 @@ const Harvest = (() => {
     carrierTick(dt, p);
     tick -= dt; if (tick > 0) return; tick = 1.2; live = [];
     for (const v of (Village.townList ? Village.townList() : [])) { const d = Math.hypot(v.x - p.x, v.z - p.z), R = v.R || 16; if (d > R + 110) { const n = keepers.get(v.id); if (n) { Village.dropLoose(n); keepers.delete(v.id); } continue; }
-      let L = sites.get(v.id); if (!L) { if (d > R + 80) continue; L = lay(v); sites.set(v.id, L); }
+      let L = sites.get(v.id); if (!L) { if (d > R + 125) continue; /* (v343: further out than it was, because a mast off a corner of the square now stands up to 120 from the middle, and it must be there before he is) */ L = lay(v); sites.set(v.id, L); }
       for (const s of L) live.push(s); if (L.length) { keeperFor(v, L[0]); carrierFor(v, L); } } }
   /* ---- how they look ---- */
   const ring = (mb, y, r, t, col, o) => { const pts = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * 6.2832; pts.push([Math.cos(a) * r, y, Math.sin(a) * r]); } mb.tube(pts, pts.map(() => t), col, Object.assign({ segs: 6, cap0: 'none', cap1: 'none' }, o || {})); };

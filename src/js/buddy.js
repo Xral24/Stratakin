@@ -85,9 +85,23 @@ const Buddy = (() => {
       mesh: R.entityMesh(KIN.meshKey(k.sp, k.stage) + KIN.wearKey(k.wear), (mb) => KIN.buildMesh(mb, m)) };
     key = k.id || k; wearSeen = KIN.wearKey(k.wear); place(p, true);
   }
-  function spot(p) { const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); const back = -0.3, side = 1.6 + (e.model.radius || 0.6) * e.scale; return { x: p.x + sy * back + cy * side, z: p.z + cy * back - sy * side }; }
+  function spot(p) { const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); const back = -0.3, side = 1.6 + (e.model.radius || 0.6) * e.scale, first = { x: p.x + sy * back + cy * side, z: p.z + cy * back - sy * side };
+    if (e.flying || !p.onGround || footing(first.x, first.z, p.y + 0.05, true) != null) return first; /* v343: its place is at your right hand; with a wall there, at your left, or behind you */
+    for (const [b, sd] of [[-0.3, -side], [-side, 0], [-0.3, side * 0.6], [-0.3, -side * 0.6]]) { const x = p.x + sy * b + cy * sd, z = p.z + cy * b - sy * sd; if (footing(x, z, p.y + 0.05, true) != null) return { x, z }; } return first; }
   function ground(x, z, fromY) { const w = G.world; const y = w.groundY(Math.floor(x), Math.floor(z), Math.floor(fromY) + 3); if (y == null) return fromY; return R.standY(w, x, z, y + 1, e ? Math.min(0.5, (e.model.radius || 0.5) * e.scale * 0.6) : 0.3); } // on the drawn slope, not the block grid, so it never sinks into a rise
-  function place(p, snap) { const s = spot(p); e.x = s.x; e.z = s.z; e.y = e.flying ? p.y + 1.2 : ground(s.x, s.z, p.y); gy = e.y; }
+  /* ---- v343: it goes round things, as you do. It used to make straight for its place at your side through whatever stood between: a wall, a hut, a mast, the corner of a house. Now every step asks first.
+     footing: where it would stand at (x, z) coming from height y0. No more than a step up and any way down; a wall of blocks, no room for its head, or a model in the way (unless it is in one already, and must be let out) is null ---- */
+  const bodyR = () => Math.min(0.45, Math.max(0.22, (e.model.radius || 0.5) * e.scale * 0.5)), bodyH = () => Math.min(1.7, Math.max(0.5, (e.model.height || 1) * e.scale));
+  function column(x, z, y0) { const w = G.world, bx = Math.floor(x), bz = Math.floor(z), g = w.groundY(bx, bz, Math.floor(y0 + 1.15)) + 1; if (g - y0 > 1.15 || g < 2) return null; if (typeof Solids !== 'undefined' && Solids.isGhost && Solids.isGhost(w, bx, g - 1, bz)) return null; /* the hidden shell of a hut is nothing to stand on */ if (isSolid(w.getBlock(bx, g, bz)) || (bodyH() > 1.3 && isSolid(w.getBlock(bx, g + 1, bz)))) return null; return g; }
+  function footing(x, z, y0, strict) { const w = G.world, g = column(x, z, y0); if (g == null) return null; for (const [ax, az] of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]]) if (column(x + ax, z + az, y0) == null) return null; /* its middle a hand clear of any wall */
+    const r = bodyR(), h = bodyH(), lo = Math.min(0.35, h * 0.3), y = R.standY(w, x, z, g, Math.min(0.5, (e.model.radius || 0.5) * e.scale * 0.6));
+    if (typeof Solids !== 'undefined' && Solids.at(w, x, y, z, r, h, lo) && (strict || !Solids.at(w, e.x, e.y, e.z, r, h, lo))) return null; return y; } /* strict: for somewhere to be set down, where being in a model already is no excuse */
+  let stuckT = 0;
+  /* set down beside you: at your side if there is room there, otherwise wherever round you there is, on your own level. Never on the roof over your head or inside the wall beside you */
+  function place(p, snap) { if (e.flying) { const s = spot(p); e.x = s.x; e.z = s.z; e.y = p.y + 1.2; gy = e.y; return; } stuckT = 0;
+    const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), side = 1.6 + (e.model.radius || 0.6) * e.scale;
+    for (const [b, sd] of [[-0.3, side], [-0.3, -side], [-side, 0], [-0.3, side * 0.6], [-0.3, -side * 0.6], [-side * 0.6, 0], [side, 0], [0, 0]]) { const x = p.x + sy * b + cy * sd, z = p.z + cy * b - sy * sd, g = footing(x, z, p.y + 0.05, true); if (g == null || Math.abs(g - p.y) > 1.6) continue; e.x = x; e.z = z; e.y = g; gy = g; return; }
+    const s = spot(p); e.x = s.x; e.z = s.z; e.y = ground(s.x, s.z, p.y); gy = e.y; }
   // ---- its heart. The Kin at your shoulder is somebody: it has a temper it was born with and a bond with you that grows from walking together, winning together, being looked after and being made a fuss of.
   // What it feels shows in its face and in a small mark over its head, and how it shows it depends on the temper
   const TEMPERS = ['steady', 'shy', 'cross', 'bright', 'drowsy'];
@@ -139,10 +153,12 @@ const Buddy = (() => {
       const tq = temper(k), bq = k.bond || 0, lag = tq === 'drowsy' ? (bq < 0.15 ? 0.5 : bq < 0.5 ? 0.72 : 1) : tq === 'bright' ? 1.15 : 1;
       if (lag < 1 && d > 7 && !lagTold) { lagTold = 40; emote('z', '#bcd0ff'); } if (lagTold > 0) lagTold -= dt;
       const sp = Math.min(d, Math.max(3.2 * lag, pv * 1.15 * lag) * (d > 4 && lag >= 1 ? 1.6 : 1) * dt);
-      e.x += dx / d * sp; e.z += dz / d * sp;
+      if (e.flying) { e.x += dx / d * sp; e.z += dz / d * sp; }
+      else { let went = false; for (const da of [0, 0.7, -0.7, 1.35, -1.35]) { const c = Math.cos(da), sn = Math.sin(da), vx = (dx * c - dz * sn) / d, vz = (dx * sn + dz * c) / d; if (footing(e.x + vx * (sp + 0.12), e.z + vz * (sp + 0.12), e.y) == null) continue; e.x += vx * sp; e.z += vz * sp; went = true; break; }
+        stuckT = went ? Math.max(0, stuckT - dt * 0.5) : stuckT + dt; if (stuckT > 1.0 && (d > 3.2 || Math.abs(p.y - e.y) > 1.5)) { place(p, true); return; } /* no way round that it can find: it turns up at your side again, as it does when you have left it far behind */ }
       const ty = Math.atan2(dx, dz); let dy = ty - e.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; e.yaw += dy * Math.min(1, dt * 8);
     } else { const ty = Math.atan2(p.x - e.x, p.z - e.z); let dy = ty - e.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; e.yaw += dy * Math.min(1, dt * 3); }
-    gyT -= dt; if (gyT <= 0 || !e.flying) { gyT = 0.15; gy = e.flying ? p.y + 1.3 + Math.sin(e.bob * 1.4) * 0.25 : ground(e.x, e.z, Math.max(p.y, e.y)); }
+    gyT -= dt; if (gyT <= 0 || !e.flying) { gyT = 0.15; gy = e.flying ? p.y + 1.3 + Math.sin(e.bob * 1.4) * 0.25 : (() => { const f = footing(e.x, e.z, e.y); return f != null ? f : ground(e.x, e.z, Math.max(p.y, e.y)); })(); } /* (v343: from where it is, so a ceiling three blocks over it is not ground to stand on) */
     if (!e.flying && gy > e.y) e.y = gy; // a step up is taken at once: on bare rock there is no grass to hide a foot sunk in the ground
     else e.y += (gy - e.y) * Math.min(1, dt * (e.flying ? 3 : 10));
     if (hopT > 0) { hopT -= dt; e.hover = (e.model.hover || 0) + Math.abs(Math.sin(hopT * 9)) * 0.5; } else e.hover = (e.model.hover || 0) * (1 - sneakK * 0.6) + (e.flying ? Math.sin(e.bob * 2) * 0.08 * (1 - sneakK) : 0) - sneakK * 0.16 * (e.model.height || 1) * e.scale * (e.flying ? 0 : 1);

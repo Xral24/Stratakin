@@ -163,7 +163,7 @@ const HOTBAR_ORDER = ['torch', 'warmask', 'bandana', 'snare', 'snare2', 'snare_s
      mesh: a model, or a shape the land's mesher drew, as its own triangles (see below)
    Kept per chunk so that asking costs nothing where there is none, and in a book of its own for each world. The rule and the tests that keep it are in FABLE-BRIEF.md, "What is drawn stops you". ---- */
 const Solids = (() => { let stamp = 0; const books = new WeakMap(); /* one book of solid things per world: going to the Moon and back loses nothing, and nothing of the Moon's stops you on Earth */
-  const book = (w, make) => { let k = books.get(w); if (!k && make) { k = { cells: new Map(), all: [], ids: new Set(), owned: new Map(), live: new Map(), frameNo: 0 }; books.set(w, k); } return k || null; };
+  const book = (w, make) => { let k = books.get(w); if (!k && make) { k = { cells: new Map(), all: [], ids: new Set(), owned: new Map(), live: new Map(), frameNo: 0, ghosts: new Set(), ghostOwned: new Map() }; books.set(w, k); } return k || null; };
   const wd = (d) => U.mod(d + WORLD_W / 2, WORLD_W) - WORLD_W / 2, key = (cx, cz) => U.mod(cx, WORLD_W / CH) * 65536 + U.mod(cz, WORLD_W / CH);
   function reset(w) { if (w) books.delete(w); }
   const span = (s, f) => { const R = (s.t === 'ring' ? s.r1 : s.r) + 1; for (let cx = Math.floor((s.x - R) / CH); cx <= Math.floor((s.x + R) / CH); cx++) for (let cz = Math.floor((s.z - R) / CH); cz <= Math.floor((s.z + R) / CH); cz++) f(key(cx, cz)); };
@@ -171,7 +171,13 @@ const Solids = (() => { let stamp = 0; const books = new WeakMap(); /* one book 
   function add(w, s, forGood) { if (!w) return; const k = book(w, true); if (s.id) { if (k.ids.has(s.id)) return; k.ids.add(s.id); } k.all.push(s); span(s, (c) => { let L = k.cells.get(c); if (!L) k.cells.set(c, L = []); L.push(s); }); if (owner != null && !forGood) { let O = k.owned.get(owner); if (!O) k.owned.set(owner, O = []); O.push(s); } } /* forGood: said by somebody who will not say it again (the Starwell's wall), whoever happens to be building at the time */
   function remove(w, s) { const k = book(w); if (!k) return; if (s.id) k.ids.delete(s.id); const i = k.all.indexOf(s); if (i >= 0) k.all.splice(i, 1); span(s, (c) => { const L = k.cells.get(c); if (!L) return; const j = L.indexOf(s); if (j >= 0) L.splice(j, 1); if (!L.length) k.cells.delete(c); }); }
   function drop(w, pre) { const k = book(w); if (!k) return; for (const s of k.all.filter(q => q.id && String(q.id).startsWith(pre))) remove(w, s); }
-  function chunkBegin(w, id) { const k = book(w); owner = id; if (!k) return; const O = k.owned.get(id); if (!O) return; k.owned.delete(id); for (const s of O) remove(w, s); }
+  function chunkBegin(w, id) { const k = book(w); owner = id; if (!k) return; { const Gs = k.ghostOwned.get(id); if (Gs) { k.ghostOwned.delete(id); for (const g of Gs) k.ghosts.delete(g); } } const O = k.owned.get(id); if (!O) return; k.owned.delete(id); for (const s of O) remove(w, s); }
+  /* v343: ghosts. Under a hut's clay skin or a pod's glass there is a stepped shell of blocks that nobody ever sees. The light, the camera and the people's paths still want it there; you are stopped by the skin now (a model, above),
+     so the shell must not stop you as well: it stuck out past the skin in ledges you could stand on in mid air, and it made a doorway you could see two and a half blocks wide into a slot one block wide.
+     A ghost is a block the body takes no notice of. The mesher says which, as it passes them over */
+  const gkey = (x, y, z) => (U.mod(x, WORLD_W) * WORLD_W + U.mod(z, WORLD_W)) * 256 + y;
+  function ghost(w, x, y, z) { const k = book(w, true), g = gkey(x, y, z); if (k.ghosts.has(g)) return; k.ghosts.add(g); if (owner != null) { let O = k.ghostOwned.get(owner); if (!O) k.ghostOwned.set(owner, O = []); O.push(g); } }
+  function isGhost(w, x, y, z) { const k = books.get(w); return !!k && k.ghosts.size > 0 && !api.off && !mute && k.ghosts.has(gkey(x, y, z)); }
   function chunkEnd() { owner = null; }
   /* ---- a model, stopped at its own faces. Everything drawn as a model and not as land (a goblet as big as a house, a ship, a signal, the cradle of the Starwell) is triangles, and the body is a box:
      the question "is the box touching a triangle" has an exact answer (Akenine-Moller's separating axes), so nothing is rounded off to blocks and nobody has to say by hand how big each thing is. ---- */
@@ -195,8 +201,8 @@ const Solids = (() => { let stamp = 0; const books = new WeakMap(); /* one book 
   /* something the land's own mesher drew that is not a block (the sand drifted up against a Halo hut): its triangles, measured from (x, y, z). Said once per thing; said again, nothing happens */
   function addTris(w, id, x, y, z, tris) { if (!w || !tris || tris.length < 9) return; const k = book(w, true); if (k.ids.has(id)) return; const T = new Float32Array(tris.length); let n = 0;
     for (let i = 0; i + 8 < tris.length; i += 9) { const ux = tris[i + 3] - tris[i], uy = tris[i + 4] - tris[i + 1], uz = tris[i + 5] - tris[i + 2], vx = tris[i + 6] - tris[i], vy = tris[i + 7] - tris[i + 1], vz = tris[i + 8] - tris[i + 2]; if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-5) continue; /* a sliver with no area would answer for its whole box */ for (let j = 0; j < 9; j++) T[n++] = tris[i + j]; }
-    if (!n) return; const s = index(T.slice(0, n), n / 9, x, y, z, id); s.id = id; add(w, s); }
-  let hitTick = 0; const hitN = [0, 1, 0]; /* the face that answered last: which way it leans decides whether you can stand on it */
+    if (!n) return; const s = index(T.slice(0, n), n / 9, x, y, z, id); s.id = id; add(w, s); return s; }
+  let hitTick = 0, hitS = null; const hitN = [0, 1, 0]; /* the face that answered last: which way it leans decides whether you can stand on it */
   function faceUp(T, i) { const e0x = T[i + 3] - T[i], e0y = T[i + 4] - T[i + 1], e0z = T[i + 5] - T[i + 2], e1x = T[i + 6] - T[i], e1y = T[i + 7] - T[i + 1], e1z = T[i + 8] - T[i + 2], nx = e0y * e1z - e0z * e1y, ny = e0z * e1x - e0x * e1z, nz = e0x * e1y - e0y * e1x, l = Math.hypot(nx, ny, nz) || 1; hitN[0] = nx / l; hitN[1] = ny / l; hitN[2] = nz / l; return Math.abs(ny) / l; }
   function meshHit(s, dx, dz, by0, by1, hw, minUp) { if (by1 <= s.ly0 || by0 >= s.ly1) return false; const T = s.tri, mk = s.mark, cy = (by0 + by1) / 2, hy = (by1 - by0) / 2; if (++stamp > 4e9) { stamp = 1; } const st = stamp;
     for (let cx = Math.floor(dx - hw); cx <= Math.floor(dx + hw); cx++) for (let cz = Math.floor(dz - hw); cz <= Math.floor(dz + hw); cz++) { const L = s.grid.get((cx + 4096) * 8192 + cz + 4096); if (!L) continue;
@@ -207,7 +213,7 @@ const Solids = (() => { let stamp = 0; const books = new WeakMap(); /* one book 
   let mute = 0; /* tests only: 1 leaves the models out, 2 leaves everything here out, to ask what the world was like without */
   function at(w, x, y, z, hw, H, lo, minUp) { const k = books.get(w); if (!k || !k.all.length || mute > 1 || api.off) return null; /* minUp: only faces you could stand on (0.5: no steeper than sixty degrees), and only models */ const L = k.cells.get(key(Math.floor(x / CH), Math.floor(z / CH))); if (!L) return null; lo = lo || 0;
     for (const s of L) { const dx = wd(x - s.x), dz = wd(z - s.z);
-      if (s.t === 'mesh') { if (mute || Math.abs(dx) > s.R + hw || Math.abs(dz) > s.R + hw) continue; const b = s.y + s.dy; if (meshHit(s, dx, dz, y + lo - b, y + H - b, hw, minUp)) return s; continue; }
+      if (s.t === 'mesh') { if (mute || Math.abs(dx) > s.R + hw || Math.abs(dz) > s.R + hw) continue; const b = s.y + s.dy; if (meshHit(s, dx, dz, y + lo - b, y + H - b, hw, minUp)) { hitS = s; return s; } continue; }
       if (minUp) continue;
       if (y + H <= s.y0 || y + lo >= s.y1) continue; const ax = Math.abs(dx), az = Math.abs(dz), dmin = Math.hypot(Math.max(0, ax - hw), Math.max(0, az - hw));
       if (s.t === 'ring') { if (dmin >= s.r1 || Math.hypot(ax + hw, az + hw) <= s.r0) continue; if (s.gap && s.gap(dx, dz)) continue; return s; } else if (dmin < s.r) return s; }
@@ -240,7 +246,7 @@ const Solids = (() => { let stamp = 0; const books = new WeakMap(); /* one book 
     if (!shutIn) for (const up of [0.2, 0.4, 0.6]) if (!p.collides(p.x, p.y + up, p.z)) { p.y += up; p.vy = 0; return true; }
     for (let r = shutIn ? 0.6 : 0.2; r <= 14; r += 0.2) for (let i = 0; i < 16; i++) { const a = i * 0.3927 + r * 1.7, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; for (const up of shutIn ? [0, -0.5, -1, -1.5, -2, 0.5, 1.05] : [0, 0.3, 0.6, 1.05]) { if (p.collides(x, p.y + up, z) || !p.collides(x, p.y + up - 1.3, z)) continue; if (shutIn && ways(w, p, x, p.y + up, z).free < 3) continue; /* out, not into the next cupboard */ p.x = x; p.z = z; p.y += up; p.vy = 0; return true; } }
     return false; }
-  const api = { off: false /* the menu's "Solid models" switch: everything in the book is let through, as before v342 */, get hitTick() { return hitTick; }, hitN, add, addTris, remove, drop, chunkBegin, chunkEnd, at, topAt, eject, boxed, reset, frame, triBox, get count() { const k = typeof G !== 'undefined' && G.world ? books.get(G.world) : null; return k ? k.all.length : 0; }, get _all() { const k = typeof G !== 'undefined' && G.world ? books.get(G.world) : null; return k ? k.all : []; }, _mute: (n) => { mute = n | 0; } };
+  const api = { off: false /* the menu's "Solid models" switch: everything in the book is let through, as before v342 */, get hitTick() { return hitTick; }, get hitS() { return hitS; }, hitN, add, addTris, remove, drop, chunkBegin, chunkEnd, ghost, isGhost, at, topAt, eject, boxed, reset, frame, triBox, get count() { const k = typeof G !== 'undefined' && G.world ? books.get(G.world) : null; return k ? k.all.length : 0; }, get _all() { const k = typeof G !== 'undefined' && G.world ? books.get(G.world) : null; return k ? k.all : []; }, _mute: (n) => { mute = n | 0; } };
   return api;
 })();
 /* how much of the foot of the body is let through a model: a ring let into a deck, a plate a finger thick, the lip of a step are walked over, not walked into */
@@ -277,14 +283,15 @@ class Player {
   gearMul(item) { const g = this.gearPower[item]; return g ? g.power : 1; }
   // ---- physics ----
   solidAt(x, y, z) { return isSolid(this.world.getBlock(Math.floor(x), Math.floor(y), Math.floor(z))); }
-  collides(x, y, z, skin) {
+  collidesBlocks(x, y, z) { /* the blocks alone (and the narrow posts): what stopped him before anything drawn as a model did */
     const w = this.W;
     for (let bx = Math.floor(x - w); bx <= Math.floor(x + w); bx++)
       for (let bz = Math.floor(z - w); bz <= Math.floor(z + w); bz++)
         for (let by = Math.floor(y); by <= Math.floor(y + this.H - 0.001); by++)
-          { const id = this.world.getBlock(bx, by, bz); if (isSolid(id)) return true; if (POSTS.has(id) && Math.abs(x - bx - 0.5) < w + 0.11 && Math.abs(z - bz - 0.5) < w + 0.11 && !(id === B.LAMP && isSolid(this.world.getBlock(bx, by + 1, bz)) && !isSolid(this.world.getBlock(bx, by - 1, bz)))) return true; /* (a lantern hung from a beam is over your head: walk under it) */ }
-    return !!Solids.at(this.world, x, y, z, w, this.H, skin == null ? FOOTSKIN : skin);
+          { const id = this.world.getBlock(bx, by, bz); if (isSolid(id) && !Solids.isGhost(this.world, bx, by, bz)) return true; if (POSTS.has(id) && Math.abs(x - bx - 0.5) < w + 0.11 && Math.abs(z - bz - 0.5) < w + 0.11 && !(id === B.LAMP && isSolid(this.world.getBlock(bx, by + 1, bz)) && !isSolid(this.world.getBlock(bx, by - 1, bz)))) return true; /* (a lantern hung from a beam is over your head: walk under it) */ }
+    return false;
   }
+  collides(x, y, z, skin) { return this.collidesBlocks(x, y, z) || !!Solids.at(this.world, x, y, z, this.W, this.H, skin == null ? FOOTSKIN : skin); }
   blockInBody(id) {
     const w = this.W;
     for (let bx = Math.floor(this.x - w); bx <= Math.floor(this.x + w); bx++)
@@ -301,7 +308,7 @@ class Player {
       const nx = this.x + (axis === 0 ? d : 0), ny = this.y + (axis === 1 ? d : 0), nz = this.z + (axis === 2 ? d : 0);
       const tk = Solids.hitTick;
       if (this.collides(nx, ny, nz, axis === 1 && d < 0 ? 0 : FOOTSKIN)) { /* coming down, the whole foot counts: you land on a thing, not a finger into it */
-        if (axis === 1 && d < 0 && Solids.hitTick !== tk && Math.abs(Solids.hitN[1]) < 0.5) { /* ...unless what caught you is the side of something (a leaning pylon, the flank of a hull): nobody stands on a wall. You slip down it */
+        if (axis === 1 && d < 0 && Solids.hitTick !== tk && Math.abs(Solids.hitN[1]) < (Solids.hitS && Solids.hitS.noStep ? 0.82 : 0.5)) { /* (v343: on a roof, a sail or the skin of a dome he keeps his feet only where it is nearly level, thirty-five degrees or less: on the shoulder of a hut he slides off) */ /* ...unless what caught you is the side of something (a leaning pylon, the flank of a hull): nobody stands on a wall. You slip down it */
           const hl = Math.hypot(Solids.hitN[0], Solids.hitN[2]) || 1, hx = Solids.hitN[0] / hl, hz = Solids.hitN[2] / hl; let slid = false;
           for (const sl of [0.03, 0.06, 0.1]) if (!this.collides(nx + hx * sl, ny, nz + hz * sl, 0)) { this.x = nx + hx * sl; this.y = ny; this.z = nz + hz * sl; remaining -= d; slid = true; break; }
           if (slid) continue; }
@@ -424,13 +431,19 @@ class Player {
     if ((hitX || hitZ) && this.onGround && ml > 0.2) { /* v342: a low thing that is a model (the foot of a goblet, a plate under a pylon, a pipe across a deck, a ramp) is stepped up on to like a kerb, not walked into and not a wall.
          Two things have to be true: there is room for him that much higher, and there is a top there to stand on, a face no steeper than sixty degrees between his ankle and the step. A pylon that only leans away from him has no top, and is not a staircase. */
       const ux = mx / ml, uz = mz / ml, bx = this.x + (hitX ? Math.sign(this.vx) * 0.09 : 0), bz = this.z + (hitZ ? Math.sign(this.vz) * 0.09 : 0);
-      for (const k of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]) { if (!Solids.at(w, this.x + ux * 0.3, this.y + 0.06, this.z + uz * 0.3, this.W, k - 0.06, 0, 0.5)) continue; if (this.collides(this.x, this.y + k, this.z) || this.collides(bx, this.y + k, bz)) continue;
+      for (const k of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]) { const top = Solids.at(w, this.x + ux * 0.3, this.y + 0.06, this.z + uz * 0.3, this.W, k - 0.06, 0, 0.5); if (!top || top.noStep) continue; /* (noStep: a roof, a sail, the skin of a dome. You can come down on one from above; you do not walk up it) */ if (this.collides(this.x, this.y + k, this.z) || this.collides(bx, this.y + k, bz)) continue;
         this.y += k; this.stepLag = Math.min(1.2, (this.stepLag || 0) + k); this.vy = 0; if (hitX) this.moveAxis(0, this.vx * dt); if (hitZ) this.moveAxis(2, this.vz * dt); break; }
+      /* v343: and the other way about. Standing on a model (a kerb, a drift, the round edge of a deck) he is part of a block up already, and the block beside it is then a step of a hand or two, not a wall:
+         up on to it, if there is room there and it is what was in the way */
+      { const T = Math.floor(this.y + 0.001) + 1, need = T - this.y; if (need > 0.02 && need <= 0.62 && (hitX || hitZ) && this.collides(bx, this.y + 0.02, bz) && !this.collides(this.x, T + 0.001, this.z) && !this.collides(bx, T + 0.001, bz) && this.collides(bx, T - 0.1, bz, 0)) {
+          this.y = T + 0.001; this.stepLag = Math.min(1.2, (this.stepLag || 0) + need); this.vy = 0; if (hitX) this.moveAxis(0, this.vx * dt); if (hitZ) this.moveAxis(2, this.vz * dt); } }
     }
     if ((hitX || hitZ) && this.onGround && (this.autoJump || this.autoJumpTrait) && !this.sneak && ml > 0.3) {
       // auto jump over one-block steps
       const ahead = [this.x + mx * 0.7, this.y, this.z + mz * 0.7];
-      if (this.collides(ahead[0], this.y, ahead[2]) && !this.collides(ahead[0], this.y + 1.05, ahead[2])) { this.vy = 8.0; this.onGround = false; }
+      /* v343: for a step of blocks, as it always was, and not for a model. A kerb, the lip of a pool or the foot of a spire is stepped on to (above), and he was taking a full jump at every one of them;
+         the skin of a hut or a sail has no top a block up to land on, and the jump put him on its shoulder */
+      if (this.collidesBlocks(ahead[0], this.y, ahead[2]) && !this.collides(ahead[0], this.y + 1.05, ahead[2])) { this.vy = 8.0; this.onGround = false; }
     }
     /* v342: pushing at something for a second and getting nowhere, with no way to step in any direction and a model to blame: he is shut in (set down inside a hollow thing by a jump or an old save). He is stood outside it */
     if ((hitX || hitZ) && ml > 0.2) { this._jam = (this._jam || 0) + dt; if (this._jam > 1.1) { this._jam = 0; if (Solids.boxed(w, this)) Solids.eject(w, this, true); } } else this._jam = 0;

@@ -572,6 +572,10 @@ body.cine-on #hud, body.cine-on #crosshair, body.cine-on #compass, body.cine-on 
 /* a story film (js/film.js): over everything, the picture filling the screen, the line under it */
 #film { display: none; position: fixed; inset: 0; z-index: 9999; background: #000; opacity: 0; transition: opacity .6s; }
 #film.on { opacity: 1; }
+#film { background: #0f151c; } /* the same dark as the waiting screen: the opening is words now, not a video */
+#film.now { transition: none; }
+#film .film-card { position: absolute; left: 9%; right: 9%; top: 50%; transform: translateY(-50%); text-align: center; color: #fff3c8; font: 700 italic clamp(17px, 4.6vw, 26px)/1.5 Georgia, 'Times New Roman', serif; text-shadow: 0 2px 10px #000; opacity: 0; will-change: opacity; animation: filmcard 3.4s linear both; } /* each line in its turn (its delay is set on it): timed here so the lines keep coming while the page is busy making the world */
+@keyframes filmcard { 0% { opacity: 0; } 12% { opacity: 1; } 86% { opacity: 1; } 100% { opacity: 0; } }
 #film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #film .film-line { position: absolute; left: 6%; right: 6%; bottom: calc(9% + env(safe-area-inset-bottom)); text-align: center; color: #fff6e0; font-weight: 800; font-size: clamp(15px, 2.6vw, 24px); line-height: 1.35; text-shadow: 0 2px 10px #000, 0 0 3px #000; opacity: 0; transition: opacity .35s; }
 #film .film-line.on { opacity: 1; }
@@ -819,6 +823,12 @@ body.scoped #drawgauge { top: calc(50% + 26vmin) !important; } /* below the scop
 .act.surge.ready { background: linear-gradient(180deg, rgba(255,204,51,.32), rgba(255,160,20,.18)); border-color: rgba(255,214,90,.9); box-shadow: 0 0 14px rgba(255,200,60,.6); animation: surgeBreath 1.1s ease-in-out infinite; }
 .act.surge.on { background: rgba(255,204,51,.22); border-color: rgba(255,214,90,.7); }
 @keyframes surgeBreath { 0%,100% { box-shadow: 0 0 8px rgba(255,200,60,.45); } 50% { box-shadow: 0 0 20px rgba(255,220,90,.95); } }
+
+/* v343 the crossing between worlds (G.shipTravel): a blaze of warm light that covers the seconds a phone needs to make the next world. The rings are moved by the compositor, so they go on racing outward even while the page itself is busy */
+#warp { position: fixed; inset: 0; z-index: 47; pointer-events: none; opacity: 0; transition: opacity .3s; overflow: hidden; background: radial-gradient(circle at 50% 46%, #fffdf2 0%, #fff1c4 38%, #ffd98a 72%, #f0b45a 100%); }
+#warp::before, #warp::after { content: ''; position: absolute; left: 50%; top: 46%; width: 60vmin; height: 60vmin; margin: -30vmin 0 0 -30vmin; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0) 50%, rgba(255,255,255,.95) 61%, rgba(255,255,255,0) 72%); will-change: transform, opacity; animation: warpring 1.7s linear infinite; }
+#warp::after { animation-delay: -.85s; }
+@keyframes warpring { from { transform: scale(.15); opacity: 1; } to { transform: scale(4.4); opacity: 0; } }
 
 </style>
 </head>
@@ -2209,7 +2219,7 @@ const R = (() => {
   // ---- the look: sunlight with warm light and cool shade, painted block texture with a faint grid, haze, living water ----
   const VS = `
   attribute vec3 aPos; attribute vec4 aCol; attribute float aMat; attribute vec3 aNorm;
-  uniform mat4 uPV; uniform mat4 uModel; uniform float uTime; uniform float uWave; uniform vec3 uFeet;
+  uniform mat4 uPV; uniform mat4 uModel; uniform float uTime; uniform float uWave; uniform vec3 uFeet; uniform vec3 uEyeV; uniform float uZPush;
   varying vec4 vCol; varying vec3 vWorld; varying float vMat; varying vec3 vN;
   void main(){
     vMat = aMat; vN = mat3(uModel) * aNorm;
@@ -2220,6 +2230,12 @@ const R = (() => {
     if (aMat > 30.5 && aMat < 31.5) { /* the great soft leaves and fronds part round whoever walks into them: pushed aside and down, more the nearer the middle, and they spring back behind */ vec2 dd = w.xz - uFeet.xz; float dl = length(dd); float dy = w.y - uFeet.y; if (dl < 1.9 && dy > -0.7 && dy < 2.6) { float k = 1.0 - dl / 1.9; k = k * k; w.xz += (dl > 0.001 ? dd / dl : vec2(1.0, 0.0)) * k * 1.5; w.y -= k * 0.5; } }
     vWorld = w.xyz; vCol = aCol;
     gl_Position = uPV * w;
+    /* v343 THE BACK OF A THING NEVER WINS (Dude, 24 Dec 2026, on the Halo domes and "literally everywhere": the squares "vibrating ... ones that appear, ones that disappear, like at a really high frequency").
+       Nothing in this pass is culled, and a thin thing with two sides (a hut's clay skin, a pod's glass, a sail, an awning, a rug) is drawn as two faces in the very same place, the outside in its colour and the inside darker.
+       Which of the two a pixel got was a toss of the depth buffer, a new toss every time the camera moved: stipple that crawls as you walk. The scan (t-zfight.js) found 8,000 square blocks of it round two Halo towns.
+       The rule that ends it for all of them at once, the ones found and the ones not: a face whose own lit side is turned AWAY from the eye is set a hair further off in depth (never sideways, so nothing opens),
+       and so wherever two faces share a place the one turned TOWARDS you is the one you see. A hair is sixteen steps of the depth buffer, whatever the card's buffer is: a millimetre at ten blocks, four centimetres at sixty */
+    if (uZPush != 0.0 && dot(vN, uEyeV - w.xyz) < 0.0) gl_Position.z += uZPush * gl_Position.w;
   }`;
   const GRADED = []; /* programs whose shader carries the shared tonemap: each is given the frame's grade (see render) */
   const TONE = `uniform float uGrade; vec3 tonemap(vec3 c){ c = max(c, 0.0); vec3 s = min(c, 1.0); c += (s * s * (3.0 - 2.0 * s) - s) * 0.22; vec3 hi = 0.82 + (1.0 - exp(-(c - 0.82) * 2.6)) * 0.18; c = mix(c, hi, step(0.82, c)); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 1.1); /* the storybook light (art/style): shadows open and lean a little violet, the lights go warm, and the top end is held back, so a wall in shade is soft colour and not a dark hole. uGrade is how much of it: all of it by day on Earth, none on the airless Moon, none at night */ float lg = dot(c, vec3(0.3, 0.59, 0.11)); vec3 g = c + vec3(0.085, 0.068, 0.115) * (1.0 - smoothstep(0.0, 0.5, lg)); g *= mix(vec3(1.0), vec3(1.035, 0.985, 0.9), smoothstep(0.25, 0.85, lg)); g = mix(g, g * 0.93 + 0.025, smoothstep(0.6, 1.0, lg)); return clamp(mix(c, g, uGrade), 0.0, 1.0); }`; // a gentle S for contrast (on the 0..1 part only: above 1 the old smoothstep went negative and sun glitter on water came out black and magenta), a soft shoulder above 0.82 so bright things do not clip flat, a touch more colour
@@ -2238,7 +2254,7 @@ const R = (() => {
   vec3 gpaint(vec3 c, vec3 t, vec3 m, float own){ float lc = dot(c, vec3(0.3, 0.59, 0.11)), lm = max(dot(m, vec3(0.3, 0.59, 0.11)), 0.05); return mix(c * t / max(m, vec3(0.05)), t * (lc / lm), own); } /* the land keeps its own colour (a biome's tint, a season) and takes the brushwork of the picture; own is how much of the picture's own colour comes with it */
   uniform vec3 uCam; uniform float uDay; uniform vec3 uFog; uniform float uFogNear; uniform float uFogFar; uniform float uAmbient; uniform float uFogSky; uniform float uCoreGlow; uniform vec4 uMist;
   uniform vec3 uLights[8]; uniform float uLightR[8]; uniform float uAlpha; uniform vec3 uTint; uniform float uSkyMul; uniform float uSeason;
-  uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uZenith; uniform float uGrid; uniform float uWave; uniform float uTime; uniform float uSunAmt; uniform float uQuality; uniform vec3 uPlayer; uniform vec4 uGlowPts[16]; uniform float uNight; uniform float uClue; uniform float uBladeShade;
+  uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uZenith; uniform float uGrid; uniform float uWave; uniform float uTime; uniform float uSunAmt; uniform float uQuality; uniform vec3 uPlayer; uniform vec4 uGlowPts[16]; uniform float uNight; uniform float uClue; uniform float uBladeShade; uniform float uTurf; /* 1 on Earth: the turf is a meadow and the wind goes over it. On the Moon and Halo the same material is dust and sand, and nothing rolls across it */
   ${MIST_GLSL}
   float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -2363,7 +2379,7 @@ const R = (() => {
             vec2 q = vWorld.xz; float fine = vn(q * 26.0) * 0.6 + vn(q * 61.0 + 3.1) * 0.4; float tuft = vn(q * 7.0 + 9.0);
             vec2 wd = normalize(vec2(0.8, 0.45)); float wave = sin(dot(q, wd) * 0.42 - uTime * 1.6 + vn(q * 0.15) * 4.0) * 0.5 + 0.5; wave *= wave * (0.5 + 0.5 * vn(q * 0.07 + uTime * 0.05));
             if (uGT > 0.5) cg = gpaint(cg, gtex(uTG, q * 0.19), uGM0, 0.45) * (0.95 + 0.1 * fine); else cg *= 0.78 + 0.34 * fine + 0.1 * (tuft - 0.5); /* the painted meadow, in place of the noise that stood for it */
-            cg = mix(cg, cg * vec3(1.18, 1.16, 1.0) + vec3(0.035, 0.04, 0.0), wave * 0.42 * (1.0 - smoothstep(60.0, 110.0, dist)));
+            cg = mix(cg, cg * vec3(1.18, 1.16, 1.0) + vec3(0.035, 0.04, 0.0), wave * 0.42 * uTurf * (1.0 - smoothstep(60.0, 110.0, dist)));
             cg *= mix(mix(0.66, 1.0, smoothstep(12.0, 36.0, dist)), 1.0, 1.0 - uBladeShade); // the ground under standing blades is in their shade
           }
           if (turf) mat = mat == 22 ? 2 : mat == 23 ? 4 : mat == 24 ? 5 : 3; } // what shows through thin turf is whatever lies beside it: rock, or the sand, earth or snow it is running into, so the two sides of that line are painted alike
@@ -2519,7 +2535,7 @@ const R = (() => {
   // ---- entities: smooth normals, ten bones, a soft cel ramp with rim light; a second pass draws a thin dark outline (inverted hull) ----
   const EVS = `
   attribute vec3 aPos; attribute vec4 aCol; attribute vec3 aNorm; attribute float aBone; attribute vec2 aUV; attribute vec2 aBone2;
-  uniform mat4 uPV; uniform mat4 uModel; uniform mat4 uBones[14]; uniform float uOutline; uniform vec4 uSway; uniform float uTime; uniform vec3 uCamV;
+  uniform mat4 uPV; uniform mat4 uModel; uniform mat4 uBones[14]; uniform float uOutline; uniform vec4 uSway; uniform float uTime; uniform vec3 uCamV; uniform float uZPush;
   varying vec4 vCol; varying vec3 vWorld; varying vec3 vNorm; varying vec3 vLocal; varying vec2 vUV;
   void main(){
     int b = int(aBone + 0.5);
@@ -2533,6 +2549,7 @@ const R = (() => {
     if (uOutline > 0.0) { w.xyz += n * uOutline * ink; w.xyz += normalize(w.xyz - uCamV) * uOutline * 2.6; } /* v200: the ink line is pushed back from the eye, so it shows where one part stands in front of another or against the sky, but not where a part grows out of the body (Dude, 13 Dec: the sprites have no line where a tail or arm joins) */
     vWorld = w.xyz; vNorm = n; vCol = aCol; vLocal = aPos; if (aCol.a > 0.99) { /* anything that glows (embers, lamps, flames) breathes and flickers, each little part to its own beat */ float fk = dot(floor(aPos * 5.0), vec3(3.1, 5.7, 2.3)); vCol.rgb *= 0.84 + 0.13 * sin(uTime * 5.1 + fk) + 0.08 * sin(uTime * 12.7 + fk * 1.7 + aPos.y * 8.0); }
     gl_Position = uPV * w;
+    if (uZPush != 0.0 && uOutline <= 0.0 && dot(n, uCamV - w.xyz) < 0.0) gl_Position.z += uZPush * gl_Position.w; /* v343: the same rule as the world's (see VS): of two faces in one place, a wing's two sides, a sail, a cloak, the one turned towards you is seen */
   }`;
   const EFS = `
   #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -2689,13 +2706,13 @@ const R = (() => {
   function initEntityProg() {
     eprog = compile(EVS, EFS);
     for (const n of ['aPos', 'aCol', 'aNorm', 'aBone', 'aUV', 'aBone2']) eloc[n] = gl.getAttribLocation(eprog, n);
-    for (const n of ['uPV', 'uModel', 'uBones', 'uOutline', 'uBond', 'uFairy', 'uSway', 'uTime', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uSunAmt', 'uFlash', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uTex', 'uUseTex', 'uKinGlow', 'uNight', 'uCamV', 'uMatte']) eloc[n] = gl.getUniformLocation(eprog, n);
+    for (const n of ['uZPush', 'uPV', 'uModel', 'uBones', 'uOutline', 'uBond', 'uFairy', 'uSway', 'uTime', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uSunAmt', 'uFlash', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uTex', 'uUseTex', 'uKinGlow', 'uNight', 'uCamV', 'uMatte']) eloc[n] = gl.getUniformLocation(eprog, n);
   }
   // ---- the meadow: one blade shape drawn tens of thousands of times around you (WebGL2 instancing) ----
   const GVS = `#version 300 es
   in vec2 aBlade;
   uniform mat4 uPV; uniform vec3 uCam; uniform vec2 uOrigin; uniform float uSpacing; uniform int uSide; uniform float uRIn; uniform float uROut; uniform float uScale; uniform float uWidth;
-  uniform highp sampler2D uHM; uniform vec2 uHMO; uniform float uTime;
+  uniform highp sampler2D uHM; uniform vec2 uHMO; uniform float uTime; uniform float uKind; /* 0 the grass of Earth, 1 the Moon's glass, 2 Halo's rustwire */
   out vec3 vC; out vec3 vW; out float vH;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   vec4 hm(ivec2 t){ return texelFetch(uHM, clamp(t, ivec2(0), ivec2(127)), 0); }
@@ -2721,6 +2738,33 @@ const R = (() => {
     vec2 cp = cell * 0.45; vec2 ci = floor(cp), cf = fract(cp); cf = cf * cf * (3.0 - 2.0 * cf);
     float clump = mix(mix(hash(ci), hash(ci + vec2(1.0, 0.0)), cf.x), mix(hash(ci + vec2(0.0, 1.0)), hash(ci + vec2(1.0, 1.0)), cf.x), cf.y);
     float sc = fade * grass * (0.6 + h3 * 0.7) * (0.62 + 0.76 * clump);
+    if (uKind > 0.5) { /* v343 (Dude, 24 Dec 2026, from the Moon: "there should not be grass on the Moon, nor on Halo, there should be its own equivalent"). Not a meadow: stands of it here and there with bare ground between,
+         each stand a cluster, and in a cluster only some of the places a blade could stand are taken */
+      vec2 cc = (ci + 0.5) / 0.45; float cseed = hash(ci * 1.7 + 4.2), keep = hash(cell * 1.91 + 7.7);
+      float stand = uKind < 1.5 ? smoothstep(0.44, 0.56, zone) : smoothstep(0.5, 0.62, zone), core = smoothstep(uKind < 1.5 ? 0.5 : 0.56, 0.82, clump);
+      sc = fade * grass * stand * core * step(uKind < 1.5 ? 0.9 : 0.62, keep) * step(0.25, cseed);
+      if (sc < 0.03) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0); vW = vec3(0.0); vH = 0.0; return; }
+      vec2 outw = p - cc; float ol = length(outw); outw = ol > 0.001 ? outw / ol : vec2(1.0, 0.0);
+      if (uKind < 1.5) { /* the Moon: glass. Shards of crystal that grow in knots out of the dust, the colour of the lights on the needles: violet, ice or rose, each knot its own. Stiff, no wind to move them; they give their own light (the fragment shader) */
+        vec2 toC = uCam.xz - p; float tl = length(toC); vec2 dirc = tl > 0.001 ? vec2(-toC.y, toC.x) / tl : vec2(1.0, 0.0); /* turned to face you: a shard has a body, it is not a ribbon seen edge on */
+        float hgt = (0.22 + 0.5 * h2 * h2 + 0.22 * core) * fade * min(uScale, 1.25), wid = hgt * (0.2 + 0.1 * h3) * (aBlade.y < 0.25 ? 0.5 : 1.0); /* narrow at the foot, widest at the waist, a point */
+        hgt *= 1.0 - (1.0 - smoothstep(0.4, 1.7, d)) * step(uCam.y, y + hgt + 0.3);
+        vec2 lean = (outw * (0.25 + 0.3 * h1) + (vec2(h3, h1) - 0.5) * 0.3) * hgt;
+        vec3 w = vec3(p.x + dirc.x * aBlade.x * wid + lean.x * aBlade.y, y - 0.03 + aBlade.y * hgt, p.y + dirc.y * aBlade.x * wid + lean.y * aBlade.y);
+        vec3 hue = cseed < 0.62 ? vec3(0.62, 0.42, 1.0) : cseed < 0.9 ? vec3(0.42, 0.88, 1.0) : vec3(1.0, 0.56, 0.86);
+        float k = aBlade.y; vC = mix(hue * vec3(0.3, 0.26, 0.42), mix(hue, vec3(0.92, 0.96, 1.0), 0.45), k) * (0.86 + 0.28 * h3);
+        vW = w; vH = aBlade.y; gl_Position = uPV * vec4(w, 1.0); return; }
+      /* Halo: rustwire. Hummocks of stiff wire the colour of rust and copper, each blade leaning out from the middle of its hummock, bone pale at the tip; here and there a dead one, all bone. It leans a little in the heavy air and does not ripple */
+      float dead = step(0.86, cseed);
+      float hgt = (0.3 + 0.55 * h2 + 0.3 * core) * fade * min(uScale, 1.3) * (1.0 - 0.3 * dead), wid = uWidth * 0.55 * (1.0 - aBlade.y * 0.85);
+      hgt *= 1.0 - (1.0 - smoothstep(0.4, 1.7, d)) * step(uCam.y, y + hgt + 0.3);
+      float sway = sin(uTime * 0.7 + cc.x * 0.6 + cc.y * 0.4) * 0.05 + 0.04;
+      vec2 lean = (outw * (0.42 + 0.3 * h1) + vec2(0.85, 0.48) * sway) * hgt * aBlade.y * aBlade.y;
+      float ang2 = h1 * 6.2831; vec2 dir2 = vec2(cos(ang2), sin(ang2));
+      vec3 w = vec3(p.x + dir2.x * aBlade.x * wid + lean.x, y - 0.02 + aBlade.y * hgt * (1.0 - 0.18 * aBlade.y), p.y + dir2.y * aBlade.x * wid + lean.y);
+      float k = pow(aBlade.y, 0.8); vec3 rust = mix(vec3(0.3, 0.12, 0.06), mix(vec3(0.74, 0.34, 0.13), vec3(0.98, 0.8, 0.5), smoothstep(0.55, 1.0, k)), k), bone = mix(vec3(0.45, 0.4, 0.32), vec3(0.9, 0.85, 0.72), k);
+      vC = mix(rust, bone, dead) * (0.84 + 0.3 * h3) * vec3(1.0 + (h1 - 0.5) * 0.16, 1.0, 1.0);
+      vW = w; vH = aBlade.y; gl_Position = uPV * vec4(w, 1.0); return; }
     if (sc < 0.03) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0); vW = vec3(0.0); vH = 0.0; return; }
     float ang = h1 * 6.2831; vec2 dir = vec2(cos(ang), sin(ang));
     float carpet = 1.0 - smoothstep(0.03, 0.08, zone);
@@ -2748,7 +2792,7 @@ const R = (() => {
   precision highp float;
   ${TONE}
   /*SHADOW*/
-  in vec3 vC; in vec3 vW; in float vH; out vec4 o; uniform vec4 uMist; uniform float uSeason; uniform sampler2D uTG; uniform float uGT; uniform vec3 uGM0;
+  in vec3 vC; in vec3 vW; in float vH; out vec4 o; uniform vec4 uMist; uniform float uSeason; uniform sampler2D uTG; uniform float uGT; uniform vec3 uGM0; uniform float uKind; uniform float uTime;
   uniform vec3 uCam; uniform vec3 uFog; uniform float uFogNear; uniform float uFogFar; uniform vec3 uSun; uniform vec3 uSunCol; uniform float uSunAmt; uniform float uDay; uniform vec3 uTint; uniform vec3 uZenith; uniform float uFogSky;
   
 #define RK uFogSky
@@ -2762,6 +2806,10 @@ const R = (() => {
     vec3 vS = uSeason < 0.5 ? mix(vC, vec3(0.56, 0.9, 0.34) * dot(vC, vec3(0.3, 0.6, 0.1)) / 0.72, 0.34) : uSeason < 1.5 ? vC : uSeason < 2.5 ? mix(vC, vec3(0.86, 0.74, 0.3) * dot(vC, vec3(0.3, 0.6, 0.1)) / 0.73, 0.55) : mix(mix(vC, vec3(0.8, 0.82, 0.76) * dot(vC, vec3(0.3, 0.6, 0.1)) / 0.81, 0.66), vec3(0.93, 0.95, 1.0) * (0.55 + dot(vC, vec3(0.3, 0.6, 0.1)) * 0.75), 0.85 * smoothstep(-0.35, -0.05, sin(vW.x * 0.31 + sin(vW.z * 0.23) * 1.7) * sin(vW.z * 0.29 + sin(vW.x * 0.19) * 1.9))); /* the blades turn with the year as the turf under them does */
     if (uGT > 0.5) { vec3 tg = texture(uTG, vW.xz * 0.19).rgb; vS = mix(vS, tg * (dot(vS, vec3(0.3, 0.59, 0.11)) / max(dot(uGM0, vec3(0.3, 0.59, 0.11)), 0.05)), 0.72); } /* the blades take the painted meadow's colours where they stand (dark at the root, light at the tip as before), so field and blades are one picture */
     vec3 col = vS * light + vS * uSunCol * back * 0.5 + uSunCol * sheen * 0.35;
+    if (uKind > 0.5) { vS = vC; col = vC * light + (uKind > 1.5 ? vC * uSunCol * back * 0.35 : vec3(0.0)); } /* not Earth: no seasons, no painted meadow, no sheen of wet green */
+    if (uKind > 0.5 && uKind < 1.5) { /* the Moon's glass is lit from inside: a slow pulse goes over a stand of it, and a shard catches the eye now and then */
+      float pulse = 0.66 + 0.34 * sin(dot(vW.xz, vec2(0.23, 0.15)) - uTime * 0.85), glint = pow(max(0.0, sin(vW.x * 3.1 + vW.z * 2.3 + uTime * 1.7)), 24.0);
+      col = vC * light * 0.45 + vC * (0.5 + 0.9 * vH * vH) * pulse + vec3(0.9, 0.95, 1.0) * glint * vH * 0.5; }
     if (uMist.y > 0.001) { float mg = 1.0 - vH * 0.22; col = mix(col, vec3(0.8, 0.89, 0.85) * uMist.w, mg * mg * smoothstep(3.0, 30.0, dist) * 0.8 * uMist.y); } // a blade stands on the ground: it is in the mist to its tip
     float f = clamp((dist - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
     if (uFogSky > 0.5 && f > 0.9 && V.y < -0.012 ) { /* something far off and above the horizon that the haze has all but taken: let the real sky show through it, speckle by speckle, instead of painting it the sky's colour. The painted colour knew nothing of clouds or dust, so a far bridge or cliff stood out as a pale stripe across the sky */ if (f > 0.9 + 0.1 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard; }
@@ -2781,7 +2829,7 @@ const R = (() => {
       const mk = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
       const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, GVS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, GFS.replace('/*SHADOW*/', SHADOW_GLSL(true)))); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); GRADED.push({ p, loc: gl.getUniformLocation(p, 'uGrade') });
       grassProg = p; gloc.aBlade = gl.getAttribLocation(p, 'aBlade');
-      for (const n of ['uPV', 'uCam', 'uOrigin', 'uSpacing', 'uSide', 'uRIn', 'uROut', 'uScale', 'uWidth', 'uHM', 'uHMO', 'uTime', 'uFog', 'uFogNear', 'uFogFar', 'uSun', 'uSunCol', 'uSunAmt', 'uDay', 'uTint', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uZenith', 'uFogSky', 'uMist', 'uSeason']) gloc[n] = gl.getUniformLocation(p, n); for (const n of ['uTG', 'uGT', 'uGM0']) gloc[n] = gl.getUniformLocation(p, n); gl.useProgram(p); if (gloc.uTG) gl.uniform1i(gloc.uTG, GROUND.unit0);
+      for (const n of ['uPV', 'uCam', 'uOrigin', 'uSpacing', 'uSide', 'uRIn', 'uROut', 'uScale', 'uWidth', 'uHM', 'uHMO', 'uTime', 'uFog', 'uFogNear', 'uFogFar', 'uSun', 'uSunCol', 'uSunAmt', 'uDay', 'uTint', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uZenith', 'uFogSky', 'uMist', 'uSeason']) gloc[n] = gl.getUniformLocation(p, n); for (const n of ['uTG', 'uGT', 'uGM0', 'uKind']) gloc[n] = gl.getUniformLocation(p, n); gl.useProgram(p); if (gloc.uTG) gl.uniform1i(gloc.uTG, GROUND.unit0);
       // a blade: two quads tapering to a point (5 vertices, a strip)
       grassBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, grassBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.42, 0.5, 0.42, 0.5, 0, 1]), gl.STATIC_DRAW);
       ensureHM();
@@ -2797,15 +2845,22 @@ const R = (() => {
     list.cx = cx; list.cz = cz; villCache = list; return list;
   }
   function inVillage(x, z) { for (const v of villCache) { const dx = x - v.x, dz = z - v.z; if (dx * dx + dz * dz < 40 * 40) return true; } return false; }
+  /* what grows on open ground is each world's own: grass on Earth, on the Moon a glass that grows in knots out of the dust of the highlands, on Halo rustwire in hummocks on the dunes.
+     (The Moon's highland dust is the block GRASS wearing grey, and the blades of Earth were being planted on it in olive green.) */
+  const coverKind = (world) => { const id = world && world.preset ? world.preset.id : 'earth'; return id === 'moon' ? 1 : id === 'halo' ? 2 : 0; };
+  const coverBlock = (world) => coverKind(world) === 2 ? B.DUNE : B.GRASS;
+  let worksCache = null, worksFor = null; /* the great built places of the Moon and Halo (the Starwell, the garrison, the Pit): nothing grows on their floors */
+  const inWorks = (world, x, z) => { if (worksFor !== world) { worksFor = world; worksCache = []; try { for (const M of [typeof Arena !== 'undefined' ? Arena : null, typeof Hub !== 'undefined' ? Hub : null, typeof Garrison !== 'undefined' ? Garrison : null]) { const s0 = M && M.site ? M.site() : null; if (s0 && s0.x != null) worksCache.push([s0.x, s0.z, (M.R || s0.R || s0.r || 40) + 8]); } } catch (e) { worksFor = null; } } for (const q of worksCache) { const dx = x - q[0], dz = z - q[1]; if (dx * dx + dz * dz < q[2] * q[2]) return true; } return false; };
   function grassZone(world, x, z, biome) {
     if (villCache.length && inVillage(x, z)) return 0;
+    if (coverKind(world) > 0 && inWorks(world, x, z)) return 0;
     let v = U.vnoise2(x, z, 46, WORLD_W, world.seed + 909) * 0.7 + U.vnoise2(x, z, 13, WORLD_W, world.seed + 913) * 0.3;
     if (biome === BIOME.PLAINS || biome === BIOME.SWAMP) v += 0.12; else if (biome === BIOME.FOREST) v -= 0.1; else if (biome === BIOME.MOUNTAIN || biome === BIOME.SNOW) v -= 0.25;
     return U.clamp(v, 0.1, 1);
   }
   // the ground near you, as a little map: grass colour where grass grows, the height of the top everywhere
   function refreshHeightmap(world, cx, cz) {
-    const ox = cx - 64, oz = cz - 64; const d = hmData; nearVillages(cx, cz);
+    const ox = cx - 64, oz = cz - 64; const d = hmData; nearVillages(cx, cz); const cover = coverBlock(world);
     for (let i = 0; i < 128; i++) for (let j = 0; j < 128; j++) {
       const x = ox + i, z = oz + j; const ch = world.chunks.get(Math.floor(x / CH) + ',' + Math.floor(z / CH)); const k = (j * 128 + i) * 4;
       if (!ch) { d[k] = d[k + 1] = d[k + 2] = 0; d[k + 3] = 0; continue; }
@@ -2813,7 +2868,7 @@ const R = (() => {
       // down through the canopy, bushes and flowers to the ground itself
       let y = ch.tops[lx * CH + lz]; let id = ch.blocks[(lx * CH + lz) * WH + y]; while (y > 0 && (id === B.AIR || isLeaf(id) || id === B.BERRY || id === B.JLOG || (BLOCKS[id].partial && !BLOCKS[id].solid))) { y--; id = ch.blocks[(lx * CH + lz) * WH + y]; }
       const above = ch.blocks[(lx * CH + lz) * WH + y + 1];
-      const grass = id === B.GRASS && (above === B.AIR || (BLOCKS[above].partial && !BLOCKS[above].solid)); // blades grow through flowers and pebbles, not through a bush or a boulder
+      const grass = id === cover && (above === B.AIR || (BLOCKS[above].partial && !BLOCKS[above].solid)); // blades grow through flowers and pebbles, not through a bush or a boulder
       const ti = (lx * CH + lz) * 3;
       // red, green: the grass colour (0 where no grass grows); blue: the kind of grass, or 255 for bare soil; alpha: the height of the top.
       // Blades read their height from the four texels around them, and only from soil ones: a wall or a trunk is not ground they should climb
@@ -2826,8 +2881,8 @@ const R = (() => {
     if (!grassProg || !state.skyPass) return;
     const now = performance.now(); freshHM(world, player);
     gl.useProgram(grassProg);
-    gl.uniformMatrix4fv(gloc.uPV, false, pv); gl.uniform3f(gloc.uCam, cam.x, cam.y, cam.z); gl.uniform1f(gloc.uTime, now / 1000);
-    { const on = GROUND.ready && GROUND.ok && state.groundArt !== false && state.groundHere; gl.uniform1f(gloc.uGT, on ? 1 : 0); if (on) { gl.activeTexture(gl.TEXTURE0 + GROUND.unit0); gl.bindTexture(gl.TEXTURE_2D, GROUND.tex[0]); gl.uniform3fv(gloc.uGM0, GROUND.mean[0]); gl.activeTexture(gl.TEXTURE0); } }
+    gl.uniformMatrix4fv(gloc.uPV, false, pv); gl.uniform3f(gloc.uCam, cam.x, cam.y, cam.z); gl.uniform1f(gloc.uTime, (now / 1000) % 3600); const kind = coverKind(world); gl.uniform1f(gloc.uKind, kind);
+    { const on = kind === 0 && GROUND.ready && GROUND.ok && state.groundArt !== false && state.groundHere; gl.uniform1f(gloc.uGT, on ? 1 : 0); if (on) { gl.activeTexture(gl.TEXTURE0 + GROUND.unit0); gl.bindTexture(gl.TEXTURE_2D, GROUND.tex[0]); gl.uniform3fv(gloc.uGM0, GROUND.mean[0]); gl.activeTexture(gl.TEXTURE0); } }
     gl.uniform4fv(gloc.uMist, state.mist || MIST0); gl.uniform3fv(gloc.uFog, state.fogColor); gl.uniform3fv(gloc.uZenith, state.zenith || state.fogColor); gl.uniform1f(gloc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(gloc.uFogNear, state.fogNear); gl.uniform1f(gloc.uFogFar, state.fogFar); gl.uniform3fv(gloc.uSun, state.sun); gl.uniform3fv(gloc.uSunCol, state.sunCol); gl.uniform1f(gloc.uSunAmt, state.sunAmt); gl.uniform1f(gloc.uDay, state.dayLight); gl.uniform3fv(gloc.uTint, state.tint); gl.uniform1f(gloc.uSeason, seasonK);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, hmTex); gl.uniform1i(gloc.uHM, 0); gl.uniform2f(gloc.uHMO, hmCenter.ox, hmCenter.oz); bindShadow(gloc, 1);
     gl.bindBuffer(gl.ARRAY_BUFFER, grassBuf); gl.enableVertexAttribArray(gloc.aBlade); gl.vertexAttribPointer(gloc.aBlade, 2, gl.FLOAT, false, 0, 0);
@@ -3030,11 +3085,12 @@ const R = (() => {
     const opts = { antialias: true, alpha: false, depth: true, powerPreference: 'high-performance', preserveDrawingBuffer: false };
     gl = cv.getContext('webgl2', opts);
     if (!gl) { gl = cv.getContext('webgl', opts) || cv.getContext('experimental-webgl', opts); if (!gl) throw new Error('WebGL is not available'); if (!gl.getExtension('OES_element_index_uint')) throw new Error('32-bit indices unsupported'); }
+    try { zBits = gl.getParameter(gl.DEPTH_BITS) || 24; } catch (e) { zBits = 24; } if (zBits < 16) zBits = 16;
     prog = compile(VS, FS);
     for (const n of ['aPos', 'aCol', 'aMat', 'aNorm']) loc[n] = gl.getAttribLocation(prog, n);
     for (const n of ['uTG', 'uTS', 'uTR', 'uTE', 'uTW', 'uGT', 'uGM0', 'uGM1', 'uGM2', 'uGM3', 'uGM4']) loc[n] = gl.getUniformLocation(prog, n);
     gl.useProgram(prog); ['uTG', 'uTS', 'uTR', 'uTE', 'uTW'].forEach((n, k) => { if (loc[n]) gl.uniform1i(loc[n], GROUND.unit0 + k); }); loadGround();
-    for (const n of ['uFeet', 'uPV', 'uModel', 'uTime', 'uWave', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uGrid', 'uSunAmt', 'uQuality', 'uPlayer', 'uBladeShade', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uSeason', 'uGlowPts', 'uNight', 'uClue']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uEyeV', 'uZPush', 'uFeet', 'uPV', 'uModel', 'uTime', 'uWave', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uGrid', 'uSunAmt', 'uQuality', 'uPlayer', 'uBladeShade', 'uTurf', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uSeason', 'uGlowPts', 'uNight', 'uClue']) loc[n] = gl.getUniformLocation(prog, n);
     skyProg = compile(SVS, SFS); sloc.aPos = gl.getAttribLocation(skyProg, 'aPos'); for (const n of ['uKind', 'uFwd', 'uRight', 'uUp', 'uTan', 'uAspect', 'uHorizon', 'uZenith', 'uSun', 'uSunCol', 'uSunAmt', 'uTime', 'uClouds', 'uNight', 'uStar', 'uPl', 'uPc']) sloc[n] = gl.getUniformLocation(skyProg, n);
     initGrass(); initEntityProg(); initShadows();
     skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -3175,6 +3231,8 @@ const R = (() => {
   const surfCov = new Int16Array(18 * 18), surfCut = new Uint8Array(18 * 18); const surfTop = new Int16Array(18 * 18), surfWet = new Int16Array(18 * 18), cornerH = new Float32Array(17 * 17); const cornerCol = new Float32Array(17 * 17 * 6); const cornerTurf = new Float32Array(17 * 17); const cornerSky = new Float32Array(17 * 17);
   const FLOWERS = [[0.95, 0.85, 0.25], [0.95, 0.95, 0.95], [0.85, 0.35, 0.55], [0.6, 0.5, 0.95], [0.95, 0.5, 0.25]];
   let chunkProbe = null;
+  /* how far a face seen from behind is set back (see VS): sixteen steps of whatever depth buffer this card gave us, in the shader's own measure (-1 to 1). A test can set it (R._zPush) to prove the rule decides */
+  let zBits = 0, zPushK = 16; const zPush = () => zPushK * 2 / Math.pow(2, zBits || 24); /* zBits is read once, in init, while the screen's own buffer is the one bound: asked later it can answer for the little 16-bit buffer the portraits are drawn into */
   function buildChunk(world, chunk) { /* v342: whatever the mesher says is solid while it builds this chunk belongs to the chunk (Solids, player.js), and is said afresh each time it is built */
     const own = typeof Solids !== 'undefined' && Solids.chunkBegin; if (own) Solids.chunkBegin(world, chunk.cx + ',' + chunk.cz); try { return buildChunk0(world, chunk); } finally { if (own) Solids.chunkEnd(); } }
   function buildChunk0(world, chunk) {
@@ -3209,7 +3267,7 @@ const R = (() => {
     const jc = (x, y, z, s) => { if (!jcov || x < -1 || x > 16 || z < -1 || z > 16) return s; const i = (x + 1) * 18 + z + 1; return y < jcovH[i] ? s * (1 - 0.3 * jcov[i]) : s; };
     const lostC = !!(world.lost && Math.hypot(((ox + 8 - world.lost.x) % WORLD_W + WORLD_W * 1.5) % WORLD_W - WORLD_W / 2, ((oz + 8 - world.lost.z) % WORLD_W + WORLD_W * 1.5) % WORLD_W - WORLD_W / 2) < world.lost.inner + 14); // this chunk lies on the plateau
     const op = scratchOpaque, wa = scratchWater, gs = scratchGlass, gr = scratchGrass; op.nv = op.ni = 0; wa.nv = wa.ni = 0; gs.nv = gs.ni = 0; gr.nv = gr.ni = 0;
-    const blades = grassProg ? 0 : (isMobile ? 10 : 16);
+    const blades = grassProg || world.preset.id !== 'earth' ? 0 : (isMobile ? 10 : 16); /* (the stand-in tufts for a phone without instancing are Earth's grass too: none on the Moon or Halo) */
     // smooth land: every column's exposed soil top, then a height for each corner shared by four columns.
     // Steps of one or two blocks become slopes; anything steeper stays a sharp edge.
     for (let x = -1; x <= 16; x++) for (let z = -1; z <= 16; z++) {
@@ -3278,7 +3336,11 @@ const R = (() => {
     const moonPods = world.preset.id === 'moon'; let _crowns = null;
     const podCrowns = () => { if (_crowns) return _crowns; _crowns = []; for (let x = -5; x <= 20; x++) for (let z = -5; z <= 20; z++) for (let y = 3; y < WH - 2; y++) if (get(x, y, z) === B.BASALT && get(x, y + 1, z) === B.MOONGLOW && get(x + 1, y - 1, z) === B.SELGLASS && get(x - 1, y - 1, z) === B.SELGLASS) _crowns.push([x, y, z]); return _crowns; };
     /* v342: something drawn here that is not a block, said to the collision as the shape it was drawn as: the triangles written to op between i0 and i1, measured from (cx, cy, cz) in this chunk. See Solids in player.js */
-    const solidOp = (id, i0, i1, cx, cy, cz, mb) => { if (i1 <= i0 || typeof Solids === 'undefined' || !Solids.addTris) return; const P = (mb || op).pos, I = (mb || op).idx, out = new Float32Array((i1 - i0) * 3); let n = 0; for (let t = i0; t < i1; t++) { const v = I[t] * 3; out[n++] = P[v] - cx; out[n++] = P[v + 1] - cy; out[n++] = P[v + 2] - cz; } Solids.addTris(world, id, ox + cx, cy, oz + cz, out); };
+    const solidOp = (id, i0, i1, cx, cy, cz, mb, lift, noStep) => { if (i1 <= i0 || typeof Solids === 'undefined' || !Solids.addTris) return; const P = (mb || op).pos, I = (mb || op).idx, out = new Float32Array((i1 - i0) * 3); let n = 0; for (let t = i0; t < i1; t++) { const v = I[t] * 3; out[n++] = P[v] - cx; out[n++] = P[v + 1] - cy; out[n++] = P[v + 2] - cz; } const sd = Solids.addTris(world, id, ox + cx, cy + (lift || 0), oz + cz, out); if (sd && noStep) sd.noStep = true; }; /* lift: stood that much higher than it is drawn (a deck's round edge is drawn a finger under the boards so they cover it; underfoot it is level with them) */
+    /* the same, for something drawn in many pieces among other things: only the triangles between i0 and i1 whose material is one of mats (the rock of a cliff and the bark of a tree, not the leaves hung on them) */
+    const solidMats = (id, i0, i1, mats) => { if (i1 <= i0 || typeof Solids === 'undefined' || !Solids.addTris) return; const P = op.pos, I = op.idx, M = op.mat, C = op.col, out = new Float32Array((i1 - i0) * 3); let n = 0;
+      for (let t = i0; t < i1; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2]; if (mats.indexOf(M[a]) < 0 || (C[a * 4 + 3] === 255 && C[b * 4 + 3] === 255 && C[c * 4 + 3] === 255)) continue; for (const v of [a, b, c]) { out[n++] = P[v * 3] - 8; out[n++] = P[v * 3 + 1] - 64; out[n++] = P[v * 3 + 2] - 8; } }
+      if (n) Solids.addTris(world, id, ox + 8, 64, oz + 8, out.subarray(0, n)); };
     const drawPod = (lx, cy, lz) => { const vy = cy - 4, X = lx + 0.5, Z = lz + 0.5, R = 3.8, SEG = 20, RING = 6, TAU = Math.PI * 2; const sk = skyAt(lx, cy + 1, lz);
       let door = null; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (get(lx + a * 3, vy, lz + b * 3) === B.AIR && get(lx + a * 3, vy + 1, lz + b * 3) === B.AIR && get(lx + a * 4, vy, lz + b * 4) === B.AIR) { door = Math.atan2(b, a); break; }
       const inDoor = (ang, w) => { if (door == null) return false; const d = ang - door; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < w; };
@@ -3289,7 +3351,7 @@ const R = (() => {
         if (inDoor((t0 + t1) / 2, 0.3) && Math.sin((p0 + p1) / 2) * R < 2.35) continue; // the doorway
         const vo = [P(t1, p0, R), P(t0, p0, R), P(t0, p1, R), P(t1, p1, R)], no = [N(t1, p0), N(t0, p0), N(t0, p1), N(t1, p1)]; const vi = [vo[1], vo[0], vo[3], vo[2]], ni = [neg(no[1]), neg(no[0]), neg(no[3]), neg(no[2])];
         if (j === 0) { op.curMat = 15; op.quad(vo, bcol, sks, false, no); op.quad(vi, bcol, sks, false, ni); op.curMat = 0; } else { gs.quad(vo, gcol, sks, false, no); gs.quad(vi, gcol, sks, false, ni); } }
-      solidOp('pod:' + wx + ',' + vy + ',' + wz + ':base', iB, op.ni, X, vy, Z); solidOp('pod:' + wx + ',' + vy + ',' + wz + ':glass', iG, gs.ni, X, vy, Z, gs);
+      solidOp('pod:' + wx + ',' + vy + ',' + wz + ':base', iB, op.ni, X, vy, Z); solidOp('pod:' + wx + ',' + vy + ',' + wz + ':glass', iG, gs.ni, X, vy, Z, gs, 0, true);
       const rib = (th, ph0, ph1, rad) => { const pts = []; for (let k = 0; k <= 6; k++) pts.push(P(th, ph0 + (ph1 - ph0) * k / 6, R + 0.02)); op.tube(pts, pts.map(() => rad), bs, { sky: sk, segs: 5, cap0: 'none', cap1: 'none' }); };
       for (let k = 0; k < 8; k++) { const th = (k + 0.5) / 8 * TAU; if (!inDoor(th, 0.34)) rib(th, Math.PI / 12, Math.PI / 2 - 0.12, 0.045); }
       if (door != null) { const pd = Math.asin(2.35 / R); for (const sd of [-1, 1]) rib(door + sd * 0.31, 0, pd, 0.1); const pts = []; for (let k = 0; k <= 6; k++) pts.push(P(door - 0.31 + 0.62 * k / 6, pd, R + 0.02)); op.tube(pts, pts.map(() => 0.1), bs, { sky: sk, segs: 5, cap0: 'round', cap1: 'round' }); }
@@ -3310,7 +3372,7 @@ const R = (() => {
         const vo = [P(t1, p0, R), P(t0, p0, R), P(t0, p1, R), P(t1, p1, R)], no = [N(t1, p0), N(t0, p0), N(t0, p1), N(t1, p1)], vi = [vo[1], vo[0], vo[3], vo[2]], ni = [neg(no[1]), neg(no[0]), neg(no[3]), neg(no[2])];
         const c = mul(clay, 0.9 + 0.18 * U.hash3(wx + i, j, wz, 734)), ci = mul(clay, 0.62); op.curMat = MAT_OF[B.PLASTER] || 0; op.quad(vo, [c, c, c, c], sks, false, no); op.quad(vi, [ci, ci, ci, ci], sks, false, ni); op.curMat = 0;
         const k = U.hash3(wx + i * 3, j * 7, wz, 735); if (k < 0.2 && j >= 1 && j <= 4) { const pc = mul(k < 0.11 ? rust : steel, 0.85 + 0.3 * U.hash3(i, j, wx, 736)), sh = 0.08, m = (a, b, f) => a + (b - a) * f, q = [P(m(t1, t0, sh), m(p0, p1, sh), R + 0.05), P(m(t0, t1, sh), m(p0, p1, sh), R + 0.05), P(m(t0, t1, sh), m(p1, p0, sh), R + 0.05), P(m(t1, t0, sh), m(p1, p0, sh), R + 0.05)]; op.quad(q, [pc, pc, pc, pc], sks, false, no); } } /* a welded patch of plate */
-      solidOp('hut:' + wx + ',' + vy + ',' + wz + ':skin', iDome, op.ni, X, vy, Z);
+      solidOp('hut:' + wx + ',' + vy + ',' + wz + ':skin', iDome, op.ni, X, vy, Z, null, 0, true);
       /* the sand drifted up against it. v342 (Dude, on Halo: "these dome things ... I can walk through them"): the dome itself always stopped you at its skin; what you walked through was this drift, a slope drawn
          a block and more high with nothing under it, so you waded in to the chest before the wall stopped you. The drift is said to the collision as the slope it is drawn as (solidOp, below): you walk up it and stand on it.
          Its two cut ends either side of the doorway are closed, drawn and solid, so the way in has a bank each side and not a hollow one. */
@@ -3346,7 +3408,8 @@ const R = (() => {
     let _decks = null; const reefDecks = () => { if (_decks) return _decks; _decks = reefTents().map((t) => t.house ? [t.x + t.dx + 0.5, t.z + t.dz + 0.5, 5.25] : [t.x + 0.5, t.z + 0.5, 3.05]); for (let x = -9; x <= 24; x++) for (let z = -9; z <= 24; z++) if (get(x, SEA + 1, z) === B.FUSION && get(x, SEA, z) === B.PLANKS) _decks.push([x + 0.5, z + 0.5, 6.65]); return _decks; }; // every round deck near this chunk: centre and radius
     const ring2 = (cx, cz, r0, r1, y, col, sk, mat) => { const N = 26; op.curMat = mat; for (let i = 0; i < N; i++) { const a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832; const v = [[cx + Math.cos(a0) * r0, y, cz + Math.sin(a0) * r0], [cx + Math.cos(a1) * r0, y, cz + Math.sin(a1) * r0], [cx + Math.cos(a1) * r1, y, cz + Math.sin(a1) * r1], [cx + Math.cos(a0) * r1, y, cz + Math.sin(a0) * r1]]; const m = 0.92 + 0.1 * ((i * 7) % 5) / 5, c = [col[0] * m, col[1] * m, col[2] * m], cs = [c, c, c, c], ss = [sk, sk, sk, sk], up = [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]]; op.quad(v, cs, ss, false, up); op.quad([v[1], v[0], v[3], v[2]], cs, ss, false, up); } op.curMat = 0; };
     const loop = (cx, cz, r, y, rad, col, sk, a0 = 0, a1 = 6.2832) => { const pts = [], N = 26; for (let i = 0; i <= N; i++) { const a = a0 + (a1 - a0) * i / N; pts.push([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r]); } op.tube(pts, pts.map(() => rad), col, { sky: sk, segs: 5, cap0: 'round', cap1: 'round' }); };
-    const deckApron = (cx, cz, rOut, sk) => { const pc = BLOCKS[B.PLANKS].top; ring2(cx, cz, rOut - 2.6, rOut, SEA + 0.93, [pc[0] * 0.95, pc[1] * 0.95, pc[2] * 0.95], sk, 6); loop(cx, cz, rOut, SEA + 0.9, 0.16, [0.66, 0.54, 0.34], sk); loop(cx, cz, rOut - 0.05, SEA + 0.55, 0.1, [0.5, 0.4, 0.25], sk); }; // the deck runs out to a true round edge, bound with rope
+    /* v343 (the flicker scan): every deck's boards lay at the one height, so where a tent's deck ran into the middle deck two sets of boards shared a place and took turns. Each kind sits a finger's nail above the next bigger: middle, pavilion, tent */
+    const deckApron = (cx, cz, rOut, sk) => { const pc = BLOCKS[B.PLANKS].top, dy = rOut > 6 ? 0 : rOut > 5 ? 0.014 : 0.028; ring2(cx, cz, rOut - 2.6, rOut, SEA + 0.93 + dy, [pc[0] * 0.95, pc[1] * 0.95, pc[2] * 0.95], sk, 6); loop(cx, cz, rOut, SEA + 0.9, 0.16, [0.66, 0.54, 0.34], sk); loop(cx, cz, rOut - 0.05, SEA + 0.55, 0.1, [0.5, 0.4, 0.25], sk); }; // the deck runs out to a true round edge, bound with rope
     const WOODC = [0.33, 0.22, 0.13];
     const drawTent = (t) => {
       const X = t.x + 0.5, Z = t.z + 0.5, rr = t.rr, y0 = t.y - rr + 0.2, sk = skyAt(t.x, t.y + 1, t.z), sx = -t.dx, sz = -t.dz, fa = Math.atan2(t.dz, t.dx);
@@ -3354,6 +3417,8 @@ const R = (() => {
       // the sail: a shell that flares at its rim, lifts like a brow over the door, sags a little between its ribs, and sweeps up and back to its peak
       const S = (tt, a) => { const lift = t.house ? Math.pow(Math.max(0, Math.cos(a - fa)), 2) * 1.1 : 0, rim = y0 + lift - 0.3 * Math.abs(Math.sin(a * 3 + t.x)), r = R0 * Math.pow(1 - tt, 0.92) * (1 + 0.05 * Math.cos(4 * a)), k = Math.pow(tt, 1.3); return [X + (AX - X) * k + Math.cos(a) * r, rim + (AY - rim) * Math.pow(tt, 1.55), Z + (AZ - Z) * k + Math.sin(a) * r]; };
       const P = (ti, ai) => S(TS[ti], (ai % N) / N * 6.2832);
+      const iTent = op.ni, tid = 'tent:' + (ox + t.x) + ',' + t.y + ',' + (oz + t.z); /* v343: the sail, its ribs and spar, the basket of the house and its door posts, and the round deck with its rope are said to the collision as drawn (solidOp):
+         the blocks under them are a stepped pyramid of sail and a square of weave, so you stood inside the sail on its roof and could not walk the round edge of the deck you could see. What hangs on the walls is not said: nobody is stopped by a picture */
       const Nv = (ti, ai) => { const a = P(Math.min(6, ti + 1), ai), b = P(Math.max(0, ti - 1), ai), c = P(ti, ai + 1), d = P(ti, ai + N - 1); const ux = a[0] - b[0], uy = a[1] - b[1], uz = a[2] - b[2], vx = c[0] - d[0], vy = c[1] - d[1], vz = c[2] - d[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; } return ti === 6 ? [0, 1, 0] : [nx / l, ny / l, nz / l]; };
       op.curMat = 12;
       for (let ti = 0; ti < 6; ti++) for (let ai = 0; ai < N; ai++) { const m = (ai % 2 ? 1.0 : 0.95) * (0.84 + 0.2 * TS[ti + 1]), c = [sc[0] * m, sc[1] * m, sc[2] * m], u = [c[0] * 0.55, c[1] * 0.6, c[2] * 0.66];
@@ -3378,6 +3443,7 @@ const R = (() => {
         const dp = (sgn, h, out) => [HX + Math.cos(fa + sgn * 0.46) * (WR + out), wy + h, HZ + Math.sin(fa + sgn * 0.46) * (WR + out)];
         for (const sgn of [-1, 1]) op.tube([dp(sgn, -0.1, 0.05), dp(sgn, 1.3, 0.2), dp(sgn, 2.35, 0.1)], [0.13, 0.12, 0.11], WOODC, { sky: sk, segs: 5, cap0: 'flat', cap1: 'round' });
         const mid = [HX + Math.cos(fa) * (WR + 0.3), wy + 2.8, HZ + Math.sin(fa) * (WR + 0.3)]; op.tube([dp(-1, 2.3, 0.1), mid, dp(1, 2.3, 0.1)], [0.11, 0.12, 0.11], WOODC, { sky: sk, segs: 5, cap0: 'round', cap1: 'round' }); // the door arch
+        solidOp(tid + ':house', iTent, op.ni, X, t.y - rr, Z, null, 0, true);
         // what the people who live here have put on their walls: every house a little different
         { const hs = (k) => U.hash3(ox + t.x, k, oz + t.z, 311), onW = (a, h, out) => [HX + Math.cos(a) * (WR + out), wy + h, HZ + Math.sin(a) * (WR + out)], side = hs(2) < 0.5 ? 1 : -1;
           if (hs(1) < 0.62) { // a sailfish, mounted over the window: the catch somebody never stopped talking about
@@ -3401,8 +3467,8 @@ const R = (() => {
             const af = fa - side * 0.66, cols = [[0.3, 0.78, 0.72], [0.5, 0.78, 0.42], [0.92, 0.66, 0.26]], top = onW(af, 3.0, 0.3); op.tube([top, onW(af, 1.72, 0.34)], [0.02, 0.02], [0.66, 0.54, 0.34], { sky: sk, segs: 3, cap0: 'none', cap1: 'none' });
             for (let i = 0; i < 3; i++) { const q = onW(af + (i - 1) * 0.045, 2.36 - i * 0.27, 0.36 + (i % 2) * 0.06); op.ball(q[0], q[1], q[2], 0.15, cols[(i + Math.floor(hs(7) * 3)) % 3], { sky: sk, n: 2 }); } }
         }
-        deckApron(HX, HZ, 5.25, sk);
-      } else { deckApron(X, Z, 3.05, sk); for (let k = 0; k < 4; k++) { const a = k * 1.5708 + 0.7854, cx2 = Math.cos(a), cz2 = Math.sin(a); op.tube([[X + cx2 * 2.1, SEA + 0.95, Z + cz2 * 2.1], [X + cx2 * 2.75, SEA + 2.4, Z + cz2 * 2.75], [X + cx2 * (R0 - 0.5), y0 + 0.12, Z + cz2 * (R0 - 0.5)]], [0.12, 0.1, 0.08], WOODC, { sky: sk, segs: 5, cap0: 'flat', cap1: 'round' }); } } // a pavilion stands on four bowed poles
+        { const i0 = op.ni; deckApron(HX, HZ, 5.25, sk); solidOp(tid + ':deck', i0, op.ni, HX, SEA, HZ, null, 0.07); }
+      } else { solidOp(tid + ':sail', iTent, op.ni, X, t.y - rr, Z, null, 0, true); const iAp = op.ni; deckApron(X, Z, 3.05, sk); solidOp(tid + ':deck', iAp, op.ni, X, SEA, Z, null, 0.07); const iPo = op.ni; for (let k = 0; k < 4; k++) { const a = k * 1.5708 + 0.7854, cx2 = Math.cos(a), cz2 = Math.sin(a); op.tube([[X + cx2 * 2.1, SEA + 0.95, Z + cz2 * 2.1], [X + cx2 * 2.75, SEA + 2.4, Z + cz2 * 2.75], [X + cx2 * (R0 - 0.5), y0 + 0.12, Z + cz2 * (R0 - 0.5)]], [0.12, 0.1, 0.08], WOODC, { sky: sk, segs: 5, cap0: 'flat', cap1: 'round' }); } solidOp(tid + ':poles', iPo, op.ni, X, SEA, Z); } // a pavilion stands on four bowed poles
     };
     // ---- Atlantis: nothing of the city is drawn as blocks. Nearly all of it is turned on a lathe: a profile swept round an upright axis gives the dome,
     // the falls, the ring pool, every hall, home and spire. Each chunk draws only the pieces whose middle lies in it, so nothing is drawn twice and
@@ -3666,8 +3732,11 @@ const R = (() => {
       const HOMEC = [[0.98, 0.62, 0.6], [0.55, 0.8, 0.98], [0.98, 0.84, 0.5], [0.6, 0.92, 0.72], [0.8, 0.66, 0.98], [0.98, 0.72, 0.86]];
       for (const q of A.pods) { const hx = CX + q.x, hz = CZ + q.z, R = q.R || 4; if (!near(hx, hz, R + 1)) continue; const da = Math.atan2(-Math.sin(q.a), -Math.cos(q.a)), hue = HOMEC[(q.i || 0) % HOMEC.length], pale = [hue[0] * 0.5 + 0.5, hue[1] * 0.5 + 0.5, hue[2] * 0.5 + 0.5], dW = 1.12 / R, N = 22, a0 = da + Math.PI / N, RI = R - 0.85;
         const inDoor = (t, y) => { if (y > F + 2.85) return false; const d = Math.atan2(Math.sin(t - da), Math.cos(t - da)); return Math.abs(d) < dW; };
-        lathe(op, hx, hz, [[R - 0.05, F], [R + 0.06, F + 0.5], [R - 0.12, F + 1.1], [R - 0.2, F + 2.6], [R - 0.3, F + 3.3], [R - 0.6, F + 3.75]], PEARL, { N, mat: 25, skip: inDoor, a0 });
-        lathe(op, hx, hz, [[RI, F + 3.6], [RI, F + 2.6], [RI, F]], [pale[0] * 0.5 + 0.44, pale[1] * 0.5 + 0.45, pale[2] * 0.5 + 0.46], { N, mat: 25, skip: inDoor, a0 });
+        /* v343: the wall is cut at the door's own edges. It used to leave out whole facets of the round, and with twenty-two facets only ONE fell inside the doorway: the hole was half the width of the arch of light drawn round it
+           (a hand to spare each side of you), and the reveals stood buried in the wall. Now the wall runs from one reveal round to the other, and over the door from reveal to reveal */
+        const wallRound = (prof, col) => { lathe(op, hx, hz, prof, col, { N: N - 2, mat: 25, a0: da + dW, a1: da + TAU - dW }); lathe(op, hx, hz, prof, col, { N: 2, mat: 25, a0: da - dW, a1: da + dW, skip: (t, y) => y <= F + 2.85 }); };
+        wallRound([[R - 0.05, F], [R + 0.06, F + 0.5], [R - 0.12, F + 1.1], [R - 0.2, F + 2.6], [R - 0.3, F + 3.3], [R - 0.6, F + 3.75]], PEARL);
+        wallRound([[RI, F + 3.6], [RI, F + 2.6], [RI, F]], [pale[0] * 0.5 + 0.44, pale[1] * 0.5 + 0.45, pale[2] * 0.5 + 0.46]);
         lathe(op, hx, hz, [[R - 0.6, F + 3.75], [R - 1.3, F + 4.5], [R - 2.3, F + 5.1], [0.9, F + 5.5], [0.3, F + 5.9]], SEAGLASS, { N, mat: 25, cols: (j) => j < 1 ? [0.36, 0.78, 0.8] : j < 3 ? [0.27, 0.68, 0.74] : [0.22, 0.6, 0.7] });
         lathe(op, hx, hz, [[0.3, F + 5.9], [0.34, F + 6.15], [0.14, F + 6.5], [0.0, F + 7.0]], GOLD, { N: 8 });
         lathe(op, hx, hz, [[0.0, F + 5.3], [0.9, F + 5.2], [R - 2.3, F + 4.8], [R - 1.3, F + 4.25], [RI, F + 3.6]], null, { N, emis: true, cols: (j) => j < 2 ? [0.74, 0.94, 0.96] : j < 4 ? [0.46, 0.76, 0.82] : [0.36, 0.62, 0.7] }); // the cap from underneath: the light comes down through it
@@ -3929,9 +3998,19 @@ const R = (() => {
           op.ribbon([c(0.05), c(0.5), c(1)], [0.11, 0.14, 0.02], hot && q % 2 ? [0.62, 0.3, 0.2] : [0.34 * gv, 0.62 * gv, 0.26 * gv], { sky: 0.95, droop: 0.2, tip: hot ? [0.9, 0.25, 0.15] : [0.5, 0.7, 0.3] }); }
         op.curMat = 0; if (hot) op.blob(ex - 0.13, ey + 0.05, ez - 0.13, ex + 0.13, ey + 0.5, ez + 0.13, 1, [0.95, 0.2, 0.14], { sky: 0.95, n: 2, under: [1.0, 0.7, 0.2], split: 0.2, soft: 0.6 }); }
     };
-    if (atl) drawAtlantis();
+    if (atl) { const iA = op.ni; drawAtlantis(); /* v343: Atlantis stops you where it is drawn. The city is turned on a lathe and its blocks are a stand-in that only roughly follow it: a hall's wall, a roof, a kerb, a bench,
+         a stall, a coral in its tub all stopped you somewhere other than where you saw them, or not at all. Everything drawn here that is a thing (not the light let into the stone, not the tiles and the bands of the floor,
+         not falling water, not kelp) is said to the collision as its own triangles, one lot for each chunk; the blocks stay underneath for whoever still asks them (the people's paths, the light) */
+      if (typeof Solids !== 'undefined' && Solids.addTris && op.ni > iA) { const P = op.pos, I = op.idx, M = op.mat, C = op.col, F = atl.y, out = new Float32Array((op.ni - iA) * 3), lim = F + 0.1; let n = 0;
+        for (let t = iA; t < op.ni; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2], m = M[a]; if (m === 18 || m === 26 || m === 27 || m === 31) continue; if (C[a * 4 + 3] === 255 && C[b * 4 + 3] === 255 && C[c * 4 + 3] === 255) continue;
+          if (P[a * 3 + 1] < lim && P[b * 3 + 1] < lim && P[c * 3 + 1] < lim) continue; /* what lies in the floor or under the water: a rug, a basin, the bed of the canal */
+          for (const v of [a, b, c]) { out[n++] = P[v * 3] - 8; out[n++] = P[v * 3 + 1] - F; out[n++] = P[v * 3 + 2] - 8; } }
+        if (n) Solids.addTris(world, 'atl:' + chunk.cx + ',' + chunk.cz, ox + 8, F, oz + 8, out.subarray(0, n)); } }
+    const iLost = op.ni; /* v343: the Lost World stops you where it is drawn. The wall of the caldera is drawn leaning in, a block or two in front of the blocks that stand for it, and a great tree's trunk is drawn far fatter than the column of blocks inside it:
+       you walked into the rock face and into the bark until the blocks stopped you. The rock and the bark are said to the collision as drawn. The leaves, the crowns and the hanging creepers are not: they part round you, as he asked (9 Dec) */
     if (chunk.jtrees) for (const t of chunk.jtrees) drawJungle(t);
     if (world.lost && Math.hypot(((ox + 8 - world.lost.x) % WORLD_W + WORLD_W * 1.5) % WORLD_W - WORLD_W / 2, ((oz + 8 - world.lost.z) % WORLD_W + WORLD_W * 1.5) % WORLD_W - WORLD_W / 2) < world.lost.rim + 34) drawLost();
+    solidMats('lostw:' + chunk.cx + ',' + chunk.cz, iLost, op.ni, [3, 30]);
     if (lostC) for (let lx = 0; lx < CH; lx++) for (let lz = 0; lz < CH; lz++) { // on the still reaches of the rivers float round leaves as wide as a table, their rims turned up like trays, lying in drifts; here and there a flower on the water
       const wx = ox + lx, wz = oz + lz; if (U.hash3(wx, 61, wz, 977) > 0.012 + 0.13 * Math.pow(U.vnoise2(wx, wz, 9, WORLD_W, world.seed + 613), 2.4) || get(lx, LOST_WATER, lz) !== B.WATER || get(lx, LOST_WATER + 1, lz) !== B.AIR) continue;
       let open = true; for (let a = -1; a <= 1 && open; a++) for (let b = -1; b <= 1; b++) if (get(lx + a, LOST_WATER, lz + b) !== B.WATER) { open = false; break; } if (!open) continue;
@@ -3963,7 +4042,7 @@ const R = (() => {
           if (mine) drawTent(mine); if (skip) continue; }
         if (id === B.PLANKS && y === SEA && reefHere() && !reefDecks().some((d) => Math.hypot(lx + 0.5 - d[0], lz + 0.5 - d[1]) < d[2] - 0.2)) { const sk = skyAt(lx, y + 1, lz), rope = [0.66, 0.54, 0.34]; // a walkway or the jetty: rope along every open edge, so no board ends in a bare square corner
           for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (get(lx + a, y, lz + b) === B.PLANKS) continue; const ex = lx + 0.5 + a * 0.5, ez = lz + 0.5 + b * 0.5; op.tube([[ex - b * 0.5, y + 0.92, ez - a * 0.5], [ex + b * 0.5, y + 0.92, ez + a * 0.5]], [0.11, 0.11], rope, { sky: sk, segs: 5, cap0: 'round', cap1: 'round' }); } }
-        if (id === B.FUSION && y === SEA + 1 && world.preset.water && get(lx, SEA, lz) === B.PLANKS && get(lx + 4, SEA, lz - 4) === B.PLANKS && get(lx + 5, SEA, lz - 5) !== B.PLANKS && get(lx - 4, SEA, lz + 4) === B.PLANKS) deckApron(lx + 0.5, lz + 0.5, 6.65, skyAt(lx, y + 1, lz)); // the village's middle deck
+        if (id === B.FUSION && y === SEA + 1 && world.preset.water && get(lx, SEA, lz) === B.PLANKS && get(lx + 4, SEA, lz - 4) === B.PLANKS && get(lx + 5, SEA, lz - 5) !== B.PLANKS && get(lx - 4, SEA, lz + 4) === B.PLANKS) { const i0 = op.ni; deckApron(lx + 0.5, lz + 0.5, 6.65, skyAt(lx, y + 1, lz)); solidOp('deck:' + wx + ',' + wz, i0, op.ni, lx + 0.5, SEA, lz + 0.5, null, 0.07); } // the village's middle deck
         // a shop's marker block over its doorway: drawn as the wall it sits in, with a sign hanging out over the street in the marker's colour
         if (SIGNABLE.has(id) && y >= 2 && get(lx, y - 1, lz) === B.AIR && get(lx, y - 2, lz) === B.AIR) {
           const axis = (WALLY(get(lx + 1, y, lz)) && WALLY(get(lx - 1, y, lz))) ? 'x' : (WALLY(get(lx, y, lz + 1)) && WALLY(get(lx, y, lz - 1))) ? 'z' : null;
@@ -4601,9 +4680,14 @@ const R = (() => {
         if (id === B.DOOR || id === B.DOOR_OPEN) {
           const sk = skyAt(lx, y, lz); const wood = [0.6, 0.46, 0.27], dark = [0.42, 0.31, 0.17];
           const sxS = isSolid(blocks[((lx - 1 + CH) % CH * CH + lz) * WH + y]) || isSolid(blocks[((lx + 1) % CH * CH + lz) * WH + y]); // neighbours along x: the door spans x
-          if (id === B.DOOR) { if (sxS) op.box(lx + 0.02, y, lz + 0.4, lx + 0.98, y + 1.95, lz + 0.6, wood, sk, false); else op.box(lx + 0.4, y, lz + 0.02, lx + 0.6, y + 1.95, lz + 0.98, wood, sk, false); }
-          else { if (sxS) op.box(lx + 0.02, y, lz + 0.02, lx + 0.22, y + 1.95, lz + 0.98, wood, sk, false); else op.box(lx + 0.02, y, lz + 0.02, lx + 0.98, y + 1.95, lz + 0.22, wood, sk, false); }
-          op.box(lx + 0.45, y + 0.9, lz + 0.45, lx + 0.55, y + 1.0, lz + 0.55, dark, sk, false); // the handle
+          /* v343 (the flicker scan, t-zfight.js): a door two blocks high is two door blocks, and each of them drew a whole leaf 1.95 high. So the top of the lower leaf and the bottom of the upper one lay in the same place,
+             in the same wood but each lit by its own block's sky, and the pixels took turns. Each block now draws its own part of the one leaf: a full block where another door block stands on it, 0.95 at the top. One handle, on the lower */
+          const isD = (q) => q === B.DOOR || q === B.DOOR_OPEN, onD = isD(get(lx, y - 1, lz)), dh = isD(get(lx, y + 1, lz)) ? 1 : onD ? 0.95 : 1.95;
+          if (id === B.DOOR) { if (sxS) op.box(lx + 0.02, y, lz + 0.4, lx + 0.98, y + dh, lz + 0.6, wood, sk, false); else op.box(lx + 0.4, y, lz + 0.02, lx + 0.6, y + dh, lz + 0.98, wood, sk, false); }
+          else { if (sxS) op.box(lx + 0.02, y, lz + 0.02, lx + 0.22, y + dh, lz + 0.98, wood, sk, false); else op.box(lx + 0.02, y, lz + 0.02, lx + 0.98, y + dh, lz + 0.22, wood, sk, false); }
+          /* the handle. It was a little dark box in the very middle of the block: inside the wood of a shut door, where nobody ever saw it, and hanging in the air of an open doorway. Now it is a bar through the leaf near its edge */
+          if (!onD) { const hy0 = y + 0.86, hy1 = y + 0.97; if (id === B.DOOR) { if (sxS) op.box(lx + 0.8, hy0, lz + 0.33, lx + 0.88, hy1, lz + 0.67, dark, sk, false); else op.box(lx + 0.33, hy0, lz + 0.8, lx + 0.67, hy1, lz + 0.88, dark, sk, false); }
+            else { if (sxS) op.box(lx + 0.03, hy0, lz + 0.8, lx + 0.29, hy1, lz + 0.88, dark, sk, false); else op.box(lx + 0.8, hy0, lz + 0.03, lx + 0.88, hy1, lz + 0.29, dark, sk, false); } }
           continue;
         }
         if (id === B.GLOWWORM) { // a fat little segmented worm, its back glowing, curled in the grass
@@ -4722,14 +4806,14 @@ const R = (() => {
         if (haloHuts && (id === B.HALOWALL || id === B.IRONWALL)) { const cr = hutCrowns(); let skip = false; /* a hut's own blocks are passed over; the hut is drawn once, from its crown */
           for (const c of cr) { const dx = lx - c[0], dz = lz - c[2]; if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue;
             if (id === B.IRONWALL) { if (dx === 0 && dz === 0 && y === c[1]) { drawHut(lx, y, lz); skip = true; break; } continue; }
-            const dy = y - (c[1] - 4), d = Math.hypot(dx, dy + 0.5, dz); if (dy >= 0 && dy <= 3 && d >= 3.05 && d <= 4.15) { skip = true; break; } }
+            const dy = y - (c[1] - 4), d = Math.hypot(dx, dy + 0.5, dz); if (dy >= 0 && dy <= 3 && d >= 3.05 && d <= 4.15) { skip = true; if (typeof Solids !== 'undefined' && Solids.ghost) Solids.ghost(world, wx, y, wz); /* v343: under the skin, and the skin is what stops you */ break; } }
           if (skip) continue;
         }
         if (moonPods && (id === B.SELGLASS || id === B.BASALT)) { // a Moon pod is one smooth dome of glass on a dark footing, not a heap of cubes: its blocks are passed over and the dome is drawn once, from its crown
           const cr = podCrowns(); let skip = false;
           for (const c of cr) { const dx = lx - c[0], dz = lz - c[2]; if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue;
             if (id === B.BASALT && dx === 0 && dz === 0 && y === c[1]) { drawPod(lx, y, lz); skip = true; break; }
-            if (id === B.SELGLASS ? (y <= c[1] - 1 && y >= c[1] - 4) : (y === c[1] - 4 && Math.hypot(dx, dz) > 2.5 && Math.hypot(dx, dz) <= 4.15)) { skip = true; break; } }
+            if (id === B.SELGLASS ? (y <= c[1] - 1 && y >= c[1] - 4) : (y === c[1] - 4 && Math.hypot(dx, dz) > 2.5 && Math.hypot(dx, dz) <= 4.15)) { skip = true; if (typeof Solids !== 'undefined' && Solids.ghost) Solids.ghost(world, wx, y, wz); break; } }
           if (skip) continue;
         }
         const isWater = id === B.WATER || id === B.BRINE, isGlass = id === B.GLASS || id === B.SELGLASS;
@@ -4852,9 +4936,12 @@ const R = (() => {
             const baseC = pf.base === 'stone' ? (f === 2 ? (stonePal ? stonePal[0] : BLOCKS[B.STONE].top) : (stonePal ? stonePal[1] : BLOCKS[B.STONE].side)) : c;
             const aoAt = (u, v) => U.lerp(U.lerp(aos[0], aos[1], u), U.lerp(aos[3], aos[2], u), v);
             const at = (u, v) => [o[0] + Uv[0] * u + Vv[0] * v, o[1] + Uv[1] * u + Vv[1] * v, o[2] + Uv[2] * u + Vv[2] * v];
-            for (const r of (pf.rects || [{ u0: 0, v0: 0, u1: 1, v1: 1, mul: 1 }])) {
-              const rc = r.col || baseC; const vs = [], cs = [], ss = [];
-              for (const [u, v] of [[r.u0, r.v0], [r.u1, r.v0], [r.u1, r.v1], [r.u0, r.v1]]) { vs.push(at(u, v)); const sh = shade * aoAt(u, v) * r.mul; cs.push([rc[0] * sh, rc[1] * sh, rc[2] * sh]); ss.push(sk); }
+            /* v343 (the flicker scan): most patterns cut the face into pieces side by side, but a few paint one piece OVER another (an arrow slit on its stone, the rings of a target, the patches on rubble and thorn),
+               and two pieces in one plane take turns pixel by pixel as the camera moves. A piece that lies over an earlier one is lifted a hair off the face, one hair for each piece under it (worked out once for each pattern) */
+            if (pf.rects && !pf._lift) { const L = []; for (let i = 0; i < pf.rects.length; i++) { let l = 0; const a = pf.rects[i]; for (let j = 0; j < i; j++) { const b = pf.rects[j]; if (Math.min(a.u1, b.u1) - Math.max(a.u0, b.u0) > 1e-4 && Math.min(a.v1, b.v1) - Math.max(a.v0, b.v0) > 1e-4) l = Math.max(l, L[j] + 1); } L.push(l); } pf._lift = L; }
+            let ri = 0; for (const r of (pf.rects || [{ u0: 0, v0: 0, u1: 1, v1: 1, mul: 1 }])) {
+              const rc = r.col || baseC; const vs = [], cs = [], ss = [], lf = pf._lift ? pf._lift[ri] * 0.012 : 0; ri++;
+              for (const [u, v] of [[r.u0, r.v0], [r.u1, r.v0], [r.u1, r.v1], [r.u0, r.v1]]) { const q = at(u, v); if (lf) { q[0] += n[0] * lf; q[1] += n[1] * lf; q[2] += n[2] * lf; } vs.push(q); const sh = shade * aoAt(u, v) * r.mul; cs.push([rc[0] * sh, rc[1] * sh, rc[2] * sh]); ss.push(sk); }
               if (r.glass) gs.quad(vs, cs, ss, false); else op.quad(vs, cs, ss, !!r.emis);
             }
             const studs = typeof pf.studs === 'function' ? pf.studs((k) => U.hash3(wx, y * 8 + f, wz, k)) : pf.studs;
@@ -4906,7 +4993,7 @@ const R = (() => {
   function setEntityUniforms(pv, cam, lightsL, lightsR) {
     entPV = pv; gl.useProgram(eprog); if (eloc.uTex) gl.uniform1i(eloc.uTex, 3); /* the model texture's sampler always reads unit 3, which only ever holds model textures: left on unit 0 it would point at whatever target is being drawn into (a feedback loop WebGL refuses) */
     gl.uniformMatrix4fv(eloc.uPV, false, pv); gl.uniform1f(eloc.uTime, performance.now() / 1000);
-    gl.uniform4fv(eloc.uMist, state.mist || MIST0); bindHM(eloc, state.mist && state.mist[1] > 0); gl.uniform3f(eloc.uCam, cam.x, cam.y, cam.z); gl.uniform3f(eloc.uCamV, cam.x, cam.y, cam.z); gl.uniform1f(eloc.uDay, state.dayLight); gl.uniform1f(eloc.uNight, nightOf()); gl.uniform3fv(eloc.uFog, state.fogColor); gl.uniform1f(eloc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(eloc.uCoreGlow, state.coreGlow ? 1 : 0);
+    gl.uniform4fv(eloc.uMist, state.mist || MIST0); bindHM(eloc, state.mist && state.mist[1] > 0); gl.uniform3f(eloc.uCam, cam.x, cam.y, cam.z); gl.uniform3f(eloc.uCamV, cam.x, cam.y, cam.z); gl.uniform1f(eloc.uZPush, zPush()); gl.uniform1f(eloc.uDay, state.dayLight); gl.uniform1f(eloc.uNight, nightOf()); gl.uniform3fv(eloc.uFog, state.fogColor); gl.uniform1f(eloc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(eloc.uCoreGlow, state.coreGlow ? 1 : 0);
     gl.uniform1f(eloc.uFogNear, state.fogNear); gl.uniform1f(eloc.uFogFar, state.fogFar); gl.uniform1f(eloc.uAmbient, state.ambient); gl.uniform3fv(eloc.uTint, state.tint);
     gl.uniform3fv(eloc.uSun, state.sun || [0, 1, 0]); gl.uniform3fv(eloc.uSunCol, state.sunCol || [1, 1, 1]); gl.uniform3fv(eloc.uZenith, state.zenith || state.fogColor); gl.uniform1f(eloc.uSunAmt, state.skyPass ? state.sunAmt : 0);
     gl.uniform3fv(eloc.uLights, lightsL); gl.uniform1fv(eloc.uLightR, lightsR); gl.uniform1f(eloc.uAlpha, 1); gl.uniform1f(eloc.uSkyMul, 1); gl.uniform1f(eloc.uOutline, 0); gl.uniform4f(eloc.uSway, 0, 0, 0, 0); gl.uniform1f(eloc.uFlash, 0); gl.uniform1f(eloc.uFairy, 0); gl.uniform2f(eloc.uBond, 0, 0);
@@ -5088,7 +5175,7 @@ const R = (() => {
     gl.uniformMatrix4fv(loc.uPV, false, pv);
     gl.uniform1f(loc.uTime, performance.now() / 1000);
     { const pl = typeof G !== 'undefined' && G.player; if (pl && !pl.flying) gl.uniform3f(loc.uFeet, pl.x, pl.y, pl.z); else gl.uniform3f(loc.uFeet, 0, -999, 0); }
-    gl.uniform3f(loc.uCam, cam.x, cam.y, cam.z);
+    gl.uniform3f(loc.uCam, cam.x, cam.y, cam.z); gl.uniform3f(loc.uEyeV, cam.x, cam.y, cam.z); gl.uniform1f(loc.uZPush, zPush());
     gl.uniform1f(loc.uDay, state.dayLight); { const nt = nightOf(); gl.uniform1f(loc.uNight, nt); if (loc.uGlowPts) gl.uniform4fv(loc.uGlowPts, glowArr()); if (loc.uClue) gl.uniform1f(loc.uClue, glowClue); }
     gl.uniform4fv(loc.uMist, state.mist || MIST0); bindHM(loc, state.mist && state.mist[1] > 0); gl.uniform3fv(loc.uFog, state.fogColor); gl.uniform1f(loc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(loc.uCoreGlow, world.preset.id === 'earth' ? 1 : 0);
     gl.uniform1f(loc.uFogNear, state.fogNear); gl.uniform1f(loc.uFogFar, state.fogFar);
@@ -5097,7 +5184,7 @@ const R = (() => {
     gl.uniform3fv(loc.uTint, state.tint); gl.uniform1f(loc.uSeason, seasonK);
     gl.uniform1f(loc.uSkyMul, 1);
     groundUniforms();
-    gl.uniform3fv(loc.uSun, state.sun || [0, 1, 0]); gl.uniform3fv(loc.uSunCol, state.sunCol || [1, 1, 1]); gl.uniform3fv(loc.uZenith, state.zenith || state.fogColor); gl.uniform1f(loc.uSunAmt, state.skyPass ? state.sunAmt : 0); gl.uniform1f(loc.uQuality, isMobile ? 0.6 : 1); gl.uniform1f(loc.uGrid, 1); gl.uniform3f(loc.uPlayer, player.x, player.y, player.z); gl.uniform1f(loc.uBladeShade, grassProg ? 1 : 0);
+    gl.uniform3fv(loc.uSun, state.sun || [0, 1, 0]); gl.uniform3fv(loc.uSunCol, state.sunCol || [1, 1, 1]); gl.uniform3fv(loc.uZenith, state.zenith || state.fogColor); gl.uniform1f(loc.uSunAmt, state.skyPass ? state.sunAmt : 0); gl.uniform1f(loc.uQuality, isMobile ? 0.6 : 1); gl.uniform1f(loc.uGrid, 1); gl.uniform3f(loc.uPlayer, player.x, player.y, player.z); gl.uniform1f(loc.uBladeShade, grassProg && coverKind(world) === 0 ? 1 : 0); if (loc.uTurf) gl.uniform1f(loc.uTurf, coverKind(world) === 0 ? 1 : 0);
     // lights
     const L = new Float32Array(24), LR = new Float32Array(8);
     const lights = extras.lights || [];
@@ -5273,7 +5360,7 @@ const R = (() => {
     return out;
   }
 
-  return { meshSolid, _setProbe: (fn) => { chunkProbe = fn || null; }, setDim: (k) => { dimK = Math.min(1, Math.max(0, k || 0)); }, setTimeScale: (k) => { aScale = k > 0 ? Math.min(1, k) : 1; }, glowPoint, nightOf, canvasMesh, spriteAtlas, spriteReady, setGloom: (k) => { gloomK = k; }, setSeason: (k) => { seasonK = k; }, grassZone, init, resize, buildChunk, freeChunk, entityMesh, dropEntityMesh, glbUpload, renderPortrait, render, project, surfaceAt, standY, under, isSoil, boxLines, targetLines, ringLines, state, setQuality, QUALITY, get gl() { return gl; }, get scratch() { return scratchOpaque; } }; // scratch: the last chunk's solid mesh as it was built, for the tests to measure
+  return { meshSolid, _setProbe: (fn) => { chunkProbe = fn || null; }, _zPush: (k) => { if (k != null) zPushK = k; return { k: zPushK, bits: zBits, push: zPush() }; }, setDim: (k) => { dimK = Math.min(1, Math.max(0, k || 0)); }, setTimeScale: (k) => { aScale = k > 0 ? Math.min(1, k) : 1; }, glowPoint, nightOf, canvasMesh, spriteAtlas, spriteReady, setGloom: (k) => { gloomK = k; }, setSeason: (k) => { seasonK = k; }, grassZone, init, resize, buildChunk, freeChunk, entityMesh, dropEntityMesh, glbUpload, renderPortrait, render, project, surfaceAt, standY, under, isSoil, boxLines, targetLines, ringLines, state, setQuality, QUALITY, get gl() { return gl; }, get scratch() { return scratchOpaque; } }; // scratch: the last chunk's solid mesh as it was built, for the tests to measure
 })();
 
 </script>
@@ -6183,7 +6270,7 @@ const HOTBAR_ORDER = ['torch', 'warmask', 'bandana', 'snare', 'snare2', 'snare_s
      mesh: a model, or a shape the land's mesher drew, as its own triangles (see below)
    Kept per chunk so that asking costs nothing where there is none, and in a book of its own for each world. The rule and the tests that keep it are in FABLE-BRIEF.md, "What is drawn stops you". ---- */
 const Solids = (() => { let stamp = 0; const books = new WeakMap(); /* one book of solid things per world: going to the Moon and back loses nothing, and nothing of the Moon's stops you on Earth */
-  const book = (w, make) => { let k = books.get(w); if (!k && make) { k = { cells: new Map(), all: [], ids: new Set(), owned: new Map(), live: new Map(), frameNo: 0 }; books.set(w, k); } return k || null; };
+  const book = (w, make) => { let k = books.get(w); if (!k && make) { k = { cells: new Map(), all: [], ids: new Set(), owned: new Map(), live: new Map(), frameNo: 0, ghosts: new Set(), ghostOwned: new Map() }; books.set(w, k); } return k || null; };
   const wd = (d) => U.mod(d + WORLD_W / 2, WORLD_W) - WORLD_W / 2, key = (cx, cz) => U.mod(cx, WORLD_W / CH) * 65536 + U.mod(cz, WORLD_W / CH);
   function reset(w) { if (w) books.delete(w); }
   const span = (s, f) => { const R = (s.t === 'ring' ? s.r1 : s.r) + 1; for (let cx = Math.floor((s.x - R) / CH); cx <= Math.floor((s.x + R) / CH); cx++) for (let cz = Math.floor((s.z - R) / CH); cz <= Math.floor((s.z + R) / CH); cz++) f(key(cx, cz)); };
@@ -6191,7 +6278,13 @@ const Solids = (() => { let stamp = 0; const books = new WeakMap(); /* one book 
   function add(w, s, forGood) { if (!w) return; const k = book(w, true); if (s.id) { if (k.ids.has(s.id)) return; k.ids.add(s.id); } k.all.push(s); span(s, (c) => { let L = k.cells.get(c); if (!L) k.cells.set(c, L = []); L.push(s); }); if (owner != null && !forGood) { let O = k.owned.get(owner); if (!O) k.owned.set(owner, O = []); O.push(s); } } /* forGood: said by somebody who will not say it again (the Starwell's wall), whoever happens to be building at the time */
   function remove(w, s) { const k = book(w); if (!k) return; if (s.id) k.ids.delete(s.id); const i = k.all.indexOf(s); if (i >= 0) k.all.splice(i, 1); span(s, (c) => { const L = k.cells.get(c); if (!L) return; const j = L.indexOf(s); if (j >= 0) L.splice(j, 1); if (!L.length) k.cells.delete(c); }); }
   function drop(w, pre) { const k = book(w); if (!k) return; for (const s of k.all.filter(q => q.id && String(q.id).startsWith(pre))) remove(w, s); }
-  function chunkBegin(w, id) { const k = book(w); owner = id; if (!k) return; const O = k.owned.get(id); if (!O) return; k.owned.delete(id); for (const s of O) remove(w, s); }
+  function chunkBegin(w, id) { const k = book(w); owner = id; if (!k) return; { const Gs = k.ghostOwned.get(id); if (Gs) { k.ghostOwned.delete(id); for (const g of Gs) k.ghosts.delete(g); } } const O = k.owned.get(id); if (!O) return; k.owned.delete(id); for (const s of O) remove(w, s); }
+  /* v343: ghosts. Under a hut's clay skin or a pod's glass there is a stepped shell of blocks that nobody ever sees. The light, the camera and the people's paths still want it there; you are stopped by the skin now (a model, above),
+     so the shell must not stop you as well: it stuck out past the skin in ledges you could stand on in mid air, and it made a doorway you could see two and a half blocks wide into a slot one block wide.
+     A ghost is a block the body takes no notice of. The mesher says which, as it passes them over */
+  const gkey = (x, y, z) => (U.mod(x, WORLD_W) * WORLD_W + U.mod(z, WORLD_W)) * 256 + y;
+  function ghost(w, x, y, z) { const k = book(w, true), g = gkey(x, y, z); if (k.ghosts.has(g)) return; k.ghosts.add(g); if (owner != null) { let O = k.ghostOwned.get(owner); if (!O) k.ghostOwned.set(owner, O = []); O.push(g); } }
+  function isGhost(w, x, y, z) { const k = books.get(w); return !!k && k.ghosts.size > 0 && !api.off && !mute && k.ghosts.has(gkey(x, y, z)); }
   function chunkEnd() { owner = null; }
   /* ---- a model, stopped at its own faces. Everything drawn as a model and not as land (a goblet as big as a house, a ship, a signal, the cradle of the Starwell) is triangles, and the body is a box:
      the question "is the box touching a triangle" has an exact answer (Akenine-Moller's separating axes), so nothing is rounded off to blocks and nobody has to say by hand how big each thing is. ---- */
@@ -6215,8 +6308,8 @@ const Solids = (() => { let stamp = 0; const books = new WeakMap(); /* one book 
   /* something the land's own mesher drew that is not a block (the sand drifted up against a Halo hut): its triangles, measured from (x, y, z). Said once per thing; said again, nothing happens */
   function addTris(w, id, x, y, z, tris) { if (!w || !tris || tris.length < 9) return; const k = book(w, true); if (k.ids.has(id)) return; const T = new Float32Array(tris.length); let n = 0;
     for (let i = 0; i + 8 < tris.length; i += 9) { const ux = tris[i + 3] - tris[i], uy = tris[i + 4] - tris[i + 1], uz = tris[i + 5] - tris[i + 2], vx = tris[i + 6] - tris[i], vy = tris[i + 7] - tris[i + 1], vz = tris[i + 8] - tris[i + 2]; if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-5) continue; /* a sliver with no area would answer for its whole box */ for (let j = 0; j < 9; j++) T[n++] = tris[i + j]; }
-    if (!n) return; const s = index(T.slice(0, n), n / 9, x, y, z, id); s.id = id; add(w, s); }
-  let hitTick = 0; const hitN = [0, 1, 0]; /* the face that answered last: which way it leans decides whether you can stand on it */
+    if (!n) return; const s = index(T.slice(0, n), n / 9, x, y, z, id); s.id = id; add(w, s); return s; }
+  let hitTick = 0, hitS = null; const hitN = [0, 1, 0]; /* the face that answered last: which way it leans decides whether you can stand on it */
   function faceUp(T, i) { const e0x = T[i + 3] - T[i], e0y = T[i + 4] - T[i + 1], e0z = T[i + 5] - T[i + 2], e1x = T[i + 6] - T[i], e1y = T[i + 7] - T[i + 1], e1z = T[i + 8] - T[i + 2], nx = e0y * e1z - e0z * e1y, ny = e0z * e1x - e0x * e1z, nz = e0x * e1y - e0y * e1x, l = Math.hypot(nx, ny, nz) || 1; hitN[0] = nx / l; hitN[1] = ny / l; hitN[2] = nz / l; return Math.abs(ny) / l; }
   function meshHit(s, dx, dz, by0, by1, hw, minUp) { if (by1 <= s.ly0 || by0 >= s.ly1) return false; const T = s.tri, mk = s.mark, cy = (by0 + by1) / 2, hy = (by1 - by0) / 2; if (++stamp > 4e9) { stamp = 1; } const st = stamp;
     for (let cx = Math.floor(dx - hw); cx <= Math.floor(dx + hw); cx++) for (let cz = Math.floor(dz - hw); cz <= Math.floor(dz + hw); cz++) { const L = s.grid.get((cx + 4096) * 8192 + cz + 4096); if (!L) continue;
@@ -6227,7 +6320,7 @@ const Solids = (() => { let stamp = 0; const books = new WeakMap(); /* one book 
   let mute = 0; /* tests only: 1 leaves the models out, 2 leaves everything here out, to ask what the world was like without */
   function at(w, x, y, z, hw, H, lo, minUp) { const k = books.get(w); if (!k || !k.all.length || mute > 1 || api.off) return null; /* minUp: only faces you could stand on (0.5: no steeper than sixty degrees), and only models */ const L = k.cells.get(key(Math.floor(x / CH), Math.floor(z / CH))); if (!L) return null; lo = lo || 0;
     for (const s of L) { const dx = wd(x - s.x), dz = wd(z - s.z);
-      if (s.t === 'mesh') { if (mute || Math.abs(dx) > s.R + hw || Math.abs(dz) > s.R + hw) continue; const b = s.y + s.dy; if (meshHit(s, dx, dz, y + lo - b, y + H - b, hw, minUp)) return s; continue; }
+      if (s.t === 'mesh') { if (mute || Math.abs(dx) > s.R + hw || Math.abs(dz) > s.R + hw) continue; const b = s.y + s.dy; if (meshHit(s, dx, dz, y + lo - b, y + H - b, hw, minUp)) { hitS = s; return s; } continue; }
       if (minUp) continue;
       if (y + H <= s.y0 || y + lo >= s.y1) continue; const ax = Math.abs(dx), az = Math.abs(dz), dmin = Math.hypot(Math.max(0, ax - hw), Math.max(0, az - hw));
       if (s.t === 'ring') { if (dmin >= s.r1 || Math.hypot(ax + hw, az + hw) <= s.r0) continue; if (s.gap && s.gap(dx, dz)) continue; return s; } else if (dmin < s.r) return s; }
@@ -6260,7 +6353,7 @@ const Solids = (() => { let stamp = 0; const books = new WeakMap(); /* one book 
     if (!shutIn) for (const up of [0.2, 0.4, 0.6]) if (!p.collides(p.x, p.y + up, p.z)) { p.y += up; p.vy = 0; return true; }
     for (let r = shutIn ? 0.6 : 0.2; r <= 14; r += 0.2) for (let i = 0; i < 16; i++) { const a = i * 0.3927 + r * 1.7, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; for (const up of shutIn ? [0, -0.5, -1, -1.5, -2, 0.5, 1.05] : [0, 0.3, 0.6, 1.05]) { if (p.collides(x, p.y + up, z) || !p.collides(x, p.y + up - 1.3, z)) continue; if (shutIn && ways(w, p, x, p.y + up, z).free < 3) continue; /* out, not into the next cupboard */ p.x = x; p.z = z; p.y += up; p.vy = 0; return true; } }
     return false; }
-  const api = { off: false /* the menu's "Solid models" switch: everything in the book is let through, as before v342 */, get hitTick() { return hitTick; }, hitN, add, addTris, remove, drop, chunkBegin, chunkEnd, at, topAt, eject, boxed, reset, frame, triBox, get count() { const k = typeof G !== 'undefined' && G.world ? books.get(G.world) : null; return k ? k.all.length : 0; }, get _all() { const k = typeof G !== 'undefined' && G.world ? books.get(G.world) : null; return k ? k.all : []; }, _mute: (n) => { mute = n | 0; } };
+  const api = { off: false /* the menu's "Solid models" switch: everything in the book is let through, as before v342 */, get hitTick() { return hitTick; }, get hitS() { return hitS; }, hitN, add, addTris, remove, drop, chunkBegin, chunkEnd, ghost, isGhost, at, topAt, eject, boxed, reset, frame, triBox, get count() { const k = typeof G !== 'undefined' && G.world ? books.get(G.world) : null; return k ? k.all.length : 0; }, get _all() { const k = typeof G !== 'undefined' && G.world ? books.get(G.world) : null; return k ? k.all : []; }, _mute: (n) => { mute = n | 0; } };
   return api;
 })();
 /* how much of the foot of the body is let through a model: a ring let into a deck, a plate a finger thick, the lip of a step are walked over, not walked into */
@@ -6297,14 +6390,15 @@ class Player {
   gearMul(item) { const g = this.gearPower[item]; return g ? g.power : 1; }
   // ---- physics ----
   solidAt(x, y, z) { return isSolid(this.world.getBlock(Math.floor(x), Math.floor(y), Math.floor(z))); }
-  collides(x, y, z, skin) {
+  collidesBlocks(x, y, z) { /* the blocks alone (and the narrow posts): what stopped him before anything drawn as a model did */
     const w = this.W;
     for (let bx = Math.floor(x - w); bx <= Math.floor(x + w); bx++)
       for (let bz = Math.floor(z - w); bz <= Math.floor(z + w); bz++)
         for (let by = Math.floor(y); by <= Math.floor(y + this.H - 0.001); by++)
-          { const id = this.world.getBlock(bx, by, bz); if (isSolid(id)) return true; if (POSTS.has(id) && Math.abs(x - bx - 0.5) < w + 0.11 && Math.abs(z - bz - 0.5) < w + 0.11 && !(id === B.LAMP && isSolid(this.world.getBlock(bx, by + 1, bz)) && !isSolid(this.world.getBlock(bx, by - 1, bz)))) return true; /* (a lantern hung from a beam is over your head: walk under it) */ }
-    return !!Solids.at(this.world, x, y, z, w, this.H, skin == null ? FOOTSKIN : skin);
+          { const id = this.world.getBlock(bx, by, bz); if (isSolid(id) && !Solids.isGhost(this.world, bx, by, bz)) return true; if (POSTS.has(id) && Math.abs(x - bx - 0.5) < w + 0.11 && Math.abs(z - bz - 0.5) < w + 0.11 && !(id === B.LAMP && isSolid(this.world.getBlock(bx, by + 1, bz)) && !isSolid(this.world.getBlock(bx, by - 1, bz)))) return true; /* (a lantern hung from a beam is over your head: walk under it) */ }
+    return false;
   }
+  collides(x, y, z, skin) { return this.collidesBlocks(x, y, z) || !!Solids.at(this.world, x, y, z, this.W, this.H, skin == null ? FOOTSKIN : skin); }
   blockInBody(id) {
     const w = this.W;
     for (let bx = Math.floor(this.x - w); bx <= Math.floor(this.x + w); bx++)
@@ -6321,7 +6415,7 @@ class Player {
       const nx = this.x + (axis === 0 ? d : 0), ny = this.y + (axis === 1 ? d : 0), nz = this.z + (axis === 2 ? d : 0);
       const tk = Solids.hitTick;
       if (this.collides(nx, ny, nz, axis === 1 && d < 0 ? 0 : FOOTSKIN)) { /* coming down, the whole foot counts: you land on a thing, not a finger into it */
-        if (axis === 1 && d < 0 && Solids.hitTick !== tk && Math.abs(Solids.hitN[1]) < 0.5) { /* ...unless what caught you is the side of something (a leaning pylon, the flank of a hull): nobody stands on a wall. You slip down it */
+        if (axis === 1 && d < 0 && Solids.hitTick !== tk && Math.abs(Solids.hitN[1]) < (Solids.hitS && Solids.hitS.noStep ? 0.82 : 0.5)) { /* (v343: on a roof, a sail or the skin of a dome he keeps his feet only where it is nearly level, thirty-five degrees or less: on the shoulder of a hut he slides off) */ /* ...unless what caught you is the side of something (a leaning pylon, the flank of a hull): nobody stands on a wall. You slip down it */
           const hl = Math.hypot(Solids.hitN[0], Solids.hitN[2]) || 1, hx = Solids.hitN[0] / hl, hz = Solids.hitN[2] / hl; let slid = false;
           for (const sl of [0.03, 0.06, 0.1]) if (!this.collides(nx + hx * sl, ny, nz + hz * sl, 0)) { this.x = nx + hx * sl; this.y = ny; this.z = nz + hz * sl; remaining -= d; slid = true; break; }
           if (slid) continue; }
@@ -6444,13 +6538,19 @@ class Player {
     if ((hitX || hitZ) && this.onGround && ml > 0.2) { /* v342: a low thing that is a model (the foot of a goblet, a plate under a pylon, a pipe across a deck, a ramp) is stepped up on to like a kerb, not walked into and not a wall.
          Two things have to be true: there is room for him that much higher, and there is a top there to stand on, a face no steeper than sixty degrees between his ankle and the step. A pylon that only leans away from him has no top, and is not a staircase. */
       const ux = mx / ml, uz = mz / ml, bx = this.x + (hitX ? Math.sign(this.vx) * 0.09 : 0), bz = this.z + (hitZ ? Math.sign(this.vz) * 0.09 : 0);
-      for (const k of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]) { if (!Solids.at(w, this.x + ux * 0.3, this.y + 0.06, this.z + uz * 0.3, this.W, k - 0.06, 0, 0.5)) continue; if (this.collides(this.x, this.y + k, this.z) || this.collides(bx, this.y + k, bz)) continue;
+      for (const k of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]) { const top = Solids.at(w, this.x + ux * 0.3, this.y + 0.06, this.z + uz * 0.3, this.W, k - 0.06, 0, 0.5); if (!top || top.noStep) continue; /* (noStep: a roof, a sail, the skin of a dome. You can come down on one from above; you do not walk up it) */ if (this.collides(this.x, this.y + k, this.z) || this.collides(bx, this.y + k, bz)) continue;
         this.y += k; this.stepLag = Math.min(1.2, (this.stepLag || 0) + k); this.vy = 0; if (hitX) this.moveAxis(0, this.vx * dt); if (hitZ) this.moveAxis(2, this.vz * dt); break; }
+      /* v343: and the other way about. Standing on a model (a kerb, a drift, the round edge of a deck) he is part of a block up already, and the block beside it is then a step of a hand or two, not a wall:
+         up on to it, if there is room there and it is what was in the way */
+      { const T = Math.floor(this.y + 0.001) + 1, need = T - this.y; if (need > 0.02 && need <= 0.62 && (hitX || hitZ) && this.collides(bx, this.y + 0.02, bz) && !this.collides(this.x, T + 0.001, this.z) && !this.collides(bx, T + 0.001, bz) && this.collides(bx, T - 0.1, bz, 0)) {
+          this.y = T + 0.001; this.stepLag = Math.min(1.2, (this.stepLag || 0) + need); this.vy = 0; if (hitX) this.moveAxis(0, this.vx * dt); if (hitZ) this.moveAxis(2, this.vz * dt); } }
     }
     if ((hitX || hitZ) && this.onGround && (this.autoJump || this.autoJumpTrait) && !this.sneak && ml > 0.3) {
       // auto jump over one-block steps
       const ahead = [this.x + mx * 0.7, this.y, this.z + mz * 0.7];
-      if (this.collides(ahead[0], this.y, ahead[2]) && !this.collides(ahead[0], this.y + 1.05, ahead[2])) { this.vy = 8.0; this.onGround = false; }
+      /* v343: for a step of blocks, as it always was, and not for a model. A kerb, the lip of a pool or the foot of a spire is stepped on to (above), and he was taking a full jump at every one of them;
+         the skin of a hut or a sail has no top a block up to land on, and the jump put him on its shoulder */
+      if (this.collidesBlocks(ahead[0], this.y, ahead[2]) && !this.collides(ahead[0], this.y + 1.05, ahead[2])) { this.vy = 8.0; this.onGround = false; }
     }
     /* v342: pushing at something for a second and getting nowhere, with no way to step in any direction and a model to blame: he is shut in (set down inside a hollow thing by a jump or an old save). He is stood outside it */
     if ((hitX || hitZ) && ml > 0.2) { this._jam = (this._jam || 0) + dt; if (this._jam > 1.1) { this._jam = 0; if (Solids.boxed(w, this)) Solids.eject(w, this, true); } } else this._jam = 0;
@@ -17620,7 +17720,7 @@ const Wild = (() => {
   function standable(x, y, z, aquatic) {
     const b0 = world.getBlock(x, y, z), b1 = world.getBlock(x, y + 1, z), below = world.getBlock(x, y - 1, z);
     if (aquatic) return b0 === B.WATER && (b1 === B.WATER || b1 === B.AIR);
-    return b0 === B.AIR && (b1 === B.AIR || b1 === B.TORCH) && isSolid(below) && below !== B.LAVA && !BARRIER.has(below);
+    return b0 === B.AIR && (b1 === B.AIR || b1 === B.TORCH) && isSolid(below) && below !== B.LAVA && !BARRIER.has(below) && !(typeof Solids !== 'undefined' && Solids.isGhost && Solids.isGhost(world, x, y - 1, z)); /* v343: the shell of blocks hidden under a hut's skin is not ground: Kin went up it like a stair and over the roof */
   }
   // fences, palisades and walls keep Kin out: nothing walks along the top of them, so a Kin that meets one turns back (fliers still go over)
   const BARRIER = new Set([B.FENCE, B.PALISADE, B.IRONWALL, B.LAMP].filter(x => x != null));
@@ -17781,7 +17881,10 @@ const Wild = (() => {
     if (e.aquatic) { for (const dy of [0, 1, -1, 2, -2]) { if (world.getBlock(bx, Math.floor(y) + dy, bz) === B.WATER) return Math.floor(y) + dy; } return null; }
     if (!e.flying) { const fy = Math.floor(y); for (let k = 0; k <= 1; k++) if (BARRIER.has(world.getBlock(bx, fy + k, bz))) return null; } // a fence in the way is a wall to a walker
     if (!e.flying && bulk(e) > 0.9 && trunksIn(x, y, z, e) > trunksIn(e.x, e.y, e.z, e)) return null; /* a big body does not walk through a tree: only its middle was ever tested, and a Brachiotower's middle fits between any two trunks. One already in among them may always move to where it touches fewer */
-    for (const dy of [0, 1, -1, 2, -2, -3]) { const yy = Math.floor(y) + dy; if (standable(bx, yy, bz, false)) return e.flying ? yy : R.standY(world, x, z, yy, Math.min(0.6, (e.model && e.model.radius || 0.5) * (e.scale || 1) * 0.6)); } // walkers stand on the drawn slope
+    for (const dy of [0, 1, -1, 2, -2, -3]) { const yy = Math.floor(y) + dy; if (standable(bx, yy, bz, false)) { if (e.flying) return yy; const gy = R.standY(world, x, z, yy, Math.min(0.6, (e.model && e.model.radius || 0.5) * (e.scale || 1) * 0.6)); // walkers stand on the drawn slope
+        /* v343: and a walker does not go through a thing that is drawn as a model (a hut's skin, a mast, a wall of the Starwell, a standing train), any more than through a fence. One that is in one already may always move */
+        if (typeof Solids !== 'undefined') { const r = Math.max(0.25, Math.min(0.8, bulk(e))), h = Math.max(0.6, Math.min(2, (e.model && e.model.height || 1) * (e.scale || 1))), lo = Math.min(0.35, h * 0.3); if (Solids.at(world, x, gy, z, r, h, lo) && !Solids.at(world, e.x, e.y, e.z, r, h, lo)) return null; }
+        return gy; } }
     return null;
   }
   function skyExposure(e) {
@@ -19334,6 +19437,13 @@ const Village = (() => {
     city: ['elder', 'bakery', 'juice', 'trader', 'voodoo', 'inn', 'restaurant', 'armoury', 'armourer', 'alchemist', 'post', 'sanctuary', 'tailor', 'enchanter', 'cartographer', 'daycare', 'kinmarket', 'kinshow', 'games', 'restaurant', 'inn', 'station', 'stables', 'aerie'],
   };
   const towns = new Map(); // id -> layout
+  /* v343: has a town built anything within r of (x, z)? Asked of the plan, not of the world, so it can be answered for ground nobody has walked yet. The catch masts of Halo are set out round a town from its wall outwards,
+     and a city's outlying huts stand beyond its wall: one mast was planted with its legs through a hut. Ground, plaza and floor do not count; anything a town stands up does */
+  function builtNear(x, z, r) { for (const v of townList()) { if (Math.hypot(wd(x - v.x), wd(z - v.z)) > v.R + 30 + r) continue; let L; try { L = layout(v); } catch (e) { continue; } const M = MATS[v.style] || MATS.land, soil = new Set([B.AIR, M.ground, M.under, M.plaza, M.plazaEdge, M.floor, B.DIRT].filter(q => q != null));
+      for (let cx = Math.floor((x - r) / CH); cx <= Math.floor((x + r) / CH); cx++) for (let cz = Math.floor((z - r) / CH); cz <= Math.floor((z + r) / CH); cz++) { const ops = L.buckets.get(U.mod(cx, NCH) + ',' + U.mod(cz, NCH)); if (!ops) continue;
+        for (let i = 0; i < ops.length; i += 4) { const id = ops[i + 3]; if (id == null || id < 0 || !BLOCKS[id] || soil.has(id) || !isSolid(id)) continue; const X = cx * CH + ops[i], Z = cz * CH + ops[i + 2]; if (Math.hypot(X + 0.5 - x, Z + 0.5 - z) > r) continue;
+          /* standing up out of the ground where it is: measured against the land under THAT block, not against the town's own level. A hut out on lower ground than the square was passed over as if it were cellar (t-rigs: masts by hut walls at Ringridge and Hazewell) */ let gh = v.y - 2; try { gh = G.world.colInfo(X, Z).h; } catch (e) {} if (ops[i + 1] > Math.min(gh, v.y - 2)) return true; } } }
+    return false; }
   function townList() { const out = []; const st = villages.get('start'); if (st && st.R) out.push(st); if (PLAN) for (const id of PLAN.keys()) { const v = villages.get(id); if (v && v.R) out.push(v); } return out; }
   function layout(v) {
     if (towns.has(v.id)) return towns.get(v.id);
@@ -21230,24 +21340,26 @@ const Village = (() => {
   let film = null, filmEl = null;
   function filmEnd() { if (!film) return; const p = G.player; p.frozen = false; G.cutCam = null; G.filmMood = null; document.body.classList.remove('cine-on'); if (film.third != null) G.thirdPerson = film.third; if (filmEl) { filmEl.remove(); filmEl = null; } if (film.ws && !walkState) walkState = film.ws; film = null; }
   function filmTick(dt) { const f = film, v = f.v, p = G.player; f.t += dt; if (f.t < 0) return; const u = f.t;
-    if (!f.on) { f.on = true; f.third = G.thirdPerson; G.thirdPerson = true; p.vx = p.vz = 0; UI.sfx('quest'); G.filmMood = 'free'; if (typeof Film !== 'undefined') Film.once('free'); /* the first village you ever free gets the painted film over this one */ document.body.classList.add('cine-on'); try { setGates(v, state(v.id), false); } catch (e) { /* no gates here */ } try { setDoors(v, false); } catch (e) { /* no doors here */ } if (G.meshPass) G.meshPass(99);
+    if (!f.on) { f.on = true; f.third = G.thirdPerson; G.thirdPerson = true; p.vx = p.vz = 0; UI.sfx('quest'); G.filmMood = 'free'; /* (v343: the painted video that used to play over this, the first time you freed anywhere, is gone: an Earth village with a maypole, shown to him on the Moon. This film is the film: it is of the place itself) */ document.body.classList.add('cine-on'); try { setGates(v, state(v.id), false); } catch (e) { /* no gates here */ } try { setDoors(v, false); } catch (e) { /* no doors here */ } if (G.meshPass) G.meshPass(99);
       filmEl = document.createElement('div'); filmEl.style.cssText = 'position:fixed;inset:0;z-index:45;pointer-events:none'; filmEl.innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,rgba(255,236,170,.95),rgba(255,200,90,.55) 45%,rgba(255,170,60,0) 80%);opacity:0"></div><div style="position:absolute;left:0;right:0;top:0;height:11vh;background:#000"></div><div style="position:absolute;left:0;right:0;bottom:0;height:11vh;background:#000"></div><div style="position:absolute;left:0;right:0;bottom:13vh;text-align:center;font:800 22px/1.2 system-ui,sans-serif;color:#fff3c8;text-shadow:0 2px 8px #000;opacity:0"></div>'; document.body.appendChild(filmEl); filmEl.children[3].textContent = v.name + ' is free'; }
     p.frozen = true; p.vx = p.vz = 0; G.repelUntil = Math.max(G.repelUntil || 0, performance.now() + 4000);
-    if (filmEl) { filmEl.children[0].style.opacity = String(u < 0.5 ? u * 1.3 : Math.max(0, 0.65 - (u - 0.5) * 0.24)); filmEl.children[3].style.opacity = String(u < 0.8 ? 0 : u < 4.6 ? Math.min(1, (u - 0.8) * 2) : Math.max(0, 1 - (u - 4.6) * 2)); }
+    if (filmEl) { filmEl.children[0].style.opacity = String(u < 0.5 ? u * 1.3 : Math.max(0, 0.65 - (u - 0.5) * 0.24)); filmEl.children[3].style.opacity = String(u < 0.8 ? 0 : u < 6.4 ? Math.min(1, (u - 0.8) * 2) : Math.max(0, 1 - (u - 6.4) * 2)); }
     const look = (cx, cy, cz, lx, ly, lz) => { G.cutCam = { x: cx, y: cy, z: cz, yaw: Math.atan2(-(lx - cx), -(lz - cz)), pitch: Math.atan2(ly - cy, Math.hypot(lx - cx, lz - cz)) }; };
-    if (u < 5) { if (!Dialogue.active()) { G.talkNpc = null; G.sceneHold = 0; } const k = U.smooth(Math.min(1, u / 5)), tight = v.type !== 'land' ? 0.55 : 1, a = f.a0 + 0.5 - k * 0.9, r = (15 + k * 9) * tight, h = (7 + k * 9) * tight; /* under a dome or on a deck the view keeps closer in */ look(v.x + Math.sin(a) * r, v.y + h, v.z + Math.cos(a) * r, v.x, v.y + 1.5, v.z); /* up and round over the square */
+    /* v343: this is the film of the place, and the only one (the painted video is gone). So it takes its time over the place: seven seconds, up from the square and out until the whole of it is in the picture,
+       the houses of this town, its gate, its lights, its people coming out, turning a third of the way round as it goes. A city is drawn back further than a hamlet */
+    const T1 = 7; if (u < T1) { if (!Dialogue.active()) { G.talkNpc = null; G.sceneHold = 0; } const k = U.smooth(Math.min(1, u / T1)), tight = v.type !== 'land' ? 0.55 : 1, rEnd = Math.max(24, Math.min((v.R || 22) * 0.92, 44)), a = f.a0 + 0.6 - k * 1.5, r = (13 + k * (rEnd - 13)) * tight, h = (6 + k * (rEnd * 0.6 - 6)) * tight; /* under a dome or on a deck the view keeps closer in */ look(v.x + Math.sin(a) * r, v.y + h, v.z + Math.cos(a) * r, v.x, v.y + 1.5 + k * 1.5, v.z); /* up and round over the square */
       return; }
     if (f.ws && !walkState && !f.sent) { f.sent = true; walkState = f.ws; } /* the elder sets out as the view comes down, so you watch the whole of his walk */
-    const e = v.elder && f.ws ? v.elder : null; if (!e) { if (u > 6.5) filmEnd(); return; }
+    const e = v.elder && f.ws ? v.elder : null; if (!e) { if (u > T1 + 1.5) filmEnd(); return; }
     const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz) || 1, sx = -dz / d, sz = dx / d; p.yaw = Math.atan2(-dx, -dz);
     /* down among the houses for the second half: a spot off to one side that can see both of you, him walking up and you waiting. It is chosen once, from a ring of places round the two of you, and the first with a clear line to both heads wins. If the street is too tight for any of them the view stays up over the roofs */
     if (!f.spot) { const see = (ax, ay, az, bx, by, bz) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay, bz - az) * 2); for (let i = 1; i < n; i++) { const k = i / n, b = world.getBlock(Math.floor(ax + (bx - ax) * k), Math.floor(ay + (by - ay) * k), Math.floor(az + (bz - az) * k)); if (b !== B.AIR && isSolid(b)) return false; } return true; };
       const mx = p.x + dx * 0.45, mz = p.z + dz * 0.45; f.spot = 'high';
       let stalls = []; try { stalls = (v.R ? layout(v).stalls : null) || []; } catch (er) { stalls = []; }
       for (const [side, back, up] of [[5.5, -2.5, 3.4], [-5.5, -2.5, 3.4], [4, -4.5, 3.8], [-4, -4.5, 3.8], [7, 0, 4], [-7, 0, 4], [3, -6, 4.8], [-3, -6, 4.8], [0, -6.5, 5.5]]) { const cx = p.x + sx * side + dx / d * back, cz = p.z + sz * side + dz / d * back, cy = p.y + up; if (world.getBlock(Math.floor(cx), Math.floor(cy), Math.floor(cz)) !== B.AIR) continue; if (stalls.some(t => Math.hypot(t.x - cx, t.z - cz) < 3.5)) continue; /* not sat on a market awning */ if (see(cx, cy, cz, p.x, p.y + 1.6, p.z) && see(cx, cy, cz, e.x, e.y + 1.6, e.z) && see(cx, cy, cz, mx, p.y + 1.4, mz)) { f.spot = [cx, cy, cz]; break; } } }
-    if (f.spot === 'high') { const a = f.a0 - 0.4 + (u - 5) * 0.05; look(v.x + Math.sin(a) * 20, v.y + 13, v.z + Math.cos(a) * 20, p.x + dx * 0.5, p.y + 1, p.z + dz * 0.5); }
+    if (f.spot === 'high') { const a = f.a0 - 0.9 + (u - T1) * 0.05; look(v.x + Math.sin(a) * 20, v.y + 13, v.z + Math.cos(a) * 20, p.x + dx * 0.5, p.y + 1, p.z + dz * 0.5); }
     else look(f.spot[0], f.spot[1], f.spot[2], p.x + dx * 0.45, p.y + 1.3, p.z + dz * 0.45);
-    if (u > 12.5 || d < 2.6 || Dialogue.active() || !walkState) filmEnd(); }
+    if (u > T1 + 7.5 || d < 2.6 || Dialogue.active() || !walkState) filmEnd(); }
   function freed(id, tyr0) {
     const v = villages.get(id); if (!v) return;
     const st = state(id); if (st.freed) return;
@@ -21696,7 +21808,7 @@ const Village = (() => {
     const mdx = wp[0] - n.x, mdz = wp[1] - n.z, md = Math.hypot(mdx, mdz); if (md < 0.3) { A.pi++; if (A.pi >= A.path.length) lifeArrive(n, v, L, night); return; }
     if (A.wpi !== A.pi) { A.wpi = A.pi; A.best = md; A.bt = L.clock; } else if (md < A.best - 0.08) { A.best = md; A.bt = L.clock; } else if (L.clock - A.bt > 2.5) { if (A.spot && A.spot.by === n) A.spot.by = null; n.moving = false; n.act = { kind: 'stay', until: L.clock + 0.4 + Math.random() }; return; } // sliding along something and getting no nearer: stop, and find another way
     const step = Math.min(md, (n.pace || 1.3) * dt), ux = mdx / md, uz = mdz / md; let went = false; n.moving = true;
-    for (const ang of (n.side ? [0, n.side * 0.9, n.side * 1.7, -n.side * 0.9] : [0, 0.9, -0.9, 1.7, -1.7])) { const c = Math.cos(ang), sn = Math.sin(ang), vx = ux * c - uz * sn, vz = ux * sn + uz * c; const gy = roomAt(n.x + vx * (step + 0.25), n.y, n.z + vz * (step + 0.25)); if (gy == null) continue;
+    for (const ang of (n.side ? [0, n.side * 0.9, n.side * 1.7, -n.side * 0.9] : [0, 0.9, -0.9, 1.7, -1.7])) { const c = Math.cos(ang), sn = Math.sin(ang), vx = ux * c - uz * sn, vz = ux * sn + uz * c; const gy = roomAt(n.x + vx * (step + 0.25), n.y, n.z + vz * (step + 0.25), n); if (gy == null) continue;
       { let crowd = false; const qx = n.x + vx * (step + 0.2), qz = n.z + vz * (step + 0.2); for (const m of v.npcs) { if (m === n || m.hidden || Math.abs(m.y - n.y) > 1.5) continue; const d1 = Math.hypot(m.x - qx, m.z - qz); if (d1 < 0.8 && d1 < Math.hypot(m.x - n.x, m.z - n.z)) { crowd = true; break; } } if (crowd) continue; }
       n.x += vx * step; n.z += vz * step; n.y += (gy - n.y) * Math.min(1, dt * 8); lifeTurn(n, n.x + vx, n.z + vz, dt * 1.6); n.side = ang ? Math.sign(ang) : 0; went = true; break; }
     if (went) A.stuck = 0; else { n.moving = false; n.side = 0; A.stuck += dt; if (A.stuck > 1.4) { const bx = Math.floor(n.x + ux * 0.8), bz = Math.floor(n.z + uz * 0.8); if (roomAt(bx + 0.5, v.y, bz + 0.5) == null && bx >= L.ox && bz >= L.oz && bx < L.ox + L.W && bz < L.oz + L.W) L.grid[(bx - L.ox) * L.W + (bz - L.oz)] = 0; if (A.spot && A.spot.by === n) A.spot.by = null; n.act = { kind: 'stay', until: L.clock + 0.6 + Math.random() * 1.5 }; } } // the way is shut: remember it, and think again
@@ -21775,7 +21887,7 @@ const Village = (() => {
         const mdx = n.tx - n.x, mdz = n.tz - n.z, md = Math.hypot(mdx, mdz);
         if (md < 0.3) n.moving = false;
         else { const step = Math.min(md, (n.speed || 1.3) * dt), ux = mdx / md, uz = mdz / md; let went = false; /* a post or a corner in the way: step round it instead of standing against it */
-          for (const ang of (n.side ? [0, n.side * 0.9, n.side * 1.7, -n.side * 0.9] : [0, 0.9, -0.9, 1.7, -1.7])) { const c = Math.cos(ang), sn = Math.sin(ang), vx = ux * c - uz * sn, vz = ux * sn + uz * c; const gy = roomAt(n.x + vx * (step + 0.25), n.y, n.z + vz * (step + 0.25)); if (gy == null) continue;
+          for (const ang of (n.side ? [0, n.side * 0.9, n.side * 1.7, -n.side * 0.9] : [0, 0.9, -0.9, 1.7, -1.7])) { const c = Math.cos(ang), sn = Math.sin(ang), vx = ux * c - uz * sn, vz = ux * sn + uz * c; const gy = roomAt(n.x + vx * (step + 0.25), n.y, n.z + vz * (step + 0.25), n); if (gy == null) continue;
             { let crowd = false; const qx = n.x + vx * (step + 0.2), qz = n.z + vz * (step + 0.2); for (const m of v.npcs) { if (m === n || m.hidden || Math.abs(m.y - n.y) > 1.5) continue; const d1 = Math.hypot(m.x - qx, m.z - qz); if (d1 < 0.85 && d1 < Math.hypot(m.x - n.x, m.z - n.z)) { crowd = true; break; } } if (crowd) continue; } /* someone is standing there: go round them too */
             n.x += vx * step; n.z += vz * step; n.y += (gy - n.y) * Math.min(1, dt * 8); n.yaw = Math.atan2(vx, vz); n.side = ang ? Math.sign(ang) : 0; went = true; break; }
           if (!went) { n.moving = false; n.side = 0; n.wait = Math.min(n.wait, 0.8); } }
@@ -21784,9 +21896,9 @@ const Village = (() => {
     /* nobody walks through anybody: two people too close step apart, and they give you room as well */
     { const ppl = v.npcs.filter(n => !n.hidden); for (let i = 0; i < ppl.length; i++) { const a = ppl[i];
         for (let j = i + 1; j < ppl.length; j++) { const b = ppl[j]; if (Math.abs(a.y - b.y) > 1.5) continue; let dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= 0.8) continue; if (d < 0.01) { dx = 1; dz = 0; d = 1; } const push = (0.8 - d) / 2 * Math.min(1, dt * 6), ux = dx / d, uz = dz / d;
-          if (a.wander !== false && !(a === v.elder && walkState) && roomAt(a.x - ux * push, a.y, a.z - uz * push) != null) { a.x -= ux * push; a.z -= uz * push; }
-          if (b.wander !== false && !(b === v.elder && walkState) && roomAt(b.x + ux * push, b.y, b.z + uz * push) != null) { b.x += ux * push; b.z += uz * push; } }
-        if (a.wander !== false && !(a === v.elder && walkState) && Math.abs(a.y - player.y) < 1.5) { const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz); if (d < 0.7 && d > 0.01) { const push = (0.7 - d) * Math.min(1, dt * 6); if (roomAt(a.x + dx / d * push, a.y, a.z + dz / d * push) != null) { a.x += dx / d * push; a.z += dz / d * push; } } } } }
+          if (a.wander !== false && !(a === v.elder && walkState) && roomAt(a.x - ux * push, a.y, a.z - uz * push, a) != null) { a.x -= ux * push; a.z -= uz * push; }
+          if (b.wander !== false && !(b === v.elder && walkState) && roomAt(b.x + ux * push, b.y, b.z + uz * push, b) != null) { b.x += ux * push; b.z += uz * push; } }
+        if (a.wander !== false && !(a === v.elder && walkState) && Math.abs(a.y - player.y) < 1.5) { const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz); if (d < 0.7 && d > 0.01) { const push = (0.7 - d) * Math.min(1, dt * 6); if (roomAt(a.x + dx / d * push, a.y, a.z + dz / d * push, a) != null) { a.x += dx / d * push; a.z += dz / d * push; } } } } }
     if (walkState && !inBattle) elderWalk(dt, player);
     tickBubbles(); trainTick(dt, player);
   }
@@ -21799,7 +21911,10 @@ const Village = (() => {
     if (r > ATL_CANAL0 - 1.05 && r < ATL_CANAL1 + 1.05) { for (const b of L.bridges) { const along = dx * b.c + dz * b.s, across = Math.abs(dz * b.c - dx * b.s); if (along > 0 && across <= b.w + (b.wide ? 0 : 0.71) - 0.3) return false; } return true; }
     if (r > ATL_SPRING - 0.6 && r < ATL_RILL_END + 0.9) for (const q of L.rills) { if (dx * q.c + dz * q.s > 0 && Math.abs(dz * q.c - dx * q.s) <= 1.9) return true; }
     return false; }
-  function roomAt(x, y, z) { if (atlNoWalk(x, z, y)) return null; const g = standY(x, y, z); if (g == null) return null; for (const [ox, oz] of [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) { const g2 = standY(x + ox, y, z + oz); if (g2 == null || Math.abs(g2 - g) > 1.1) return null; } return g; }
+  /* v343: and nobody walks through what is drawn as a thing, any more than you do: a model in the way (a hut's skin, the sand drifted against it, a mast, a stall, a wall of Atlantis) is no room. who: the walker.
+     Somebody who is standing in one already (set down there before it stood, or by an old save) is let walk, or they would never get out */
+  const inModel = (x, y, z) => typeof Solids !== 'undefined' && !!Solids.at(world, x, y, z, 0.28, 1.6, 0.3);
+  function roomAt(x, y, z, who) { if (atlNoWalk(x, z, y)) return null; const g = standY(x, y, z); if (g == null) return null; for (const [ox, oz] of [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) { const g2 = standY(x + ox, y, z + oz); if (g2 == null || Math.abs(g2 - g) > 1.1) return null; } if (inModel(x, g, z) && !(who && inModel(who.x, who.y, who.z))) return null; return g; }
   /* the railway belongs to everyone: the track, its bed, its embankment and its viaduct, from the station out to the end of the line */
   function railAt(x, y, z) { for (const v of townList()) { if (v.type !== 'land' || Math.abs(x - v.x) + Math.abs(z - v.z) > 140) continue; const st = state(v.id); if (!st.stamped && v !== active) continue; const rl = layout(v).rail; if (!rl) continue;
       const k = (rl.ax ? z : x) - rl.line, base = rl.ax ? v.x : v.z, d = ((rl.ax ? x : z) - base) * rl.sgn, d0 = (rl.along0 - base) * rl.sgn - 3; if (Math.abs(k) <= 1 && d >= d0 && d <= wallRadius(st) + 36 && y <= v.y && y >= v.y - 42) return v; } return null; }
@@ -21809,7 +21924,7 @@ const Village = (() => {
   }
   function standY(x, y, z) {
     const bx = Math.floor(x), bz = Math.floor(z);
-    for (const dy of [0, 1, -1, -2]) { const yy = Math.floor(y) + dy; /* a person steps up one block at most: two up was how the elder ended up standing on a market awning */ const b0 = world.getBlock(bx, yy, bz), b1 = world.getBlock(bx, yy + 1, bz), below = world.getBlock(bx, yy - 1, bz); if ((b0 === B.AIR || b0 === B.TORCH) && b1 === B.AIR && isSolid(below) && !isLeaf(below)) return yy; }
+    for (const dy of [0, 1, -1, -2]) { const yy = Math.floor(y) + dy; /* a person steps up one block at most: two up was how the elder ended up standing on a market awning */ const b0 = world.getBlock(bx, yy, bz), b1 = world.getBlock(bx, yy + 1, bz), below = world.getBlock(bx, yy - 1, bz); if ((b0 === B.AIR || b0 === B.TORCH) && b1 === B.AIR && isSolid(below) && !isLeaf(below) && !(typeof Solids !== 'undefined' && Solids.isGhost && Solids.isGhost(world, bx, yy - 1, bz))) return yy; }
     return null;
   }
   function elderWalk(dt, player) {
@@ -22400,7 +22515,7 @@ const Village = (() => {
   /* who is standing about near a spot: the town's people, anyone loose in the country (Rook, Maren at the hatchery), a gang waiting its turn. For a camera that wants to know who would be in its way. */
   function peopleNear(x, z, r) { const out = [], r2 = r * r, take = (n) => { if (!n || n.hidden || n.x == null) return; const dx = n.x - x, dz = n.z - z; if (dx * dx + dz * dz <= r2) out.push({ x: n.x, y: n.y, z: n.z, h: 1.9 * (n.scale || 1) }); };
     try { if (active) { for (const n of active.npcs || []) take(n); if (active.gang) for (const g of active.gang) take(g); } for (const n of loose) take(n); } catch (e) {} return out; }
-  return { peopleNear, _trainMesh: (kind, wid) => trainMesh(kind, wid), _TS: TS, _trainFilm: (v) => trainFilm(v), _trainPieces: (v) => trainPieces(v), _trainHold: (v, off) => { if (off == null) trains.delete(v.id); else trains.set(v.id, { t: 0, off, wait: 1e9, dur: 1e9, puffT: 1e9 }); }, _trainPath: (v) => trainPath(v, layout(v).rail), _railReport: railReport, designerStation, _layout: (v) => layout(v), _trails: () => { if (!TRAILS) trailWear(0, 0); return TRAILS; }, breachLabel, breachTap, say, gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
+  return { peopleNear, _trainMesh: (kind, wid) => trainMesh(kind, wid), _TS: TS, _trainFilm: (v) => trainFilm(v), _trainPieces: (v) => trainPieces(v), _trainHold: (v, off) => { if (off == null) trains.delete(v.id); else trains.set(v.id, { t: 0, off, wait: 1e9, dur: 1e9, puffT: 1e9 }); }, _trainPath: (v) => trainPath(v, layout(v).rail), _railReport: railReport, designerStation, _layout: (v) => layout(v), builtNear, get _film() { return film; } /* tests: the freeing film, to be looked at beat by beat */, _trails: () => { if (!TRAILS) trailWear(0, 0); return TRAILS; }, breachLabel, breachTap, say, gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
     get def() { return active ? { x: active.x, y: active.y, z: active.z } : null; }, set def(v) { restoreStart(v); }, get active() { return active; }, get boss() { return active ? active.boss : null; }, get elder() { return active ? active.elder : null; }, get walking() { return !!walkState; }, get fisher() { return fisher; } };
 })();
 
@@ -23096,7 +23211,10 @@ const Battle = (() => {
       wild.card = Cards.roll(wild, { time: dl > 0.75 ? 'day' : dl < 0.3 ? 'night' : 'dusk', where: `Caught in ${place || 'the wild'}, day ${(G.dayCount || 0) + 1}` });
       log(`The signal holds. ${KIN.name(wild)} is yours!`, 'good'); G.sfx('caught');
       { const sp0 = wild.sp && wild.sp.dexAs != null ? (KIN.bySeed(wild.sp.dexAs) || wild.sp) : wild.sp, first = !(G.stats.dex && sp0 && G.stats.dex[sp0.seed] === 'caught'); try { await catchFilm(first || rar >= 2 || !!wild.shiny); } catch (er) {} }
-      await Device.result(true, wild); return end('caught');
+      { /* kept, or let go. The ones the story hangs on (a legend, the two great beasts of the Lost World, the Mythic, the eight of the dark wood, a Veil Kin) and anything caught for somebody are simply kept */
+        const forStory = !!(wild.sp.mythic || wild.sp.legend || wild.sp.apex || wild.sp.wood || wild.sp.veil || (wildE && (wildE.isApex || wildE.isLegend || wildE.epGuard || wildE.lairQuest || wildE.nightQuest || wildE.sideFight || wildE.favQ || wildE.rookArc || wildE.fray)));
+        const pick = await Device.result(true, wild, null, !forStory); if (pick === 'discard') wild._letGo = true; }
+      return end('caught');
     }
     wild._linkTries = tries + 1;
     const hpF = wild.hp / st.hp, why = !r.ok ? '' : hopeless ? ' It is far too strong for your link: level up first.' : hpF > 0.5 ? ` It still has ${Math.round(hpF * 100)}% of its health and the strength to pull free. Wear it down first, under a third is best.` : wild.level > mine.level + 3 ? ' It is above your Kin\'s level and pulled free. Wear it down a little more, or try again: each try tires it.' : ' Unlucky. Each try tires it, so the next link holds better.';
@@ -24925,8 +25043,9 @@ const Campaign = (() => {
     }
     if (n.job === 'kinmaster') {
       if (c.kinmaster) return;
-      const f = sites().fort; if (typeof Film !== 'undefined') Film.once('kinmaster'); /* who he was, the first time you stand in front of him */
-      return say(['So you are the one freeing my villages. Keychain wrote to me about you, before you sent him packing.', 'Every tyrant was mine. Every square, every wall. And under all of it, in the Core, something older than both of us is waking. I mean to be the one it obeys.', 'You came all this way through my little puzzles. Let us see if your Kin are as clever as you.'], () => { if (bossRef && Wild.list.includes(bossRef)) { Battle.start(bossRef, false); return; } const sp = kinmasterSpecies(); const e = Wild.makeEntity(sp, 36, f.throne.x - 3 + 0.5, f.floorY + 1, f.throne.z + 0.5, { senseR: 12, elite: true }); e.kinmaster = true; bossRef = e; Wild.list.push(e); Battle.start(e, false); });
+      const f = sites().fort; /* who he was, the first time you stand in front of him: a memory over the room (it was a painted video until v343), and then he speaks */
+      const talk = () => say(['So you are the one freeing my villages. Keychain wrote to me about you, before you sent him packing.', 'Every tyrant was mine. Every square, every wall. And under all of it, in the Core, something older than both of us is waking. I mean to be the one it obeys.', 'You came all this way through my little puzzles. Let us see if your Kin are as clever as you.'], () => { if (bossRef && Wild.list.includes(bossRef)) { Battle.start(bossRef, false); return; } const sp = kinmasterSpecies(); const e = Wild.makeEntity(sp, 36, f.throne.x - 3 + 0.5, f.floorY + 1, f.throne.z + 0.5, { senseR: 12, elite: true }); e.kinmaster = true; bossRef = e; Wild.list.push(e); Battle.start(e, false); });
+      if (typeof Film !== 'undefined') { Film.once('kinmaster', talk); return; } return talk();
     }
     if (n.job === 'keeper') {
       if (n.name === 'Pip') { if (G.stats.lostMap && (G.stats.apex || {}).rex === true) return say(['You are the one. He wrote about you. He said if you ever came back with the big one I was to bring this out.', 'A tooth it shed in the cage, set in amber. The only one there will ever be. He said at cost. He underlined it twice.'], relic('keeper'));
@@ -26382,32 +26501,38 @@ const Music = (() => {
 </script>
 <script>
 'use strict';
-// Story films: a short painted video over the whole screen, with the story's lines under it, and a Skip. Made on Higgsfield (assets/film_<id>.mp4).
-// A film is a nicety and never a gate: if the file is slow, missing, or the page will not play it, it is simply not shown and the game carries on.
+// Story films. There were three short painted videos here, made outside the game on Higgsfield: the opening, the first place you freed, and who the Kinmaster was.
+// Dude, 20 Dec 2026 ("story films must match the game, not AI video") and again 24 Dec, having freed a town on the Moon and been shown a painted Earth village with a maypole:
+// "we shouldn't do the AI thing for those videos ... each specific village that you free, there should be a little video on that specific village and how it looks."
+// So none of them is a video any more, and the three .mp4 files are gone from the game:
+//   free       the game's own film of the place you have just freed (village.js filmTick): nothing is played from here;
+//   kinmaster  a memory over the room you are standing in (Cine's flash): the picture goes brown and still and his three lines come up;
+//   intro      three lines over the waiting screen while the world is made, each in its turn, and a Skip.
+// Film keeps its name and its ids so that whatever calls it need not know.
 const Film = (() => {
-  const FILMS = {
-    intro: { file: 'assets/film_intro.mp4', track: 'night', lines: [[0.4, 'Once, a crystal called the Concord let people and Kin understand each other.'], [4.2, 'Then its keeper bent it, so that it no longer asked. It only told.'], [7.6, 'Now every village has its tyrant. Yours is where it starts.']] },
-    free: { file: 'assets/film_free.mp4', track: 'village', lines: [[0.4, 'The banner comes down.'], [4.2, 'Doors open. The Kin come back into the square.'], [7.0, 'One village free. There are more.']] },
-    kinmaster: { file: 'assets/film_kinmaster.mp4', track: 'night', lines: [[0.4, 'He was a keeper once. It was a job, like baker or teacher.'], [4.2, 'Then the sea took his daughter, and her Kin came home alone.'], [7.0, 'So he made the crystal stop asking.']] },
+  const LINES = {
+    intro: ['Once, a crystal called the Concord let people and Kin understand each other.', 'Then its keeper bent it, so that it no longer asked. It only told.', 'Now every village has its tyrant. Yours is where it starts.'],
+    kinmaster: ['He was a keeper once. It was a job, like baker or teacher.', 'Then the sea took his daughter, and her Kin came home alone.', 'So he made the crystal stop asking.'],
   };
-  // once(id): a film that belongs to one moment of the story is shown the first time that moment comes, and remembered in the save
+  // once(id): something that belongs to one moment of the story is shown the first time that moment comes, and remembered in the save
   function once(id, done) { try { const st = G.stats || (G.stats = {}); st.films = st.films || {}; if (st.films[id]) { if (done) done(false); return false; } st.films[id] = 1; } catch (e) { /* no save yet */ } play(id, done); return true; }
   let box = null, cur = null;
-  function close(done) { const c = cur; cur = null; if (!c) return; clearTimeout(c.guard); try { c.v.pause(); } catch (e) { /* not started */ } if (c.url) URL.revokeObjectURL(c.url);
-    if (box) { box.classList.remove('on'); setTimeout(() => { if (!cur && box) box.style.display = 'none'; }, 700); } document.body.classList.remove('film-on'); if (c.done) c.done(done); }
-  function play(id, done) { const F = FILMS[id]; if (!F || cur || typeof document === 'undefined') { if (done) done(false); return; }
-    if (!box) { box = document.createElement('div'); box.id = 'film'; box.innerHTML = '<video playsinline muted preload="auto"></video><div class="film-line"></div><button class="film-skip">Skip</button>'; document.body.appendChild(box); box.querySelector('.film-skip').addEventListener('click', () => close(false)); }
-    const v = box.querySelector('video'), line = box.querySelector('.film-line'); line.textContent = ''; line.classList.remove('on');
-    const c = cur = { v, done, url: null, shown: -1, guard: setTimeout(() => { if (cur === c && !c.started) close(false); }, 9000) }; /* nine seconds to arrive, or do without */
-    const url = (window.STRATAKIN_ASSETS && window.STRATAKIN_ASSETS[F.file]) || F.file;
-    fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(ab => { if (cur !== c) return; c.url = URL.createObjectURL(new Blob([ab], { type: 'video/mp4' })); v.src = c.url;
-      v.onerror = () => { if (cur === c) close(false); };
-      v.ontimeupdate = () => { if (cur !== c) return; let k = -1; for (let i = 0; i < F.lines.length; i++) if (v.currentTime >= F.lines[i][0]) k = i; if (k !== c.shown) { c.shown = k; line.classList.remove('on'); setTimeout(() => { if (cur === c && k >= 0) { line.textContent = F.lines[k][1]; line.classList.add('on'); } }, 220); } };
-      v.onended = () => { setTimeout(() => { if (cur === c) close(true); }, 900); };
-      const pr = v.play(); const go = () => { if (cur !== c) return; c.started = true; box.style.display = 'block'; requestAnimationFrame(() => box.classList.add('on')); document.body.classList.add('film-on'); if (F.track && typeof Music !== 'undefined' && UI.soundOn !== false) Music.update(null, F.track); };
-      if (pr && pr.then) pr.then(go).catch(() => { if (cur === c) close(false); }); else go();
-    }).catch(() => { if (cur === c) close(false); }); }
-  return { play, once, skip: () => close(false), get playing() { return !!(cur && cur.started); }, FILMS };
+  function close(ok) { const c = cur; cur = null; if (!c) return; for (const t of c.timers) clearTimeout(t); if (box) { box.classList.remove('now'); box.classList.remove('on'); setTimeout(() => { if (!cur && box) box.style.display = 'none'; }, 700); } document.body.classList.remove('film-on'); if (c.done) c.done(ok); }
+  /* the opening: words on the dark, one line at a time, over the wait. No picture: the first picture of the game is the game.
+     The lines are timed by CSS, not by timers here: the wait IS the page being busy (making the world), and a busy page runs no timers, so timed from here the first line came up only when the wait was over
+     and the rest arrived in a heap. An opacity animation is carried by the compositor, which is not busy. For that it has to have been handed over first: G.newWorld starts its work only after two drawn frames */
+  const EACH = 3.4;
+  function cards(lines, done) { if (typeof document === 'undefined') { if (done) done(false); return; }
+    if (!box) { box = document.createElement('div'); box.id = 'film'; document.body.appendChild(box); }
+    const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    box.innerHTML = lines.map((t, i) => `<div class="film-card" style="animation-delay:${(0.35 + i * EACH).toFixed(2)}s">${esc(t)}</div>`).join('') + '<button class="film-skip">Skip</button>'; box.querySelector('.film-skip').addEventListener('click', () => close(false));
+    const c = cur = { done, timers: [], started: true }; box.style.display = 'block'; box.classList.add('on', 'now'); /* 'now': there at once, no fade up, for the same reason */ document.body.classList.add('film-on'); try { if (typeof Music !== 'undefined' && UI.soundOn !== false) Music.update(null, 'night'); } catch (e) { /* no sound yet */ } /* music from the first second of a new game, as before */
+    c.timers.push(setTimeout(() => { if (cur === c) close(true); }, (0.35 + lines.length * EACH + 0.3) * 1000)); }
+  function play(id, done) { if (cur) { if (done) done(false); return; }
+    if (id === 'intro') { cards(LINES.intro, done); return; }
+    if (id === 'kinmaster' && typeof Cine !== 'undefined') { let ok = false; try { ok = Cine.play([{ flash: LINES.kinmaster }], () => { if (done) done(true); }); } catch (e) { ok = false; } if (!ok && done) done(false); return; }
+    if (done) done(false); }
+  return { play, once, skip: () => close(false), get playing() { return !!cur; } /* the opening cards have the night track on, and nothing pops up over them */, LINES };
 })();
 
 </script>
@@ -26883,21 +27008,21 @@ const Device = (() => {
     });
   }
   /* after the fight has said whether it held. Held: the cartridge comes up out of the slot, and can be looked at. Not held: the device says so and closes */
-  function result(ok, k, msg) {
+  function result(ok, k, msg, choice) { /* choice: the catch may be kept or let go (v343). The promise answers 'keep' or 'discard' */
     return new Promise((done) => {
       if (!ok) { let t = 0; S = { frame(dt, now) { t += dt; const L = body(now, ['off', 'off', 'fail'], 0, null), scr = L.scr; viewfinder(scr, '#ff5a5a', now); c.fillStyle = 'rgba(255,60,60,0.18)'; c.fillRect(scr.x, scr.y, scr.w, scr.h); text('IT SHOOK FREE', scr.x + scr.w / 2, scr.y + scr.h * 0.45, `800 24px ${MONO}`, '#ff6a6a', 'center', '#ff5a5a'); text(msg || '', scr.x + scr.w / 2, scr.y + scr.h * 0.58, `400 14px system-ui, sans-serif`, '#d6e2ee'); endScreen(scr); if (t > 1.3 || auto()) { hide(); done(); } } }; show(); return; }
-      view(k, { eject: true }).then(done);
+      view(k, { eject: true, choice: !!choice }).then(done);
     });
   }
   /* a cartridge, big, with its Kin alive on the screen. Drag (or tip the phone) to move the light across it */
   function view(k, o = {}) {
     return new Promise((done) => {
       const shellCv = document.createElement('canvas'), cart = document.createElement('canvas'); cart.width = Cards.W; cart.height = Cards.H; const cc = cart.getContext('2d');
-      let bg = null, t = 0, tilt = 0.45, lastDraw = -1, lastTilt = -1, closing = false;
+      let bg = null, t = 0, tilt = 0.45, lastDraw = -1, lastTilt = -1, closing = false, pick = 'keep', armT = -9; /* v343 (Dude, 24 Dec 2026: "there's a button that says keep it. There should be another one next to it ... keep it or discard it"): with o.choice there are two buttons. Discard asks once more before it lets the Kin go: a slip of the thumb must not cost a catch */
       const build = () => { Cards.casing(shellCv, k, { tilt }); bg = Cards.screenBack(k, { tilt }); lastTilt = tilt; };
       Cards.preload(Object.values(Cards.BG).concat(Object.values(Cards.OWN))).then(() => { try { build(); } catch (e) { console.error(e); } });
       try { build(); } catch (e) { console.error(e); }
-      S = { tiltIn: null, tap(x, y) { if (t > (o.eject ? 1.6 : 0.3) && y > H - 84) closing = true; }, frame(dt, now) {
+      S = { tiltIn: null, tap(x, y) { if (!(t > (o.eject ? 1.6 : 0.3) && y > H - 84)) return; if (o.choice && x < W / 2) { if (t - armT < 3.2) { pick = 'discard'; closing = true; } else armT = t; return; } closing = true; }, frame(dt, now) {
         t += dt; if (ptr.down && ptr.y < H - 84) { tilt = U.clamp(tilt + ptr.dx / 300, 0, 1); } ptr.dx = 0; if (S.tiltIn != null && !ptr.down) tilt += (S.tiltIn - tilt) * Math.min(1, dt * 5);
         if (Math.abs(tilt - lastTilt) > 0.04 && (k.card && k.card.finish && k.card.finish !== 'normal')) { try { bg = Cards.screenBack(k, { tilt }); lastTilt = tilt; } catch (_) {} }
         if (now - lastDraw > 80) { lastDraw = now; cc.clearRect(0, 0, cart.width, cart.height); cc.drawImage(shellCv, 0, 0); try { Cards.screen(cc, k, { tilt, now, live: true }, bg); if (k.bonded) Cards.bondSheen(cc, now); } catch (e) { if (!S.err) { S.err = 1; console.error(e); } } }
@@ -26906,8 +27031,12 @@ const Device = (() => {
         if (o.eject && u < 1) { const sc = 0.6, w2 = cw * sc, h2 = ch * sc, off = e * h2 * 0.92; c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(4,7,10,0.96)'; c.fillRect(0, 0, W, H); c.save(); c.translate(0, off); /* the device sinks as the cartridge comes up out of it */ const L = body(now, ['done', 'done', 'done'], 3, '#5dff9a'); const sy = L.by + 18; c.save(); c.beginPath(); c.rect(0, -off, W, off + sy + 2); c.clip(); c.drawImage(cart, (W - w2) / 2, sy - h2 * e, w2, h2); c.restore(); text('CARTRIDGE WRITTEN', L.scr.x + L.scr.w / 2, L.scr.y + L.scr.h / 2, `800 20px ${MONO}`, '#5dff9a', 'center', '#5dff9a'); c.restore(); }
         else { c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(4,7,10,0.96)'; c.fillRect(0, 0, W, H); const a = o.eject ? U.clamp((t - 1.35) / 0.4, 0, 1) : U.clamp(t / 0.25, 0, 1), rot = (tilt - 0.5) * 0.10;
           c.save(); c.globalAlpha = a; c.translate(W / 2, cyEnd + ch / 2 + (1 - a) * -40); c.rotate(rot * 0.3); c.transform(1, 0, rot * 0.5, 1, 0, 0); c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 30; c.shadowOffsetY = 12; c.drawImage(cart, -cw / 2, -ch / 2, cw, ch); c.restore();
-          const bw = Math.min(260, W - 60); rr((W - bw) / 2, H - 66, bw, 46, 14); c.fillStyle = '#2b3743'; c.fill(); c.strokeStyle = '#6d7f91'; c.lineWidth = 2; c.stroke(); text(o.eject ? 'Keep it' : 'Close', W / 2, H - 43, `700 17px system-ui, sans-serif`, '#fff'); if (t < 6) text('drag to catch the light', W / 2, H - 80, `400 12px system-ui, sans-serif`, '#7f93a6'); }
-        if (closing || (auto() && t > (window.__deviceHold || 2.2))) { hide(); done(); }
+          if (o.choice) { const bw = Math.min(168, (W - 44) / 2), armed = t - armT < 3.2, lx = W / 2 - 7 - bw, rx = W / 2 + 7; /* left: let it go. Right, under the thumb: keep it */
+            rr(lx, H - 66, bw, 46, 14); c.fillStyle = armed ? '#6a2328' : '#2c2529'; c.fill(); c.strokeStyle = armed ? '#ff7a7a' : '#8a5a5f'; c.lineWidth = 2; c.stroke(); text(armed ? 'Sure? Tap again' : 'Discard it', lx + bw / 2, H - 43, `700 ${armed ? 15 : 17}px system-ui, sans-serif`, armed ? '#ffd6d6' : '#e8c9cb');
+            rr(rx, H - 66, bw, 46, 14); c.fillStyle = '#23412f'; c.fill(); c.strokeStyle = '#5dff9a'; c.lineWidth = 2; c.stroke(); text('Keep it', rx + bw / 2, H - 43, `700 17px system-ui, sans-serif`, '#fff'); }
+          else { const bw = Math.min(260, W - 60); rr((W - bw) / 2, H - 66, bw, 46, 14); c.fillStyle = '#2b3743'; c.fill(); c.strokeStyle = '#6d7f91'; c.lineWidth = 2; c.stroke(); text(o.eject ? 'Keep it' : 'Close', W / 2, H - 43, `700 17px system-ui, sans-serif`, '#fff'); }
+          if (t < 6) text('drag to catch the light', W / 2, H - 80, `400 12px system-ui, sans-serif`, '#7f93a6'); }
+        if (closing || (auto() && t > (window.__deviceHold || 2.2))) { hide(); done(pick); }
       } };
       show();
     });
@@ -29694,7 +29823,7 @@ const Sky = (() => {
     { id: 'sky_trader', name: 'Fennick the Windtrader', job: 'skytrader', col: { body: '#4a7ab0', belly: '#e8c39e', accent: '#ffd040' }, dx: -8, dz: -3 },
     { id: 'sky_guard', name: 'Captain Ilse', job: 'skyguard', col: { body: '#b8c4d8', belly: '#e0b896', accent: '#3a5a8a' }, dx: 6, dz: -9 },
   ];
-  function init(game) { G = game; world = game.world; SITES = null; LAY.clear(); }
+  function init(game) { G = game; world = game.world; SITES = null; LAY.clear(); try { TANGLES.clear(); patched.clear(); } catch (e) {} }
   function sites() {
     if (SITES) return SITES; if (!onEarth()) return (SITES = []); if (!world.spawn) return [];
     const sp = world.spawn || { x: 0, z: 0 }, s = world.seed || 1; let skyA = null, skyD = 560, pending = false; /* v168: in a game laid out by region, Highmere hangs 300 past the snow camp on the road you are already on, and Stormspire near it, not on the far side of the world.
@@ -29714,7 +29843,10 @@ const Sky = (() => {
   }
   // ---------- drawing ----------
   function layout(k) {
-    if (LAY.has(k.id)) return LAY.get(k.id); const buckets = new Map();
+    /* v343: a layout is kept under the place it was laid out AT, not just its name. Until the story's places exist (the first minutes of a new game) the sky places are only pencilled in, and the first chunk made
+       asked for their layouts there and then: the cloud, the fort's floor and the city's streets were then stamped where the pencil said, while the fort and the spire you see, and the people, went where the story put them.
+       In the session a game was begun in, Highmere and Stormspire were models hanging in the air with nothing under them to stand on. */
+    const lk = k.id + '@' + k.x + ',' + k.z; if (LAY.has(lk)) { const L0 = LAY.get(lk); if (L0.bridges && !k._bridges) k._bridges = L0.bridges; return L0; } const buckets = new Map();
     const put = (x, y, z, id) => { if (y < 1 || y >= WH) return; const key = U.mod(Math.floor(x / CH), NCH) + ',' + U.mod(Math.floor(z / CH), NCH); let b = buckets.get(key); if (!b) buckets.set(key, b = []); b.push(U.mod(x, CH), y, U.mod(z, CH), id); };
     const X = k.x, Z = k.z, Y = k.y, R = k.R;
     // the cloud: a rounded slab, thicker in the middle, glowgrass on top
@@ -29806,12 +29938,12 @@ const Sky = (() => {
       for (let d = -4; d <= 4; d++) { put(X + 5, Y + 1, Z + d, B.FENCE); } for (let d = 1; d <= 4; d++) { put(X + d, Y + 1, Z - 4, B.FENCE); put(X + d, Y + 1, Z + 4, B.FENCE); }
       for (let dx = 1; dx <= 4; dx++) for (let dz = -3; dz <= 3; dz++) if (U.hash3(X + dx, 406, Z + dz, 4) < 0.5) put(X + dx, Y + 1, Z + dz, B.FLOWERS); // a flower garden behind
     }
-    const L = { buckets }; LAY.set(k.id, L); return L;
+    const L = { buckets, bridges: k._bridges || null }; LAY.set(lk, L); return L;
   }
   // the plan of the Tangle: a chain of a dozen scraps from the crown, each bridge turning, climbing or dropping, with dead-end spurs
   const TANGLES = new Map();
   function tangle(k) {
-    if (TANGLES.has(k.id)) return TANGLES.get(k.id);
+    const tk = k.id + '@' + k.x + ',' + k.z; if (TANGLES.has(tk)) return TANGLES.get(tk);
     const s = world.seed || 1; const hp = (i, j) => U.hash3(i, j, 411, s); const sp = world.spawn || { x: 0, z: 0 };
     let ang = Math.atan2(k.z - sp.z, k.x - sp.x) + (hp(0, 0) - 0.5) * 1.2; // out, away from the start
     const pieces = [], links = []; let px = k.x + Math.cos(ang) * 13, pz = k.z + Math.sin(ang) * 13, py = k.y + 1;
@@ -29828,7 +29960,7 @@ const Sky = (() => {
         pieces.push({ x: Math.round(px + Math.cos(sa) * sl), y: sy, z: Math.round(pz + Math.sin(sa) * sl), r: 1.6, spur: true }); links.push([lastMain, pieces.length - 1]);
       }
     }
-    const plan = { pieces, links, end: lastMain }; TANGLES.set(k.id, plan); return plan;
+    const plan = { pieces, links, end: lastMain }; TANGLES.set(tk, plan); return plan;
   }
   function overlay(chunk) {
     if (!onEarth()) return; const key = U.mod(chunk.cx, NCH) + ',' + U.mod(chunk.cz, NCH);
@@ -29836,7 +29968,7 @@ const Sky = (() => {
   }
   const patched = new Set();
   function patchLoaded(k) {
-    if (patched.has(k.id)) return; patched.add(k.id); const L = layout(k); let any = false;
+    const pk = k.id + '@' + k.x + ',' + k.z + '@' + (world.seed || 0); if (patched.has(pk)) return; patched.add(pk); const L = layout(k); let any = false;
     for (const c of world.chunks.values()) { const key = U.mod(c.cx, NCH) + ',' + U.mod(c.cz, NCH); const ops = L.buckets.get(key); if (!ops) continue; const bl = c.blocks; for (let i = 0; i < ops.length; i += 4) bl[(ops[i] * CH + ops[i + 2]) * WH + ops[i + 1]] = ops[i + 3]; world.reapplyEdits(c); c.dirty = true; any = true; }
     if (any) G.meshPass(99);
   }
@@ -30001,9 +30133,9 @@ const Sky = (() => {
     const F = B.FORTSTONE; return (x, y, z, id) => { if (y <= k.y || y > k.y + 10) return false; if (!(id === F || id === B.SLIT || id === B.EMBERLIGHT || id === B.IRONWALL || id === B.EMBER || id === B.BASALT || (id === B.VOID && y >= k.y + 9))) return false; const dz = dW(z, k.z); return Math.abs(dW(x, k.x)) <= 14 && dz >= -15 && dz <= 13; }; }
   /* is this log part of the Skyroot? the renderer leaves those undrawn, the bark mesh stands in for them */
   let _rk = null, _rw = null; function skyrootLog(wx, y, wz) { if (!world) return false; if (_rw !== world) { _rw = world; _rk = sites().find(x => x.kind === 'tree') || null; } const k = _rk; if (!k || y < k.h - 3 || y > k.y + 1) return false; const dx = Math.abs(wx - k.x), dz = Math.abs(wz - k.z); return y >= k.y - 18 ? dx <= 10 && dz <= 10 : dx <= 4 && dz <= 4; }
-  /* v342: these four stay soft (Solids, player.js): each stands in for blocks that are there under it and already stop you, and their insides (the fort's rooms, the way up the Skyroot) have not been walked with the models solid. Until they have, the blocks do the stopping, as before */
-  function entities() { const out = []; if (!onEarth() || !G) return out; for (const b of sites()) { if ((b.kind !== 'city' && b.kind !== 'fort') || dist(b, G.player) > 230) continue; if (b.kind === 'fort') out.push({ x: b.x + 0.5, y: b.y + 1, z: b.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true, noOutline: true, mesh: fortMesh(b) }); else out.push({ x: b.x + 0.5, y: b.y + 1, z: b.z - 9.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true, noOutline: true, mesh: spireMesh(b) }); }
-    const k = sites().find(x => x.kind === 'tree'); if (!k || dist(k, G.player) > 260) return out; if (!k._bridges) layout(k); out.push({ x: k.x + 0.5, y: k.h - 2, z: k.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true, mesh: trunkMesh(k) }); if (dist(k, G.player) > 150) return out; /*B*/ (k._bridges || []).forEach((c, i) => { if (c.length < 2) return; out.push({ x: c[0][0] + 0.5, y: c[0][1], z: c[0][2] + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true, mesh: bridgeMesh(k, i) }); }); return out; }
+  /* v343: the city's spire, the Skyroot's bark and its rope bridges stop you as drawn (they were left soft in v342, untested: the sky places had no blocks under them in the session a game was begun in, see layout()). The fort stays soft for now */
+  function entities() { const out = []; if (!onEarth() || !G) return out; for (const b of sites()) { if ((b.kind !== 'city' && b.kind !== 'fort') || dist(b, G.player) > 230) continue; if (b.kind === 'fort') out.push({ x: b.x + 0.5, y: b.y + 1, z: b.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true /* the fort alone stays soft: its yard and rooms have not been walked with it solid (v343); its blocks stop you, as before */, noOutline: true, mesh: fortMesh(b) }); else out.push({ x: b.x + 0.5, y: b.y + 1, z: b.z - 9.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh: spireMesh(b) }); }
+    const k = sites().find(x => x.kind === 'tree'); if (!k || dist(k, G.player) > 260) return out; if (!k._bridges) layout(k); out.push({ x: k.x + 0.5, y: k.h - 2, z: k.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, mesh: trunkMesh(k) }); if (dist(k, G.player) > 150) return out; /*B*/ (k._bridges || []).forEach((c, i) => { if (c.length < 2) return; out.push({ x: c[0][0] + 0.5, y: c[0][1], z: c[0][2] + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, mesh: bridgeMesh(k, i) }); }); return out; }
   function update(dt, p) {
     if (!onEarth()) return; stepPuffs(dt, p); tick += dt; if (tick < 0.5) return; tick = 0;
     for (const k of sites()) {
@@ -30108,9 +30240,23 @@ const Buddy = (() => {
       mesh: R.entityMesh(KIN.meshKey(k.sp, k.stage) + KIN.wearKey(k.wear), (mb) => KIN.buildMesh(mb, m)) };
     key = k.id || k; wearSeen = KIN.wearKey(k.wear); place(p, true);
   }
-  function spot(p) { const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); const back = -0.3, side = 1.6 + (e.model.radius || 0.6) * e.scale; return { x: p.x + sy * back + cy * side, z: p.z + cy * back - sy * side }; }
+  function spot(p) { const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); const back = -0.3, side = 1.6 + (e.model.radius || 0.6) * e.scale, first = { x: p.x + sy * back + cy * side, z: p.z + cy * back - sy * side };
+    if (e.flying || !p.onGround || footing(first.x, first.z, p.y + 0.05, true) != null) return first; /* v343: its place is at your right hand; with a wall there, at your left, or behind you */
+    for (const [b, sd] of [[-0.3, -side], [-side, 0], [-0.3, side * 0.6], [-0.3, -side * 0.6]]) { const x = p.x + sy * b + cy * sd, z = p.z + cy * b - sy * sd; if (footing(x, z, p.y + 0.05, true) != null) return { x, z }; } return first; }
   function ground(x, z, fromY) { const w = G.world; const y = w.groundY(Math.floor(x), Math.floor(z), Math.floor(fromY) + 3); if (y == null) return fromY; return R.standY(w, x, z, y + 1, e ? Math.min(0.5, (e.model.radius || 0.5) * e.scale * 0.6) : 0.3); } // on the drawn slope, not the block grid, so it never sinks into a rise
-  function place(p, snap) { const s = spot(p); e.x = s.x; e.z = s.z; e.y = e.flying ? p.y + 1.2 : ground(s.x, s.z, p.y); gy = e.y; }
+  /* ---- v343: it goes round things, as you do. It used to make straight for its place at your side through whatever stood between: a wall, a hut, a mast, the corner of a house. Now every step asks first.
+     footing: where it would stand at (x, z) coming from height y0. No more than a step up and any way down; a wall of blocks, no room for its head, or a model in the way (unless it is in one already, and must be let out) is null ---- */
+  const bodyR = () => Math.min(0.45, Math.max(0.22, (e.model.radius || 0.5) * e.scale * 0.5)), bodyH = () => Math.min(1.7, Math.max(0.5, (e.model.height || 1) * e.scale));
+  function column(x, z, y0) { const w = G.world, bx = Math.floor(x), bz = Math.floor(z), g = w.groundY(bx, bz, Math.floor(y0 + 1.15)) + 1; if (g - y0 > 1.15 || g < 2) return null; if (typeof Solids !== 'undefined' && Solids.isGhost && Solids.isGhost(w, bx, g - 1, bz)) return null; /* the hidden shell of a hut is nothing to stand on */ if (isSolid(w.getBlock(bx, g, bz)) || (bodyH() > 1.3 && isSolid(w.getBlock(bx, g + 1, bz)))) return null; return g; }
+  function footing(x, z, y0, strict) { const w = G.world, g = column(x, z, y0); if (g == null) return null; for (const [ax, az] of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]]) if (column(x + ax, z + az, y0) == null) return null; /* its middle a hand clear of any wall */
+    const r = bodyR(), h = bodyH(), lo = Math.min(0.35, h * 0.3), y = R.standY(w, x, z, g, Math.min(0.5, (e.model.radius || 0.5) * e.scale * 0.6));
+    if (typeof Solids !== 'undefined' && Solids.at(w, x, y, z, r, h, lo) && (strict || !Solids.at(w, e.x, e.y, e.z, r, h, lo))) return null; return y; } /* strict: for somewhere to be set down, where being in a model already is no excuse */
+  let stuckT = 0;
+  /* set down beside you: at your side if there is room there, otherwise wherever round you there is, on your own level. Never on the roof over your head or inside the wall beside you */
+  function place(p, snap) { if (e.flying) { const s = spot(p); e.x = s.x; e.z = s.z; e.y = p.y + 1.2; gy = e.y; return; } stuckT = 0;
+    const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), side = 1.6 + (e.model.radius || 0.6) * e.scale;
+    for (const [b, sd] of [[-0.3, side], [-0.3, -side], [-side, 0], [-0.3, side * 0.6], [-0.3, -side * 0.6], [-side * 0.6, 0], [side, 0], [0, 0]]) { const x = p.x + sy * b + cy * sd, z = p.z + cy * b - sy * sd, g = footing(x, z, p.y + 0.05, true); if (g == null || Math.abs(g - p.y) > 1.6) continue; e.x = x; e.z = z; e.y = g; gy = g; return; }
+    const s = spot(p); e.x = s.x; e.z = s.z; e.y = ground(s.x, s.z, p.y); gy = e.y; }
   // ---- its heart. The Kin at your shoulder is somebody: it has a temper it was born with and a bond with you that grows from walking together, winning together, being looked after and being made a fuss of.
   // What it feels shows in its face and in a small mark over its head, and how it shows it depends on the temper
   const TEMPERS = ['steady', 'shy', 'cross', 'bright', 'drowsy'];
@@ -30162,10 +30308,12 @@ const Buddy = (() => {
       const tq = temper(k), bq = k.bond || 0, lag = tq === 'drowsy' ? (bq < 0.15 ? 0.5 : bq < 0.5 ? 0.72 : 1) : tq === 'bright' ? 1.15 : 1;
       if (lag < 1 && d > 7 && !lagTold) { lagTold = 40; emote('z', '#bcd0ff'); } if (lagTold > 0) lagTold -= dt;
       const sp = Math.min(d, Math.max(3.2 * lag, pv * 1.15 * lag) * (d > 4 && lag >= 1 ? 1.6 : 1) * dt);
-      e.x += dx / d * sp; e.z += dz / d * sp;
+      if (e.flying) { e.x += dx / d * sp; e.z += dz / d * sp; }
+      else { let went = false; for (const da of [0, 0.7, -0.7, 1.35, -1.35]) { const c = Math.cos(da), sn = Math.sin(da), vx = (dx * c - dz * sn) / d, vz = (dx * sn + dz * c) / d; if (footing(e.x + vx * (sp + 0.12), e.z + vz * (sp + 0.12), e.y) == null) continue; e.x += vx * sp; e.z += vz * sp; went = true; break; }
+        stuckT = went ? Math.max(0, stuckT - dt * 0.5) : stuckT + dt; if (stuckT > 1.0 && (d > 3.2 || Math.abs(p.y - e.y) > 1.5)) { place(p, true); return; } /* no way round that it can find: it turns up at your side again, as it does when you have left it far behind */ }
       const ty = Math.atan2(dx, dz); let dy = ty - e.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; e.yaw += dy * Math.min(1, dt * 8);
     } else { const ty = Math.atan2(p.x - e.x, p.z - e.z); let dy = ty - e.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; e.yaw += dy * Math.min(1, dt * 3); }
-    gyT -= dt; if (gyT <= 0 || !e.flying) { gyT = 0.15; gy = e.flying ? p.y + 1.3 + Math.sin(e.bob * 1.4) * 0.25 : ground(e.x, e.z, Math.max(p.y, e.y)); }
+    gyT -= dt; if (gyT <= 0 || !e.flying) { gyT = 0.15; gy = e.flying ? p.y + 1.3 + Math.sin(e.bob * 1.4) * 0.25 : (() => { const f = footing(e.x, e.z, e.y); return f != null ? f : ground(e.x, e.z, Math.max(p.y, e.y)); })(); } /* (v343: from where it is, so a ceiling three blocks over it is not ground to stand on) */
     if (!e.flying && gy > e.y) e.y = gy; // a step up is taken at once: on bare rock there is no grass to hide a foot sunk in the ground
     else e.y += (gy - e.y) * Math.min(1, dt * (e.flying ? 3 : 10));
     if (hopT > 0) { hopT -= dt; e.hover = (e.model.hover || 0) + Math.abs(Math.sin(hopT * 9)) * 0.5; } else e.hover = (e.model.hover || 0) * (1 - sneakK * 0.6) + (e.flying ? Math.sin(e.bob * 2) * 0.08 * (1 - sneakK) : 0) - sneakK * 0.16 * (e.model.height || 1) * e.scale * (e.flying ? 0 : 1);
@@ -31704,10 +31852,12 @@ const Harvest = (() => {
   function landIn(v) { const w = G.world, r = (v.R || 16) + 40; for (let x = v.x - r; x <= v.x + r; x += CH) for (let z = v.z - r; z <= v.z + r; z += CH) if (!w.chunks.get(Math.floor(x / CH) + ',' + Math.floor(z / CH))) return false; return true; }
   /* a ring of them outside the wall, each on ground that is level and has nothing built on it */
   function lay(v) { const w = G.world, HT = (x, z) => w.colInfo(x, z).h /* the land as the world makes it, so a town's bowls can be placed before you have walked all the way round it */, out = [], wr = Math.max(v.R || 16, (Village.wallRadiusOf && Village.wallRadiusOf(v)) || 0), want = (v.R || 16) > 30 ? 6 : (v.R || 16) > 20 ? 4 : 3, a0 = U.hash3(Math.round(v.x), 9, Math.round(v.z), w.seed + 77) * 6.283, moon = G.worldId === 'moon', rad = moon ? 4 : 2;
-    for (let i = 0; i < 40 && out.length < want; i++) { const a = a0 + i * 0.83, dist = wr + 13 + (i % 4) * 6 + (i >= 20 ? 3 : 0), x = Math.round(v.x + Math.sin(a) * dist), z = Math.round(v.z + Math.cos(a) * dist), g = HT(x, z); let ok = g > 2 && Math.abs(g - (v.y || g)) < 9 && !(w.preset.brine && g < w.preset.brineLevel + 1);
+    /* v343: a town's wall is a SQUARE of half-side wr (Village ringCols), and these were laid on a circle. Towards a corner of the square a circle thirteen out from the middle of a side is INSIDE the wall:
+       a mast stood on a hut at the edge of Great Amberspire, one on the very corner of Ringridge's wall and two against Hazewell's (t-rigs, t-rigs3). The ring is now the square's own shape, the same distance out all the way round */
+    for (let i = 0; i < 40 && out.length < want; i++) { const a = a0 + i * 0.83, dist = (wr + 13 + (i % 4) * 6 + (i >= 20 ? 3 : 0)) / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))), x = Math.round(v.x + Math.sin(a) * dist), z = Math.round(v.z + Math.cos(a) * dist), g = HT(x, z); let ok = g > 2 && Math.abs(g - (v.y || g)) < 9 && !(w.preset.brine && g < w.preset.brineLevel + 1);
       for (let dx = -rad; dx <= rad && ok; dx += 2) for (let dz = -rad; dz <= rad && ok; dz += 2) { const X = x + dx, Z = z + dz, gg = HT(X, Z); if (Math.abs(gg - g) > (i >= 14 ? 2 : 1) || (w.trackAt && w.trackAt(X, Z)) || (w.trailWear && w.trailWear(X, Z) > 0.3)) ok = false; }
       if (ok) for (const o of [typeof Arena !== 'undefined' && Arena.site && Arena.site(), typeof Garrison !== 'undefined' && Garrison.site && Garrison.site()]) if (o && Math.hypot(o.x - x, o.z - z) < 62) ok = false;
-      if (ok && out.some(o => Math.hypot(o.x - x, o.z - z) < 12)) ok = false; if (!ok) continue;
+      if (ok && out.some(o => Math.hypot(o.x - x, o.z - z) < 12)) ok = false; if (ok && Village.builtNear && Village.builtNear(x + 0.5, z + 0.5, rad + 4.5)) ok = false; /* v343: never on a hut, a pod or anything else the town has stood up out here */ if (!ok) continue;
       out.push({ x: x + 0.5, z: z + 0.5, y: g + 1, v, key: G.worldId + ':' + x + ',' + z, yaw: U.hash3(x, 2, z, 5) * 6.283, sc: 0.88 + U.hash3(x, 3, z, 5) * 0.3 }); }
     return out; }
   function keeperTalk(n, v) { const k = K(), moon = G.worldId === 'moon'; G.talkNpc = n;
@@ -31771,7 +31921,7 @@ const Harvest = (() => {
     carrierTick(dt, p);
     tick -= dt; if (tick > 0) return; tick = 1.2; live = [];
     for (const v of (Village.townList ? Village.townList() : [])) { const d = Math.hypot(v.x - p.x, v.z - p.z), R = v.R || 16; if (d > R + 110) { const n = keepers.get(v.id); if (n) { Village.dropLoose(n); keepers.delete(v.id); } continue; }
-      let L = sites.get(v.id); if (!L) { if (d > R + 80) continue; L = lay(v); sites.set(v.id, L); }
+      let L = sites.get(v.id); if (!L) { if (d > R + 125) continue; /* (v343: further out than it was, because a mast off a corner of the square now stands up to 120 from the middle, and it must be there before he is) */ L = lay(v); sites.set(v.id, L); }
       for (const s of L) live.push(s); if (L.length) { keeperFor(v, L[0]); carrierFor(v, L); } } }
   /* ---- how they look ---- */
   const ring = (mb, y, r, t, col, o) => { const pts = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * 6.2832; pts.push([Math.cos(a) * r, y, Math.sin(a) * r]); } mb.tube(pts, pts.map(() => t), col, Object.assign({ segs: 6, cap0: 'none', cap1: 'none' }, o || {})); };
@@ -33987,7 +34137,10 @@ G.setupWorld = function (seed, presetId) {
 G.newWorld = function (seed, starterIdx, name) {
   UI.loading(true); if (typeof Film !== 'undefined') Film.play('intro'); /* the opening film plays over the wait while the world is made (started here, inside the tap, so the page lets it play) */
   const slot = Saves.create(name); this.SAVE_KEY = slot.key; this.gameId = slot.id; this.gameName = slot.name;
-  setTimeout(() => {
+  /* v343: the making of the world ties the page up for seconds. It starts only once the waiting screen and the opening's first line have been DRAWN (two frames), so the lines' timing is already with the compositor
+     and they keep coming through the wait. It used to start 30 ms after the tap, often before anything had been drawn at all. A page that is given no frames (in the background) starts anyway */
+  const painted = (fn) => { let did = false; const go = () => { if (did) return; did = true; fn(); }; if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 0))); setTimeout(go, 600); };
+  painted(() => {
     this.stats = freshStats(); this.questState = null; this.xp = 0; this.trainerLevel = 1; this.mythicCaught = false; this.kin = []; this.box = []; this.eggs = []; this.activeIdx = 0; this.shards = 0; this.village = null; this.secure = {}; this.respawnPoint = null; this.worlds = {}; this.worldId = 'earth';
     this.villageState = {}; this.poiState = {}; this.chests = {}; this.npcState = {}; this.labState = {}; this.amulet = { cd: 0, kind: null, until: 0, charges: 0 }; this.skin = 'ranger'; this.thirdPerson = true; this.lastVillage = null; this.fisherSpot = null; this.fisherTarget = null; this.founded = []; this.dayCount = 0; this.wasNight = null; this.fisherTried = false;
     this.player = null; this.setupWorld(seed, 'earth');
@@ -34020,7 +34173,7 @@ G.newWorld = function (seed, starterIdx, name) {
     if (starter) UI.toast(`Welcome to Stratakin. ${KIN.name(starter)} is with you.`, 'good');
     const jump = typeof window !== 'undefined' && window.__jump; if (jump) { window.__jump = null; const f0 = this.frame || 0; const go = () => { if ((this.frame || 0) < f0 + 3) { setTimeout(go, 200); return; } /* wait until the world is actually running */ try { const t = document.getElementById('tutorial'); if (t) t.classList.add('hidden'); if (jump === 'moon') this.designerMoon(); else if (jump === 'lost') this.designerLost(); else if (jump === 'nest') this.designerNest(); else this.designerHalo(); } catch (e) { UI.toast('The jump failed: ' + e.message, 'bad'); } }; setTimeout(go, 400); } /* a test start chosen on the way in */
     else UI.showTutorial();
-  }, 30);
+  });
 };
 G.continueGame = function (id) {
   const slot = Saves.get(id); if (!slot) { UI.toast('That game is gone.'); return; }
@@ -34722,7 +34875,8 @@ G.onBattleEnd = function (result, wildE, wild, mine, ambush) {
       wild.buffs = null; wild.hp = Math.max(1, wild.hp);
       this.stats.caught++; this.seenDex(wild.sp, "caught");
       if (wild.sp && wild.sp.wood) Wood.caught(wild);
-      if (this.addKin(wild) === 'party') UI.toast(`${KIN.name(wild)} joined you (${this.kin.length + this.eggs.length}/${this.MAX_KIN}).`, 'good');
+      if (wild._letGo) { wild._letGo = false; UI.toast(`You wipe the cartridge and let ${KIN.name(wild)} go. It is in your Kindex as caught.`); try { if (typeof Hazards !== 'undefined' && wildE) Hazards.puff(wildE.x, wildE.y + 0.8, wildE.z, 14, [0.6, 1.0, 0.75]); } catch (e) {} } /* v343: "keep it or discard it". The catch still counts (the Kindex, the count, anybody who asked to see one caught); the Kin does not join you */
+      else if (this.addKin(wild) === 'party') UI.toast(`${KIN.name(wild)} joined you (${this.kin.length + this.eggs.length}/${this.MAX_KIN}).`, 'good');
       if (st) { this.stats.mythicDone = true; this.mythicCaught = true; UI.toast('You hold the Mythic of the Core. The Starmetal hums: the sky beyond opens in the next version.', 'good'); }
     }
     Wild.remove(wildE);
@@ -35199,13 +35353,25 @@ G.shipTravel = function (target) {
   const OUT = { earth: ['Below you the lamps are coming on in every town you opened.', 'The Citadel is a dark tooth on the edge of the world, and already small.', 'Ahead there is one black ship, and a whole sky he means to take.'], moon: ['The domes shrink to beads of light on the grey.', 'He said there is nowhere past Halo.', 'You are about to find out.'], halo: ['The ring turns under you, slow as a mill wheel.', 'The Pit is a scratch in the sand from up here.'] };
   const IN = { moon: ['Grey to the edge of everything, and no sound at all.', 'Glass domes with people in them who glow.', 'And one white post where the lights are the wrong colour.'], halo: ['The ring fills half the sky.', 'Rust and sand, and tracks that run out to yards you cannot see.', 'This is where the road stops.'], earth: ['It is greener than you remembered.', 'Somebody down there is mending a fishing net.'] };
   const arr = { orbit: { x: p.x, y: p.y, z: p.z, r: [46, 11], h: [26, 4], a: [0.4, 2.2], ly: 0.5 }, plain: true, secs: firstIn ? 10 : 3.5, title: firstIn ? NAME[target][0].toUpperCase() + NAME[target].slice(1) : null, glow: 'gold', sfx: 'quest', flash: firstIn ? IN[target] : null };
-  if (from === 'moon' && this.world.pad && Hub.site()) { const pd = this.world.pad; this.world.ensureAround(Math.floor(pd.x / CH), Math.floor(pd.z / CH), 5, 99999); p.x = pd.x; p.z = pd.z; p.y = pd.y + 3.2; if (this.meshPass) this.meshPass(999); } /* she leaves the Moon from the pad at the Starwell, wherever you climbed aboard */
+  /* v343 (Dude, 24 Dec 2026: "it takes me back to the spaceship being on the ground ... which is weird because I'm already in the air", and after the film "it just kind of stays there for like 3 seconds, 4 seconds"):
+     the film of leaving starts where she IS, up in the sky she has climbed into (on the Moon it used to put her back on the pad at the Starwell first), and the making of the next world, which takes a phone some seconds,
+     happens behind a blaze of light that comes up as the leaving ends and goes as the arriving begins. He never sees her hanging in the old sky again */
+  const blaze = (on, snap) => { let b = document.getElementById('warp'); if (on) { if (!b) { b = document.createElement('div'); b.id = 'warp'; document.body.appendChild(b); } b.style.transition = snap ? 'none' : ''; void b.offsetWidth; b.style.opacity = '1'; } else if (b) { b.style.transition = 'opacity .9s'; b.style.opacity = '0'; setTimeout(() => { if (b.parentNode && b.style.opacity === '0') b.remove(); }, 1000); } }; /* its look, and the rings of light that go on racing outward while the phone is busy making the world, are in style.css (#warp) */
+  /* lit: the light is up and has been drawn (two frames with it on the screen, then the third of a second it takes to come up) BEFORE the page is tied up making the world. A fixed wait is not enough: on a slow frame the page
+     would be tied up with the light still unpainted, and the old sky would hang there after all. ready: on the far side the light stays until the ground under her has been drawn (or 2.5 s), and only then does the arrival begin,
+     so its first second is not a world popping in piece by piece. A page that is given no frames (in the background) goes on anyway */
+  const lit = (fn) => { blaze(true, !Cine.active()); /* Skip ends the film on the spot, and the light has to be there on the spot too: brought up over a third of a second it showed him the cockpit view for a dozen frames first */ let did = false; const go = () => { if (did) return; did = true; fn(); }; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 320))); setTimeout(go, 2600); };
+  const ready = (fn) => { const t0 = performance.now(); let ok = 0, did = false; const go = () => { if (did) return; did = true; fn(); };
+    const tick = () => { if (did) return; let done = true; try { const q = this.player, cx = Math.floor(q.x / CH), cz = Math.floor(q.z / CH); for (const c of this.world.chunks.values()) if (Math.abs(c.cx - cx) <= 2 && Math.abs(c.cz - cz) <= 2 && (c.dirty || !c.mesh)) { done = false; break; } } catch (e) {} ok = done ? ok + 1 : 0; if (ok >= 2 || performance.now() - t0 > 2500) go(); else requestAnimationFrame(tick); };
+    requestAnimationFrame(tick); setTimeout(go, 4000); };
   p.flying = true; p.vx = p.vy = p.vz = 0;
   const beats = [{ orbit: { x: p.x, y: p.y, z: p.z, r: [8, 11], h: [1.5, 3.5], a: [p.yaw + 2.2, p.yaw + 3.9], ly: 0.5 }, plain: true, secs: firstOut ? 10 : 3, title: firstOut ? 'The Starlark leaves ' + NAME[from] : null, shake: 0.5, sfx: 'fuse', flash: firstOut ? OUT[from] : null },
     { orbit: { x: p.x, y: p.y, z: p.z, r: [11, 40], h: [3.5, -14], a: [p.yaw + 3.9, p.yaw + 4.5], ly: 0.5 }, secs: firstOut ? 3.5 : 1.8, glow: 'gold', shake: 0.8 },
-    { run: () => { crossed = true; setTimeout(() => { if (this.worldId === target) return; this.travel(target); const q = this.player; q.flying = true; q.y += 3.2; q.vy = 0; arr.orbit.x = q.x; arr.orbit.y = q.y; arr.orbit.z = q.z; arr.orbit.a = [q.yaw + 0.6, q.yaw + 2.6]; Cine.play([arr], land); }, 0); } }]; /* setting up a world clears any film, so the arrival is a film of its own, started on the far side */ /* the world is swapped between two frames, never in the middle of one */
+    { run: () => { crossed = true; lit(() => { if (this.worldId === target) { blaze(false); return; } let q = null; try { this.travel(target); q = this.player; q.flying = true; q.y += 3.2; q.vy = 0; q.frozen = true; } catch (e) { blaze(false); throw e; }
+        ready(() => { q.frozen = false; arr.orbit.x = q.x; arr.orbit.y = q.y; arr.orbit.z = q.z; arr.orbit.a = [q.yaw + 0.6, q.yaw + 2.6]; if (!Cine.play([arr], land)) land(); blaze(false); }); }); } },
+    { orbit: { x: p.x, y: p.y, z: p.z, r: [40, 47], h: [-14, -16], a: [p.yaw + 4.5, p.yaw + 4.62], ly: 0.5 }, secs: 4, glow: 'gold' }]; /* the last look at her, small in the sky she is leaving, held while the light comes up over it: without this the film ended at the crossing and the view snapped back to the cockpit for a moment. Setting up a world clears any film, this one included, so the arrival is a film of its own, started on the far side; the world is swapped between two frames, never in the middle of one */
   let crossed = false; const land = () => { if (this.worldId !== target) { this.travel(target); } const q = this.player; if (this.worldId === target && !q.flying && !this.shipPark) { q.flying = true; } if (q.flying) { const gy = this.world.groundY(Math.floor(q.x), Math.floor(q.z)); q.flying = false; q.vy = 0; this.shipPark = { t0: performance.now(), until: performance.now() + 6000, x: q.x, y: this.parkY(q.x, q.z, gy + 3), z: q.z, yaw: q.yaw + Math.PI }; const f = U.forwardVec(q.yaw + Math.PI / 2, 0); q.x += f[0] * 2.4; q.z += f[2] * 2.4; q.y = this.world.groundY(Math.floor(q.x), Math.floor(q.z)) + 1.2; } };
-  if (typeof Cine === 'undefined' || !Cine.play(beats, () => { if (!crossed) { crossed = true; setTimeout(land, 0); } })) { this.fadeTravel(target); } /* skipped before the crossing: go anyway, and land */
+  if (typeof Cine === 'undefined' || !Cine.play(beats, () => { if (!crossed) { crossed = true; lit(() => { try { land(); } finally { ready(() => blaze(false)); } }); } })) { this.fadeTravel(target); } /* a film that ended without its crossing: go anyway, behind the same light, and land. (Skip does not come here: a skipped film still runs its crossing, see Cine.stop, so Skip takes him straight to the light and the arrival) */
 };
 /* resting passes the time. A short film runs the sky on from now to when you wake, and the world is at that hour when it ends: sleep through the dark and it is dawn, rest by day and a couple of hours have gone */
 G.isNightNow = function () { const w = this.world, t = w.time; return !w.preset.flatDay && (t > 0.72 || t < 0.22); };

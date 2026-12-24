@@ -557,6 +557,10 @@ body.cine-on #hud, body.cine-on #crosshair, body.cine-on #compass, body.cine-on 
 /* a story film (js/film.js): over everything, the picture filling the screen, the line under it */
 #film { display: none; position: fixed; inset: 0; z-index: 9999; background: #000; opacity: 0; transition: opacity .6s; }
 #film.on { opacity: 1; }
+#film { background: #0f151c; } /* the same dark as the waiting screen: the opening is words now, not a video */
+#film.now { transition: none; }
+#film .film-card { position: absolute; left: 9%; right: 9%; top: 50%; transform: translateY(-50%); text-align: center; color: #fff3c8; font: 700 italic clamp(17px, 4.6vw, 26px)/1.5 Georgia, 'Times New Roman', serif; text-shadow: 0 2px 10px #000; opacity: 0; will-change: opacity; animation: filmcard 3.4s linear both; } /* each line in its turn (its delay is set on it): timed here so the lines keep coming while the page is busy making the world */
+@keyframes filmcard { 0% { opacity: 0; } 12% { opacity: 1; } 86% { opacity: 1; } 100% { opacity: 0; } }
 #film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #film .film-line { position: absolute; left: 6%; right: 6%; bottom: calc(9% + env(safe-area-inset-bottom)); text-align: center; color: #fff6e0; font-weight: 800; font-size: clamp(15px, 2.6vw, 24px); line-height: 1.35; text-shadow: 0 2px 10px #000, 0 0 3px #000; opacity: 0; transition: opacity .35s; }
 #film .film-line.on { opacity: 1; }
@@ -804,3 +808,9 @@ body.scoped #drawgauge { top: calc(50% + 26vmin) !important; } /* below the scop
 .act.surge.ready { background: linear-gradient(180deg, rgba(255,204,51,.32), rgba(255,160,20,.18)); border-color: rgba(255,214,90,.9); box-shadow: 0 0 14px rgba(255,200,60,.6); animation: surgeBreath 1.1s ease-in-out infinite; }
 .act.surge.on { background: rgba(255,204,51,.22); border-color: rgba(255,214,90,.7); }
 @keyframes surgeBreath { 0%,100% { box-shadow: 0 0 8px rgba(255,200,60,.45); } 50% { box-shadow: 0 0 20px rgba(255,220,90,.95); } }
+
+/* v343 the crossing between worlds (G.shipTravel): a blaze of warm light that covers the seconds a phone needs to make the next world. The rings are moved by the compositor, so they go on racing outward even while the page itself is busy */
+#warp { position: fixed; inset: 0; z-index: 47; pointer-events: none; opacity: 0; transition: opacity .3s; overflow: hidden; background: radial-gradient(circle at 50% 46%, #fffdf2 0%, #fff1c4 38%, #ffd98a 72%, #f0b45a 100%); }
+#warp::before, #warp::after { content: ''; position: absolute; left: 50%; top: 46%; width: 60vmin; height: 60vmin; margin: -30vmin 0 0 -30vmin; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0) 50%, rgba(255,255,255,.95) 61%, rgba(255,255,255,0) 72%); will-change: transform, opacity; animation: warpring 1.7s linear infinite; }
+#warp::after { animation-delay: -.85s; }
+@keyframes warpring { from { transform: scale(.15); opacity: 1; } to { transform: scale(4.4); opacity: 0; } }

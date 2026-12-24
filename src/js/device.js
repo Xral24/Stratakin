@@ -138,21 +138,21 @@ const Device = (() => {
     });
   }
   /* after the fight has said whether it held. Held: the cartridge comes up out of the slot, and can be looked at. Not held: the device says so and closes */
-  function result(ok, k, msg) {
+  function result(ok, k, msg, choice) { /* choice: the catch may be kept or let go (v343). The promise answers 'keep' or 'discard' */
     return new Promise((done) => {
       if (!ok) { let t = 0; S = { frame(dt, now) { t += dt; const L = body(now, ['off', 'off', 'fail'], 0, null), scr = L.scr; viewfinder(scr, '#ff5a5a', now); c.fillStyle = 'rgba(255,60,60,0.18)'; c.fillRect(scr.x, scr.y, scr.w, scr.h); text('IT SHOOK FREE', scr.x + scr.w / 2, scr.y + scr.h * 0.45, `800 24px ${MONO}`, '#ff6a6a', 'center', '#ff5a5a'); text(msg || '', scr.x + scr.w / 2, scr.y + scr.h * 0.58, `400 14px system-ui, sans-serif`, '#d6e2ee'); endScreen(scr); if (t > 1.3 || auto()) { hide(); done(); } } }; show(); return; }
-      view(k, { eject: true }).then(done);
+      view(k, { eject: true, choice: !!choice }).then(done);
     });
   }
   /* a cartridge, big, with its Kin alive on the screen. Drag (or tip the phone) to move the light across it */
   function view(k, o = {}) {
     return new Promise((done) => {
       const shellCv = document.createElement('canvas'), cart = document.createElement('canvas'); cart.width = Cards.W; cart.height = Cards.H; const cc = cart.getContext('2d');
-      let bg = null, t = 0, tilt = 0.45, lastDraw = -1, lastTilt = -1, closing = false;
+      let bg = null, t = 0, tilt = 0.45, lastDraw = -1, lastTilt = -1, closing = false, pick = 'keep', armT = -9; /* v343 (Dude, 24 Dec 2026: "there's a button that says keep it. There should be another one next to it ... keep it or discard it"): with o.choice there are two buttons. Discard asks once more before it lets the Kin go: a slip of the thumb must not cost a catch */
       const build = () => { Cards.casing(shellCv, k, { tilt }); bg = Cards.screenBack(k, { tilt }); lastTilt = tilt; };
       Cards.preload(Object.values(Cards.BG).concat(Object.values(Cards.OWN))).then(() => { try { build(); } catch (e) { console.error(e); } });
       try { build(); } catch (e) { console.error(e); }
-      S = { tiltIn: null, tap(x, y) { if (t > (o.eject ? 1.6 : 0.3) && y > H - 84) closing = true; }, frame(dt, now) {
+      S = { tiltIn: null, tap(x, y) { if (!(t > (o.eject ? 1.6 : 0.3) && y > H - 84)) return; if (o.choice && x < W / 2) { if (t - armT < 3.2) { pick = 'discard'; closing = true; } else armT = t; return; } closing = true; }, frame(dt, now) {
         t += dt; if (ptr.down && ptr.y < H - 84) { tilt = U.clamp(tilt + ptr.dx / 300, 0, 1); } ptr.dx = 0; if (S.tiltIn != null && !ptr.down) tilt += (S.tiltIn - tilt) * Math.min(1, dt * 5);
         if (Math.abs(tilt - lastTilt) > 0.04 && (k.card && k.card.finish && k.card.finish !== 'normal')) { try { bg = Cards.screenBack(k, { tilt }); lastTilt = tilt; } catch (_) {} }
         if (now - lastDraw > 80) { lastDraw = now; cc.clearRect(0, 0, cart.width, cart.height); cc.drawImage(shellCv, 0, 0); try { Cards.screen(cc, k, { tilt, now, live: true }, bg); if (k.bonded) Cards.bondSheen(cc, now); } catch (e) { if (!S.err) { S.err = 1; console.error(e); } } }
@@ -161,8 +161,12 @@ const Device = (() => {
         if (o.eject && u < 1) { const sc = 0.6, w2 = cw * sc, h2 = ch * sc, off = e * h2 * 0.92; c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(4,7,10,0.96)'; c.fillRect(0, 0, W, H); c.save(); c.translate(0, off); /* the device sinks as the cartridge comes up out of it */ const L = body(now, ['done', 'done', 'done'], 3, '#5dff9a'); const sy = L.by + 18; c.save(); c.beginPath(); c.rect(0, -off, W, off + sy + 2); c.clip(); c.drawImage(cart, (W - w2) / 2, sy - h2 * e, w2, h2); c.restore(); text('CARTRIDGE WRITTEN', L.scr.x + L.scr.w / 2, L.scr.y + L.scr.h / 2, `800 20px ${MONO}`, '#5dff9a', 'center', '#5dff9a'); c.restore(); }
         else { c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(4,7,10,0.96)'; c.fillRect(0, 0, W, H); const a = o.eject ? U.clamp((t - 1.35) / 0.4, 0, 1) : U.clamp(t / 0.25, 0, 1), rot = (tilt - 0.5) * 0.10;
           c.save(); c.globalAlpha = a; c.translate(W / 2, cyEnd + ch / 2 + (1 - a) * -40); c.rotate(rot * 0.3); c.transform(1, 0, rot * 0.5, 1, 0, 0); c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 30; c.shadowOffsetY = 12; c.drawImage(cart, -cw / 2, -ch / 2, cw, ch); c.restore();
-          const bw = Math.min(260, W - 60); rr((W - bw) / 2, H - 66, bw, 46, 14); c.fillStyle = '#2b3743'; c.fill(); c.strokeStyle = '#6d7f91'; c.lineWidth = 2; c.stroke(); text(o.eject ? 'Keep it' : 'Close', W / 2, H - 43, `700 17px system-ui, sans-serif`, '#fff'); if (t < 6) text('drag to catch the light', W / 2, H - 80, `400 12px system-ui, sans-serif`, '#7f93a6'); }
-        if (closing || (auto() && t > (window.__deviceHold || 2.2))) { hide(); done(); }
+          if (o.choice) { const bw = Math.min(168, (W - 44) / 2), armed = t - armT < 3.2, lx = W / 2 - 7 - bw, rx = W / 2 + 7; /* left: let it go. Right, under the thumb: keep it */
+            rr(lx, H - 66, bw, 46, 14); c.fillStyle = armed ? '#6a2328' : '#2c2529'; c.fill(); c.strokeStyle = armed ? '#ff7a7a' : '#8a5a5f'; c.lineWidth = 2; c.stroke(); text(armed ? 'Sure? Tap again' : 'Discard it', lx + bw / 2, H - 43, `700 ${armed ? 15 : 17}px system-ui, sans-serif`, armed ? '#ffd6d6' : '#e8c9cb');
+            rr(rx, H - 66, bw, 46, 14); c.fillStyle = '#23412f'; c.fill(); c.strokeStyle = '#5dff9a'; c.lineWidth = 2; c.stroke(); text('Keep it', rx + bw / 2, H - 43, `700 17px system-ui, sans-serif`, '#fff'); }
+          else { const bw = Math.min(260, W - 60); rr((W - bw) / 2, H - 66, bw, 46, 14); c.fillStyle = '#2b3743'; c.fill(); c.strokeStyle = '#6d7f91'; c.lineWidth = 2; c.stroke(); text(o.eject ? 'Keep it' : 'Close', W / 2, H - 43, `700 17px system-ui, sans-serif`, '#fff'); }
+          if (t < 6) text('drag to catch the light', W / 2, H - 80, `400 12px system-ui, sans-serif`, '#7f93a6'); }
+        if (closing || (auto() && t > (window.__deviceHold || 2.2))) { hide(); done(pick); }
       } };
       show();
     });

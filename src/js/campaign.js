@@ -511,8 +511,9 @@ const Campaign = (() => {
     }
     if (n.job === 'kinmaster') {
       if (c.kinmaster) return;
-      const f = sites().fort; if (typeof Film !== 'undefined') Film.once('kinmaster'); /* who he was, the first time you stand in front of him */
-      return say(['So you are the one freeing my villages. Keychain wrote to me about you, before you sent him packing.', 'Every tyrant was mine. Every square, every wall. And under all of it, in the Core, something older than both of us is waking. I mean to be the one it obeys.', 'You came all this way through my little puzzles. Let us see if your Kin are as clever as you.'], () => { if (bossRef && Wild.list.includes(bossRef)) { Battle.start(bossRef, false); return; } const sp = kinmasterSpecies(); const e = Wild.makeEntity(sp, 36, f.throne.x - 3 + 0.5, f.floorY + 1, f.throne.z + 0.5, { senseR: 12, elite: true }); e.kinmaster = true; bossRef = e; Wild.list.push(e); Battle.start(e, false); });
+      const f = sites().fort; /* who he was, the first time you stand in front of him: a memory over the room (it was a painted video until v343), and then he speaks */
+      const talk = () => say(['So you are the one freeing my villages. Keychain wrote to me about you, before you sent him packing.', 'Every tyrant was mine. Every square, every wall. And under all of it, in the Core, something older than both of us is waking. I mean to be the one it obeys.', 'You came all this way through my little puzzles. Let us see if your Kin are as clever as you.'], () => { if (bossRef && Wild.list.includes(bossRef)) { Battle.start(bossRef, false); return; } const sp = kinmasterSpecies(); const e = Wild.makeEntity(sp, 36, f.throne.x - 3 + 0.5, f.floorY + 1, f.throne.z + 0.5, { senseR: 12, elite: true }); e.kinmaster = true; bossRef = e; Wild.list.push(e); Battle.start(e, false); });
+      if (typeof Film !== 'undefined') { Film.once('kinmaster', talk); return; } return talk();
     }
     if (n.job === 'keeper') {
       if (n.name === 'Pip') { if (G.stats.lostMap && (G.stats.apex || {}).rex === true) return say(['You are the one. He wrote about you. He said if you ever came back with the big one I was to bring this out.', 'A tooth it shed in the cage, set in amber. The only one there will ever be. He said at cost. He underlined it twice.'], relic('keeper'));

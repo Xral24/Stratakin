@@ -174,7 +174,7 @@ const R = (() => {
   // ---- the look: sunlight with warm light and cool shade, painted block texture with a faint grid, haze, living water ----
   const VS = `
   attribute vec3 aPos; attribute vec4 aCol; attribute float aMat; attribute vec3 aNorm;
-  uniform mat4 uPV; uniform mat4 uModel; uniform float uTime; uniform float uWave; uniform vec3 uFeet;
+  uniform mat4 uPV; uniform mat4 uModel; uniform float uTime; uniform float uWave; uniform vec3 uFeet; uniform vec3 uEyeV; uniform float uZPush;
   varying vec4 vCol; varying vec3 vWorld; varying float vMat; varying vec3 vN;
   void main(){
     vMat = aMat; vN = mat3(uModel) * aNorm;
@@ -185,6 +185,12 @@ const R = (() => {
     if (aMat > 30.5 && aMat < 31.5) { /* the great soft leaves and fronds part round whoever walks into them: pushed aside and down, more the nearer the middle, and they spring back behind */ vec2 dd = w.xz - uFeet.xz; float dl = length(dd); float dy = w.y - uFeet.y; if (dl < 1.9 && dy > -0.7 && dy < 2.6) { float k = 1.0 - dl / 1.9; k = k * k; w.xz += (dl > 0.001 ? dd / dl : vec2(1.0, 0.0)) * k * 1.5; w.y -= k * 0.5; } }
     vWorld = w.xyz; vCol = aCol;
     gl_Position = uPV * w;
+    /* v343 THE BACK OF A THING NEVER WINS (Dude, 24 Dec 2026, on the Halo domes and "literally everywhere": the squares "vibrating ... ones that appear, ones that disappear, like at a really high frequency").
+       Nothing in this pass is culled, and a thin thing with two sides (a hut's clay skin, a pod's glass, a sail, an awning, a rug) is drawn as two faces in the very same place, the outside in its colour and the inside darker.
+       Which of the two a pixel got was a toss of the depth buffer, a new toss every time the camera moved: stipple that crawls as you walk. The scan (t-zfight.js) found 8,000 square blocks of it round two Halo towns.
+       The rule that ends it for all of them at once, the ones found and the ones not: a face whose own lit side is turned AWAY from the eye is set a hair further off in depth (never sideways, so nothing opens),
+       and so wherever two faces share a place the one turned TOWARDS you is the one you see. A hair is sixteen steps of the depth buffer, whatever the card's buffer is: a millimetre at ten blocks, four centimetres at sixty */
+    if (uZPush != 0.0 && dot(vN, uEyeV - w.xyz) < 0.0) gl_Position.z += uZPush * gl_Position.w;
   }`;
   const GRADED = []; /* programs whose shader carries the shared tonemap: each is given the frame's grade (see render) */
   const TONE = `uniform float uGrade; vec3 tonemap(vec3 c){ c = max(c, 0.0); vec3 s = min(c, 1.0); c += (s * s * (3.0 - 2.0 * s) - s) * 0.22; vec3 hi = 0.82 + (1.0 - exp(-(c - 0.82) * 2.6)) * 0.18; c = mix(c, hi, step(0.82, c)); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 1.1); /* the storybook light (art/style): shadows open and lean a little violet, the lights go warm, and the top end is held back, so a wall in shade is soft colour and not a dark hole. uGrade is how much of it: all of it by day on Earth, none on the airless Moon, none at night */ float lg = dot(c, vec3(0.3, 0.59, 0.11)); vec3 g = c + vec3(0.085, 0.068, 0.115) * (1.0 - smoothstep(0.0, 0.5, lg)); g *= mix(vec3(1.0), vec3(1.035, 0.985, 0.9), smoothstep(0.25, 0.85, lg)); g = mix(g, g * 0.93 + 0.025, smoothstep(0.6, 1.0, lg)); return clamp(mix(c, g, uGrade), 0.0, 1.0); }`; // a gentle S for contrast (on the 0..1 part only: above 1 the old smoothstep went negative and sun glitter on water came out black and magenta), a soft shoulder above 0.82 so bright things do not clip flat, a touch more colour
@@ -203,7 +209,7 @@ const R = (() => {
   vec3 gpaint(vec3 c, vec3 t, vec3 m, float own){ float lc = dot(c, vec3(0.3, 0.59, 0.11)), lm = max(dot(m, vec3(0.3, 0.59, 0.11)), 0.05); return mix(c * t / max(m, vec3(0.05)), t * (lc / lm), own); } /* the land keeps its own colour (a biome's tint, a season) and takes the brushwork of the picture; own is how much of the picture's own colour comes with it */
   uniform vec3 uCam; uniform float uDay; uniform vec3 uFog; uniform float uFogNear; uniform float uFogFar; uniform float uAmbient; uniform float uFogSky; uniform float uCoreGlow; uniform vec4 uMist;
   uniform vec3 uLights[8]; uniform float uLightR[8]; uniform float uAlpha; uniform vec3 uTint; uniform float uSkyMul; uniform float uSeason;
-  uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uZenith; uniform float uGrid; uniform float uWave; uniform float uTime; uniform float uSunAmt; uniform float uQuality; uniform vec3 uPlayer; uniform vec4 uGlowPts[16]; uniform float uNight; uniform float uClue; uniform float uBladeShade;
+  uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uZenith; uniform float uGrid; uniform float uWave; uniform float uTime; uniform float uSunAmt; uniform float uQuality; uniform vec3 uPlayer; uniform vec4 uGlowPts[16]; uniform float uNight; uniform float uClue; uniform float uBladeShade; uniform float uTurf; /* 1 on Earth: the turf is a meadow and the wind goes over it. On the Moon and Halo the same material is dust and sand, and nothing rolls across it */
   ${MIST_GLSL}
   float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -328,7 +334,7 @@ const R = (() => {
             vec2 q = vWorld.xz; float fine = vn(q * 26.0) * 0.6 + vn(q * 61.0 + 3.1) * 0.4; float tuft = vn(q * 7.0 + 9.0);
             vec2 wd = normalize(vec2(0.8, 0.45)); float wave = sin(dot(q, wd) * 0.42 - uTime * 1.6 + vn(q * 0.15) * 4.0) * 0.5 + 0.5; wave *= wave * (0.5 + 0.5 * vn(q * 0.07 + uTime * 0.05));
             if (uGT > 0.5) cg = gpaint(cg, gtex(uTG, q * 0.19), uGM0, 0.45) * (0.95 + 0.1 * fine); else cg *= 0.78 + 0.34 * fine + 0.1 * (tuft - 0.5); /* the painted meadow, in place of the noise that stood for it */
-            cg = mix(cg, cg * vec3(1.18, 1.16, 1.0) + vec3(0.035, 0.04, 0.0), wave * 0.42 * (1.0 - smoothstep(60.0, 110.0, dist)));
+            cg = mix(cg, cg * vec3(1.18, 1.16, 1.0) + vec3(0.035, 0.04, 0.0), wave * 0.42 * uTurf * (1.0 - smoothstep(60.0, 110.0, dist)));
             cg *= mix(mix(0.66, 1.0, smoothstep(12.0, 36.0, dist)), 1.0, 1.0 - uBladeShade); // the ground under standing blades is in their shade
           }
           if (turf) mat = mat == 22 ? 2 : mat == 23 ? 4 : mat == 24 ? 5 : 3; } // what shows through thin turf is whatever lies beside it: rock, or the sand, earth or snow it is running into, so the two sides of that line are painted alike
@@ -484,7 +490,7 @@ const R = (() => {
   // ---- entities: smooth normals, ten bones, a soft cel ramp with rim light; a second pass draws a thin dark outline (inverted hull) ----
   const EVS = `
   attribute vec3 aPos; attribute vec4 aCol; attribute vec3 aNorm; attribute float aBone; attribute vec2 aUV; attribute vec2 aBone2;
-  uniform mat4 uPV; uniform mat4 uModel; uniform mat4 uBones[14]; uniform float uOutline; uniform vec4 uSway; uniform float uTime; uniform vec3 uCamV;
+  uniform mat4 uPV; uniform mat4 uModel; uniform mat4 uBones[14]; uniform float uOutline; uniform vec4 uSway; uniform float uTime; uniform vec3 uCamV; uniform float uZPush;
   varying vec4 vCol; varying vec3 vWorld; varying vec3 vNorm; varying vec3 vLocal; varying vec2 vUV;
   void main(){
     int b = int(aBone + 0.5);
@@ -498,6 +504,7 @@ const R = (() => {
     if (uOutline > 0.0) { w.xyz += n * uOutline * ink; w.xyz += normalize(w.xyz - uCamV) * uOutline * 2.6; } /* v200: the ink line is pushed back from the eye, so it shows where one part stands in front of another or against the sky, but not where a part grows out of the body (Dude, 13 Dec: the sprites have no line where a tail or arm joins) */
     vWorld = w.xyz; vNorm = n; vCol = aCol; vLocal = aPos; if (aCol.a > 0.99) { /* anything that glows (embers, lamps, flames) breathes and flickers, each little part to its own beat */ float fk = dot(floor(aPos * 5.0), vec3(3.1, 5.7, 2.3)); vCol.rgb *= 0.84 + 0.13 * sin(uTime * 5.1 + fk) + 0.08 * sin(uTime * 12.7 + fk * 1.7 + aPos.y * 8.0); }
     gl_Position = uPV * w;
+    if (uZPush != 0.0 && uOutline <= 0.0 && dot(n, uCamV - w.xyz) < 0.0) gl_Position.z += uZPush * gl_Position.w; /* v343: the same rule as the world's (see VS): of two faces in one place, a wing's two sides, a sail, a cloak, the one turned towards you is seen */
   }`;
   const EFS = `
   #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -654,13 +661,13 @@ const R = (() => {
   function initEntityProg() {
     eprog = compile(EVS, EFS);
     for (const n of ['aPos', 'aCol', 'aNorm', 'aBone', 'aUV', 'aBone2']) eloc[n] = gl.getAttribLocation(eprog, n);
-    for (const n of ['uPV', 'uModel', 'uBones', 'uOutline', 'uBond', 'uFairy', 'uSway', 'uTime', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uSunAmt', 'uFlash', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uTex', 'uUseTex', 'uKinGlow', 'uNight', 'uCamV', 'uMatte']) eloc[n] = gl.getUniformLocation(eprog, n);
+    for (const n of ['uZPush', 'uPV', 'uModel', 'uBones', 'uOutline', 'uBond', 'uFairy', 'uSway', 'uTime', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uSunAmt', 'uFlash', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uTex', 'uUseTex', 'uKinGlow', 'uNight', 'uCamV', 'uMatte']) eloc[n] = gl.getUniformLocation(eprog, n);
   }
   // ---- the meadow: one blade shape drawn tens of thousands of times around you (WebGL2 instancing) ----
   const GVS = `#version 300 es
   in vec2 aBlade;
   uniform mat4 uPV; uniform vec3 uCam; uniform vec2 uOrigin; uniform float uSpacing; uniform int uSide; uniform float uRIn; uniform float uROut; uniform float uScale; uniform float uWidth;
-  uniform highp sampler2D uHM; uniform vec2 uHMO; uniform float uTime;
+  uniform highp sampler2D uHM; uniform vec2 uHMO; uniform float uTime; uniform float uKind; /* 0 the grass of Earth, 1 the Moon's glass, 2 Halo's rustwire */
   out vec3 vC; out vec3 vW; out float vH;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   vec4 hm(ivec2 t){ return texelFetch(uHM, clamp(t, ivec2(0), ivec2(127)), 0); }
@@ -686,6 +693,33 @@ const R = (() => {
     vec2 cp = cell * 0.45; vec2 ci = floor(cp), cf = fract(cp); cf = cf * cf * (3.0 - 2.0 * cf);
     float clump = mix(mix(hash(ci), hash(ci + vec2(1.0, 0.0)), cf.x), mix(hash(ci + vec2(0.0, 1.0)), hash(ci + vec2(1.0, 1.0)), cf.x), cf.y);
     float sc = fade * grass * (0.6 + h3 * 0.7) * (0.62 + 0.76 * clump);
+    if (uKind > 0.5) { /* v343 (Dude, 24 Dec 2026, from the Moon: "there should not be grass on the Moon, nor on Halo, there should be its own equivalent"). Not a meadow: stands of it here and there with bare ground between,
+         each stand a cluster, and in a cluster only some of the places a blade could stand are taken */
+      vec2 cc = (ci + 0.5) / 0.45; float cseed = hash(ci * 1.7 + 4.2), keep = hash(cell * 1.91 + 7.7);
+      float stand = uKind < 1.5 ? smoothstep(0.44, 0.56, zone) : smoothstep(0.5, 0.62, zone), core = smoothstep(uKind < 1.5 ? 0.5 : 0.56, 0.82, clump);
+      sc = fade * grass * stand * core * step(uKind < 1.5 ? 0.9 : 0.62, keep) * step(0.25, cseed);
+      if (sc < 0.03) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0); vW = vec3(0.0); vH = 0.0; return; }
+      vec2 outw = p - cc; float ol = length(outw); outw = ol > 0.001 ? outw / ol : vec2(1.0, 0.0);
+      if (uKind < 1.5) { /* the Moon: glass. Shards of crystal that grow in knots out of the dust, the colour of the lights on the needles: violet, ice or rose, each knot its own. Stiff, no wind to move them; they give their own light (the fragment shader) */
+        vec2 toC = uCam.xz - p; float tl = length(toC); vec2 dirc = tl > 0.001 ? vec2(-toC.y, toC.x) / tl : vec2(1.0, 0.0); /* turned to face you: a shard has a body, it is not a ribbon seen edge on */
+        float hgt = (0.22 + 0.5 * h2 * h2 + 0.22 * core) * fade * min(uScale, 1.25), wid = hgt * (0.2 + 0.1 * h3) * (aBlade.y < 0.25 ? 0.5 : 1.0); /* narrow at the foot, widest at the waist, a point */
+        hgt *= 1.0 - (1.0 - smoothstep(0.4, 1.7, d)) * step(uCam.y, y + hgt + 0.3);
+        vec2 lean = (outw * (0.25 + 0.3 * h1) + (vec2(h3, h1) - 0.5) * 0.3) * hgt;
+        vec3 w = vec3(p.x + dirc.x * aBlade.x * wid + lean.x * aBlade.y, y - 0.03 + aBlade.y * hgt, p.y + dirc.y * aBlade.x * wid + lean.y * aBlade.y);
+        vec3 hue = cseed < 0.62 ? vec3(0.62, 0.42, 1.0) : cseed < 0.9 ? vec3(0.42, 0.88, 1.0) : vec3(1.0, 0.56, 0.86);
+        float k = aBlade.y; vC = mix(hue * vec3(0.3, 0.26, 0.42), mix(hue, vec3(0.92, 0.96, 1.0), 0.45), k) * (0.86 + 0.28 * h3);
+        vW = w; vH = aBlade.y; gl_Position = uPV * vec4(w, 1.0); return; }
+      /* Halo: rustwire. Hummocks of stiff wire the colour of rust and copper, each blade leaning out from the middle of its hummock, bone pale at the tip; here and there a dead one, all bone. It leans a little in the heavy air and does not ripple */
+      float dead = step(0.86, cseed);
+      float hgt = (0.3 + 0.55 * h2 + 0.3 * core) * fade * min(uScale, 1.3) * (1.0 - 0.3 * dead), wid = uWidth * 0.55 * (1.0 - aBlade.y * 0.85);
+      hgt *= 1.0 - (1.0 - smoothstep(0.4, 1.7, d)) * step(uCam.y, y + hgt + 0.3);
+      float sway = sin(uTime * 0.7 + cc.x * 0.6 + cc.y * 0.4) * 0.05 + 0.04;
+      vec2 lean = (outw * (0.42 + 0.3 * h1) + vec2(0.85, 0.48) * sway) * hgt * aBlade.y * aBlade.y;
+      float ang2 = h1 * 6.2831; vec2 dir2 = vec2(cos(ang2), sin(ang2));
+      vec3 w = vec3(p.x + dir2.x * aBlade.x * wid + lean.x, y - 0.02 + aBlade.y * hgt * (1.0 - 0.18 * aBlade.y), p.y + dir2.y * aBlade.x * wid + lean.y);
+      float k = pow(aBlade.y, 0.8); vec3 rust = mix(vec3(0.3, 0.12, 0.06), mix(vec3(0.74, 0.34, 0.13), vec3(0.98, 0.8, 0.5), smoothstep(0.55, 1.0, k)), k), bone = mix(vec3(0.45, 0.4, 0.32), vec3(0.9, 0.85, 0.72), k);
+      vC = mix(rust, bone, dead) * (0.84 + 0.3 * h3) * vec3(1.0 + (h1 - 0.5) * 0.16, 1.0, 1.0);
+      vW = w; vH = aBlade.y; gl_Position = uPV * vec4(w, 1.0); return; }
     if (sc < 0.03) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0); vW = vec3(0.0); vH = 0.0; return; }
     float ang = h1 * 6.2831; vec2 dir = vec2(cos(ang), sin(ang));
     float carpet = 1.0 - smoothstep(0.03, 0.08, zone);
@@ -713,7 +747,7 @@ const R = (() => {
   precision highp float;
   ${TONE}
   /*SHADOW*/
-  in vec3 vC; in vec3 vW; in float vH; out vec4 o; uniform vec4 uMist; uniform float uSeason; uniform sampler2D uTG; uniform float uGT; uniform vec3 uGM0;
+  in vec3 vC; in vec3 vW; in float vH; out vec4 o; uniform vec4 uMist; uniform float uSeason; uniform sampler2D uTG; uniform float uGT; uniform vec3 uGM0; uniform float uKind; uniform float uTime;
   uniform vec3 uCam; uniform vec3 uFog; uniform float uFogNear; uniform float uFogFar; uniform vec3 uSun; uniform vec3 uSunCol; uniform float uSunAmt; uniform float uDay; uniform vec3 uTint; uniform vec3 uZenith; uniform float uFogSky;
   
 #define RK uFogSky
@@ -727,6 +761,10 @@ const R = (() => {
     vec3 vS = uSeason < 0.5 ? mix(vC, vec3(0.56, 0.9, 0.34) * dot(vC, vec3(0.3, 0.6, 0.1)) / 0.72, 0.34) : uSeason < 1.5 ? vC : uSeason < 2.5 ? mix(vC, vec3(0.86, 0.74, 0.3) * dot(vC, vec3(0.3, 0.6, 0.1)) / 0.73, 0.55) : mix(mix(vC, vec3(0.8, 0.82, 0.76) * dot(vC, vec3(0.3, 0.6, 0.1)) / 0.81, 0.66), vec3(0.93, 0.95, 1.0) * (0.55 + dot(vC, vec3(0.3, 0.6, 0.1)) * 0.75), 0.85 * smoothstep(-0.35, -0.05, sin(vW.x * 0.31 + sin(vW.z * 0.23) * 1.7) * sin(vW.z * 0.29 + sin(vW.x * 0.19) * 1.9))); /* the blades turn with the year as the turf under them does */
     if (uGT > 0.5) { vec3 tg = texture(uTG, vW.xz * 0.19).rgb; vS = mix(vS, tg * (dot(vS, vec3(0.3, 0.59, 0.11)) / max(dot(uGM0, vec3(0.3, 0.59, 0.11)), 0.05)), 0.72); } /* the blades take the painted meadow's colours where they stand (dark at the root, light at the tip as before), so field and blades are one picture */
     vec3 col = vS * light + vS * uSunCol * back * 0.5 + uSunCol * sheen * 0.35;
+    if (uKind > 0.5) { vS = vC; col = vC * light + (uKind > 1.5 ? vC * uSunCol * back * 0.35 : vec3(0.0)); } /* not Earth: no seasons, no painted meadow, no sheen of wet green */
+    if (uKind > 0.5 && uKind < 1.5) { /* the Moon's glass is lit from inside: a slow pulse goes over a stand of it, and a shard catches the eye now and then */
+      float pulse = 0.66 + 0.34 * sin(dot(vW.xz, vec2(0.23, 0.15)) - uTime * 0.85), glint = pow(max(0.0, sin(vW.x * 3.1 + vW.z * 2.3 + uTime * 1.7)), 24.0);
+      col = vC * light * 0.45 + vC * (0.5 + 0.9 * vH * vH) * pulse + vec3(0.9, 0.95, 1.0) * glint * vH * 0.5; }
     if (uMist.y > 0.001) { float mg = 1.0 - vH * 0.22; col = mix(col, vec3(0.8, 0.89, 0.85) * uMist.w, mg * mg * smoothstep(3.0, 30.0, dist) * 0.8 * uMist.y); } // a blade stands on the ground: it is in the mist to its tip
     float f = clamp((dist - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
     if (uFogSky > 0.5 && f > 0.9 && V.y < -0.012 ) { /* something far off and above the horizon that the haze has all but taken: let the real sky show through it, speckle by speckle, instead of painting it the sky's colour. The painted colour knew nothing of clouds or dust, so a far bridge or cliff stood out as a pale stripe across the sky */ if (f > 0.9 + 0.1 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard; }
@@ -746,7 +784,7 @@ const R = (() => {
       const mk = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
       const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, GVS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, GFS.replace('/*SHADOW*/', SHADOW_GLSL(true)))); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); GRADED.push({ p, loc: gl.getUniformLocation(p, 'uGrade') });
       grassProg = p; gloc.aBlade = gl.getAttribLocation(p, 'aBlade');
-      for (const n of ['uPV', 'uCam', 'uOrigin', 'uSpacing', 'uSide', 'uRIn', 'uROut', 'uScale', 'uWidth', 'uHM', 'uHMO', 'uTime', 'uFog', 'uFogNear', 'uFogFar', 'uSun', 'uSunCol', 'uSunAmt', 'uDay', 'uTint', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uZenith', 'uFogSky', 'uMist', 'uSeason']) gloc[n] = gl.getUniformLocation(p, n); for (const n of ['uTG', 'uGT', 'uGM0']) gloc[n] = gl.getUniformLocation(p, n); gl.useProgram(p); if (gloc.uTG) gl.uniform1i(gloc.uTG, GROUND.unit0);
+      for (const n of ['uPV', 'uCam', 'uOrigin', 'uSpacing', 'uSide', 'uRIn', 'uROut', 'uScale', 'uWidth', 'uHM', 'uHMO', 'uTime', 'uFog', 'uFogNear', 'uFogFar', 'uSun', 'uSunCol', 'uSunAmt', 'uDay', 'uTint', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uZenith', 'uFogSky', 'uMist', 'uSeason']) gloc[n] = gl.getUniformLocation(p, n); for (const n of ['uTG', 'uGT', 'uGM0', 'uKind']) gloc[n] = gl.getUniformLocation(p, n); gl.useProgram(p); if (gloc.uTG) gl.uniform1i(gloc.uTG, GROUND.unit0);
       // a blade: two quads tapering to a point (5 vertices, a strip)
       grassBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, grassBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.42, 0.5, 0.42, 0.5, 0, 1]), gl.STATIC_DRAW);
       ensureHM();
@@ -762,15 +800,22 @@ const R = (() => {
     list.cx = cx; list.cz = cz; villCache = list; return list;
   }
   function inVillage(x, z) { for (const v of villCache) { const dx = x - v.x, dz = z - v.z; if (dx * dx + dz * dz < 40 * 40) return true; } return false; }
+  /* what grows on open ground is each world's own: grass on Earth, on the Moon a glass that grows in knots out of the dust of the highlands, on Halo rustwire in hummocks on the dunes.
+     (The Moon's highland dust is the block GRASS wearing grey, and the blades of Earth were being planted on it in olive green.) */
+  const coverKind = (world) => { const id = world && world.preset ? world.preset.id : 'earth'; return id === 'moon' ? 1 : id === 'halo' ? 2 : 0; };
+  const coverBlock = (world) => coverKind(world) === 2 ? B.DUNE : B.GRASS;
+  let worksCache = null, worksFor = null; /* the great built places of the Moon and Halo (the Starwell, the garrison, the Pit): nothing grows on their floors */
+  const inWorks = (world, x, z) => { if (worksFor !== world) { worksFor = world; worksCache = []; try { for (const M of [typeof Arena !== 'undefined' ? Arena : null, typeof Hub !== 'undefined' ? Hub : null, typeof Garrison !== 'undefined' ? Garrison : null]) { const s0 = M && M.site ? M.site() : null; if (s0 && s0.x != null) worksCache.push([s0.x, s0.z, (M.R || s0.R || s0.r || 40) + 8]); } } catch (e) { worksFor = null; } } for (const q of worksCache) { const dx = x - q[0], dz = z - q[1]; if (dx * dx + dz * dz < q[2] * q[2]) return true; } return false; };
   function grassZone(world, x, z, biome) {
     if (villCache.length && inVillage(x, z)) return 0;
+    if (coverKind(world) > 0 && inWorks(world, x, z)) return 0;
     let v = U.vnoise2(x, z, 46, WORLD_W, world.seed + 909) * 0.7 + U.vnoise2(x, z, 13, WORLD_W, world.seed + 913) * 0.3;
     if (biome === BIOME.PLAINS || biome === BIOME.SWAMP) v += 0.12; else if (biome === BIOME.FOREST) v -= 0.1; else if (biome === BIOME.MOUNTAIN || biome === BIOME.SNOW) v -= 0.25;
     return U.clamp(v, 0.1, 1);
   }
   // the ground near you, as a little map: grass colour where grass grows, the height of the top everywhere
   function refreshHeightmap(world, cx, cz) {
-    const ox = cx - 64, oz = cz - 64; const d = hmData; nearVillages(cx, cz);
+    const ox = cx - 64, oz = cz - 64; const d = hmData; nearVillages(cx, cz); const cover = coverBlock(world);
     for (let i = 0; i < 128; i++) for (let j = 0; j < 128; j++) {
       const x = ox + i, z = oz + j; const ch = world.chunks.get(Math.floor(x / CH) + ',' + Math.floor(z / CH)); const k = (j * 128 + i) * 4;
       if (!ch) { d[k] = d[k + 1] = d[k + 2] = 0; d[k + 3] = 0; continue; }
@@ -778,7 +823,7 @@ const R = (() => {
       // down through the canopy, bushes and flowers to the ground itself
       let y = ch.tops[lx * CH + lz]; let id = ch.blocks[(lx * CH + lz) * WH + y]; while (y > 0 && (id === B.AIR || isLeaf(id) || id === B.BERRY || id === B.JLOG || (BLOCKS[id].partial && !BLOCKS[id].solid))) { y--; id = ch.blocks[(lx * CH + lz) * WH + y]; }
       const above = ch.blocks[(lx * CH + lz) * WH + y + 1];
-      const grass = id === B.GRASS && (above === B.AIR || (BLOCKS[above].partial && !BLOCKS[above].solid)); // blades grow through flowers and pebbles, not through a bush or a boulder
+      const grass = id === cover && (above === B.AIR || (BLOCKS[above].partial && !BLOCKS[above].solid)); // blades grow through flowers and pebbles, not through a bush or a boulder
       const ti = (lx * CH + lz) * 3;
       // red, green: the grass colour (0 where no grass grows); blue: the kind of grass, or 255 for bare soil; alpha: the height of the top.
       // Blades read their height from the four texels around them, and only from soil ones: a wall or a trunk is not ground they should climb
@@ -791,8 +836,8 @@ const R = (() => {
     if (!grassProg || !state.skyPass) return;
     const now = performance.now(); freshHM(world, player);
     gl.useProgram(grassProg);
-    gl.uniformMatrix4fv(gloc.uPV, false, pv); gl.uniform3f(gloc.uCam, cam.x, cam.y, cam.z); gl.uniform1f(gloc.uTime, now / 1000);
-    { const on = GROUND.ready && GROUND.ok && state.groundArt !== false && state.groundHere; gl.uniform1f(gloc.uGT, on ? 1 : 0); if (on) { gl.activeTexture(gl.TEXTURE0 + GROUND.unit0); gl.bindTexture(gl.TEXTURE_2D, GROUND.tex[0]); gl.uniform3fv(gloc.uGM0, GROUND.mean[0]); gl.activeTexture(gl.TEXTURE0); } }
+    gl.uniformMatrix4fv(gloc.uPV, false, pv); gl.uniform3f(gloc.uCam, cam.x, cam.y, cam.z); gl.uniform1f(gloc.uTime, (now / 1000) % 3600); const kind = coverKind(world); gl.uniform1f(gloc.uKind, kind);
+    { const on = kind === 0 && GROUND.ready && GROUND.ok && state.groundArt !== false && state.groundHere; gl.uniform1f(gloc.uGT, on ? 1 : 0); if (on) { gl.activeTexture(gl.TEXTURE0 + GROUND.unit0); gl.bindTexture(gl.TEXTURE_2D, GROUND.tex[0]); gl.uniform3fv(gloc.uGM0, GROUND.mean[0]); gl.activeTexture(gl.TEXTURE0); } }
     gl.uniform4fv(gloc.uMist, state.mist || MIST0); gl.uniform3fv(gloc.uFog, state.fogColor); gl.uniform3fv(gloc.uZenith, state.zenith || state.fogColor); gl.uniform1f(gloc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(gloc.uFogNear, state.fogNear); gl.uniform1f(gloc.uFogFar, state.fogFar); gl.uniform3fv(gloc.uSun, state.sun); gl.uniform3fv(gloc.uSunCol, state.sunCol); gl.uniform1f(gloc.uSunAmt, state.sunAmt); gl.uniform1f(gloc.uDay, state.dayLight); gl.uniform3fv(gloc.uTint, state.tint); gl.uniform1f(gloc.uSeason, seasonK);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, hmTex); gl.uniform1i(gloc.uHM, 0); gl.uniform2f(gloc.uHMO, hmCenter.ox, hmCenter.oz); bindShadow(gloc, 1);
     gl.bindBuffer(gl.ARRAY_BUFFER, grassBuf); gl.enableVertexAttribArray(gloc.aBlade); gl.vertexAttribPointer(gloc.aBlade, 2, gl.FLOAT, false, 0, 0);
@@ -995,11 +1040,12 @@ const R = (() => {
     const opts = { antialias: true, alpha: false, depth: true, powerPreference: 'high-performance', preserveDrawingBuffer: false };
     gl = cv.getContext('webgl2', opts);
     if (!gl) { gl = cv.getContext('webgl', opts) || cv.getContext('experimental-webgl', opts); if (!gl) throw new Error('WebGL is not available'); if (!gl.getExtension('OES_element_index_uint')) throw new Error('32-bit indices unsupported'); }
+    try { zBits = gl.getParameter(gl.DEPTH_BITS) || 24; } catch (e) { zBits = 24; } if (zBits < 16) zBits = 16;
     prog = compile(VS, FS);
     for (const n of ['aPos', 'aCol', 'aMat', 'aNorm']) loc[n] = gl.getAttribLocation(prog, n);
     for (const n of ['uTG', 'uTS', 'uTR', 'uTE', 'uTW', 'uGT', 'uGM0', 'uGM1', 'uGM2', 'uGM3', 'uGM4']) loc[n] = gl.getUniformLocation(prog, n);
     gl.useProgram(prog); ['uTG', 'uTS', 'uTR', 'uTE', 'uTW'].forEach((n, k) => { if (loc[n]) gl.uniform1i(loc[n], GROUND.unit0 + k); }); loadGround();
-    for (const n of ['uFeet', 'uPV', 'uModel', 'uTime', 'uWave', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uGrid', 'uSunAmt', 'uQuality', 'uPlayer', 'uBladeShade', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uSeason', 'uGlowPts', 'uNight', 'uClue']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uEyeV', 'uZPush', 'uFeet', 'uPV', 'uModel', 'uTime', 'uWave', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uGrid', 'uSunAmt', 'uQuality', 'uPlayer', 'uBladeShade', 'uTurf', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uSeason', 'uGlowPts', 'uNight', 'uClue']) loc[n] = gl.getUniformLocation(prog, n);
     skyProg = compile(SVS, SFS); sloc.aPos = gl.getAttribLocation(skyProg, 'aPos'); for (const n of ['uKind', 'uFwd', 'uRight', 'uUp', 'uTan', 'uAspect', 'uHorizon', 'uZenith', 'uSun', 'uSunCol', 'uSunAmt', 'uTime', 'uClouds', 'uNight', 'uStar', 'uPl', 'uPc']) sloc[n] = gl.getUniformLocation(skyProg, n);
     initGrass(); initEntityProg(); initShadows();
     skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -1140,6 +1186,8 @@ const R = (() => {
   const surfCov = new Int16Array(18 * 18), surfCut = new Uint8Array(18 * 18); const surfTop = new Int16Array(18 * 18), surfWet = new Int16Array(18 * 18), cornerH = new Float32Array(17 * 17); const cornerCol = new Float32Array(17 * 17 * 6); const cornerTurf = new Float32Array(17 * 17); const cornerSky = new Float32Array(17 * 17);
   const FLOWERS = [[0.95, 0.85, 0.25], [0.95, 0.95, 0.95], [0.85, 0.35, 0.55], [0.6, 0.5, 0.95], [0.95, 0.5, 0.25]];
   let chunkProbe = null;
+  /* how far a face seen from behind is set back (see VS): sixteen steps of whatever depth buffer this card gave us, in the shader's own measure (-1 to 1). A test can set it (R._zPush) to prove the rule decides */
+  let zBits = 0, zPushK = 16; const zPush = () => zPushK * 2 / Math.pow(2, zBits || 24); /* zBits is read once, in init, while the screen's own buffer is the one bound: asked later it can answer for the little 16-bit buffer the portraits are drawn into */
   function buildChunk(world, chunk) { /* v342: whatever the mesher says is solid while it builds this chunk belongs to the chunk (Solids, player.js), and is said afresh each time it is built */
     const own = typeof Solids !== 'undefined' && Solids.chunkBegin; if (own) Solids.chunkBegin(world, chunk.cx + ',' + chunk.cz); try { return buildChunk0(world, chunk); } finally { if (own) Solids.chunkEnd(); } }
   function buildChunk0(world, chunk) {
@@ -1174,7 +1222,7 @@ const R = (() => {
     const jc = (x, y, z, s) => { if (!jcov || x < -1 || x > 16 || z < -1 || z > 16) return s; const i = (x + 1) * 18 + z + 1; return y < jcovH[i] ? s * (1 - 0.3 * jcov[i]) : s; };
     const lostC = !!(world.lost && Math.hypot(((ox + 8 - world.lost.x) % WORLD_W + WORLD_W * 1.5) % WORLD_W - WORLD_W / 2, ((oz + 8 - world.lost.z) % WORLD_W + WORLD_W * 1.5) % WORLD_W - WORLD_W / 2) < world.lost.inner + 14); // this chunk lies on the plateau
     const op = scratchOpaque, wa = scratchWater, gs = scratchGlass, gr = scratchGrass; op.nv = op.ni = 0; wa.nv = wa.ni = 0; gs.nv = gs.ni = 0; gr.nv = gr.ni = 0;
-    const blades = grassProg ? 0 : (isMobile ? 10 : 16);
+    const blades = grassProg || world.preset.id !== 'earth' ? 0 : (isMobile ? 10 : 16); /* (the stand-in tufts for a phone without instancing are Earth's grass too: none on the Moon or Halo) */
     // smooth land: every column's exposed soil top, then a height for each corner shared by four columns.
     // Steps of one or two blocks become slopes; anything steeper stays a sharp edge.
     for (let x = -1; x <= 16; x++) for (let z = -1; z <= 16; z++) {
@@ -1243,7 +1291,11 @@ const R = (() => {
     const moonPods = world.preset.id === 'moon'; let _crowns = null;
     const podCrowns = () => { if (_crowns) return _crowns; _crowns = []; for (let x = -5; x <= 20; x++) for (let z = -5; z <= 20; z++) for (let y = 3; y < WH - 2; y++) if (get(x, y, z) === B.BASALT && get(x, y + 1, z) === B.MOONGLOW && get(x + 1, y - 1, z) === B.SELGLASS && get(x - 1, y - 1, z) === B.SELGLASS) _crowns.push([x, y, z]); return _crowns; };
     /* v342: something drawn here that is not a block, said to the collision as the shape it was drawn as: the triangles written to op between i0 and i1, measured from (cx, cy, cz) in this chunk. See Solids in player.js */
-    const solidOp = (id, i0, i1, cx, cy, cz, mb) => { if (i1 <= i0 || typeof Solids === 'undefined' || !Solids.addTris) return; const P = (mb || op).pos, I = (mb || op).idx, out = new Float32Array((i1 - i0) * 3); let n = 0; for (let t = i0; t < i1; t++) { const v = I[t] * 3; out[n++] = P[v] - cx; out[n++] = P[v + 1] - cy; out[n++] = P[v + 2] - cz; } Solids.addTris(world, id, ox + cx, cy, oz + cz, out); };
+    const solidOp = (id, i0, i1, cx, cy, cz, mb, lift, noStep) => { if (i1 <= i0 || typeof Solids === 'undefined' || !Solids.addTris) return; const P = (mb || op).pos, I = (mb || op).idx, out = new Float32Array((i1 - i0) * 3); let n = 0; for (let t = i0; t < i1; t++) { const v = I[t] * 3; out[n++] = P[v] - cx; out[n++] = P[v + 1] - cy; out[n++] = P[v + 2] - cz; } const sd = Solids.addTris(world, id, ox + cx, cy + (lift || 0), oz + cz, out); if (sd && noStep) sd.noStep = true; }; /* lift: stood that much higher than it is drawn (a deck's round edge is drawn a finger under the boards so they cover it; underfoot it is level with them) */
+    /* the same, for something drawn in many pieces among other things: only the triangles between i0 and i1 whose material is one of mats (the rock of a cliff and the bark of a tree, not the leaves hung on them) */
+    const solidMats = (id, i0, i1, mats) => { if (i1 <= i0 || typeof Solids === 'undefined' || !Solids.addTris) return; const P = op.pos, I = op.idx, M = op.mat, C = op.col, out = new Float32Array((i1 - i0) * 3); let n = 0;
+      for (let t = i0; t < i1; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2]; if (mats.indexOf(M[a]) < 0 || (C[a * 4 + 3] === 255 && C[b * 4 + 3] === 255 && C[c * 4 + 3] === 255)) continue; for (const v of [a, b, c]) { out[n++] = P[v * 3] - 8; out[n++] = P[v * 3 + 1] - 64; out[n++] = P[v * 3 + 2] - 8; } }
+      if (n) Solids.addTris(world, id, ox + 8, 64, oz + 8, out.subarray(0, n)); };
     const drawPod = (lx, cy, lz) => { const vy = cy - 4, X = lx + 0.5, Z = lz + 0.5, R = 3.8, SEG = 20, RING = 6, TAU = Math.PI * 2; const sk = skyAt(lx, cy + 1, lz);
       let door = null; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (get(lx + a * 3, vy, lz + b * 3) === B.AIR && get(lx + a * 3, vy + 1, lz + b * 3) === B.AIR && get(lx + a * 4, vy, lz + b * 4) === B.AIR) { door = Math.atan2(b, a); break; }
       const inDoor = (ang, w) => { if (door == null) return false; const d = ang - door; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < w; };
@@ -1254,7 +1306,7 @@ const R = (() => {
         if (inDoor((t0 + t1) / 2, 0.3) && Math.sin((p0 + p1) / 2) * R < 2.35) continue; // the doorway
         const vo = [P(t1, p0, R), P(t0, p0, R), P(t0, p1, R), P(t1, p1, R)], no = [N(t1, p0), N(t0, p0), N(t0, p1), N(t1, p1)]; const vi = [vo[1], vo[0], vo[3], vo[2]], ni = [neg(no[1]), neg(no[0]), neg(no[3]), neg(no[2])];
         if (j === 0) { op.curMat = 15; op.quad(vo, bcol, sks, false, no); op.quad(vi, bcol, sks, false, ni); op.curMat = 0; } else { gs.quad(vo, gcol, sks, false, no); gs.quad(vi, gcol, sks, false, ni); } }
-      solidOp('pod:' + wx + ',' + vy + ',' + wz + ':base', iB, op.ni, X, vy, Z); solidOp('pod:' + wx + ',' + vy + ',' + wz + ':glass', iG, gs.ni, X, vy, Z, gs);
+      solidOp('pod:' + wx + ',' + vy + ',' + wz + ':base', iB, op.ni, X, vy, Z); solidOp('pod:' + wx + ',' + vy + ',' + wz + ':glass', iG, gs.ni, X, vy, Z, gs, 0, true);
       const rib = (th, ph0, ph1, rad) => { const pts = []; for (let k = 0; k <= 6; k++) pts.push(P(th, ph0 + (ph1 - ph0) * k / 6, R + 0.02)); op.tube(pts, pts.map(() => rad), bs, { sky: sk, segs: 5, cap0: 'none', cap1: 'none' }); };
       for (let k = 0; k < 8; k++) { const th = (k + 0.5) / 8 * TAU; if (!inDoor(th, 0.34)) rib(th, Math.PI / 12, Math.PI / 2 - 0.12, 0.045); }
       if (door != null) { const pd = Math.asin(2.35 / R); for (const sd of [-1, 1]) rib(door + sd * 0.31, 0, pd, 0.1); const pts = []; for (let k = 0; k <= 6; k++) pts.push(P(door - 0.31 + 0.62 * k / 6, pd, R + 0.02)); op.tube(pts, pts.map(() => 0.1), bs, { sky: sk, segs: 5, cap0: 'round', cap1: 'round' }); }
@@ -1275,7 +1327,7 @@ const R = (() => {
         const vo = [P(t1, p0, R), P(t0, p0, R), P(t0, p1, R), P(t1, p1, R)], no = [N(t1, p0), N(t0, p0), N(t0, p1), N(t1, p1)], vi = [vo[1], vo[0], vo[3], vo[2]], ni = [neg(no[1]), neg(no[0]), neg(no[3]), neg(no[2])];
         const c = mul(clay, 0.9 + 0.18 * U.hash3(wx + i, j, wz, 734)), ci = mul(clay, 0.62); op.curMat = MAT_OF[B.PLASTER] || 0; op.quad(vo, [c, c, c, c], sks, false, no); op.quad(vi, [ci, ci, ci, ci], sks, false, ni); op.curMat = 0;
         const k = U.hash3(wx + i * 3, j * 7, wz, 735); if (k < 0.2 && j >= 1 && j <= 4) { const pc = mul(k < 0.11 ? rust : steel, 0.85 + 0.3 * U.hash3(i, j, wx, 736)), sh = 0.08, m = (a, b, f) => a + (b - a) * f, q = [P(m(t1, t0, sh), m(p0, p1, sh), R + 0.05), P(m(t0, t1, sh), m(p0, p1, sh), R + 0.05), P(m(t0, t1, sh), m(p1, p0, sh), R + 0.05), P(m(t1, t0, sh), m(p1, p0, sh), R + 0.05)]; op.quad(q, [pc, pc, pc, pc], sks, false, no); } } /* a welded patch of plate */
-      solidOp('hut:' + wx + ',' + vy + ',' + wz + ':skin', iDome, op.ni, X, vy, Z);
+      solidOp('hut:' + wx + ',' + vy + ',' + wz + ':skin', iDome, op.ni, X, vy, Z, null, 0, true);
       /* the sand drifted up against it. v342 (Dude, on Halo: "these dome things ... I can walk through them"): the dome itself always stopped you at its skin; what you walked through was this drift, a slope drawn
          a block and more high with nothing under it, so you waded in to the chest before the wall stopped you. The drift is said to the collision as the slope it is drawn as (solidOp, below): you walk up it and stand on it.
          Its two cut ends either side of the doorway are closed, drawn and solid, so the way in has a bank each side and not a hollow one. */
@@ -1311,7 +1363,8 @@ const R = (() => {
     let _decks = null; const reefDecks = () => { if (_decks) return _decks; _decks = reefTents().map((t) => t.house ? [t.x + t.dx + 0.5, t.z + t.dz + 0.5, 5.25] : [t.x + 0.5, t.z + 0.5, 3.05]); for (let x = -9; x <= 24; x++) for (let z = -9; z <= 24; z++) if (get(x, SEA + 1, z) === B.FUSION && get(x, SEA, z) === B.PLANKS) _decks.push([x + 0.5, z + 0.5, 6.65]); return _decks; }; // every round deck near this chunk: centre and radius
     const ring2 = (cx, cz, r0, r1, y, col, sk, mat) => { const N = 26; op.curMat = mat; for (let i = 0; i < N; i++) { const a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832; const v = [[cx + Math.cos(a0) * r0, y, cz + Math.sin(a0) * r0], [cx + Math.cos(a1) * r0, y, cz + Math.sin(a1) * r0], [cx + Math.cos(a1) * r1, y, cz + Math.sin(a1) * r1], [cx + Math.cos(a0) * r1, y, cz + Math.sin(a0) * r1]]; const m = 0.92 + 0.1 * ((i * 7) % 5) / 5, c = [col[0] * m, col[1] * m, col[2] * m], cs = [c, c, c, c], ss = [sk, sk, sk, sk], up = [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]]; op.quad(v, cs, ss, false, up); op.quad([v[1], v[0], v[3], v[2]], cs, ss, false, up); } op.curMat = 0; };
     const loop = (cx, cz, r, y, rad, col, sk, a0 = 0, a1 = 6.2832) => { const pts = [], N = 26; for (let i = 0; i <= N; i++) { const a = a0 + (a1 - a0) * i / N; pts.push([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r]); } op.tube(pts, pts.map(() => rad), col, { sky: sk, segs: 5, cap0: 'round', cap1: 'round' }); };
-    const deckApron = (cx, cz, rOut, sk) => { const pc = BLOCKS[B.PLANKS].top; ring2(cx, cz, rOut - 2.6, rOut, SEA + 0.93, [pc[0] * 0.95, pc[1] * 0.95, pc[2] * 0.95], sk, 6); loop(cx, cz, rOut, SEA + 0.9, 0.16, [0.66, 0.54, 0.34], sk); loop(cx, cz, rOut - 0.05, SEA + 0.55, 0.1, [0.5, 0.4, 0.25], sk); }; // the deck runs out to a true round edge, bound with rope
+    /* v343 (the flicker scan): every deck's boards lay at the one height, so where a tent's deck ran into the middle deck two sets of boards shared a place and took turns. Each kind sits a finger's nail above the next bigger: middle, pavilion, tent */
+    const deckApron = (cx, cz, rOut, sk) => { const pc = BLOCKS[B.PLANKS].top, dy = rOut > 6 ? 0 : rOut > 5 ? 0.014 : 0.028; ring2(cx, cz, rOut - 2.6, rOut, SEA + 0.93 + dy, [pc[0] * 0.95, pc[1] * 0.95, pc[2] * 0.95], sk, 6); loop(cx, cz, rOut, SEA + 0.9, 0.16, [0.66, 0.54, 0.34], sk); loop(cx, cz, rOut - 0.05, SEA + 0.55, 0.1, [0.5, 0.4, 0.25], sk); }; // the deck runs out to a true round edge, bound with rope
     const WOODC = [0.33, 0.22, 0.13];
     const drawTent = (t) => {
       const X = t.x + 0.5, Z = t.z + 0.5, rr = t.rr, y0 = t.y - rr + 0.2, sk = skyAt(t.x, t.y + 1, t.z), sx = -t.dx, sz = -t.dz, fa = Math.atan2(t.dz, t.dx);
@@ -1319,6 +1372,8 @@ const R = (() => {
       // the sail: a shell that flares at its rim, lifts like a brow over the door, sags a little between its ribs, and sweeps up and back to its peak
       const S = (tt, a) => { const lift = t.house ? Math.pow(Math.max(0, Math.cos(a - fa)), 2) * 1.1 : 0, rim = y0 + lift - 0.3 * Math.abs(Math.sin(a * 3 + t.x)), r = R0 * Math.pow(1 - tt, 0.92) * (1 + 0.05 * Math.cos(4 * a)), k = Math.pow(tt, 1.3); return [X + (AX - X) * k + Math.cos(a) * r, rim + (AY - rim) * Math.pow(tt, 1.55), Z + (AZ - Z) * k + Math.sin(a) * r]; };
       const P = (ti, ai) => S(TS[ti], (ai % N) / N * 6.2832);
+      const iTent = op.ni, tid = 'tent:' + (ox + t.x) + ',' + t.y + ',' + (oz + t.z); /* v343: the sail, its ribs and spar, the basket of the house and its door posts, and the round deck with its rope are said to the collision as drawn (solidOp):
+         the blocks under them are a stepped pyramid of sail and a square of weave, so you stood inside the sail on its roof and could not walk the round edge of the deck you could see. What hangs on the walls is not said: nobody is stopped by a picture */
       const Nv = (ti, ai) => { const a = P(Math.min(6, ti + 1), ai), b = P(Math.max(0, ti - 1), ai), c = P(ti, ai + 1), d = P(ti, ai + N - 1); const ux = a[0] - b[0], uy = a[1] - b[1], uz = a[2] - b[2], vx = c[0] - d[0], vy = c[1] - d[1], vz = c[2] - d[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; } return ti === 6 ? [0, 1, 0] : [nx / l, ny / l, nz / l]; };
       op.curMat = 12;
       for (let ti = 0; ti < 6; ti++) for (let ai = 0; ai < N; ai++) { const m = (ai % 2 ? 1.0 : 0.95) * (0.84 + 0.2 * TS[ti + 1]), c = [sc[0] * m, sc[1] * m, sc[2] * m], u = [c[0] * 0.55, c[1] * 0.6, c[2] * 0.66];
@@ -1343,6 +1398,7 @@ const R = (() => {
         const dp = (sgn, h, out) => [HX + Math.cos(fa + sgn * 0.46) * (WR + out), wy + h, HZ + Math.sin(fa + sgn * 0.46) * (WR + out)];
         for (const sgn of [-1, 1]) op.tube([dp(sgn, -0.1, 0.05), dp(sgn, 1.3, 0.2), dp(sgn, 2.35, 0.1)], [0.13, 0.12, 0.11], WOODC, { sky: sk, segs: 5, cap0: 'flat', cap1: 'round' });
         const mid = [HX + Math.cos(fa) * (WR + 0.3), wy + 2.8, HZ + Math.sin(fa) * (WR + 0.3)]; op.tube([dp(-1, 2.3, 0.1), mid, dp(1, 2.3, 0.1)], [0.11, 0.12, 0.11], WOODC, { sky: sk, segs: 5, cap0: 'round', cap1: 'round' }); // the door arch
+        solidOp(tid + ':house', iTent, op.ni, X, t.y - rr, Z, null, 0, true);
         // what the people who live here have put on their walls: every house a little different
         { const hs = (k) => U.hash3(ox + t.x, k, oz + t.z, 311), onW = (a, h, out) => [HX + Math.cos(a) * (WR + out), wy + h, HZ + Math.sin(a) * (WR + out)], side = hs(2) < 0.5 ? 1 : -1;
           if (hs(1) < 0.62) { // a sailfish, mounted over the window: the catch somebody never stopped talking about
@@ -1366,8 +1422,8 @@ const R = (() => {
             const af = fa - side * 0.66, cols = [[0.3, 0.78, 0.72], [0.5, 0.78, 0.42], [0.92, 0.66, 0.26]], top = onW(af, 3.0, 0.3); op.tube([top, onW(af, 1.72, 0.34)], [0.02, 0.02], [0.66, 0.54, 0.34], { sky: sk, segs: 3, cap0: 'none', cap1: 'none' });
             for (let i = 0; i < 3; i++) { const q = onW(af + (i - 1) * 0.045, 2.36 - i * 0.27, 0.36 + (i % 2) * 0.06); op.ball(q[0], q[1], q[2], 0.15, cols[(i + Math.floor(hs(7) * 3)) % 3], { sky: sk, n: 2 }); } }
         }
-        deckApron(HX, HZ, 5.25, sk);
-      } else { deckApron(X, Z, 3.05, sk); for (let k = 0; k < 4; k++) { const a = k * 1.5708 + 0.7854, cx2 = Math.cos(a), cz2 = Math.sin(a); op.tube([[X + cx2 * 2.1, SEA + 0.95, Z + cz2 * 2.1], [X + cx2 * 2.75, SEA + 2.4, Z + cz2 * 2.75], [X + cx2 * (R0 - 0.5), y0 + 0.12, Z + cz2 * (R0 - 0.5)]], [0.12, 0.1, 0.08], WOODC, { sky: sk, segs: 5, cap0: 'flat', cap1: 'round' }); } } // a pavilion stands on four bowed poles
+        { const i0 = op.ni; deckApron(HX, HZ, 5.25, sk); solidOp(tid + ':deck', i0, op.ni, HX, SEA, HZ, null, 0.07); }
+      } else { solidOp(tid + ':sail', iTent, op.ni, X, t.y - rr, Z, null, 0, true); const iAp = op.ni; deckApron(X, Z, 3.05, sk); solidOp(tid + ':deck', iAp, op.ni, X, SEA, Z, null, 0.07); const iPo = op.ni; for (let k = 0; k < 4; k++) { const a = k * 1.5708 + 0.7854, cx2 = Math.cos(a), cz2 = Math.sin(a); op.tube([[X + cx2 * 2.1, SEA + 0.95, Z + cz2 * 2.1], [X + cx2 * 2.75, SEA + 2.4, Z + cz2 * 2.75], [X + cx2 * (R0 - 0.5), y0 + 0.12, Z + cz2 * (R0 - 0.5)]], [0.12, 0.1, 0.08], WOODC, { sky: sk, segs: 5, cap0: 'flat', cap1: 'round' }); } solidOp(tid + ':poles', iPo, op.ni, X, SEA, Z); } // a pavilion stands on four bowed poles
     };
     // ---- Atlantis: nothing of the city is drawn as blocks. Nearly all of it is turned on a lathe: a profile swept round an upright axis gives the dome,
     // the falls, the ring pool, every hall, home and spire. Each chunk draws only the pieces whose middle lies in it, so nothing is drawn twice and
@@ -1631,8 +1687,11 @@ const R = (() => {
       const HOMEC = [[0.98, 0.62, 0.6], [0.55, 0.8, 0.98], [0.98, 0.84, 0.5], [0.6, 0.92, 0.72], [0.8, 0.66, 0.98], [0.98, 0.72, 0.86]];
       for (const q of A.pods) { const hx = CX + q.x, hz = CZ + q.z, R = q.R || 4; if (!near(hx, hz, R + 1)) continue; const da = Math.atan2(-Math.sin(q.a), -Math.cos(q.a)), hue = HOMEC[(q.i || 0) % HOMEC.length], pale = [hue[0] * 0.5 + 0.5, hue[1] * 0.5 + 0.5, hue[2] * 0.5 + 0.5], dW = 1.12 / R, N = 22, a0 = da + Math.PI / N, RI = R - 0.85;
         const inDoor = (t, y) => { if (y > F + 2.85) return false; const d = Math.atan2(Math.sin(t - da), Math.cos(t - da)); return Math.abs(d) < dW; };
-        lathe(op, hx, hz, [[R - 0.05, F], [R + 0.06, F + 0.5], [R - 0.12, F + 1.1], [R - 0.2, F + 2.6], [R - 0.3, F + 3.3], [R - 0.6, F + 3.75]], PEARL, { N, mat: 25, skip: inDoor, a0 });
-        lathe(op, hx, hz, [[RI, F + 3.6], [RI, F + 2.6], [RI, F]], [pale[0] * 0.5 + 0.44, pale[1] * 0.5 + 0.45, pale[2] * 0.5 + 0.46], { N, mat: 25, skip: inDoor, a0 });
+        /* v343: the wall is cut at the door's own edges. It used to leave out whole facets of the round, and with twenty-two facets only ONE fell inside the doorway: the hole was half the width of the arch of light drawn round it
+           (a hand to spare each side of you), and the reveals stood buried in the wall. Now the wall runs from one reveal round to the other, and over the door from reveal to reveal */
+        const wallRound = (prof, col) => { lathe(op, hx, hz, prof, col, { N: N - 2, mat: 25, a0: da + dW, a1: da + TAU - dW }); lathe(op, hx, hz, prof, col, { N: 2, mat: 25, a0: da - dW, a1: da + dW, skip: (t, y) => y <= F + 2.85 }); };
+        wallRound([[R - 0.05, F], [R + 0.06, F + 0.5], [R - 0.12, F + 1.1], [R - 0.2, F + 2.6], [R - 0.3, F + 3.3], [R - 0.6, F + 3.75]], PEARL);
+        wallRound([[RI, F + 3.6], [RI, F + 2.6], [RI, F]], [pale[0] * 0.5 + 0.44, pale[1] * 0.5 + 0.45, pale[2] * 0.5 + 0.46]);
         lathe(op, hx, hz, [[R - 0.6, F + 3.75], [R - 1.3, F + 4.5], [R - 2.3, F + 5.1], [0.9, F + 5.5], [0.3, F + 5.9]], SEAGLASS, { N, mat: 25, cols: (j) => j < 1 ? [0.36, 0.78, 0.8] : j < 3 ? [0.27, 0.68, 0.74] : [0.22, 0.6, 0.7] });
         lathe(op, hx, hz, [[0.3, F + 5.9], [0.34, F + 6.15], [0.14, F + 6.5], [0.0, F + 7.0]], GOLD, { N: 8 });
         lathe(op, hx, hz, [[0.0, F + 5.3], [0.9, F + 5.2], [R - 2.3, F + 4.8], [R - 1.3, F + 4.25], [RI, F + 3.6]], null, { N, emis: true, cols: (j) => j < 2 ? [0.74, 0.94, 0.96] : j < 4 ? [0.46, 0.76, 0.82] : [0.36, 0.62, 0.7] }); // the cap from underneath: the light comes down through it
@@ -1894,9 +1953,19 @@ const R = (() => {
           op.ribbon([c(0.05), c(0.5), c(1)], [0.11, 0.14, 0.02], hot && q % 2 ? [0.62, 0.3, 0.2] : [0.34 * gv, 0.62 * gv, 0.26 * gv], { sky: 0.95, droop: 0.2, tip: hot ? [0.9, 0.25, 0.15] : [0.5, 0.7, 0.3] }); }
         op.curMat = 0; if (hot) op.blob(ex - 0.13, ey + 0.05, ez - 0.13, ex + 0.13, ey + 0.5, ez + 0.13, 1, [0.95, 0.2, 0.14], { sky: 0.95, n: 2, under: [1.0, 0.7, 0.2], split: 0.2, soft: 0.6 }); }
     };
-    if (atl) drawAtlantis();
+    if (atl) { const iA = op.ni; drawAtlantis(); /* v343: Atlantis stops you where it is drawn. The city is turned on a lathe and its blocks are a stand-in that only roughly follow it: a hall's wall, a roof, a kerb, a bench,
+         a stall, a coral in its tub all stopped you somewhere other than where you saw them, or not at all. Everything drawn here that is a thing (not the light let into the stone, not the tiles and the bands of the floor,
+         not falling water, not kelp) is said to the collision as its own triangles, one lot for each chunk; the blocks stay underneath for whoever still asks them (the people's paths, the light) */
+      if (typeof Solids !== 'undefined' && Solids.addTris && op.ni > iA) { const P = op.pos, I = op.idx, M = op.mat, C = op.col, F = atl.y, out = new Float32Array((op.ni - iA) * 3), lim = F + 0.1; let n = 0;
+        for (let t = iA; t < op.ni; t += 3) { const a = I[t], b = I[t + 1], c = I[t + 2], m = M[a]; if (m === 18 || m === 26 || m === 27 || m === 31) continue; if (C[a * 4 + 3] === 255 && C[b * 4 + 3] === 255 && C[c * 4 + 3] === 255) continue;
+          if (P[a * 3 + 1] < lim && P[b * 3 + 1] < lim && P[c * 3 + 1] < lim) continue; /* what lies in the floor or under the water: a rug, a basin, the bed of the canal */
+          for (const v of [a, b, c]) { out[n++] = P[v * 3] - 8; out[n++] = P[v * 3 + 1] - F; out[n++] = P[v * 3 + 2] - 8; } }
+        if (n) Solids.addTris(world, 'atl:' + chunk.cx + ',' + chunk.cz, ox + 8, F, oz + 8, out.subarray(0, n)); } }
+    const iLost = op.ni; /* v343: the Lost World stops you where it is drawn. The wall of the caldera is drawn leaning in, a block or two in front of the blocks that stand for it, and a great tree's trunk is drawn far fatter than the column of blocks inside it:
+       you walked into the rock face and into the bark until the blocks stopped you. The rock and the bark are said to the collision as drawn. The leaves, the crowns and the hanging creepers are not: they part round you, as he asked (9 Dec) */
     if (chunk.jtrees) for (const t of chunk.jtrees) drawJungle(t);
     if (world.lost && Math.hypot(((ox + 8 - world.lost.x) % WORLD_W + WORLD_W * 1.5) % WORLD_W - WORLD_W / 2, ((oz + 8 - world.lost.z) % WORLD_W + WORLD_W * 1.5) % WORLD_W - WORLD_W / 2) < world.lost.rim + 34) drawLost();
+    solidMats('lostw:' + chunk.cx + ',' + chunk.cz, iLost, op.ni, [3, 30]);
     if (lostC) for (let lx = 0; lx < CH; lx++) for (let lz = 0; lz < CH; lz++) { // on the still reaches of the rivers float round leaves as wide as a table, their rims turned up like trays, lying in drifts; here and there a flower on the water
       const wx = ox + lx, wz = oz + lz; if (U.hash3(wx, 61, wz, 977) > 0.012 + 0.13 * Math.pow(U.vnoise2(wx, wz, 9, WORLD_W, world.seed + 613), 2.4) || get(lx, LOST_WATER, lz) !== B.WATER || get(lx, LOST_WATER + 1, lz) !== B.AIR) continue;
       let open = true; for (let a = -1; a <= 1 && open; a++) for (let b = -1; b <= 1; b++) if (get(lx + a, LOST_WATER, lz + b) !== B.WATER) { open = false; break; } if (!open) continue;
@@ -1928,7 +1997,7 @@ const R = (() => {
           if (mine) drawTent(mine); if (skip) continue; }
         if (id === B.PLANKS && y === SEA && reefHere() && !reefDecks().some((d) => Math.hypot(lx + 0.5 - d[0], lz + 0.5 - d[1]) < d[2] - 0.2)) { const sk = skyAt(lx, y + 1, lz), rope = [0.66, 0.54, 0.34]; // a walkway or the jetty: rope along every open edge, so no board ends in a bare square corner
           for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (get(lx + a, y, lz + b) === B.PLANKS) continue; const ex = lx + 0.5 + a * 0.5, ez = lz + 0.5 + b * 0.5; op.tube([[ex - b * 0.5, y + 0.92, ez - a * 0.5], [ex + b * 0.5, y + 0.92, ez + a * 0.5]], [0.11, 0.11], rope, { sky: sk, segs: 5, cap0: 'round', cap1: 'round' }); } }
-        if (id === B.FUSION && y === SEA + 1 && world.preset.water && get(lx, SEA, lz) === B.PLANKS && get(lx + 4, SEA, lz - 4) === B.PLANKS && get(lx + 5, SEA, lz - 5) !== B.PLANKS && get(lx - 4, SEA, lz + 4) === B.PLANKS) deckApron(lx + 0.5, lz + 0.5, 6.65, skyAt(lx, y + 1, lz)); // the village's middle deck
+        if (id === B.FUSION && y === SEA + 1 && world.preset.water && get(lx, SEA, lz) === B.PLANKS && get(lx + 4, SEA, lz - 4) === B.PLANKS && get(lx + 5, SEA, lz - 5) !== B.PLANKS && get(lx - 4, SEA, lz + 4) === B.PLANKS) { const i0 = op.ni; deckApron(lx + 0.5, lz + 0.5, 6.65, skyAt(lx, y + 1, lz)); solidOp('deck:' + wx + ',' + wz, i0, op.ni, lx + 0.5, SEA, lz + 0.5, null, 0.07); } // the village's middle deck
         // a shop's marker block over its doorway: drawn as the wall it sits in, with a sign hanging out over the street in the marker's colour
         if (SIGNABLE.has(id) && y >= 2 && get(lx, y - 1, lz) === B.AIR && get(lx, y - 2, lz) === B.AIR) {
           const axis = (WALLY(get(lx + 1, y, lz)) && WALLY(get(lx - 1, y, lz))) ? 'x' : (WALLY(get(lx, y, lz + 1)) && WALLY(get(lx, y, lz - 1))) ? 'z' : null;
@@ -2566,9 +2635,14 @@ const R = (() => {
         if (id === B.DOOR || id === B.DOOR_OPEN) {
           const sk = skyAt(lx, y, lz); const wood = [0.6, 0.46, 0.27], dark = [0.42, 0.31, 0.17];
           const sxS = isSolid(blocks[((lx - 1 + CH) % CH * CH + lz) * WH + y]) || isSolid(blocks[((lx + 1) % CH * CH + lz) * WH + y]); // neighbours along x: the door spans x
-          if (id === B.DOOR) { if (sxS) op.box(lx + 0.02, y, lz + 0.4, lx + 0.98, y + 1.95, lz + 0.6, wood, sk, false); else op.box(lx + 0.4, y, lz + 0.02, lx + 0.6, y + 1.95, lz + 0.98, wood, sk, false); }
-          else { if (sxS) op.box(lx + 0.02, y, lz + 0.02, lx + 0.22, y + 1.95, lz + 0.98, wood, sk, false); else op.box(lx + 0.02, y, lz + 0.02, lx + 0.98, y + 1.95, lz + 0.22, wood, sk, false); }
-          op.box(lx + 0.45, y + 0.9, lz + 0.45, lx + 0.55, y + 1.0, lz + 0.55, dark, sk, false); // the handle
+          /* v343 (the flicker scan, t-zfight.js): a door two blocks high is two door blocks, and each of them drew a whole leaf 1.95 high. So the top of the lower leaf and the bottom of the upper one lay in the same place,
+             in the same wood but each lit by its own block's sky, and the pixels took turns. Each block now draws its own part of the one leaf: a full block where another door block stands on it, 0.95 at the top. One handle, on the lower */
+          const isD = (q) => q === B.DOOR || q === B.DOOR_OPEN, onD = isD(get(lx, y - 1, lz)), dh = isD(get(lx, y + 1, lz)) ? 1 : onD ? 0.95 : 1.95;
+          if (id === B.DOOR) { if (sxS) op.box(lx + 0.02, y, lz + 0.4, lx + 0.98, y + dh, lz + 0.6, wood, sk, false); else op.box(lx + 0.4, y, lz + 0.02, lx + 0.6, y + dh, lz + 0.98, wood, sk, false); }
+          else { if (sxS) op.box(lx + 0.02, y, lz + 0.02, lx + 0.22, y + dh, lz + 0.98, wood, sk, false); else op.box(lx + 0.02, y, lz + 0.02, lx + 0.98, y + dh, lz + 0.22, wood, sk, false); }
+          /* the handle. It was a little dark box in the very middle of the block: inside the wood of a shut door, where nobody ever saw it, and hanging in the air of an open doorway. Now it is a bar through the leaf near its edge */
+          if (!onD) { const hy0 = y + 0.86, hy1 = y + 0.97; if (id === B.DOOR) { if (sxS) op.box(lx + 0.8, hy0, lz + 0.33, lx + 0.88, hy1, lz + 0.67, dark, sk, false); else op.box(lx + 0.33, hy0, lz + 0.8, lx + 0.67, hy1, lz + 0.88, dark, sk, false); }
+            else { if (sxS) op.box(lx + 0.03, hy0, lz + 0.8, lx + 0.29, hy1, lz + 0.88, dark, sk, false); else op.box(lx + 0.8, hy0, lz + 0.03, lx + 0.88, hy1, lz + 0.29, dark, sk, false); } }
           continue;
         }
         if (id === B.GLOWWORM) { // a fat little segmented worm, its back glowing, curled in the grass
@@ -2687,14 +2761,14 @@ const R = (() => {
         if (haloHuts && (id === B.HALOWALL || id === B.IRONWALL)) { const cr = hutCrowns(); let skip = false; /* a hut's own blocks are passed over; the hut is drawn once, from its crown */
           for (const c of cr) { const dx = lx - c[0], dz = lz - c[2]; if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue;
             if (id === B.IRONWALL) { if (dx === 0 && dz === 0 && y === c[1]) { drawHut(lx, y, lz); skip = true; break; } continue; }
-            const dy = y - (c[1] - 4), d = Math.hypot(dx, dy + 0.5, dz); if (dy >= 0 && dy <= 3 && d >= 3.05 && d <= 4.15) { skip = true; break; } }
+            const dy = y - (c[1] - 4), d = Math.hypot(dx, dy + 0.5, dz); if (dy >= 0 && dy <= 3 && d >= 3.05 && d <= 4.15) { skip = true; if (typeof Solids !== 'undefined' && Solids.ghost) Solids.ghost(world, wx, y, wz); /* v343: under the skin, and the skin is what stops you */ break; } }
           if (skip) continue;
         }
         if (moonPods && (id === B.SELGLASS || id === B.BASALT)) { // a Moon pod is one smooth dome of glass on a dark footing, not a heap of cubes: its blocks are passed over and the dome is drawn once, from its crown
           const cr = podCrowns(); let skip = false;
           for (const c of cr) { const dx = lx - c[0], dz = lz - c[2]; if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue;
             if (id === B.BASALT && dx === 0 && dz === 0 && y === c[1]) { drawPod(lx, y, lz); skip = true; break; }
-            if (id === B.SELGLASS ? (y <= c[1] - 1 && y >= c[1] - 4) : (y === c[1] - 4 && Math.hypot(dx, dz) > 2.5 && Math.hypot(dx, dz) <= 4.15)) { skip = true; break; } }
+            if (id === B.SELGLASS ? (y <= c[1] - 1 && y >= c[1] - 4) : (y === c[1] - 4 && Math.hypot(dx, dz) > 2.5 && Math.hypot(dx, dz) <= 4.15)) { skip = true; if (typeof Solids !== 'undefined' && Solids.ghost) Solids.ghost(world, wx, y, wz); break; } }
           if (skip) continue;
         }
         const isWater = id === B.WATER || id === B.BRINE, isGlass = id === B.GLASS || id === B.SELGLASS;
@@ -2817,9 +2891,12 @@ const R = (() => {
             const baseC = pf.base === 'stone' ? (f === 2 ? (stonePal ? stonePal[0] : BLOCKS[B.STONE].top) : (stonePal ? stonePal[1] : BLOCKS[B.STONE].side)) : c;
             const aoAt = (u, v) => U.lerp(U.lerp(aos[0], aos[1], u), U.lerp(aos[3], aos[2], u), v);
             const at = (u, v) => [o[0] + Uv[0] * u + Vv[0] * v, o[1] + Uv[1] * u + Vv[1] * v, o[2] + Uv[2] * u + Vv[2] * v];
-            for (const r of (pf.rects || [{ u0: 0, v0: 0, u1: 1, v1: 1, mul: 1 }])) {
-              const rc = r.col || baseC; const vs = [], cs = [], ss = [];
-              for (const [u, v] of [[r.u0, r.v0], [r.u1, r.v0], [r.u1, r.v1], [r.u0, r.v1]]) { vs.push(at(u, v)); const sh = shade * aoAt(u, v) * r.mul; cs.push([rc[0] * sh, rc[1] * sh, rc[2] * sh]); ss.push(sk); }
+            /* v343 (the flicker scan): most patterns cut the face into pieces side by side, but a few paint one piece OVER another (an arrow slit on its stone, the rings of a target, the patches on rubble and thorn),
+               and two pieces in one plane take turns pixel by pixel as the camera moves. A piece that lies over an earlier one is lifted a hair off the face, one hair for each piece under it (worked out once for each pattern) */
+            if (pf.rects && !pf._lift) { const L = []; for (let i = 0; i < pf.rects.length; i++) { let l = 0; const a = pf.rects[i]; for (let j = 0; j < i; j++) { const b = pf.rects[j]; if (Math.min(a.u1, b.u1) - Math.max(a.u0, b.u0) > 1e-4 && Math.min(a.v1, b.v1) - Math.max(a.v0, b.v0) > 1e-4) l = Math.max(l, L[j] + 1); } L.push(l); } pf._lift = L; }
+            let ri = 0; for (const r of (pf.rects || [{ u0: 0, v0: 0, u1: 1, v1: 1, mul: 1 }])) {
+              const rc = r.col || baseC; const vs = [], cs = [], ss = [], lf = pf._lift ? pf._lift[ri] * 0.012 : 0; ri++;
+              for (const [u, v] of [[r.u0, r.v0], [r.u1, r.v0], [r.u1, r.v1], [r.u0, r.v1]]) { const q = at(u, v); if (lf) { q[0] += n[0] * lf; q[1] += n[1] * lf; q[2] += n[2] * lf; } vs.push(q); const sh = shade * aoAt(u, v) * r.mul; cs.push([rc[0] * sh, rc[1] * sh, rc[2] * sh]); ss.push(sk); }
               if (r.glass) gs.quad(vs, cs, ss, false); else op.quad(vs, cs, ss, !!r.emis);
             }
             const studs = typeof pf.studs === 'function' ? pf.studs((k) => U.hash3(wx, y * 8 + f, wz, k)) : pf.studs;
@@ -2871,7 +2948,7 @@ const R = (() => {
   function setEntityUniforms(pv, cam, lightsL, lightsR) {
     entPV = pv; gl.useProgram(eprog); if (eloc.uTex) gl.uniform1i(eloc.uTex, 3); /* the model texture's sampler always reads unit 3, which only ever holds model textures: left on unit 0 it would point at whatever target is being drawn into (a feedback loop WebGL refuses) */
     gl.uniformMatrix4fv(eloc.uPV, false, pv); gl.uniform1f(eloc.uTime, performance.now() / 1000);
-    gl.uniform4fv(eloc.uMist, state.mist || MIST0); bindHM(eloc, state.mist && state.mist[1] > 0); gl.uniform3f(eloc.uCam, cam.x, cam.y, cam.z); gl.uniform3f(eloc.uCamV, cam.x, cam.y, cam.z); gl.uniform1f(eloc.uDay, state.dayLight); gl.uniform1f(eloc.uNight, nightOf()); gl.uniform3fv(eloc.uFog, state.fogColor); gl.uniform1f(eloc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(eloc.uCoreGlow, state.coreGlow ? 1 : 0);
+    gl.uniform4fv(eloc.uMist, state.mist || MIST0); bindHM(eloc, state.mist && state.mist[1] > 0); gl.uniform3f(eloc.uCam, cam.x, cam.y, cam.z); gl.uniform3f(eloc.uCamV, cam.x, cam.y, cam.z); gl.uniform1f(eloc.uZPush, zPush()); gl.uniform1f(eloc.uDay, state.dayLight); gl.uniform1f(eloc.uNight, nightOf()); gl.uniform3fv(eloc.uFog, state.fogColor); gl.uniform1f(eloc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(eloc.uCoreGlow, state.coreGlow ? 1 : 0);
     gl.uniform1f(eloc.uFogNear, state.fogNear); gl.uniform1f(eloc.uFogFar, state.fogFar); gl.uniform1f(eloc.uAmbient, state.ambient); gl.uniform3fv(eloc.uTint, state.tint);
     gl.uniform3fv(eloc.uSun, state.sun || [0, 1, 0]); gl.uniform3fv(eloc.uSunCol, state.sunCol || [1, 1, 1]); gl.uniform3fv(eloc.uZenith, state.zenith || state.fogColor); gl.uniform1f(eloc.uSunAmt, state.skyPass ? state.sunAmt : 0);
     gl.uniform3fv(eloc.uLights, lightsL); gl.uniform1fv(eloc.uLightR, lightsR); gl.uniform1f(eloc.uAlpha, 1); gl.uniform1f(eloc.uSkyMul, 1); gl.uniform1f(eloc.uOutline, 0); gl.uniform4f(eloc.uSway, 0, 0, 0, 0); gl.uniform1f(eloc.uFlash, 0); gl.uniform1f(eloc.uFairy, 0); gl.uniform2f(eloc.uBond, 0, 0);
@@ -3053,7 +3130,7 @@ const R = (() => {
     gl.uniformMatrix4fv(loc.uPV, false, pv);
     gl.uniform1f(loc.uTime, performance.now() / 1000);
     { const pl = typeof G !== 'undefined' && G.player; if (pl && !pl.flying) gl.uniform3f(loc.uFeet, pl.x, pl.y, pl.z); else gl.uniform3f(loc.uFeet, 0, -999, 0); }
-    gl.uniform3f(loc.uCam, cam.x, cam.y, cam.z);
+    gl.uniform3f(loc.uCam, cam.x, cam.y, cam.z); gl.uniform3f(loc.uEyeV, cam.x, cam.y, cam.z); gl.uniform1f(loc.uZPush, zPush());
     gl.uniform1f(loc.uDay, state.dayLight); { const nt = nightOf(); gl.uniform1f(loc.uNight, nt); if (loc.uGlowPts) gl.uniform4fv(loc.uGlowPts, glowArr()); if (loc.uClue) gl.uniform1f(loc.uClue, glowClue); }
     gl.uniform4fv(loc.uMist, state.mist || MIST0); bindHM(loc, state.mist && state.mist[1] > 0); gl.uniform3fv(loc.uFog, state.fogColor); gl.uniform1f(loc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(loc.uCoreGlow, world.preset.id === 'earth' ? 1 : 0);
     gl.uniform1f(loc.uFogNear, state.fogNear); gl.uniform1f(loc.uFogFar, state.fogFar);
@@ -3062,7 +3139,7 @@ const R = (() => {
     gl.uniform3fv(loc.uTint, state.tint); gl.uniform1f(loc.uSeason, seasonK);
     gl.uniform1f(loc.uSkyMul, 1);
     groundUniforms();
-    gl.uniform3fv(loc.uSun, state.sun || [0, 1, 0]); gl.uniform3fv(loc.uSunCol, state.sunCol || [1, 1, 1]); gl.uniform3fv(loc.uZenith, state.zenith || state.fogColor); gl.uniform1f(loc.uSunAmt, state.skyPass ? state.sunAmt : 0); gl.uniform1f(loc.uQuality, isMobile ? 0.6 : 1); gl.uniform1f(loc.uGrid, 1); gl.uniform3f(loc.uPlayer, player.x, player.y, player.z); gl.uniform1f(loc.uBladeShade, grassProg ? 1 : 0);
+    gl.uniform3fv(loc.uSun, state.sun || [0, 1, 0]); gl.uniform3fv(loc.uSunCol, state.sunCol || [1, 1, 1]); gl.uniform3fv(loc.uZenith, state.zenith || state.fogColor); gl.uniform1f(loc.uSunAmt, state.skyPass ? state.sunAmt : 0); gl.uniform1f(loc.uQuality, isMobile ? 0.6 : 1); gl.uniform1f(loc.uGrid, 1); gl.uniform3f(loc.uPlayer, player.x, player.y, player.z); gl.uniform1f(loc.uBladeShade, grassProg && coverKind(world) === 0 ? 1 : 0); if (loc.uTurf) gl.uniform1f(loc.uTurf, coverKind(world) === 0 ? 1 : 0);
     // lights
     const L = new Float32Array(24), LR = new Float32Array(8);
     const lights = extras.lights || [];
@@ -3238,5 +3315,5 @@ const R = (() => {
     return out;
   }
 
-  return { meshSolid, _setProbe: (fn) => { chunkProbe = fn || null; }, setDim: (k) => { dimK = Math.min(1, Math.max(0, k || 0)); }, setTimeScale: (k) => { aScale = k > 0 ? Math.min(1, k) : 1; }, glowPoint, nightOf, canvasMesh, spriteAtlas, spriteReady, setGloom: (k) => { gloomK = k; }, setSeason: (k) => { seasonK = k; }, grassZone, init, resize, buildChunk, freeChunk, entityMesh, dropEntityMesh, glbUpload, renderPortrait, render, project, surfaceAt, standY, under, isSoil, boxLines, targetLines, ringLines, state, setQuality, QUALITY, get gl() { return gl; }, get scratch() { return scratchOpaque; } }; // scratch: the last chunk's solid mesh as it was built, for the tests to measure
+  return { meshSolid, _setProbe: (fn) => { chunkProbe = fn || null; }, _zPush: (k) => { if (k != null) zPushK = k; return { k: zPushK, bits: zBits, push: zPush() }; }, setDim: (k) => { dimK = Math.min(1, Math.max(0, k || 0)); }, setTimeScale: (k) => { aScale = k > 0 ? Math.min(1, k) : 1; }, glowPoint, nightOf, canvasMesh, spriteAtlas, spriteReady, setGloom: (k) => { gloomK = k; }, setSeason: (k) => { seasonK = k; }, grassZone, init, resize, buildChunk, freeChunk, entityMesh, dropEntityMesh, glbUpload, renderPortrait, render, project, surfaceAt, standY, under, isSoil, boxLines, targetLines, ringLines, state, setQuality, QUALITY, get gl() { return gl; }, get scratch() { return scratchOpaque; } }; // scratch: the last chunk's solid mesh as it was built, for the tests to measure
 })();

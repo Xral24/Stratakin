@@ -661,7 +661,10 @@ const Battle = (() => {
       wild.card = Cards.roll(wild, { time: dl > 0.75 ? 'day' : dl < 0.3 ? 'night' : 'dusk', where: `Caught in ${place || 'the wild'}, day ${(G.dayCount || 0) + 1}` });
       log(`The signal holds. ${KIN.name(wild)} is yours!`, 'good'); G.sfx('caught');
       { const sp0 = wild.sp && wild.sp.dexAs != null ? (KIN.bySeed(wild.sp.dexAs) || wild.sp) : wild.sp, first = !(G.stats.dex && sp0 && G.stats.dex[sp0.seed] === 'caught'); try { await catchFilm(first || rar >= 2 || !!wild.shiny); } catch (er) {} }
-      await Device.result(true, wild); return end('caught');
+      { /* kept, or let go. The ones the story hangs on (a legend, the two great beasts of the Lost World, the Mythic, the eight of the dark wood, a Veil Kin) and anything caught for somebody are simply kept */
+        const forStory = !!(wild.sp.mythic || wild.sp.legend || wild.sp.apex || wild.sp.wood || wild.sp.veil || (wildE && (wildE.isApex || wildE.isLegend || wildE.epGuard || wildE.lairQuest || wildE.nightQuest || wildE.sideFight || wildE.favQ || wildE.rookArc || wildE.fray)));
+        const pick = await Device.result(true, wild, null, !forStory); if (pick === 'discard') wild._letGo = true; }
+      return end('caught');
     }
     wild._linkTries = tries + 1;
     const hpF = wild.hp / st.hp, why = !r.ok ? '' : hopeless ? ' It is far too strong for your link: level up first.' : hpF > 0.5 ? ` It still has ${Math.round(hpF * 100)}% of its health and the strength to pull free. Wear it down first, under a third is best.` : wild.level > mine.level + 3 ? ' It is above your Kin\'s level and pulled free. Wear it down a little more, or try again: each try tires it.' : ' Unlucky. Each try tires it, so the next link holds better.';

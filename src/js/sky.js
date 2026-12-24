@@ -22,7 +22,7 @@ const Sky = (() => {
     { id: 'sky_trader', name: 'Fennick the Windtrader', job: 'skytrader', col: { body: '#4a7ab0', belly: '#e8c39e', accent: '#ffd040' }, dx: -8, dz: -3 },
     { id: 'sky_guard', name: 'Captain Ilse', job: 'skyguard', col: { body: '#b8c4d8', belly: '#e0b896', accent: '#3a5a8a' }, dx: 6, dz: -9 },
   ];
-  function init(game) { G = game; world = game.world; SITES = null; LAY.clear(); }
+  function init(game) { G = game; world = game.world; SITES = null; LAY.clear(); try { TANGLES.clear(); patched.clear(); } catch (e) {} }
   function sites() {
     if (SITES) return SITES; if (!onEarth()) return (SITES = []); if (!world.spawn) return [];
     const sp = world.spawn || { x: 0, z: 0 }, s = world.seed || 1; let skyA = null, skyD = 560, pending = false; /* v168: in a game laid out by region, Highmere hangs 300 past the snow camp on the road you are already on, and Stormspire near it, not on the far side of the world.
@@ -42,7 +42,10 @@ const Sky = (() => {
   }
   // ---------- drawing ----------
   function layout(k) {
-    if (LAY.has(k.id)) return LAY.get(k.id); const buckets = new Map();
+    /* v343: a layout is kept under the place it was laid out AT, not just its name. Until the story's places exist (the first minutes of a new game) the sky places are only pencilled in, and the first chunk made
+       asked for their layouts there and then: the cloud, the fort's floor and the city's streets were then stamped where the pencil said, while the fort and the spire you see, and the people, went where the story put them.
+       In the session a game was begun in, Highmere and Stormspire were models hanging in the air with nothing under them to stand on. */
+    const lk = k.id + '@' + k.x + ',' + k.z; if (LAY.has(lk)) { const L0 = LAY.get(lk); if (L0.bridges && !k._bridges) k._bridges = L0.bridges; return L0; } const buckets = new Map();
     const put = (x, y, z, id) => { if (y < 1 || y >= WH) return; const key = U.mod(Math.floor(x / CH), NCH) + ',' + U.mod(Math.floor(z / CH), NCH); let b = buckets.get(key); if (!b) buckets.set(key, b = []); b.push(U.mod(x, CH), y, U.mod(z, CH), id); };
     const X = k.x, Z = k.z, Y = k.y, R = k.R;
     // the cloud: a rounded slab, thicker in the middle, glowgrass on top
@@ -134,12 +137,12 @@ const Sky = (() => {
       for (let d = -4; d <= 4; d++) { put(X + 5, Y + 1, Z + d, B.FENCE); } for (let d = 1; d <= 4; d++) { put(X + d, Y + 1, Z - 4, B.FENCE); put(X + d, Y + 1, Z + 4, B.FENCE); }
       for (let dx = 1; dx <= 4; dx++) for (let dz = -3; dz <= 3; dz++) if (U.hash3(X + dx, 406, Z + dz, 4) < 0.5) put(X + dx, Y + 1, Z + dz, B.FLOWERS); // a flower garden behind
     }
-    const L = { buckets }; LAY.set(k.id, L); return L;
+    const L = { buckets, bridges: k._bridges || null }; LAY.set(lk, L); return L;
   }
   // the plan of the Tangle: a chain of a dozen scraps from the crown, each bridge turning, climbing or dropping, with dead-end spurs
   const TANGLES = new Map();
   function tangle(k) {
-    if (TANGLES.has(k.id)) return TANGLES.get(k.id);
+    const tk = k.id + '@' + k.x + ',' + k.z; if (TANGLES.has(tk)) return TANGLES.get(tk);
     const s = world.seed || 1; const hp = (i, j) => U.hash3(i, j, 411, s); const sp = world.spawn || { x: 0, z: 0 };
     let ang = Math.atan2(k.z - sp.z, k.x - sp.x) + (hp(0, 0) - 0.5) * 1.2; // out, away from the start
     const pieces = [], links = []; let px = k.x + Math.cos(ang) * 13, pz = k.z + Math.sin(ang) * 13, py = k.y + 1;
@@ -156,7 +159,7 @@ const Sky = (() => {
         pieces.push({ x: Math.round(px + Math.cos(sa) * sl), y: sy, z: Math.round(pz + Math.sin(sa) * sl), r: 1.6, spur: true }); links.push([lastMain, pieces.length - 1]);
       }
     }
-    const plan = { pieces, links, end: lastMain }; TANGLES.set(k.id, plan); return plan;
+    const plan = { pieces, links, end: lastMain }; TANGLES.set(tk, plan); return plan;
   }
   function overlay(chunk) {
     if (!onEarth()) return; const key = U.mod(chunk.cx, NCH) + ',' + U.mod(chunk.cz, NCH);
@@ -164,7 +167,7 @@ const Sky = (() => {
   }
   const patched = new Set();
   function patchLoaded(k) {
-    if (patched.has(k.id)) return; patched.add(k.id); const L = layout(k); let any = false;
+    const pk = k.id + '@' + k.x + ',' + k.z + '@' + (world.seed || 0); if (patched.has(pk)) return; patched.add(pk); const L = layout(k); let any = false;
     for (const c of world.chunks.values()) { const key = U.mod(c.cx, NCH) + ',' + U.mod(c.cz, NCH); const ops = L.buckets.get(key); if (!ops) continue; const bl = c.blocks; for (let i = 0; i < ops.length; i += 4) bl[(ops[i] * CH + ops[i + 2]) * WH + ops[i + 1]] = ops[i + 3]; world.reapplyEdits(c); c.dirty = true; any = true; }
     if (any) G.meshPass(99);
   }
@@ -329,9 +332,9 @@ const Sky = (() => {
     const F = B.FORTSTONE; return (x, y, z, id) => { if (y <= k.y || y > k.y + 10) return false; if (!(id === F || id === B.SLIT || id === B.EMBERLIGHT || id === B.IRONWALL || id === B.EMBER || id === B.BASALT || (id === B.VOID && y >= k.y + 9))) return false; const dz = dW(z, k.z); return Math.abs(dW(x, k.x)) <= 14 && dz >= -15 && dz <= 13; }; }
   /* is this log part of the Skyroot? the renderer leaves those undrawn, the bark mesh stands in for them */
   let _rk = null, _rw = null; function skyrootLog(wx, y, wz) { if (!world) return false; if (_rw !== world) { _rw = world; _rk = sites().find(x => x.kind === 'tree') || null; } const k = _rk; if (!k || y < k.h - 3 || y > k.y + 1) return false; const dx = Math.abs(wx - k.x), dz = Math.abs(wz - k.z); return y >= k.y - 18 ? dx <= 10 && dz <= 10 : dx <= 4 && dz <= 4; }
-  /* v342: these four stay soft (Solids, player.js): each stands in for blocks that are there under it and already stop you, and their insides (the fort's rooms, the way up the Skyroot) have not been walked with the models solid. Until they have, the blocks do the stopping, as before */
-  function entities() { const out = []; if (!onEarth() || !G) return out; for (const b of sites()) { if ((b.kind !== 'city' && b.kind !== 'fort') || dist(b, G.player) > 230) continue; if (b.kind === 'fort') out.push({ x: b.x + 0.5, y: b.y + 1, z: b.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true, noOutline: true, mesh: fortMesh(b) }); else out.push({ x: b.x + 0.5, y: b.y + 1, z: b.z - 9.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true, noOutline: true, mesh: spireMesh(b) }); }
-    const k = sites().find(x => x.kind === 'tree'); if (!k || dist(k, G.player) > 260) return out; if (!k._bridges) layout(k); out.push({ x: k.x + 0.5, y: k.h - 2, z: k.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true, mesh: trunkMesh(k) }); if (dist(k, G.player) > 150) return out; /*B*/ (k._bridges || []).forEach((c, i) => { if (c.length < 2) return; out.push({ x: c[0][0] + 0.5, y: c[0][1], z: c[0][2] + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true, mesh: bridgeMesh(k, i) }); }); return out; }
+  /* v343: the city's spire, the Skyroot's bark and its rope bridges stop you as drawn (they were left soft in v342, untested: the sky places had no blocks under them in the session a game was begun in, see layout()). The fort stays soft for now */
+  function entities() { const out = []; if (!onEarth() || !G) return out; for (const b of sites()) { if ((b.kind !== 'city' && b.kind !== 'fort') || dist(b, G.player) > 230) continue; if (b.kind === 'fort') out.push({ x: b.x + 0.5, y: b.y + 1, z: b.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true /* the fort alone stays soft: its yard and rooms have not been walked with it solid (v343); its blocks stop you, as before */, noOutline: true, mesh: fortMesh(b) }); else out.push({ x: b.x + 0.5, y: b.y + 1, z: b.z - 9.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh: spireMesh(b) }); }
+    const k = sites().find(x => x.kind === 'tree'); if (!k || dist(k, G.player) > 260) return out; if (!k._bridges) layout(k); out.push({ x: k.x + 0.5, y: k.h - 2, z: k.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, mesh: trunkMesh(k) }); if (dist(k, G.player) > 150) return out; /*B*/ (k._bridges || []).forEach((c, i) => { if (c.length < 2) return; out.push({ x: c[0][0] + 0.5, y: c[0][1], z: c[0][2] + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, mesh: bridgeMesh(k, i) }); }); return out; }
   function update(dt, p) {
     if (!onEarth()) return; stepPuffs(dt, p); tick += dt; if (tick < 0.5) return; tick = 0;
     for (const k of sites()) {

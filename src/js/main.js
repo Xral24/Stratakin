@@ -59,7 +59,10 @@ G.setupWorld = function (seed, presetId) {
 G.newWorld = function (seed, starterIdx, name) {
   UI.loading(true); if (typeof Film !== 'undefined') Film.play('intro'); /* the opening film plays over the wait while the world is made (started here, inside the tap, so the page lets it play) */
   const slot = Saves.create(name); this.SAVE_KEY = slot.key; this.gameId = slot.id; this.gameName = slot.name;
-  setTimeout(() => {
+  /* v343: the making of the world ties the page up for seconds. It starts only once the waiting screen and the opening's first line have been DRAWN (two frames), so the lines' timing is already with the compositor
+     and they keep coming through the wait. It used to start 30 ms after the tap, often before anything had been drawn at all. A page that is given no frames (in the background) starts anyway */
+  const painted = (fn) => { let did = false; const go = () => { if (did) return; did = true; fn(); }; if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 0))); setTimeout(go, 600); };
+  painted(() => {
     this.stats = freshStats(); this.questState = null; this.xp = 0; this.trainerLevel = 1; this.mythicCaught = false; this.kin = []; this.box = []; this.eggs = []; this.activeIdx = 0; this.shards = 0; this.village = null; this.secure = {}; this.respawnPoint = null; this.worlds = {}; this.worldId = 'earth';
     this.villageState = {}; this.poiState = {}; this.chests = {}; this.npcState = {}; this.labState = {}; this.amulet = { cd: 0, kind: null, until: 0, charges: 0 }; this.skin = 'ranger'; this.thirdPerson = true; this.lastVillage = null; this.fisherSpot = null; this.fisherTarget = null; this.founded = []; this.dayCount = 0; this.wasNight = null; this.fisherTried = false;
     this.player = null; this.setupWorld(seed, 'earth');
@@ -92,7 +95,7 @@ G.newWorld = function (seed, starterIdx, name) {
     if (starter) UI.toast(`Welcome to Stratakin. ${KIN.name(starter)} is with you.`, 'good');
     const jump = typeof window !== 'undefined' && window.__jump; if (jump) { window.__jump = null; const f0 = this.frame || 0; const go = () => { if ((this.frame || 0) < f0 + 3) { setTimeout(go, 200); return; } /* wait until the world is actually running */ try { const t = document.getElementById('tutorial'); if (t) t.classList.add('hidden'); if (jump === 'moon') this.designerMoon(); else if (jump === 'lost') this.designerLost(); else if (jump === 'nest') this.designerNest(); else this.designerHalo(); } catch (e) { UI.toast('The jump failed: ' + e.message, 'bad'); } }; setTimeout(go, 400); } /* a test start chosen on the way in */
     else UI.showTutorial();
-  }, 30);
+  });
 };
 G.continueGame = function (id) {
   const slot = Saves.get(id); if (!slot) { UI.toast('That game is gone.'); return; }
@@ -794,7 +797,8 @@ G.onBattleEnd = function (result, wildE, wild, mine, ambush) {
       wild.buffs = null; wild.hp = Math.max(1, wild.hp);
       this.stats.caught++; this.seenDex(wild.sp, "caught");
       if (wild.sp && wild.sp.wood) Wood.caught(wild);
-      if (this.addKin(wild) === 'party') UI.toast(`${KIN.name(wild)} joined you (${this.kin.length + this.eggs.length}/${this.MAX_KIN}).`, 'good');
+      if (wild._letGo) { wild._letGo = false; UI.toast(`You wipe the cartridge and let ${KIN.name(wild)} go. It is in your Kindex as caught.`); try { if (typeof Hazards !== 'undefined' && wildE) Hazards.puff(wildE.x, wildE.y + 0.8, wildE.z, 14, [0.6, 1.0, 0.75]); } catch (e) {} } /* v343: "keep it or discard it". The catch still counts (the Kindex, the count, anybody who asked to see one caught); the Kin does not join you */
+      else if (this.addKin(wild) === 'party') UI.toast(`${KIN.name(wild)} joined you (${this.kin.length + this.eggs.length}/${this.MAX_KIN}).`, 'good');
       if (st) { this.stats.mythicDone = true; this.mythicCaught = true; UI.toast('You hold the Mythic of the Core. The Starmetal hums: the sky beyond opens in the next version.', 'good'); }
     }
     Wild.remove(wildE);
@@ -1271,13 +1275,25 @@ G.shipTravel = function (target) {
   const OUT = { earth: ['Below you the lamps are coming on in every town you opened.', 'The Citadel is a dark tooth on the edge of the world, and already small.', 'Ahead there is one black ship, and a whole sky he means to take.'], moon: ['The domes shrink to beads of light on the grey.', 'He said there is nowhere past Halo.', 'You are about to find out.'], halo: ['The ring turns under you, slow as a mill wheel.', 'The Pit is a scratch in the sand from up here.'] };
   const IN = { moon: ['Grey to the edge of everything, and no sound at all.', 'Glass domes with people in them who glow.', 'And one white post where the lights are the wrong colour.'], halo: ['The ring fills half the sky.', 'Rust and sand, and tracks that run out to yards you cannot see.', 'This is where the road stops.'], earth: ['It is greener than you remembered.', 'Somebody down there is mending a fishing net.'] };
   const arr = { orbit: { x: p.x, y: p.y, z: p.z, r: [46, 11], h: [26, 4], a: [0.4, 2.2], ly: 0.5 }, plain: true, secs: firstIn ? 10 : 3.5, title: firstIn ? NAME[target][0].toUpperCase() + NAME[target].slice(1) : null, glow: 'gold', sfx: 'quest', flash: firstIn ? IN[target] : null };
-  if (from === 'moon' && this.world.pad && Hub.site()) { const pd = this.world.pad; this.world.ensureAround(Math.floor(pd.x / CH), Math.floor(pd.z / CH), 5, 99999); p.x = pd.x; p.z = pd.z; p.y = pd.y + 3.2; if (this.meshPass) this.meshPass(999); } /* she leaves the Moon from the pad at the Starwell, wherever you climbed aboard */
+  /* v343 (Dude, 24 Dec 2026: "it takes me back to the spaceship being on the ground ... which is weird because I'm already in the air", and after the film "it just kind of stays there for like 3 seconds, 4 seconds"):
+     the film of leaving starts where she IS, up in the sky she has climbed into (on the Moon it used to put her back on the pad at the Starwell first), and the making of the next world, which takes a phone some seconds,
+     happens behind a blaze of light that comes up as the leaving ends and goes as the arriving begins. He never sees her hanging in the old sky again */
+  const blaze = (on, snap) => { let b = document.getElementById('warp'); if (on) { if (!b) { b = document.createElement('div'); b.id = 'warp'; document.body.appendChild(b); } b.style.transition = snap ? 'none' : ''; void b.offsetWidth; b.style.opacity = '1'; } else if (b) { b.style.transition = 'opacity .9s'; b.style.opacity = '0'; setTimeout(() => { if (b.parentNode && b.style.opacity === '0') b.remove(); }, 1000); } }; /* its look, and the rings of light that go on racing outward while the phone is busy making the world, are in style.css (#warp) */
+  /* lit: the light is up and has been drawn (two frames with it on the screen, then the third of a second it takes to come up) BEFORE the page is tied up making the world. A fixed wait is not enough: on a slow frame the page
+     would be tied up with the light still unpainted, and the old sky would hang there after all. ready: on the far side the light stays until the ground under her has been drawn (or 2.5 s), and only then does the arrival begin,
+     so its first second is not a world popping in piece by piece. A page that is given no frames (in the background) goes on anyway */
+  const lit = (fn) => { blaze(true, !Cine.active()); /* Skip ends the film on the spot, and the light has to be there on the spot too: brought up over a third of a second it showed him the cockpit view for a dozen frames first */ let did = false; const go = () => { if (did) return; did = true; fn(); }; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 320))); setTimeout(go, 2600); };
+  const ready = (fn) => { const t0 = performance.now(); let ok = 0, did = false; const go = () => { if (did) return; did = true; fn(); };
+    const tick = () => { if (did) return; let done = true; try { const q = this.player, cx = Math.floor(q.x / CH), cz = Math.floor(q.z / CH); for (const c of this.world.chunks.values()) if (Math.abs(c.cx - cx) <= 2 && Math.abs(c.cz - cz) <= 2 && (c.dirty || !c.mesh)) { done = false; break; } } catch (e) {} ok = done ? ok + 1 : 0; if (ok >= 2 || performance.now() - t0 > 2500) go(); else requestAnimationFrame(tick); };
+    requestAnimationFrame(tick); setTimeout(go, 4000); };
   p.flying = true; p.vx = p.vy = p.vz = 0;
   const beats = [{ orbit: { x: p.x, y: p.y, z: p.z, r: [8, 11], h: [1.5, 3.5], a: [p.yaw + 2.2, p.yaw + 3.9], ly: 0.5 }, plain: true, secs: firstOut ? 10 : 3, title: firstOut ? 'The Starlark leaves ' + NAME[from] : null, shake: 0.5, sfx: 'fuse', flash: firstOut ? OUT[from] : null },
     { orbit: { x: p.x, y: p.y, z: p.z, r: [11, 40], h: [3.5, -14], a: [p.yaw + 3.9, p.yaw + 4.5], ly: 0.5 }, secs: firstOut ? 3.5 : 1.8, glow: 'gold', shake: 0.8 },
-    { run: () => { crossed = true; setTimeout(() => { if (this.worldId === target) return; this.travel(target); const q = this.player; q.flying = true; q.y += 3.2; q.vy = 0; arr.orbit.x = q.x; arr.orbit.y = q.y; arr.orbit.z = q.z; arr.orbit.a = [q.yaw + 0.6, q.yaw + 2.6]; Cine.play([arr], land); }, 0); } }]; /* setting up a world clears any film, so the arrival is a film of its own, started on the far side */ /* the world is swapped between two frames, never in the middle of one */
+    { run: () => { crossed = true; lit(() => { if (this.worldId === target) { blaze(false); return; } let q = null; try { this.travel(target); q = this.player; q.flying = true; q.y += 3.2; q.vy = 0; q.frozen = true; } catch (e) { blaze(false); throw e; }
+        ready(() => { q.frozen = false; arr.orbit.x = q.x; arr.orbit.y = q.y; arr.orbit.z = q.z; arr.orbit.a = [q.yaw + 0.6, q.yaw + 2.6]; if (!Cine.play([arr], land)) land(); blaze(false); }); }); } },
+    { orbit: { x: p.x, y: p.y, z: p.z, r: [40, 47], h: [-14, -16], a: [p.yaw + 4.5, p.yaw + 4.62], ly: 0.5 }, secs: 4, glow: 'gold' }]; /* the last look at her, small in the sky she is leaving, held while the light comes up over it: without this the film ended at the crossing and the view snapped back to the cockpit for a moment. Setting up a world clears any film, this one included, so the arrival is a film of its own, started on the far side; the world is swapped between two frames, never in the middle of one */
   let crossed = false; const land = () => { if (this.worldId !== target) { this.travel(target); } const q = this.player; if (this.worldId === target && !q.flying && !this.shipPark) { q.flying = true; } if (q.flying) { const gy = this.world.groundY(Math.floor(q.x), Math.floor(q.z)); q.flying = false; q.vy = 0; this.shipPark = { t0: performance.now(), until: performance.now() + 6000, x: q.x, y: this.parkY(q.x, q.z, gy + 3), z: q.z, yaw: q.yaw + Math.PI }; const f = U.forwardVec(q.yaw + Math.PI / 2, 0); q.x += f[0] * 2.4; q.z += f[2] * 2.4; q.y = this.world.groundY(Math.floor(q.x), Math.floor(q.z)) + 1.2; } };
-  if (typeof Cine === 'undefined' || !Cine.play(beats, () => { if (!crossed) { crossed = true; setTimeout(land, 0); } })) { this.fadeTravel(target); } /* skipped before the crossing: go anyway, and land */
+  if (typeof Cine === 'undefined' || !Cine.play(beats, () => { if (!crossed) { crossed = true; lit(() => { try { land(); } finally { ready(() => blaze(false)); } }); } })) { this.fadeTravel(target); } /* a film that ended without its crossing: go anyway, behind the same light, and land. (Skip does not come here: a skipped film still runs its crossing, see Cine.stop, so Skip takes him straight to the light and the arrival) */
 };
 /* resting passes the time. A short film runs the sky on from now to when you wake, and the world is at that hour when it ends: sleep through the dark and it is dawn, rest by day and a couple of hours have gone */
 G.isNightNow = function () { const w = this.world, t = w.time; return !w.preset.flatDay && (t > 0.72 || t < 0.22); };

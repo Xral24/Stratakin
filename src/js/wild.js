@@ -199,7 +199,7 @@ const Wild = (() => {
   function standable(x, y, z, aquatic) {
     const b0 = world.getBlock(x, y, z), b1 = world.getBlock(x, y + 1, z), below = world.getBlock(x, y - 1, z);
     if (aquatic) return b0 === B.WATER && (b1 === B.WATER || b1 === B.AIR);
-    return b0 === B.AIR && (b1 === B.AIR || b1 === B.TORCH) && isSolid(below) && below !== B.LAVA && !BARRIER.has(below);
+    return b0 === B.AIR && (b1 === B.AIR || b1 === B.TORCH) && isSolid(below) && below !== B.LAVA && !BARRIER.has(below) && !(typeof Solids !== 'undefined' && Solids.isGhost && Solids.isGhost(world, x, y - 1, z)); /* v343: the shell of blocks hidden under a hut's skin is not ground: Kin went up it like a stair and over the roof */
   }
   // fences, palisades and walls keep Kin out: nothing walks along the top of them, so a Kin that meets one turns back (fliers still go over)
   const BARRIER = new Set([B.FENCE, B.PALISADE, B.IRONWALL, B.LAMP].filter(x => x != null));
@@ -360,7 +360,10 @@ const Wild = (() => {
     if (e.aquatic) { for (const dy of [0, 1, -1, 2, -2]) { if (world.getBlock(bx, Math.floor(y) + dy, bz) === B.WATER) return Math.floor(y) + dy; } return null; }
     if (!e.flying) { const fy = Math.floor(y); for (let k = 0; k <= 1; k++) if (BARRIER.has(world.getBlock(bx, fy + k, bz))) return null; } // a fence in the way is a wall to a walker
     if (!e.flying && bulk(e) > 0.9 && trunksIn(x, y, z, e) > trunksIn(e.x, e.y, e.z, e)) return null; /* a big body does not walk through a tree: only its middle was ever tested, and a Brachiotower's middle fits between any two trunks. One already in among them may always move to where it touches fewer */
-    for (const dy of [0, 1, -1, 2, -2, -3]) { const yy = Math.floor(y) + dy; if (standable(bx, yy, bz, false)) return e.flying ? yy : R.standY(world, x, z, yy, Math.min(0.6, (e.model && e.model.radius || 0.5) * (e.scale || 1) * 0.6)); } // walkers stand on the drawn slope
+    for (const dy of [0, 1, -1, 2, -2, -3]) { const yy = Math.floor(y) + dy; if (standable(bx, yy, bz, false)) { if (e.flying) return yy; const gy = R.standY(world, x, z, yy, Math.min(0.6, (e.model && e.model.radius || 0.5) * (e.scale || 1) * 0.6)); // walkers stand on the drawn slope
+        /* v343: and a walker does not go through a thing that is drawn as a model (a hut's skin, a mast, a wall of the Starwell, a standing train), any more than through a fence. One that is in one already may always move */
+        if (typeof Solids !== 'undefined') { const r = Math.max(0.25, Math.min(0.8, bulk(e))), h = Math.max(0.6, Math.min(2, (e.model && e.model.height || 1) * (e.scale || 1))), lo = Math.min(0.35, h * 0.3); if (Solids.at(world, x, gy, z, r, h, lo) && !Solids.at(world, e.x, e.y, e.z, r, h, lo)) return null; }
+        return gy; } }
     return null;
   }
   function skyExposure(e) {
