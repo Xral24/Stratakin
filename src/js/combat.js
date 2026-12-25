@@ -5,6 +5,7 @@
 // Downed, they kneel dazed; when the hold's warlord falls, the spell breaks and they are themselves again.
 // Inside a hold no wild Kin spawn, and while the warlord's Kin duels yours, his warriors stand back.
 const Combat = (() => {
+  const barred = (f, nx, y, nz) => typeof Solids !== 'undefined' && !!Solids.bars && Solids.bars(G.world, f.x, f.y, f.z, nx, y, nz); /* v351: would this step put a fighting man inside something drawn as a thing? */
   let G = null;
   const foes = [];
   // ---------------- the armoury ----------------
@@ -324,7 +325,7 @@ const Combat = (() => {
       if (crit) UI.toast('Critical!'); hit = true;
       // the blow lands: sparks where it struck, the man rocks back, a kick in the camera
       const hx = f.x - dx / (d || 1) * 0.35, hz = f.z - dz / (d || 1) * 0.35; Hazards.sparks(hx, f.y + 1.1, hz, crit ? 14 : 8, crit ? [1.0, 0.85, 0.4] : [1.0, 0.95, 0.8]);
-      const push = (w.kind === 'axe' ? 0.5 : 0.3) * (crit ? 1.6 : 1); const nx = f.x + dx / (d || 1) * push, nz = f.z + dz / (d || 1) * push; const gy = G.world.groundY(Math.floor(nx), Math.floor(nz), Math.floor(f.y) + 2); if (gy != null && Math.abs(gy + 1 - f.y) < 1.2) { f.x = nx; f.z = nz; } f.rockT = 0.3; f.rockDir = Math.atan2(dx, dz);
+      const push = (w.kind === 'axe' ? 0.5 : 0.3) * (crit ? 1.6 : 1); const nx = f.x + dx / (d || 1) * push, nz = f.z + dz / (d || 1) * push; const gy = G.world.groundY(Math.floor(nx), Math.floor(nz), Math.floor(f.y) + 2); if (gy != null && Math.abs(gy + 1 - f.y) < 1.2 && !barred(f, nx, gy + 1, nz)) { f.x = nx; f.z = nz; } f.rockT = 0.3; f.rockDir = Math.atan2(dx, dz);
       G.shake = Math.max(G.shake || 0, crit ? 0.25 : 0.12);
       if (w.kind !== 'axe') break; // a sword hits one, an axe cleaves through all in its arc
     }
@@ -414,8 +415,9 @@ const Combat = (() => {
       const spd = f.speed * (f.slowT > 0 ? (f.slowMul || 0.45) : 1); if (f.slowT <= 0) f.slowMul = 0;
       if (f.state === 'idle' || f.state === 'chase') {
         const keep = f.archer ? 8 : f.reach * 0.8;
-        if (d > keep + 0.3 && !(f.archer && d < 12)) { const nx = f.x + dx / d * spd * dt, nz = f.z + dz / d * spd * dt; const gy = G.world.groundY(Math.floor(nx), Math.floor(nz), Math.floor(f.y) + 2); if (gy != null && Math.abs(gy + 1 - f.y) < 1.2) { f.x = nx; f.z = nz; f.y += (gy + 1 - f.y) * Math.min(1, dt * 10); } }
-        else if (f.archer && d < 5) { const nx = f.x - dx / d * spd * dt, nz = f.z - dz / d * spd * dt; const gy = G.world.groundY(Math.floor(nx), Math.floor(nz), Math.floor(f.y) + 2); if (gy != null && Math.abs(gy + 1 - f.y) < 1.2) { f.x = nx; f.z = nz; } }
+        if (d > keep + 0.3 && !(f.archer && d < 12)) { const nx = f.x + dx / d * spd * dt, nz = f.z + dz / d * spd * dt; const gy = G.world.groundY(Math.floor(nx), Math.floor(nz), Math.floor(f.y) + 2); if (gy != null && Math.abs(gy + 1 - f.y) < 1.2) { if (!barred(f, nx, gy + 1, nz)) { f.x = nx; f.z = nz; f.y += (gy + 1 - f.y) * Math.min(1, dt * 10); }
+            else { /* v351: a thing drawn in his way (a hut's skin, a stall, a mast) stops a fighting man as it stops you. He goes round it: the first clear step to one side or the other */ const h0 = Math.atan2(dx, dz), sd = f.side || (f.side = Math.random() < 0.5 ? 1 : -1); for (const o of [0.9 * sd, 1.65 * sd, 2.3 * sd, -0.9 * sd, -1.65 * sd, -2.3 * sd]) { /* as far round as a little back from square-on: at the face of a round thing nothing short of that is clear */ const sx = f.x + Math.sin(h0 + o) * spd * dt, sz = f.z + Math.cos(h0 + o) * spd * dt, g2 = G.world.groundY(Math.floor(sx), Math.floor(sz), Math.floor(f.y) + 2); if (g2 == null || Math.abs(g2 + 1 - f.y) >= 1.2 || barred(f, sx, g2 + 1, sz)) continue; f.x = sx; f.z = sz; f.y += (g2 + 1 - f.y) * Math.min(1, dt * 10); if (Math.sign(o) !== sd) f.side = -sd; break; } } } }
+        else if (f.archer && d < 5) { const nx = f.x - dx / d * spd * dt, nz = f.z - dz / d * spd * dt; const gy = G.world.groundY(Math.floor(nx), Math.floor(nz), Math.floor(f.y) + 2); if (gy != null && Math.abs(gy + 1 - f.y) < 1.2 && !barred(f, nx, gy + 1, nz)) { f.x = nx; f.z = nz; } }
         if (d <= f.reach && f.t <= 0) { f.state = 'wind'; f.t = f.wind; f.hover = 0.12; }
       } else if (f.state === 'wind') {
         if (f.t <= 0) {

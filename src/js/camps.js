@@ -45,9 +45,40 @@ const Camps = (() => {
     camps.set(id, c);
     return c;
   }
+  /* v351, THE PLAN. Where the camp's things stand, worked out from its own place and seed EVERY session. It used to be written down only by stamp(), which runs once in the life of a save:
+     come back to a camp after loading and it had no corral, no paddock and no tents to its name, so no Duststrider, no Windmanes, warriors with nowhere to sleep, and an error thrown the first frame.
+     And the pens stood where two of the ten tipis stand (the second and the fifth): their fences went through the middle of each, which left no tent there, a few hide walls nobody could see,
+     and, in the camps that keep their cloth or their arms in one of those two, a fence where the chest should be. The pens are nearer the fire now, clear of the ring. old: the pens as camps were built before */
+  const PENS = { corral: [6, 4], paddock: [-6, 4] }, PENS0 = { corral: [6, 7], paddock: [-9, 4] }; /* a block clear of every tipi's doorway: the block a man steps out on to (two out from the tent's middle, toward the fire) is open ground for all ten */
+  function plot(c, old) { const vx = c.x, vz = c.z, vy = c.y, P = old ? PENS0 : PENS;
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + 0.3; c['tent' + i] = { x: vx + Math.round(Math.cos(a) * 13), z: vz + Math.round(Math.sin(a) * 13) }; }
+    { const t = c['tent' + (c.seedN % 10)]; if (t) c.pieceChest = { x: t.x, y: vy, z: t.z }; } { const t = c['tent' + ((c.seedN + 5) % 10)]; if (t) c.armsChest = { x: t.x, y: vy, z: t.z }; }
+    c.chest = { x: vx, y: vy, z: vz - 8 }; c.corral = { x: vx + P.corral[0], z: vz + P.corral[1] }; c.paddock = { x: vx + P.paddock[0], z: vz + P.paddock[1] }; c.oldPens = !!old; }
+  function tipi(c, i) { const set = (x, y, z, id) => world.setBlock(x, y, z, id); const vx = c.x, vz = c.z, vy = c.y;
+      const a = i / 10 * Math.PI * 2 + 0.3; const tx = vx + Math.round(Math.cos(a) * 13), tz = vz + Math.round(Math.sin(a) * 13);
+      const fx = Math.sign(vx - tx), fz = Math.sign(vz - tz);
+      for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const wall = Math.abs(dx) === 1 || Math.abs(dz) === 1; set(tx + dx, vy, tz + dz, wall ? B.HIDE : B.TIPI); set(tx + dx, vy + 1, tz + dz, wall ? B.HIDE : B.AIR); for (let y = vy + 2; y <= vy + 5; y++) set(tx + dx, y, tz + dz, B.AIR); }
+      set(tx + fx, vy, tz + fz, B.AIR); set(tx + fx, vy + 1, tz + fz, B.AIR);
+      c['tent' + i] = { x: tx, z: tz };
+  }
+  function pens(c) { const set = (x, y, z, id) => world.setBlock(x, y, z, id); const vx = c.x, vz = c.z, vy = c.y;
+    // the corral, east: fence posts round a patch of gravel, the Duststrider inside
+    const kx = vx + PENS.corral[0], kz = vz + PENS.corral[1];
+    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { set(kx + dx, vy - 1, kz + dz, B.GRAVEL); if ((Math.abs(dx) === 3 || Math.abs(dz) === 3) && !(dz === -3 && Math.abs(dx) <= 1)) set(kx + dx, vy, kz + dz, B.FENCE); } // a rail fence with a gap toward the camp
+    c.corral = { x: kx, z: kz };
+    // the horse paddock, west: grass inside a ring of posts, where the camp keeps its Windmanes
+    const qx = vx + PENS.paddock[0], qz = vz + PENS.paddock[1];
+    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { set(qx + dx, vy - 1, qz + dz, B.GRASS); if ((Math.abs(dx) === 3 || Math.abs(dz) === 3) && !(dx === 3 && Math.abs(dz) <= 1)) set(qx + dx, vy, qz + dz, B.FENCE); }
+    c.paddock = { x: qx, z: qz };
+  }
+  /* a camp built before v351 is laid again, once: the old pens' fences come down and their gravel goes back to grass, the two tipis they stood in are put up whole, a chest that belongs in one of them is stood back in it (what was in it never left the books), and the pens go up in their new place */
+  function relay(c) { const set = (x, y, z, id) => world.setBlock(x, y, z, id); const vx = c.x, vz = c.z, vy = c.y;
+    for (const [ox, oz] of [PENS0.corral, PENS0.paddock]) for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { const x = vx + ox + dx, z = vz + oz + dz; if (world.getBlock(x, vy, z) === B.FENCE) set(x, vy, z, B.AIR); if (world.getBlock(x, vy - 1, z) === B.GRAVEL) set(x, vy - 1, z, B.GRASS); }
+    plot(c); tipi(c, 1); tipi(c, 4); for (const q of [c.pieceChest, c.armsChest]) if (q && [1, 4].some(i => c['tent' + i].x === q.x && c['tent' + i].z === q.z)) set(q.x, vy, q.z, B.CHEST);
+    pens(c); }
   // ---- the camp itself: a ring of hide tents round a fire, the chief's hut, the corral ----
   function stamp(c) {
-    const set = (x, y, z, id) => world.setBlock(x, y, z, id); const vx = c.x, vz = c.z, vy = c.y;
+    plot(c); const set = (x, y, z, id) => world.setBlock(x, y, z, id); const vx = c.x, vz = c.z, vy = c.y;
     for (let dx = -19; dx <= 19; dx++) for (let dz = -19; dz <= 19; dz++) for (let y = vy - 3; y <= vy + 7; y++) {
       const b = world.getBlock(vx + dx, y, vz + dz);
       if (y < vy - 1) { if (!isSolid(b) || isLeaf(b) || isTrunk(b)) set(vx + dx, y, vz + dz, B.DIRT); }
@@ -59,13 +90,7 @@ const Camps = (() => {
     set(vx, vy, vz, B.FIREPIT);
     for (const [dx, dz] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) set(vx + dx, vy, vz + dz, B.LOG);
     // ten tipis on a ring, their doors toward the fire: the centre block draws the tent, a ring of hide blocks keeps you out of its walls
-    for (let i = 0; i < 10; i++) {
-      const a = i / 10 * Math.PI * 2 + 0.3; const tx = vx + Math.round(Math.cos(a) * 13), tz = vz + Math.round(Math.sin(a) * 13);
-      const fx = Math.sign(vx - tx), fz = Math.sign(vz - tz);
-      for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const wall = Math.abs(dx) === 1 || Math.abs(dz) === 1; set(tx + dx, vy, tz + dz, wall ? B.HIDE : B.TIPI); set(tx + dx, vy + 1, tz + dz, wall ? B.HIDE : B.AIR); for (let y = vy + 2; y <= vy + 5; y++) set(tx + dx, y, tz + dz, B.AIR); }
-      set(tx + fx, vy, tz + fz, B.AIR); set(tx + fx, vy + 1, tz + fz, B.AIR);
-      c['tent' + i] = { x: tx, z: tz };
-    }
+    for (let i = 0; i < 10; i++) tipi(c, i);
     { const t = c['tent' + (c.seedN % 10)]; if (t) { set(t.x, vy, t.z, B.CHEST); c.pieceChest = { x: t.x, y: vy, z: t.z }; const pst = poi(c.id); if (!pst.pieceSet) { const ch = G.chestAt(t.x, vy, t.z, true); ch.items = { painted_piece: 1, berry: 3, warmask: 1 }; pst.pieceSet = true; } } }
     // the weapon tent: the Indians always keep a store of plain arrows, spears and bows, refilled every night
     { const t = c['tent' + ((c.seedN + 5) % 10)]; if (t) { set(t.x, vy, t.z, B.CHEST); c.armsChest = { x: t.x, y: vy, z: t.z }; const ast = poi(c.id); if (!ast.armsSet) { const ch = G.chestAt(t.x, vy, t.z, true); ch.items = stockArms(c, 0); ch.arms = true; ast.armsSet = true; } } }
@@ -77,15 +102,16 @@ const Camps = (() => {
     set(hx, vy, hz - 1, B.CHEST); c.chest = { x: hx, y: vy, z: hz - 1 };
     const st = poi(c.id);
     if (!st.looted) { const ch = G.chestAt(hx, vy, hz - 1, true); const r = U.rng(c.seedN ^ 0x60); ch.items = { gold: 5 + r.int(4), diamond: r.int(2) }; ch.treasure = true; st.looted = true; st.refillDay = G.dayCount || 0; }
-    // the corral, east: fence posts round a patch of gravel, the Duststrider inside
-    const kx = vx + 6, kz = vz + 7;
-    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { set(kx + dx, vy - 1, kz + dz, B.GRAVEL); if ((Math.abs(dx) === 3 || Math.abs(dz) === 3) && !(dz === -3 && Math.abs(dx) <= 1)) set(kx + dx, vy, kz + dz, B.FENCE); } // a rail fence with a gap toward the camp
-    c.corral = { x: kx, z: kz };
-    // the horse paddock, west: grass inside a ring of posts, where the camp keeps its Windmanes
-    const qx = vx - 9, qz = vz + 4;
-    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { set(qx + dx, vy - 1, qz + dz, B.GRASS); if ((Math.abs(dx) === 3 || Math.abs(dz) === 3) && !(dx === 3 && Math.abs(dz) <= 1)) set(qx + dx, vy, qz + dz, B.FENCE); }
-    c.paddock = { x: qx, z: qz };
+    pens(c);
   }
+  /* v351: the ground was cleared seven blocks up and no higher, so in woodland every tree that had stood on it was left as a crown on a stump of trunk hanging over the tents. A tree whose trunk stood on the camp's ground comes down whole: its trunk, and the leaves round its top. Trees that stand outside and lean over are left alone */
+  function crowns(c) { const vx = c.x, vz = c.z, vy = c.y, top0 = Math.min(WH - 2, vy + 44), cut = []; let n = 0;
+    for (let dx = -19; dx <= 19; dx++) for (let dz = -19; dz <= 19; dz++) { let top = -1; for (let y = vy + 6; y <= top0; y++) if (isTrunk(world.getBlock(vx + dx, y, vz + dz))) { world.setBlock(vx + dx, y, vz + dz, B.AIR); top = y; n++; } if (top >= 0) cut.push([vx + dx, vz + dz, top]); }
+    if (!cut.length) return 0;
+    /* its leaves go with it, but not a neighbour's: a leaf with a standing trunk within three blocks of it belongs to that tree (taking every leaf near a felled trunk left the trees at the camp's edge as bare poles) */
+    const seen = new Set(), mine = (x, y, z) => { for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { if (a * a + b * b > 10) continue; for (let q = y - 7; q <= y + 2; q++) if (isTrunk(world.getBlock(x + a, q, z + b))) return false; } return true; };
+    for (const [tx, tz, top] of cut) for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) { if (a * a + b * b > 40) continue; const x = tx + a, z = tz + b; for (let y = vy + 2; y <= Math.min(WH - 1, top + 7); y++) { if (!isLeaf(world.getBlock(x, y, z))) continue; const k = x + ',' + y + ',' + z; if (seen.has(k)) continue; seen.add(k); if (mine(x, y, z)) { world.setBlock(x, y, z, B.AIR); n++; } } }
+    return n; }
   function warriorSpecies(i, seedN) {
     const r = U.rng(U.combine(0x4A7, i, seedN));
     const skin = r.pick(['#c68642', '#8d5524', '#a0683a', '#6b4a2b']);
@@ -96,8 +122,9 @@ const Camps = (() => {
     c.warriors = [];
     for (let i = 0; i < 12; i++) {
       const sp = warriorSpecies(i, c.seedN); const m = KIN.model(sp, 2); KIN.decorate(m, 'warrior');
-      const t = c['tent' + (i % 10)]; const a = i / 12 * Math.PI * 2; const r0 = 10 + (i % 4) * 3;
+      const t = c['tent' + (i % 10)]; const a = i / 12 * Math.PI * 2; const r0 = [10, 17.5, 16, 19][i % 4]; /* v351: the second ring was 13 across, which is where the ten tipis stand: its three men spent a third of their round on top of the tents. It walks outside them now */
       const w = { i, role: 'warrior', name: 'Indian warrior', x: c.x + Math.cos(a) * r0, z: c.z + Math.sin(a) * r0, y: c.y, yaw: 0, model: m, mesh: R.entityMesh('warrior:' + (i % 4), (mb) => KIN.buildMesh(mb, m)), route: { r: r0, phase: a, period: 26 + i * 3 }, tent: t, alert: 0, hitCd: 0, sleeping: false, bob: Math.random() * 6, state: 'patrol' };
+      { const T = routeAt(c, w, performance.now() / 1000, isNight()); let ang = Math.atan2(T[1] - c.z, T[0] - c.x); for (let k = 0; k < 24; k++) { const x = c.x + Math.cos(ang) * r0, z = c.z + Math.sin(ang) * r0; w.x = x; w.z = z; if (!penned(c, x, z) && room({ x, y: c.y, z }, x, z, c) != null && !(typeof Solids !== 'undefined' && Solids.at && Solids.at(world, x, c.y, z, 0.28, 1.6, 0.3))) break; ang += 0.262; } } /* he starts where his round has got to by the clock, or the next clear ground along it: never inside the corral, and with no walk across the camp to catch his place up */
       w.y = standY(w.x, c.y, w.z) ?? c.y; w.rider = i < 4; if (w.rider) { w.name = 'Indian rider'; w.scale = 1.35; }
       c.warriors.push(w);
     }
@@ -151,7 +178,12 @@ const Camps = (() => {
     if (!near || nd > 90) { active = null; return; }
     frame(near, p.x, p.z);
     const st = poi(near.id);
-    if (!st.stamped) { world.ensureAround(Math.floor(near.x / CH), Math.floor(near.z / CH), 2, 999); stamp(near); st.stamped = true; G.meshPass(99); UI.toast(`A ${near.name}. Spears on the totems. They do not take visitors.`, 'bad'); }
+    if (!st.stamped) { world.ensureAround(Math.floor(near.x / CH), Math.floor(near.z / CH), 2, 999); stamp(near); crowns(near); st.crown1 = true; st.lay = 2; st.stamped = true; G.meshPass(99); UI.toast(`A ${near.name}. Spears on the totems. They do not take visitors.`, 'bad'); }
+    else { if (!st.crown1) { st.crown1 = true; world.ensureAround(Math.floor(near.x / CH), Math.floor(near.z / CH), 2, 999); if (crowns(near)) G.meshPass(99); } /* camps cleared before v351 get their hanging trees taken down, once */
+      if ((st.lay || 1) < 2) { /* built before v351: laid again the first time he is near and not in it (nothing is moved under his feet, or while one of its horses is out with him) */
+        if (nd > 45 && !lent) { world.ensureAround(Math.floor(near.x / CH), Math.floor(near.z / CH), 2, 999); relay(near); st.lay = 2; near.warriors = []; near.strider = null; near.horses = null; near._g = null; G.meshPass(99); }
+        else if (!near.corral || !near.oldPens) plot(near, true); }
+      else if (!near.corral || near.oldPens) plot(near); }
     if (!near.warriors.length) populate(near);
     if (near.armsChest && isNight() && st.armsDay !== (G.dayCount || 0)) { const ch = G.chestAt(near.armsChest.x, near.armsChest.y, near.armsChest.z, true); const add = stockArms(near, G.dayCount || 0); ch.items = ch.items || {}; for (const k in add) ch.items[k] = Math.max(ch.items[k] || 0, add[k]); ch.arms = true; st.armsDay = G.dayCount || 0; }
     if (near.chest && isNight() && st.refillDay !== (G.dayCount || 0)) { const ch = G.chestAt(near.chest.x, near.chest.y, near.chest.z, true); const r = U.rng(near.seedN ^ (G.dayCount || 0) * 977); ch.items = ch.items || {}; ch.items.gold = Math.max(ch.items.gold || 0, 5 + r.int(4)); if (r() < 0.4) ch.items.diamond = Math.max(ch.items.diamond || 0, 1); ch.treasure = true; st.refillDay = G.dayCount || 0; }
@@ -183,25 +215,25 @@ const Camps = (() => {
       w.sleeping = night && w.i >= 2 && c.alarm <= 0 && !c.scared;
       const dx = p.x - w.x, dz = p.z - w.z, d = Math.hypot(dx, dz);
       if (c.scared) { // run from you, out to the edge of their land
-        if (d < 30) { const sp = 4.6 * dt; move(w, w.x - dx / (d || 1) * sp, w.z - dz / (d || 1) * sp); w.yaw = Math.atan2(-dx, -dz); w.moving = true; } else w.moving = false;
+        if (d < 30) { const sp = 4.6 * dt; w.moving = step(w, c, w.x - dx / (d || 1) * 6, w.z - dz / (d || 1) * 6, sp, now); } else w.moving = false;
         w.alert = 0; continue;
       }
       if (c.alarm > 0 && !inBattle) { // the chase
         const far = dist2d(w.x, w.z, c.x, c.z) > 48 || d > 60;
         const psp = Math.hypot(p.vx, p.vz);
         if (w.rider && !far && d < 14 && w.hitCd <= 0) { w.hitCd = 1.6; const chance = psp > 16 ? 0 : psp > 12 ? 0.3 : psp > 7 ? 0.6 : 0.85; if (Math.random() < chance) { p.damage(2, 'spear'); p.hurtFlash = 0.5; UI.sfx('hit'); } else UI.sfx('miss'); }
-        if (!far && d > 1.4) { const sp = (w.rider ? (night ? 9 : 13.5) : 3.95) * dt; move(w, w.x + dx / d * sp, w.z + dz / d * sp); w.yaw = Math.atan2(dx, dz); w.moving = true; }
+        if (!far && d > 1.4) { const sp = (w.rider ? (night ? 9 : 13.5) : 3.95) * dt; w.moving = step(w, c, p.x, p.z, Math.min(sp, d - 1.3), now); if (!w.moving) w.yaw = Math.atan2(dx, dz); }
         else if (far) { c.alarm = Math.min(c.alarm, 2); }
         else w.moving = false;
         if (d < 1.7 && Math.abs(p.y - w.y) < 2.2 && w.hitCd <= 0) { w.hitCd = 1.15; p.damage(2, 'spear'); p.hurtFlash = 0.5; w.hitT = 0.3; UI.sfx('hit'); }
         continue;
       }
       // off alarm: patrol by day (and two of them by night), sleep in the tents otherwise
-      if (w.sleeping) { if (w.tent) { w.x += (w.tent.x + 0.5 - w.x) * 0.1; w.z += (w.tent.z + 0.5 - w.z) * 0.1; w.y = standY(w.x, w.y, w.z) ?? w.y; } w.moving = false; }
+      if (w.sleeping) { if (w.tent) { w.x += (w.tent.x + 0.5 - w.x) * 0.1; w.z += (w.tent.z + 0.5 - w.z) * 0.1; w.y = standY(w.x, w.y, w.z) ?? w.y; w.inBed = true; } w.moving = false; }
       else {
-        const t = (now / w.route.period + w.route.phase / (Math.PI * 2)) % 1; const a = t * Math.PI * 2; const sp = night ? 0.55 : 1;
-        const tx = c.x + Math.cos(a * sp) * w.route.r, tz = c.z + Math.sin(a * sp) * w.route.r;
-        const mdx = tx - w.x, mdz = tz - w.z; if (Math.hypot(mdx, mdz) > 0.05) { move(w, tx, tz); w.yaw = Math.atan2(mdx, mdz); w.moving = true; } else w.moving = false;
+        const [tx, tz] = routeAt(c, w, now, night), far = Math.hypot(tx - w.x, tz - w.z), vt = Math.PI * 2 * w.route.r / w.route.period * (night ? 0.55 : 1);
+        /* at the pace of his round; a little quicker when something has put him behind it, a run when he is well behind (he has just come out of his tent, or gone the long way round the corral) */
+        if (far > 0.05) w.moving = step(w, c, tx, tz, (far > 8 ? Math.max(vt * 2.2, 5) : far > 1 ? vt * 1.4 + 0.6 : vt * 1.05 + 0.1) * dt, now); else w.moving = false;
       }
       // detection: eyes by day, ears at night
       if (hidden || inBattle || cloak) { w.alert = Math.max(0, w.alert - dt); continue; }
@@ -216,7 +248,43 @@ const Camps = (() => {
     for (const h of c.horses || []) { if (h.out) continue; h.bob += dt; const dx = p.x - h.x, dz = p.z - h.z; if (Math.hypot(dx, dz) < 6) h.yaw = Math.atan2(dx, dz); else h.yaw += Math.sin(h.bob * 0.3 + h.i) * dt * 0.4; }
     if (c.strider) { c.strider.bob += dt; const dx = p.x - c.strider.x, dz = p.z - c.strider.z; if (Math.hypot(dx, dz) < 8) c.strider.yaw = Math.atan2(dx, dz); }
   }
-  function move(w, nx, nz) { const gy = standY(nx, w.y, nz); if (gy == null) return false; w.x = nx; w.z = nz; w.y += (gy - w.y) * 0.5; return true; }
+  /* v351 (Dude: "anything that's supposed to be a solid, you can't walk through it", and that goes for the camp's own people). They were moved by putting them at a point on a circle, whatever stood there:
+     measured over 70 s, 12% of the time one of them was on a tipi's wall, in a rail fence or on a chest, and the ring of radius 13 was up on the tents for a third of its round. Now they WALK:
+     a step at a time toward where their round has got to, round whatever is in the way, never a jump. The camp's furniture is neither ground nor air to them, nobody climbs more than one block, and what is drawn as a thing stops them as it stops him */
+  const FURN = new Set([B.HIDE, B.TIPI, B.LODGE, B.FENCE, B.TOTEM, B.CHEST, B.FIREPIT, B.CAMPFIRE, B.LOG].filter(b => b != null));
+  function walkY(x, y, z) { const bx = Math.floor(x), bz = Math.floor(z); for (const dy of [0, 1, -1, -2]) { const yy = Math.floor(y) + dy; const b0 = world.getBlock(bx, yy, bz), b1 = world.getBlock(bx, yy + 1, bz), below = world.getBlock(bx, yy - 1, bz); if (FURN.has(b0) || FURN.has(b1) || FURN.has(below)) return null; if ((b0 === B.AIR || (BLOCKS[b0].partial && !BLOCKS[b0].solid)) && (b1 === B.AIR || (BLOCKS[b1].partial && !BLOCKS[b1].solid)) && isSolid(below) && !isLeaf(below)) return yy; } return null; }
+  const penned = (c, x, z) => !!c && ((c.corral && Math.abs(x - c.corral.x - 0.5) < 3.5 && Math.abs(z - c.corral.z - 0.5) < 3.5) || (c.paddock && Math.abs(x - c.paddock.x - 0.5) < 3.5 && Math.abs(z - c.paddock.z - 0.5) < 3.5)); /* the corral and the paddock are for the animals. A man following his round went in at the gap and could not get out again until the round came back to him */
+  function room(w, x, z, c) { if (penned(c, x, z) && !penned(c, w.x, w.z)) return null; const g = walkY(x, w.y, z); if (g == null) return null; for (const [ox, oz] of [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) { const g2 = walkY(x + ox, w.y, z + oz); if (g2 == null || Math.abs(g2 - g) > 1.1) return null; } if (typeof Solids !== 'undefined' && Solids.bars && Solids.bars(world, w.x, w.y, w.z, x, g, z)) return null; return g; }
+  /* one step toward a place, no longer than st, by the straightest way that is clear. Which side he went round last is kept for a moment, so he does not dither at a corner */
+  function walk(w, tx, tz, st, now, c) { const dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz); if (d < 0.03) return false; const s = Math.min(d, st), h0 = Math.atan2(dx, dz), sd = (w.sideT || 0) > now ? w.side : (w.i % 2 ? 1 : -1);
+    for (const o of [0, sd * 0.7, sd * 1.4, -sd * 0.7, sd * 2.1, -sd * 1.4, -sd * 2.1]) { const h = h0 + o, nx = w.x + Math.sin(h) * s, nz = w.z + Math.cos(h) * s, g = room(w, nx, nz, c); if (g == null) continue; w.x = nx; w.z = nz; w.y += (g - w.y) * 0.5; w.yaw += Math.atan2(Math.sin(h - w.yaw), Math.cos(h - w.yaw)) * 0.3; /* he turns into his step, he does not snap round at every block */ if (o) { w.side = Math.sign(o); w.sideT = now + 1.2; } return true; }
+    return false; }
+  /* out of whatever he is in. A man wakes inside his tipi: he goes out by its door, which faces the fire. Anywhere else (an old state, a fence put up round him) he makes for the middle of the camp. This is the one walk that asks nothing of what is in the way */
+  const doorOut = (c, t) => [t.x + 0.5 + Math.sign(c.x - t.x) * 2, t.z + 0.5 + Math.sign(c.z - t.z) * 2]; /* the middle of the block beyond the doorway: a place he can stand with room all round */
+  function plain(w, tx, tz, st) { const dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz); if (d < 0.03) return false; const s = Math.min(d, st); w.x += dx / d * s; w.z += dz / d * s; const g = standY(w.x, w.y, w.z); if (g != null && Math.abs(g - w.y) < 1.3) w.y += (g - w.y) * 0.5; w.yaw = Math.atan2(dx, dz); return true; }
+  function step(w, c, tx, tz, st, now) { if (w.inBed) { /* getting up: out by the door before anything else */ if (!w.tent) w.inBed = false; else { const e = doorOut(c, w.tent); if (Math.hypot(e[0] - w.x, e[1] - w.z) < 0.25) w.inBed = false; else return plain(w, e[0], e[1], Math.max(st, 0.05)); } }
+    if (walkY(w.x, w.y, w.z) == null) { const inTent = w.tent && Math.max(Math.abs(w.x - w.tent.x - 0.5), Math.abs(w.z - w.tent.z - 0.5)) < 2.2, e = inTent ? doorOut(c, w.tent) : [c.x + 0.5, c.z + 0.5]; return plain(w, e[0], e[1], Math.max(st, 0.03)); } return follow(w, c, tx, tz, st, now); }
+  /* THE WAY ROUND. Feeling along a fence one step at a time wedged him in its corners. The camp stands on a levelled plate, so its ground is kept as a small map (one flag a block, made again every few seconds:
+     the tents do not move, but he digs and builds, and what is drawn as a thing comes into the book as its chunk is drawn), and when the straight line to where he is going is not clear he takes the shortest way over the map,
+     from the middle of one block to the middle of the next. Off the plate there is no furniture and he feels his way as before */
+  const GR = 20, GW = GR * 2 + 1, NB = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1], QX = new Int16Array(GW * GW), PREV = new Int16Array(GW * GW);
+  function grid(c, now) { if (c._g && now - c._gT < 6) return c._g; const g = c._g || (c._g = new Uint8Array(GW * GW)); c._gT = now; const bx = Math.floor(c.x) - GR, bz = Math.floor(c.z) - GR;
+    for (let i = 0; i < GW; i++) for (let j = 0; j < GW; j++) { const x = bx + i + 0.5, z = bz + j + 0.5, y = walkY(x, c.y, z); g[i * GW + j] = (y != null && !(typeof Solids !== 'undefined' && Solids.at && Solids.at(world, x, y, z, 0.28, 1.6, 0.3))) ? (penned(c, x, z) ? 2 : 1) : 0; } return g; } /* 2: open ground inside a pen, which only somebody already in the pen may cross (to get out by its gap) */
+  function pathTo(c, w, tx, tz, now) { const g = grid(c, now), bx = Math.floor(c.x) - GR, bz = Math.floor(c.z) - GR, si = Math.floor(w.x) - bx, sj = Math.floor(w.z) - bz; if (si < 0 || sj < 0 || si >= GW || sj >= GW) return null;
+    PREV.fill(-1); const s0 = si * GW + sj, ti = tx - bx - 0.5, tj = tz - bz - 0.5, pen = penned(c, w.x, w.z), ok = (v) => v === 1 || (pen && v === 2); let head = 0, tail = 0, best = s0, bd = Infinity; QX[tail++] = s0; PREV[s0] = s0;
+    while (head < tail) { const k = QX[head++], i = (k / GW) | 0, j = k % GW, d = (i - ti) * (i - ti) + (j - tj) * (j - tj) + (g[k] === 2 ? 400 : 0) /* out of the pen first, whatever is nearest */; if (d < bd) { bd = d; best = k; if (d < 0.3) break; }
+      for (let q = 0; q < 8; q++) { const di = NB[q * 2], dj = NB[q * 2 + 1], ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= GW || nj >= GW) continue; const nk = ni * GW + nj; if (PREV[nk] >= 0 || !ok(g[nk])) continue; if (di && dj && (!ok(g[ni * GW + j]) || !ok(g[i * GW + nj]))) continue; /* no cutting a corner between two things */ PREV[nk] = k; QX[tail++] = nk; } }
+    const out = []; for (let k = best; k !== s0; k = PREV[k]) out.push([bx + ((k / GW) | 0) + 0.5, bz + (k % GW) + 0.5]); out.reverse(); return out; }
+  function clearLine(w, c, tx, tz, d, now) { if ((w.lineT || 0) > now && Math.hypot(tx - w.lgx, tz - w.lgz) < 0.6) return w.lineOK; let ok = true; const n = Math.min(12, Math.ceil(Math.min(d, 7) / 0.6)); for (let k = 1; k <= n && ok; k++) { const f = Math.min(1, k * 0.6 / d); if (room(w, w.x + (tx - w.x) * f, w.z + (tz - w.z) * f, c) == null) ok = false; } if (ok && d > 7) ok = false; /* too far to see the whole of it: by the map */ w.lineT = now + 0.12; w.lgx = tx; w.lgz = tz; w.lineOK = ok; return ok; }
+  function follow(w, c, tx, tz, st, now) { const d = Math.hypot(tx - w.x, tz - w.z); if (d < 0.03) return false;
+    if (clearLine(w, c, tx, tz, d, now)) { w.path = null; return walk(w, tx, tz, st, now, c); }
+    if (!w.path || now > (w.pathT || 0) || Math.hypot(tx - w.pgx, tz - w.pgz) > 2.5) { w.path = pathTo(c, w, tx, tz, now); w.pathT = now + 1.2; w.pgx = tx; w.pgz = tz; }
+    if (!w.path) return walk(w, tx, tz, st, now, c); /* off the plate */
+    while (w.path.length && Math.hypot(w.path[0][0] - w.x, w.path[0][1] - w.z) < 0.3) w.path.shift();
+    if (!w.path.length) return false; /* as near as the ground lets him get: he waits there */
+    return walk(w, w.path[0][0], w.path[0][1], st, now, c); }
+  /* where his round has got to, by the clock */
+  function routeAt(c, w, now, night) { const t = (now / w.route.period + w.route.phase / (Math.PI * 2)) % 1, a = t * Math.PI * 2 * (night ? 0.55 : 1); return [c.x + Math.cos(a) * w.route.r, c.z + Math.sin(a) * w.route.r]; }
   function entities() {
     if (!active) return [];
     const out = [];

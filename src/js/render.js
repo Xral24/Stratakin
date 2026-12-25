@@ -2071,7 +2071,8 @@ const R = (() => {
           continue;
         }
         if (id === B.BASIN || id === B.HIDE) continue; // drawn by its fountain or tipi
-        if (id === B.TIPI || id === B.LODGE) { // a tipi: a cone of painted hide round a ring of poles that cross above the smoke hole, the door flap toward the fire
+        const chestTent = id === B.CHEST && ((get(lx + 1, y, lz) === B.HIDE ? 1 : 0) + (get(lx - 1, y, lz) === B.HIDE ? 1 : 0) + (get(lx, y, lz + 1) === B.HIDE ? 1 : 0) + (get(lx, y, lz - 1) === B.HIDE ? 1 : 0)) >= 3; /* v351: the cloth tent and the weapon tent. Their chest stands where the block that draws a tipi would be, so no tent was drawn: a chest in the open inside walls nobody could see. A chest ringed by hide is the middle of a tipi, and is drawn as one, with the chest inside */
+        if (id === B.TIPI || id === B.LODGE || chestTent) { // a tipi: a cone of painted hide round a ring of poles that cross above the smoke hole, the door flap toward the fire
           const big = id === B.LODGE; const sk = skyAt(lx, y + 2, lz); const cx = lx + 0.5, cz = lz + 0.5; const R0 = big ? 2.55 : 1.62, Hh = big ? 5.2 : 3.7;
           let door = null; const ringR = big ? 2 : 1; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) if (get(lx + a * ringR, y, lz + b * ringR) !== B.HIDE) { door = Math.atan2(b, a); break; } if (door == null) door = 0.4;
           const h0 = U.hash3(wx, y, wz, 170), h1 = U.hash3(wx, y, wz, 171); const hide = [0.88, 0.74, 0.52], paint = [[0.72, 0.2, 0.16], [0.16, 0.14, 0.12], [0.2, 0.36, 0.62], [0.9, 0.78, 0.3]][Math.floor(h0 * 4)], paint2 = h1 < 0.5 ? [0.16, 0.14, 0.12] : [0.72, 0.2, 0.16];
@@ -2086,7 +2087,10 @@ const R = (() => {
             op.tube([[bx, y - 0.1, bz], [tx, y + Hh + 0.9 + U.hash3(k, wx, wz, 4) * 0.35, tz]], [0.05, 0.035], [0.46, 0.34, 0.2], { sky: sk, segs: 4, cap0: 'none', cap1: 'round' }); }
           { const a = door + Math.PI; const fx = Math.cos(a), fz = Math.sin(a); const ax = cx + fx * 0.2, az = cz + fz * 0.2; // the smoke flaps, two ears at the top, turned from the door
             for (const sgn of [-1, 1]) op.plate([[ax - fz * sgn * 0.1, y + Hh - 0.1, az + fx * sgn * 0.1], [ax - fz * sgn * 0.75 + fx * 0.2, y + Hh + 0.55, az + fx * sgn * 0.75 + fz * 0.2], [ax - fz * sgn * 0.35 + fx * 0.3, y + Hh - 0.45, az + fx * sgn * 0.35 + fz * 0.3]], 0.02, hide, { sky: sk, edge: [0.6, 0.48, 0.32] }); }
-          continue;
+          if (chestTent) { /* something is kept in this one: two spears crossed over its doorway, a red tuft under each head. Without it the cloth tent and the weapon tent were two tipis among ten */
+            for (const sgn of [-1, 1]) { const a0 = door + sgn * 0.55, a1 = door - sgn * 0.3, b0 = [cx + Math.cos(a0) * (R0 + 0.14), y - 0.05, cz + Math.sin(a0) * (R0 + 0.14)], b1 = [cx + Math.cos(a1) * 0.95, y + 2.45, cz + Math.sin(a1) * 0.95], ux = b1[0] - b0[0], uy = b1[1] - b0[1], uz = b1[2] - b0[2], ul = Math.hypot(ux, uy, uz) || 1, tip = [b1[0] + ux / ul * 0.42, b1[1] + uy / ul * 0.42, b1[2] + uz / ul * 0.42];
+              op.tube([b0, b1], [0.045, 0.04], [0.46, 0.34, 0.2], { sky: sk, segs: 5, cap0: 'flat', cap1: 'none' }); op.tube([b1, [(b1[0] + tip[0]) / 2, (b1[1] + tip[1]) / 2, (b1[2] + tip[2]) / 2], tip], [0.05, 0.085, 0.006], [0.74, 0.75, 0.8], { sky: sk, segs: 4, cap0: 'flat', cap1: 'none' }); op.ball(b1[0] - ux / ul * 0.12, b1[1] - uy / ul * 0.12, b1[2] - uz / ul * 0.12, 0.1, [0.78, 0.2, 0.16], { sky: sk, n: 2 }); } }
+          if (!chestTent) continue;
         }
         if (id === B.TRACK) { // the railway out in the country: it lies on the land and runs through this column as a curve, from the neighbour it came from to the one it goes on to
           const isT = (b) => b === B.TRACK || b === B.RAIL, nb = [];

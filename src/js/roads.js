@@ -103,7 +103,9 @@ const Roads = (() => {
     /* he keeps to the worn ground: of the ways roughly ahead, the most trodden */
     let bh = n.hd, bw = -1; for (const o of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1]) { const h = n.hd + o, wv = wear(n.x + Math.sin(h) * 3, n.z + Math.cos(h) * 3) - Math.abs(o) * 0.08; if (wv > bw) { bw = wv; bh = h; } }
     if (bw < 0.05) { n.hd += Math.PI; n.stop = 2; return; } /* the track gave out: he turns back */
-    n.hd = bh; const sp = 1.7 * dt, nx = n.x + Math.sin(bh) * sp, nz = n.z + Math.cos(bh) * sp, y = gy(nx, nz, n.y); if (Math.abs(y - n.y) > 1.6) { n.hd += Math.PI; n.stop = 1; return; }
+    n.hd = bh; const sp = 1.7 * dt; let nx = n.x + Math.sin(bh) * sp, nz = n.z + Math.cos(bh) * sp, y = gy(nx, nz, n.y); if (Math.abs(y - n.y) > 1.6) { n.hd += Math.PI; n.stop = 1; return; }
+    if (typeof Solids !== 'undefined' && Solids.bars && Solids.bars(G.world, n.x, n.y, n.z, nx, y, nz)) { /* v351: something drawn stands on the track (a mast's foot, a stall, a wall of a hut). He steps round it if there is a clear step to either side, and turns back if there is not */ let ok = false;
+      const sd = n.side || (n.side = 1); for (const o of [0.9 * sd, 1.65 * sd, 2.3 * sd, -0.9 * sd, -1.65 * sd, -2.3 * sd]) { const sx = n.x + Math.sin(bh + o) * sp, sz = n.z + Math.cos(bh + o) * sp, sy = gy(sx, sz, n.y); if (Math.abs(sy - n.y) > 1.6 || Solids.bars(G.world, n.x, n.y, n.z, sx, sy, sz)) continue; nx = sx; nz = sz; y = sy; ok = true; if (Math.sign(o) !== sd) n.side = -sd; break; } if (!ok) { n.hd += Math.PI; n.stop = 1; return; } }
     n.x = nx; n.z = nz; n.y += (y - n.y) * Math.min(1, dt * 10); n.yaw = bh; n.moving = true; }
   /* the hold-up. Now and then, a mile short of the station, men in black neckerchiefs flag the train down. In their own neckerchief you are waved through. Otherwise it is their Kin against yours: win and they run, leaving a purse and maybe a neckerchief; lose and they go through your pockets. Either way the train gets in */
   let hold = null;
