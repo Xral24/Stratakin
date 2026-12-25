@@ -2127,5 +2127,5 @@ The last thing on the "what is drawn stops you" list: the Stormspire fort was th
 - Checked on the built file: t-camp (rounds, chase, dawn), t-campload, t-campold, t-bars, t-link.
 - Stills: docs/trial/war_camp_v351.jpg.
 - NOT CHECKED: opening a chest inside its tent by hand (same blocks and door as the lodge's hoard, which is opened that way); the Duststrider taken or a horse borrowed after the re-lay; the scared run (Tyrannorex) and the cloak; a camp at night with him in it; keeps, the Garrison and the Pit fought through with the fighters' new step; a phone.
-- SEEN AND NOT TOUCHED: at dusk the sleepers still vanish where they stand. Whether anything else is remembered only by the session that built it (hermits, sea villages, keeps) has not been looked for.
+- SEEN AND NOT TOUCHED: at dusk the sleepers still vanish where they stand. Whether anything else is remembered only by the session that built it: the hermits' caves and the wanderers' camps were read and are not (their stamps write nothing on the site that is used later); sea villages, keeps, the Howlers' and the Rustcoats' camps were not looked at.
 
