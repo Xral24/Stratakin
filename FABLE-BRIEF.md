@@ -388,3 +388,27 @@ After a catch the cartridge screen has two buttons: Discard it (left, asks once 
 - Under the rule, two things that hold everywhere: a Kin never steps off a drop of more than seven (with no place at his side it walks behind him), and a Kin set down beside him twice in six seconds goes back quietly until there is room. No walker should ever be put back and left to walk off again: if it had to be put back twice, it stops.
 - It means the Kin waits on its cartridge inside most houses (three places in four under a roof in the first village are under five across) and comes out in the street. That is the rule as he gave it. If he wants houses left out, that is one line.
 - Said once on a card, three times in a line, then only the puff.
+
+## The three dress for the world they are on (Dude, 25 Dec 2026)
+"Maybe so on each planet they get their own clothes. So Earth is done, but then on the Moon they get their own kind of clothing." Then: "draw the moon outfits and the halo outfits for the three."
+- Keychain, Stonewall and Bigmouth keep their bodies, faces and crowns everywhere. Their CLOTHES are the place's. Each one's builder in kin.js cuts them from `sp.wear` ('earth', 'moon', 'halo'); `buildBoss` (village.js) sets it from the world. A kit put on over the Earth clothes is not an outfit.
+- Keychain: black coat and cape (Earth), a rented white pressure coat with seams of light (Moon), a tan duster, red scarf and hat brim (Halo). Stonewall wears a wall of what the place builds with: brick, lit selenite glass in white hull, riveted scrap with bone spikes and two pennants. Bigmouth is always the cook: apron and wooden spoon, quilted bib with a headset and a ladle of moonglow, leather butcher's apron with tusks and a ladle of coals.
+- The Moon's clothes carry light (seams, panes, lamps, bulbs); nothing on them is Earth's. Halo's are leather, rust, bone and rag.
+- Cut from this work: flat cloth is a `plate`, never a squashed blob. A panel on a leaning face is laid up the face. Nothing goes across Bigmouth's mouth.
+- To look at them: `t-outfit.js` renders any of the nine in plain light (`Village._tyrModel(name, world)`), `outcard.py` makes the card; `t-tyrlook.js` photographs them in a town (`ROW=1` for a group portrait).
+
+## The Moon's Glide floats (Dude, 25 Dec 2026)
+"Make sure it levitates, like, at least a block above ground or something, or half a block. To show that it's, like, very different."
+- Parked she hangs most of a block clear of her beam with rings of light under her; she settles to the platform only while he steps in; under way she rides higher still. Whatever is added to the Glide later floats with her.
+
+## The glider stays shut at the water (Dude, 25 Dec 2026)
+"It shouldn't open underwater. You just do a double jump and you got the glider."
+- A jump while swimming is not the second jump. Neither glider nor wings open while he is just out of the water with water (or brine, or lava) under him.
+
+## Agreed 25 Dec, not built yet: the rides and their quests on the Moon and Halo
+- Halo's equivalent of the train is a GIANT SANDWORM. She hauls the Rig (the Rig Yard, the Howlers boarding it and Rig-friend all stay).
+- A station on the Moon or Halo is not mended with iron and planks like Earth's, and it is not the bandits again. Each has a quest of its own that uses what he already carries.
+- MOON, "tune the beam": mirrors round the town; he shoots each with the ray gun (the Moon's bow), every hit turns it a nudge, about fifteen shots in all, until the beam lands on the dock. Then the Glide lifts and comes in. Dude: "each hit moves it a nudge ... that way we're tying into what you actually have the equipment to doing."
+- HALO, "call the worm": a great drum at the yard, the call beaten in time, the worm comes up out on the sand, he rides her in. Dude, after weighing one big worm for everybody: "You're probably right. For Halo, yeah."
+- Both are unlocks: an occasion and a film each.
+

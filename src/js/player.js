@@ -331,6 +331,10 @@ class Player {
     this.inBrine = this.blockInBody(B.BRINE);
     this.underwater = eye === B.WATER || eye === B.BRINE;
     const inFluid = this.inWater || this.inLava;
+    /* v352 (Dude, 25 Dec: "the glider ... shouldn't open underwater ... you just do a double jump and you got the glider"). It never opened under the water, but swimming at the top with jump held he bobs a hand's breadth clear
+       and falls back, and each time the wing flicked open: three times in ten seconds, all of them at the water. A wing (or the Halo wings) opens only when he has been out of the water the best part of a second, or has three clear blocks under him */
+    this.wetT = inFluid ? 0 : (this.wetT == null ? 9 : this.wetT + dt);
+    const dryAir = () => { if (this.wetT > 0.9) return true; const bx = Math.floor(this.x), bz = Math.floor(this.z), y0 = Math.floor(this.y - 0.05); for (let k = 0; k <= 3; k++) { const b = this.world.getBlock(bx, y0 - k, bz); if (b === B.WATER || b === B.BRINE || b === B.LAVA) return false; if (isSolid(b)) return true; } return true; };
     // movement intent
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     const fwd = [-sy, -cy], right = [cy, -sy];
@@ -352,7 +356,7 @@ class Player {
     // Halo Wings: a jump in the air opens them, and then you fly like a bird mount
     // about a minute of flight, then they need to rest: they recharge on the ground, twice as fast as they drain
     if (this.wingE == null) this.wingE = 60;
-    if (this.has('wings') && !inFluid && !this.onGround && !mountShape && input.jumpPressed && !this.wingsOn && this.vy < 2) { if (this.wingE > 3) this.wingsOn = true; else if (typeof UI !== 'undefined') UI.toast('Your wings are spent. Land and let them rest.'); }
+    if (this.has('wings') && !inFluid && !this.onGround && !mountShape && input.jumpPressed && !this.wingsOn && this.vy < 2 && dryAir()) { if (this.wingE > 3) this.wingsOn = true; else if (typeof UI !== 'undefined') UI.toast('Your wings are spent. Land and let them rest.'); }
     if (this.wingsOn) { this.wingE -= dt; if (this.wingE <= 10 && this.wingE + dt > 10 && typeof UI !== 'undefined') UI.toast('Ten seconds of wing left. Find somewhere to land.', 'bad'); if (this.wingE <= 0) { this.wingE = 0; this.wingsOn = false; if (typeof UI !== 'undefined') UI.toast('Your wings fold. You drop.', 'bad'); } }
     else if (this.onGround) this.wingE = Math.min(60, this.wingE + dt * 2);
     if (this.onGround || inFluid || mountShape) this.wingsOn = false;
@@ -363,7 +367,7 @@ class Player {
       this.vy += (ty - this.vy) * Math.min(1, 6 * dt);
       const accel = 8; this.vx += (mx * speed - this.vx) * Math.min(1, accel * dt); this.vz += (mz * speed - this.vz) * Math.min(1, accel * dt);
     }
-    else if (!inFluid && !this.onGround && (this.vy < -1 || wasGliding) && (input.jump || mountShape === 'air') && (this.has('glider') || mountShape === 'air')) {
+    else if (!inFluid && !this.onGround && (wasGliding || (this.vy < -1 && (mountShape === 'air' || dryAir()))) && (input.jump || mountShape === 'air') && (this.has('glider') || mountShape === 'air')) {
       // the glider: the stick steers left and right, forward dives for speed, back brakes and flares; the wind carries you
       this.gliding = true; this.fallStart = null;
       const gm = mountShape === 'air' ? 1 : this.gearMul('glider');
