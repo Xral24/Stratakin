@@ -2288,3 +2288,53 @@ Checked on the built file:
 - Not checked: a real phone, and how it feels to aim by thumb at a glass four blocks up; the bow on the Moon by a real drawn shot (only the landing was driven); a townsman standing in the line of fire (a tap on him talks to him, as with any tap); a dock in a founded town; the sounds by ear.
 
 Tests: t-mirrors.js (MODE= | mirrors | last), t-mirnat.js, t-mirscan.js (N), t-mirsave.js, t-mirrorlook.js (SHOTS=dark,lamp,dish,half,aim,lit,top), t-docktop.js.
+
+## v357 (25 Dec 2026, late night, Fable): the Tangle is a climb of things that move
+
+Asked (20:07): "a bit like Harry Potter, where they've got the moving stairs ... the bridges should like move, so you could like timey jump and everything to get there." (20:09): "Make it like maybe 4 times bigger ... you go a bit higher ... it goes up. But then you gotta maybe glide from one to the next one sometimes ... You got some moving platforms ... it should be all moving bridges, and then like the last one, little island thing, like Cloud Island, where the things stop moving ... You just have to glide, but that's where you need to be at a higher position, because you glide down a bit ... then you can walk up, and then it's the last bit to above the cloud ... make sure that it's possible."
+
+What it is (new file `src/js/tangle.js`, `const Tangle`; the old chain of scraps and bridges is gone from `sky.js`):
+- From the deck in the crown ONE fixed gangway (the old first bridge, still a rope span) goes out to the first landing. From there the way goes once round the tree, 26 blocks out from the trunk, climbing 24. Eleven landings that hold still (a round plank deck on a bed of cloud) and two dead-end ones. Between each pair of landings something that moves, eleven movers in all:
+  - a SWING bridge, hinged on its landing with a kingpost and stays, that swings between the next landing and a dead end (6 s at rest, 4 s in the swing). The second one stops short of both: a jump of 1.3 to the landing, 1.7 to the dead end;
+  - a FERRY, a raft on a puff of cloud that crosses a gap and climbs 3 or 4 as it goes (3.5 s docked at each end);
+  - a LIFT, the same raft under a cloud balloon on four ropes: 7 and 8 straight up;
+  - two BOBBING rafts in a row, rising and falling 0.9 out of step with each other on a 5 s beat, 1.1 apart: jump when the next one comes level;
+  - a GLIDE, twice: no bridge, down and across. The first is 7 down and 10 across to a big landing. The LAST is from the highest landing (24 above the deck) down to CLOUD ISLAND.
+- Cloud Island is real cloud (blocks), 18 across, hanging over the Skyroot's own crown, 15 above the deck. Nothing on it moves. From it a stair of cloud three wide climbs 7 to the top, a smaller cloud above the wild cloud, where the chest, the lamp, the flowers and whatever nests at the end of the Tangle are, as before.
+- Order of the legs: swing, ferry, rafts, lift, glide, swing with a jump, ferry, lift, rafts, ferry, the long glide, the stair. About two and a half minutes for somebody who does not hang about.
+- The dead ends have something on them: four Sky feathers on the first, three Sky Cartridges on the second, once each.
+- Told once each, where it applies: at the first landing (and, with no glider, that he will need one); at the first rafts; at the first glide (with no glider: that Old Wren has one); at the highest landing.
+- Try-it buttons on Earth: the first landing, under the first lift, at the first glide, the highest landing, Cloud Island, the top. Each lends a glider if he has none and says so.
+- The quest log's Skyroot entry describes the new climb.
+
+How it stands up:
+- Nothing that moves is blocks. Landings, rafts and bridges are a new kind of thing in the book of solid things, a PAD (`player.js`, `Solids.at`: a flat top at any height, a disc or a straight deck at any angle, 0.3 thick). One clock (`Tangle.clock`, seconds) places every mover (`poseOf`), so the climb is the same every time. The clock runs only while he is within 190 of the trunk and not in a fight, and is kept with the game (`stats.sky.tgT`): a raft is where it was when the game was saved.
+- Whoever stands on a mover is carried: turned with a swing bridge (and his look with it), moved and lifted with a raft. A rider on a raft going down is held to it. A still landing wins where a mover overlaps it. Anything that changes height does it clear of the landings and slides in level.
+- IN THE AIR OFF A MOVER HE KEEPS ITS WAY (found by test, fixed before it went out): a hop on a ferry in mid-crossing left the ferry to go on without him and dropped him off the back; one hop on a swing bridge in mid-swing dropped him 27 blocks. Now he is carried sideways with what he jumped from until he lands, opens the glider, or 1.5 s pass.
+- The wild cloud and the tree's own leaves are cut clear of every landing, every mover's whole path and both glides (`Tangle.blocks`, called from the tree's layout).
+- It is warm round the Skyroot (`Sky.warmAt`, asked by `player.coldHere`): the upper half of the climb is above the height where the cold starts, and a Skyroot standing in snow was cold from the first landing.
+- A walking Kin goes back on its cartridge on the landings and movers (the room rule finds no ground under a pad) and comes out again on Cloud Island.
+- On a Skyroot on high ground (its top can be as high as 86) the island and the top hang lower than the plan asks, so the top stays under the sky's ceiling (103), and the last glide is the steeper: 16 down for 14 across at the worst.
+
+Two faults in the game's own loop, found by the test that saves a game on a ferry in mid-crossing (he reopened falling 28 blocks):
+- A FRAME COULD RUN BACKWARDS. The first frame after a game opened was handed a time from before the opening finished, so everything ran once with about minus three seconds. On the ground nothing showed. On a raft it wound the Tangle's clock back and took the raft from under him. A frame is now never shorter than a thousandth of a second (`G.loop`), and the Tangle's own clock never goes back or lurches.
+- TWO LOOPS COULD RUN AT ONCE: `G.start` called a second time (a test reopening a save; a double tap on Continue would do it) left the first loop running beside the new one and every frame was played twice. There is one loop now (`_loopTok`).
+
+Old games:
+- The old Tangle is not generated any more; the new one is, in the same world, round the same tree. Whoever saved standing where an old bridge or scrap was is set on the nearest landing and told why (`Sky.footCheck`). The old chain ran out as far as 180 blocks and the new one is 30 out, so the first time an old game is opened he is set on the first landing however far out he was (`stats.sky.tg357`).
+- Cloud he dug before is still dug. If one of those holes is where Cloud Island or the top now is, there is a hole in it.
+
+Checked on the built file:
+- t-tgprobe: he can stand on all 13 landings; he rides each of the 11 movers through a whole cycle without his feet leaving it once.
+- t-tgrun (a test player with a glider, the game's own physics, the stick and the jump button, who knows only what a player can see): the whole course from the deck to the top, 10 of 10 hearts, in 142 to 169 s, on five worlds (look-3, look-8, dude-7, malta-1, sliema-2), with players who stand about for 0 to 2.4 s before each move and whose thumb is 0.15 to 0.45 s late, and with the clock started at different moments. Also with the Skyroot forced as tall as the rule allows (top at 86: the highest landing is then above the top of the world, the last glide 16 down) and at 80.
+- t-tghop: three hops on the spot on each ferry and lift in mid-crossing and each swing bridge in mid-swing: back on it every time (on the build from before the change: off at the first or second hop). Both dead ends reached, the cache given, and back to the bridge and on to the next landing, 10 hearts.
+- t-tgmisc: the six buttons each set him standing on the right thing and say their line; a fall from the tenth landing is glided back to the sixth (25 across, 6 s, unhurt); a game saved on a ferry in mid-crossing, on a landing, on the deck and on Cloud Island reopens with him where he was; saved in the air beside a landing he is set on it and told once; a fight stops the clock and it runs on after.
+- t-tgsave: the first frames after reopening: 0.001 s, then one tick per frame (it was -3.3 s, then two ticks per frame).
+- t-tgfar: an old-style save 120 out from the trunk in mid-air reopens on the first landing, told once; the same place a second time is left alone; an old-style save on the ground is not touched.
+- t-tgbuddy (the game running for real): his Kin walks on the deck, goes away once on the first landing and stays away on the ferry and the big landing, is out again within 3 s on Cloud Island and stands on it, and is with him at the top.
+- t-tgtris: the whole Tangle is 24 things to draw, 24,000 triangles.
+- t-climb, t-skybtn (the ladder, the deck, the gangway): unchanged. Because the loop was touched: t-mirrors MODE=last (Moon), t-trainsolid (Earth), t-shrikequest (Halo), unchanged.
+- Stills at 412x860 in docs/trial: tangle_whole_from_outside_v357, tangle_swing_bridge_v357, tangle_bobbing_rafts_v357, tangle_lift_v357, tangle_last_glide_to_cloud_island_v357, tangle_cloud_stair_v357, tangle_top_v357.
+- Not checked: a real phone, and what the timing feels like under a thumb (the test player's thumb is at most 0.45 s late and it never panics); his own world (no seed); a Kin that flies; a fight started while riding (only that the clock stops); a block a player has put in a mover's way; the first-person view on a swing bridge by eye; any sound (the movers make none yet).
+
+Tests: t-tgprobe.js, t-tgrun.js (SEED, CLOCK, LAZY, REACT, TALL, SWING), t-tghop.js, t-tgmisc.js, t-tgsave.js, t-tgfar.js, t-tgbuddy.js, t-tgtris.js, t-tglook.js (SHOTS=wide,wide2,above,deck,swing,ferry,rafts,lift,launch,isle,top), t-tgglide.js, t-phys.js (what a jump and a glide measure). t-tanglerun.js and t-footsave.js were for the old chain and no longer apply.

@@ -53,7 +53,7 @@ G.setupWorld = function (seed, presetId) {
   this.world.findSpawn();
   Wild.init(this.world, this.mobile);
   Weather.init(this.world.seed);
-  Village.init(this); if (typeof Episodes !== 'undefined') Episodes.init(this); if (typeof Lost !== 'undefined') Lost.init(this); if (typeof Unweave !== 'undefined') Unweave.init(this); if (typeof Loom !== 'undefined') Loom.init(this); if (typeof Rust !== 'undefined') Rust.init(this); if (typeof Scrap !== 'undefined') Scrap.init(this); if (typeof RookArc !== 'undefined') RookArc.init(this); if (typeof Home !== 'undefined') Home.init(this); if (typeof Yard !== 'undefined') Yard.init(this); if (typeof Fray !== 'undefined') Fray.init(this); if (typeof Challenge !== 'undefined') Challenge.init(this); if (typeof Patrol !== 'undefined') Patrol.init(this); if (typeof Favours !== 'undefined') Favours.init(this); Hazards.init(this); Campaign.init(this); Npcs.init(this); Camps.init(this); Mer.init(this); Lab.init(this); Avatar.init(this); Combat.init(this); Buddy.init(this); Cine.init(this); Wood.init(this); Roads.init(this); Arena.init(this); Garrison.init(this); if (typeof Masts !== 'undefined') Masts.init(this); if (typeof Portals !== 'undefined') Portals.init(this); First.init(this); Breath.init(this); Ruins.init(this); Harvest.init(this); Cast.init(this); Hub.init(this); Side.init(this); Fields.init(this); Felling.init(this); Relics.init(this); Gems.init(this); Keeps.init(this); Citadel.init(this); Farms.init(this); Sky.init(this);
+  Village.init(this); if (typeof Episodes !== 'undefined') Episodes.init(this); if (typeof Lost !== 'undefined') Lost.init(this); if (typeof Unweave !== 'undefined') Unweave.init(this); if (typeof Loom !== 'undefined') Loom.init(this); if (typeof Rust !== 'undefined') Rust.init(this); if (typeof Scrap !== 'undefined') Scrap.init(this); if (typeof RookArc !== 'undefined') RookArc.init(this); if (typeof Home !== 'undefined') Home.init(this); if (typeof Yard !== 'undefined') Yard.init(this); if (typeof Fray !== 'undefined') Fray.init(this); if (typeof Challenge !== 'undefined') Challenge.init(this); if (typeof Patrol !== 'undefined') Patrol.init(this); if (typeof Favours !== 'undefined') Favours.init(this); Hazards.init(this); Campaign.init(this); Npcs.init(this); Camps.init(this); Mer.init(this); Lab.init(this); Avatar.init(this); Combat.init(this); Buddy.init(this); Cine.init(this); Wood.init(this); Roads.init(this); Arena.init(this); Garrison.init(this); if (typeof Masts !== 'undefined') Masts.init(this); if (typeof Portals !== 'undefined') Portals.init(this); First.init(this); Breath.init(this); Ruins.init(this); Harvest.init(this); Cast.init(this); Hub.init(this); Side.init(this); Fields.init(this); Felling.init(this); Relics.init(this); Gems.init(this); Keeps.init(this); Citadel.init(this); Farms.init(this); Sky.init(this); if (typeof Tangle !== 'undefined') Tangle.init(this);
   Quests.init(this);
 };
 G.newWorld = function (seed, starterIdx, name) {
@@ -119,7 +119,8 @@ G.start = function () {
   this.running = true; this.lastT = performance.now();
   this.setPaused(false);
   this.updateMusic(false);
-  requestAnimationFrame((t) => this.loop(t));
+  /* v357: one loop and one only. start() opening a game a second time (a double tap on Continue; a test that reopens a save) used to leave the first loop running beside the new one, and every frame was then played twice */
+  const tok = this._loopTok = (this._loopTok || 0) + 1; requestAnimationFrame((t) => this.loop(t, tok));
 };
 G.newWorldFromMenu = function () { this.toGames(true); };
 G.deleteGame = function (id) { Saves.remove(id); };
@@ -343,6 +344,21 @@ G.designerJump = function (where) {
 };
 /* v345 (Dude, 24 Dec 2026: "Put me in a button as well so I can go to the sky route. Beginning, I want to explore that whole area"): the Skyroot, from wherever you are and whatever world you are on.
    It only moves you. You are set down at the beginning, on the ground at the foot of the great tree, in front of the ladder up its south face and looking at it. Wild Kin leave you be for a minute */
+/* v357: the Tangle's own try-it buttons. where: 'start' the first landing, 'lift' the landing under the first lift, 'glide' the landing the first glide leaves from, 'launch' the highest landing, 'isle' Cloud Island, 'top' the top.
+   Sets him down there on Earth, with a glider in his bag if he has none (and says so). Nothing else is changed */
+G.designerTangle = function (where) {
+  if (Battle.active || Taming.active) return; UI.closePanel(); if (typeof Cine !== 'undefined' && Cine.active()) Cine.stop(true);
+  if (typeof Sky === 'undefined' || typeof Tangle === 'undefined') { UI.toast('The Tangle is not in this build.', 'bad'); return; }
+  const go = () => { let k = null; try { k = Sky.sites().find(s => s.kind === 'tree'); } catch (e) { k = null; } if (!k) { UI.toast('This Earth has no Skyroot yet: leave the first village, then press again.', 'bad'); return; }
+    const p = this.player, w = this.world, P = Tangle.plan(k), leg = (kind, n) => P.legs.filter(l => l.kind === kind)[n || 0];
+    const s = where === 'lift' ? P.st[leg('lift').from] : where === 'glide' ? P.st[leg('glide').from] : where === 'launch' ? P.st[P.launch] : where === 'isle' ? P.isle : where === 'top' ? P.summit : P.st[0];
+    const to = where === 'lift' ? P.st[leg('lift').to] : where === 'glide' ? P.st[leg('glide').to] : where === 'launch' ? P.isle : where === 'isle' ? P.summit : where === 'top' ? P.isle : P.st[1];
+    p.mount = null; p.flying = false; p.gliding = false; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.frozen = false; this._wasFly = null; this.shipPark = null; w.ensureAround(Math.floor(s.x / CH), Math.floor(s.z / CH), 3, 9999);
+    const back = where === 'top' ? 2.5 : 0.6, d = Math.hypot(to.x - s.x, to.z - s.z) || 1; p.x = s.x - (to.x - s.x) / d * back; p.z = s.z - (to.z - s.z) / d * back; p.y = s.top + 0.05; p.yaw = Math.atan2(-(to.x - p.x), -(to.z - p.z)); p.pitch = where === 'launch' ? -0.3 : 0; p.hp = p.maxHp;
+    for (let i = 0; i < 4; i++) { try { Sky.update(0.3, p); } catch (e) {} } this.meshPass(99); this.repelUntil = Math.max(this.repelUntil || 0, performance.now() + 20000);
+    let lent = ''; if (!p.has('glider')) { p.add('glider', 1); lent = ' A glider is in your bag: you cannot finish the Tangle without one.'; if (UI.renderHotbar) UI.renderHotbar(); }
+    UI.toast((where === 'lift' ? 'The Tangle, under its first lift. Step on when it is down beside you; it slides in at the top.' : where === 'glide' ? 'The Tangle, at its first glide. The big landing below and ahead: run off the edge and hold ▲, and pull back before you touch.' : where === 'launch' ? 'The highest landing of the Tangle. Cloud Island is below you, over the crown: one long glide.' : where === 'isle' ? 'Cloud Island. The stair of cloud ahead of you goes to the top.' : where === 'top' ? 'The top of the Tangle, above the cloud.' : 'The first landing of the Tangle. Every bridge from here moves.') + lent, 'good'); };
+  if (this.worldId !== 'earth') { this.travel('earth'); const t0 = performance.now(), iv = setInterval(() => { if (this.worldId === 'earth' && this.running) { clearInterval(iv); setTimeout(go, 1200); } else if (performance.now() - t0 > 30000) clearInterval(iv); }, 300); } else go(); };
 G.designerSkyroot = function (why, say) {
   if (Battle.active || Taming.active) return; if (why !== 'moved') { UI.closePanel(); if (typeof Cine !== 'undefined' && Cine.active()) Cine.stop(true); }
   if (typeof Sky === 'undefined') { UI.toast('The Skyroot is not in this build.', 'bad'); return; }
@@ -973,10 +989,14 @@ G.streamChunks = function () {
 
 // ---------- loop ----------
 G.frame = 0;
-G.loop = function (t) {
-  if (!this.running) return;
-  requestAnimationFrame((tt) => this.loop(tt));
-  let dt = Math.min(0.05, (t - this.lastT) / 1000); this.lastT = t; this.frame++;
+G.loop = function (t, tok) {
+  if (!this.running || tok !== this._loopTok) return;
+  requestAnimationFrame((tt) => this.loop(tt, tok));
+  /* v357: A FRAME NEVER RUNS BACKWARDS. The time a browser hands a frame is the moment that frame was asked for, and after a long piece of work (a game opening, a world being built) that moment is in the past:
+     the first frame after G.start came in up to three seconds BEFORE the clock G.start had just set, so everything was run once with minus three seconds. On the ground nothing showed, because the ground caught it.
+     On a raft in the Tangle it wound the raft's clock back and took the raft from under him (found by the test that saves a game in mid-crossing). So a frame is never shorter than a thousandth of a second
+     (not nought: three places divide by it) and, as before, never longer than a twentieth. */
+  let dt = Math.max(0.001, Math.min(0.05, (t - this.lastT) / 1000)); this.lastT = t; this.frame++;
   if (this.slowT > 0) { this.slowT -= dt; dt *= 0.3; } // a knockout beat: the world holds its breath for a moment
   const w = this.world, p = this.player;
   let input = Controls.poll();

@@ -444,8 +444,34 @@ His brief (13:21): the mirror idea, tied to the equipment you carry: "hit it wit
 
 A bridge is a span: a straight line with a climb. Boards are drawn along it and blocks laid under every board. Wherever a span or a scrap meets cloud or leaves, the way is cut clear before the boards are laid, and a wild sky island in the way is cut through to the sky. "I shouldn't have to mine my way through the clouds to get there."
 
-## Agreed 25 Dec, not built yet: the Tangle as a moving climb
+## The Tangle is a climb of things that move (Dude, 25 Dec 2026, v357, built)
 
 His words (20:07, 20:09): "a bit like Harry Potter, where they've got the moving stairs ... the bridges should like move, so you could like timey jump and everything to get there." "Make it like maybe 4 times bigger" (an example of scale, not a number). "You go a bit higher ... it goes up. But then you gotta maybe glide from one to the next one sometimes." "You got some moving platforms." "It should be all moving bridges, and then like the last one, little island thing, like Cloud Island, where the things stop moving ... You just have to glide, but that's where you need to be at a higher position, because you glide down a bit." "Then you can walk up, and then it's the last bit to above the cloud." "Make sure that it's possible."
 
-Shape to build: a much longer chain from the crown, gaining height as it goes. Every bridge is a span that moves (swings between two clouds, or draws back and returns), so you time your step on and off. A few free platforms that travel. Some gaps with no bridge: glide. The last leg is a long glide DOWN from the highest moving piece to one big still cloud, then a walk up through the cloud to the top. Every jump and glide to be done by a test player before he gets it.
+Built: one fixed gangway from the crown, then once round the tree and 24 up over eleven still landings, with something that moves between each pair (swing bridges, ferries, lifts, pairs of bobbing rafts) and two glides. The last glide is down from the highest landing to Cloud Island, real cloud over the crown where nothing moves; a stair of cloud goes from it up to the top above the wild cloud. Two dead-end landings with a small cache each. `src/js/tangle.js`; PROGRESS v357 has the numbers.
+
+Rules that came out of building it, to keep:
+- "Make sure that it's possible" means a test player does the whole thing on the built game before he gets it, on several worlds, with a slow thumb, and on the tallest tree. Any change to a mover's timing or a gap is run through t-tgrun again.
+- Whoever stands on a thing that moves is carried by it, and whoever jumps from it keeps its way until he lands. A hop must never drop him off.
+- Nothing that moves is made of blocks: it is a pad in the book of solid things, placed by one clock that is kept with the game.
+- It is warm round the Skyroot. The cold is for mountains.
+- Not done yet, worth doing: sound for the movers (a creak for a swing bridge, a rope sound for a lift); a Kin that can ride with him.
+
+## Agreed 25 Dec, not built yet: the race yard on Halo
+
+His words (19:50): "I'm looking at the bird, that you put there. It looks awesome. It reminds me a bit of ostrich races. Wouldn't it be cool if there was a place where there's like an ostrich race? ... it's like always kind of a bit hard to stay on. Then you got to turn with it and everything. It's like for the entire duration that you do the actual race, like you still got to kind of fight to keep it, to stay on it. And to turn it as well around the corners ... And then you've got like the jump button and the like run button as well. And you've got like another 10 others that set on like ones like yours as well. And you gotta race them. And that could be something that you pay to participate ... you need to be able to win something cool as well ... something that you don't need to finish the game, or do the game, but it makes it cooler ... But now let's say you bet a kin every time. You gotta bet a kin, that's even better. Even the first one, you bet a kin to play."
+
+Shape told to him: the racers are a smaller strain bred from the Duneshrike, with saddles and number cloths. You and ten others. You fight to stay on for the whole race: it leans, the corners throw you, there is a jump button and a run button, and if you come off you are out. You stake a Kin to enter, every time, the first time too. A lost stake goes to the yard's pens and is won back by placing in a later race, or bought out. (Asked him whether he would rather a lost bet is simply lost: no answer yet.) The prizes are things to have, not things you need.
+
+## Agreed 25 Dec, not built yet: rare pieces you can only win once
+
+His words (19:52): "a bit like RuneScape ... cool weapons or armor ... just super rare, like you can only get them once by doing these things. You can't buy them ... you can sell them, but you can't buy them back or anything ... if you win 5 of these races, you know, without anybody saying that to you, like if you win 5, then you get this cool ostrich armor ... And it's just like a normal one, it just looks cool. I think we need a lot more of these types of things in the game ... Across the moon, Halo, and Earth." (20:02): "feel free to use Higgsfield to generate images for the cool things ... like if it's a sword or armor or whatever, then once they're done, you'd put them into code, just like we've done." (22:04): "you got to win 5 times, not in a row, but just 5 times ... they should each have like a unique feature when they're on a different planet. So as an example, if you win one on Earth, then some could have some cool effects on Halo and some on the moon ... the ones that you win on the moon, they do something maybe cool on Halo and Earth, and vice versa. I'm not necessarily saying all of them ... you discover it without noticing ... it could be for if you hit a kin with it or whatever, as well."
+
+The rules, as understood:
+- One of each in a game. No shop ever stocks one. It can be sold, and then it is gone for good.
+- Its numbers are those of the ordinary piece of its kind. What is different is how it looks.
+- Nothing says how to get one: no quest, no hint in the log. You do the thing (five race wins, not in a row) and it is given.
+- Most of them (not all) do something of their own on a world other than the one they were won on. Never announced: he finds it by carrying or using the piece there. It may be something that happens when he hits a Kin with it.
+- Spread over Earth, the Moon and Halo.
+- The look may be drawn on Higgsfield first (credits never over 3,000, nothing that costs money) and is then built in code.
+- First ones named to him: the race armour for five wins at the yard; the dealer's green eyeshade for beating Vesh three times running; a beaked helm for driving the Duneshrike off every yard on Halo.

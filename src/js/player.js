@@ -212,7 +212,10 @@ const Solids = (() => { let stamp = 0; const books = new WeakMap(); /* one book 
   /* does a body hw wide and H tall, feet at (x, y, z), touch one of them? Returns the thing, or null. lo: how much of the foot of the body does not count (see FOOTSKIN) */
   let mute = 0; /* tests only: 1 leaves the models out, 2 leaves everything here out, to ask what the world was like without */
   function at(w, x, y, z, hw, H, lo, minUp) { const k = books.get(w); if (!k || !k.all.length || mute > 1 || api.off) return null; /* minUp: only faces you could stand on (0.5: no steeper than sixty degrees), and only models */ const L = k.cells.get(key(Math.floor(x / CH), Math.floor(z / CH))); if (!L) return null; lo = lo || 0;
-    for (const s of L) { const dx = wd(x - s.x), dz = wd(z - s.z);
+    for (const s of L) {
+      if (s.t === 'pad') { /* v357: a landing, a raft or a swinging bridge of the Tangle: a flat top at any angle and height, a disc (pr) or a straight deck (len along (ux, uz), hw either side), that can be anywhere inside its bound (x, z, r) */ if (minUp || y + H <= s.top - s.th || y + lo >= s.top) continue; const px = wd(x - s.px), pz = wd(z - s.pz);
+        if (s.len) { const t = px * s.ux + pz * s.uz; if (t < -hw || t > s.len + hw || Math.abs(pz * s.ux - px * s.uz) >= s.hw + hw) continue; } else if (!(Math.hypot(Math.max(0, Math.abs(px) - hw), Math.max(0, Math.abs(pz) - hw)) < s.pr)) continue; return s; }
+      const dx = wd(x - s.x), dz = wd(z - s.z);
       if (s.t === 'mesh') { if (mute || Math.abs(dx) > s.R + hw || Math.abs(dz) > s.R + hw) continue; const b = s.y + s.dy; if (meshHit(s, dx, dz, y + lo - b, y + H - b, hw, minUp)) { hitS = s; return s; } continue; }
       if (minUp) continue;
       if (y + H <= s.y0 || y + lo >= s.y1) continue; const ax = Math.abs(dx), az = Math.abs(dz), dmin = Math.hypot(Math.max(0, ax - hw), Math.max(0, az - hw));
@@ -242,6 +245,7 @@ const Solids = (() => { let stamp = 0; const books = new WeakMap(); /* one book 
   /* somebody who finds himself inside one (an old save, a jump that set him down there, a train that drew up where he stood) is stood clear of it, not left unable to move:
      up on to it if it is no more than a step high, otherwise out to the nearest clear ground beside it. shutIn: he is not touching anything, he is walled in by it (boxed, above): out to the nearest ground with room to walk */
   function eject(w, p, shutIn) { const s = shutIn ? null : at(w, p.x, p.y, p.z, p.W, p.H, FOOTSKIN); if (!s && !shutIn) return false;
+    if (s && s.t === 'pad') { /* v357: inside a landing, a raft or a swinging bridge (it came at him, or he jumped into its side): on to its top if that is within a stride, else out under it */ if (s.top - p.y <= 0.8 && !p.collides(p.x, s.top + 0.002, p.z)) { p.y = s.top + 0.002; if (p.vy < 0) p.vy = 0; return true; } const dn = s.top - s.th - p.H - 0.02; if (!p.collides(p.x, dn, p.z)) { p.y = dn; return true; } return false; }
     if (s && s.t !== 'mesh') { const dx = wd(p.x - s.x), dz = wd(p.z - s.z), d = Math.hypot(dx, dz) || 0.001, ux = dx / d, uz = dz / d, pad = p.W * 1.45 + 0.06; const to = s.t === 'ring' ? (d - s.r0 < s.r1 - d ? s.r0 - pad : s.r1 + pad) : s.r + pad; const nx = s.x + ux * to, nz = s.z + uz * to; if (!p.collides(nx, p.y, nz)) { p.x = nx; p.z = nz; return true; } }
     if (!shutIn) for (const up of [0.2, 0.4, 0.6]) if (!p.collides(p.x, p.y + up, p.z)) { p.y += up; p.vy = 0; return true; }
     for (let r = shutIn ? 0.6 : 0.2; r <= 14; r += 0.2) for (let i = 0; i < 16; i++) { const a = i * 0.3927 + r * 1.7, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; for (const up of shutIn ? [0, -0.5, -1, -1.5, -2, 0.5, 1.05] : [0, 0.3, 0.6, 1.05]) { if (p.collides(x, p.y + up, z) || !p.collides(x, p.y + up - 1.3, z)) continue; if (shutIn && ways(w, p, x, p.y + up, z).free < 3) continue; /* out, not into the next cupboard */ p.x = x; p.z = z; p.y += up; p.vy = 0; return true; } }
@@ -545,6 +549,7 @@ class Player {
     if (w.preset.airless) return this.has('spacesuit') ? null : 'space';
     if (w.preset.id === 'earth' && this.y < CORE_TOP + 1) return this.has('lavasuit') ? null : 'heat'; // the Core: heat, not cold
     if (this.has('frostcloak')) return null;
+    if (typeof Sky !== 'undefined' && Sky.warmAt && Sky.warmAt(this.x, this.z, this.y)) return null; /* v357: up in the Skyroot's crown and all round it the air is warm. The Tangle climbs past the cold line (92), and where the tree stands in snow the whole of it hung over a snowfield: a heart every three seconds, on a climb that is hard enough without. At the tree's foot the snow is as cold as ever */
     const bx = Math.floor(this.x), bz = Math.floor(this.z);
     if (this.y < w.topAt(bx, bz) - 4) return null; // underground is out of the wind
     if (this.y >= SKY_BASE + 6) return 'cold';
