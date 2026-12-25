@@ -152,11 +152,11 @@ const Linkdown = (() => {
     if (!G.stats.ldTruce && typeof G.explain === 'function') { G.stats.ldTruce = true; setTimeout(() => G.explain('Why the table?', "The Hearth Truce. After the tyrants, every town swore no Kin fights for real inside its walls unless it's protecting the place. So everything else gets settled here. Slot a cartridge into the table and it plays that Kin's echo, read off the thread, bond and all. The echo can break, your Kin can't. That's why you can stake a Kin and nobody gets hurt, and why a Kin that trusts you plays harder here."), 400); }
     if (!G.stats.ldStarter) { G.stats.ldStarter = true; giveThread('mend'); giveThread('charge'); giveThread('quickdraw'); UI.toast('First game: the table gives you three Threads. Mend, Spark Charge and Quickdraw.', 'good'); }
     try { if (typeof G !== 'undefined' && G.stats && !G.stats.strataTold && typeof G.explain === 'function') { G.stats.strataTold = true; G.explain('How Strata is played', 'Put a Kin down in ATTACK (face up) or DEFENCE (face down). Only a Kin in attack can attack. A Kin in attack does not shield you: if something stronger hits it, it breaks and you lose the difference. A Kin in defence takes the whole hit for you: if it breaks you lose nothing. Attack a face-down Kin whose defence is higher than your attack and you BOUNCE: you lose the difference. With no Kin on your side, hits go straight to your life. First to run the other out of life wins.'); } } catch (err) {}
-    const ui = shell('Strata', `${o.champ || 'A local'} · ${o.rematch ? 'title rematch' : o.prize ? 'the prize' : o.mode === 'stake' ? 'Kin on the table' : 'a friendly game'}`);
+    const ui = shell('Strata', `${o.champ || 'A local'} · ${o.sub || (o.rematch ? 'title rematch' : o.prize ? 'the prize' : o.mode === 'stake' ? 'Kin on the table' : 'a friendly game')}`); /* v355 o.sub: whoever calls the game can say what it is for */
     const pick = new Set(mine.slice().sort((a, b) => power(b) - power(a)).slice(0, 5).map(k => k.id)); let stake = null;
     const own = owned(); const tpick = {}; let tn = 0; for (const t of TIDS) { const n = Math.min(ready(t), 3 - tn); if (n > 0) { tpick[t] = n; tn += n; } }
     if (o.rematch) { o.train = townRec(o.villageId).titles; o.thread = titleThread(o.villageId, o.train); }
-    let foe = deckFor(o); let aiStake = foe.kin.slice().sort((a, b) => value(b) - value(a))[0];
+    let foe = (o.foe && o.foe.kin && o.foe.kin.length >= 3) ? o.foe : deckFor(o); /* v355 o.foe: a deck handed in (the scrappers' dealer plays one matched to yours) */ let aiStake = foe.kin.slice().sort((a, b) => value(b) - value(a))[0];
     if (o.prize) { const pk = prizeFor(o.villageId, o.tier); if (pk) { const weak = foe.kin.slice().sort((a, b) => power(a) - power(b))[0]; foe.kin[foe.kin.indexOf(weak)] = pk; aiStake = pk; } }
     onFaces = () => { if (!st && box) draw(); }; warmFaces([...mine.slice().sort((a, b) => power(b) - power(a)).slice(0, 8), ...foe.kin]);
     function draw() {
@@ -178,7 +178,7 @@ const Linkdown = (() => {
         if (o.mode === 'stake' && !stake) { UI.toast('Tap one of your ticked Kin a second time to put it on the table first.'); draw(); return; }
         const th = []; for (const t in tpick) for (let i = 0; i < tpick[t]; i++) th.push(t); game(o, ui, mine.filter(k => pick.has(k.id)), th, foe, stake ? mine.find(k => k.id === stake) : null, aiStake); });
       back.addEventListener('click', () => { close(); if (o.onEnd) o.onEnd('none'); }); ui.foot.append(go, back);
-      ui.say.textContent = hint + ' ' + (o.rematch ? 'Win and the Thread is yours. Lose and they keep your Kin, and sell it back for double.' : o.mode === 'stake' ? 'Winner keeps both Kin. Lose yours and they sell it back for double.' : 'Knock their life from 4000 to nothing.');
+      ui.say.textContent = hint + ' ' + (o.note ? o.note : o.rematch ? 'Win and the Thread is yours. Lose and they keep your Kin, and sell it back for double.' : o.mode === 'stake' ? 'Winner keeps both Kin. Lose yours and they sell it back for double.' : 'Knock their life from 4000 to nothing.');
     }
     draw();
   }

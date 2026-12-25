@@ -422,7 +422,16 @@ Dude, 25 Dec: "it hasn't come back since because you got a big Kin that's been s
 - Then the drum at the dead end of the furrow: five beats, slow and even, each after her answer. Too fast and the count starts again. On the fifth she comes up (the v353 film).
 - Riding her in was dropped.
 
-## Agreed 25 Dec, not built yet: the Moon's dock quest, and Halo's scrappers
+## Halo's open sand: the scrappers (v355, built)
+
+Dude, 25 Dec: "you got these things ... and then you get fucked almost every time by them. It shouldn't be a fight like with the Rust coats ... It should be something different"; "they take your weakest Kin that you have with you, and then you've got to beat them at a link down [Strata] or something".
+
+- Packs of six on the open sand, in soot and hot pink, each with a frame of loot on his back. They send no Kin and nobody fights.
+- They run a man on foot down. A mount or the air gets away. They will not come near a town wall or the Pit, and they will not set foot on the worm's furrow: that is why people ride the Rig, and why her road is safe to walk.
+- Caught, the lightest cartridge on your belt is on the dealer's table. Play Vesh for it at Strata, buy it back, or walk away and find it at their camp, which is pinned and keeps. Nobody is made to play cards. A Kin is never lost.
+- Win and it comes home with their pot and three days' peace. While they hold one of yours they take a toll in Shards instead of a second Kin.
+- They are not the Howlers (who hold up the Rig until Brakk is beaten) and not the Rustcoats (who fight).
+
+## Agreed 25 Dec, not built yet: the Moon's dock quest
 
 - **Moon, "tune the beam"**: mirrors round the town are shot with the ray gun; every hit nudges one; about fifteen shots until the beam lands on the dock; then the Glide lifts and comes in. Replaces iron and planks on the Moon. (Dude: "tying into what you actually have the equipment to doing".)
-- **Halo, scrapper gangs** (Dude, 17:27: "you got these things ... and then you get fucked almost every time by them. It shouldn't be a fight like with the Rust coats ... It should be something different"; "they take your weakest Kin that you have with you, and then you've got to beat them at a link down [Strata] or something"). Agreed shape: packs of five or six on the open sand, so the worm is the safe road; no Kin fight; they run you down and take the weakest Kin you have with you; their dealer offers Strata for it there and then, or a price in scrap; lose or refuse and it waits at their camp; a win takes something of theirs too. A town wall or the Rig are the ways out. They are not the Howlers (who hold up the Rig until Brakk is beaten) and they keep off her furrow.
