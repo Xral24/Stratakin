@@ -2260,3 +2260,31 @@ Checked on the built file:
 Asked the same evening and NOT built yet (20:07, 20:09): the Tangle as a much bigger climb with every bridge moving, moving platforms, gaps to glide and a last long glide down to a cloud that holds still. Written up in FABLE-BRIEF.md. The Moon's mirrors (v356) are written and stashed (`git stash list`), not tested.
 
 Tests: t-cutscan.js, t-cutlook.js (SHOTS=foot,top,along,down,side,over), t-tanglerun.js (WOBBLE, SEED), t-footsave.js, t-radar.js, t-glidehand.js (WORLD, SHOTS).
+
+## v356 (25 Dec 2026, night, Fable): the Moon's docks are lit by walking the light in off three mirrors
+
+Asked (13:21): "I like the mirror idea ... hit it with the equivalent of your bow and arrow. You gotta, like, multiple shots get to a certain angle on each one. You gotta line it so the beam goes to somewhere, and each hit moves it a nudge, so you gotta use maybe like 15 ... because that way we're tying into what you actually have the equipment to doing it." (19:47): "Go".
+
+What it is:
+- A Moon dock is not mended with iron and planks any more. Its beam is dark glass (`world.railDark`, asked by the mesher for every Moon rail column: dark until the town's dock is open). A feed lamp burns out by the gate, and three mirrors stand on basalt posts four blocks up: the first across the line from the lamp, the second back on the lamp's side near the platform, the last on a post on the buffer stop itself. Every leg of the light crosses the dock over the Glide's roof.
+- A bolt from the ray gun turns a mirror one notch (a sixteenth of a turn). Fifteen notches in all at every dock, shared out differently from town to town (5, 6 and 4 in some order, by the town's name). A mirror whose light has found the next one is true and stays true. Each notch counts itself on screen ("A notch. 3 of 6."). When the last one lays the light on the dock's beam the dock opens: the beam is drawn lit, the roost is added, the Glide's arrival film plays, the unlock card shows. Same opening as the old mend.
+- A bolt that passes close counts (`Village.mirrorAim`: within 0.7 of a block plus 3% of the distance, nothing in between), because a glass a block across is small on a phone at twenty blocks. An arrow that lands on a mirror's block counts too (`G.arrowLand`).
+- While the town is held a mirror kicks back. The feed lamp only says what it is. A true mirror says so. Any mirror can be turned in any order, but light only shows as far as it has been walked.
+- Where the posts stand is worked out from the ground that is really there (`mirrorPlan`: open cells with nothing beside them, a clear line between each pair at glass height), once, when you first come within 70 blocks of a town whose dock is shut, and kept in the town's state (`st.mir = { nodes, out, feed, got, need }`). The blocks are B.MIRROR (124) on B.BASALT. A dock with no room is still mended the old way, and its beam lights too.
+- The heads and the light are drawn by the village (`mirrorEnts`): a round glass in a yoke turned half way between where its light comes from and where it sends it, the lamp a drum with a lens, each beam one tube stretched between two points with a soft halo. A beam that is not true ends on whatever it hits, with a spot.
+- The Dockmind explains it (`dockTalk`), says how many are true, and says where a ray gun comes from if you have none.
+- Quest log: "Walk the Light In" on the Moon Lore shelf. A dock opened before there were mirrors counts.
+- Try-it buttons on the Moon: "A dark Glide dock: walk its light in, from the start" (hands over a ray gun and nothing else), "Under the first mirror, gun in hand" (two notches short), "Skip to the last bolt: see the dock light".
+- Sounds: mirtick, mirlock, beamup.
+
+Checked on the built file:
+- t-mirrors (the gun fired for real from his own eye): Yrrrim asks 6, 4, 5. Nothing handed over but the gun. Dock shut, beam dark at three places. Held: kicks back, no turn. Second mirror first: turns. Feed lamp: no turn. Six bolts and the first is true, a seventh does nothing. Half a block wide counts, three blocks wide does not. The fifteenth: dock open, roost, beam lit at three places, film 17.5 s (loco, green), one unlock "Yrrrim Glide Dock | The Glide is running. Any open dock, any time. | The Glide is lit", "Quest complete: Walk the Light In". After: a bolt says the dock is lit; an arrow on a mirror's block is handled; the Glide is boarded (5.6 s).
+- MODE=mirrors: set down with the first at 4 of 6, a tap makes 5, another 6. MODE=last: one tap, the dock lights, film 17.4 s. The quest does not complete from the button's lent second dock.
+- t-mirnat (no button): in a hamlet and a town the mirrors stand by themselves as he walks in; held -> kicks back; freed -> the Dockmind talks mirrors, a bolt turns one. A town whose dock was already open: no mirrors, beam lit.
+- t-mirscan: ten Moon towns (hamlets, towns, cities): room for the mirrors in all ten. The old way forced on one: asks for iron and planks, mends, dock open, beam lit.
+- t-mirsave: three notches, save, open: same posts, same notches (3 of 6), same split, four heads and four beams drawn, dock still shut and dark; one more bolt makes 4.
+- Regressions: t-shrikequest (Halo's yard, unchanged), t-trainsolid (Earth: the standing train stops him, he boards).
+- Stills at 412x860 in docs/trial: moon_mirror_in_the_sights_v356, moon_mirrors_half_walked_v356, moon_dock_lit_glide_in_v356, moon_mirror_close_v356.
+- Not checked: a real phone, and how it feels to aim by thumb at a glass four blocks up; the bow on the Moon by a real drawn shot (only the landing was driven); a townsman standing in the line of fire (a tap on him talks to him, as with any tap); a dock in a founded town; the sounds by ear.
+
+Tests: t-mirrors.js (MODE= | mirrors | last), t-mirnat.js, t-mirscan.js (N), t-mirsave.js, t-mirrorlook.js (SHOTS=dark,lamp,dish,half,aim,lit,top), t-docktop.js.

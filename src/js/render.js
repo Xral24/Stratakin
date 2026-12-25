@@ -2120,7 +2120,7 @@ const R = (() => {
         if (id === B.RAIL) { // mine rails: two iron rails on plank sleepers, running the way the line goes
           const sk = skyAt(lx, y + 1, lz); const wr_ = world.preset.id, iron = wr_ === 'halo' ? [0.46, 0.25, 0.15] : [0.42, 0.42, 0.46], sleeper = wr_ === 'halo' ? [0.3, 0.3, 0.33] : [0.4, 0.28, 0.14]; const gy = gnd(lx, y, lz);
           const alongX = get(lx + 1, y, lz) === B.RAIL || get(lx - 1, y, lz) === B.RAIL || get(lx + 1, y, lz) === B.CART || get(lx - 1, y, lz) === B.CART;
-          if (wr_ === 'moon') { if (alongX) { op.box(lx, gy + 0.24, lz + 0.42, lx + 1, gy + 0.38, lz + 0.58, [0.5, 0.98, 1.0], 1, true); op.box(lx + 0.4, gy, lz + 0.36, lx + 0.6, gy + 0.24, lz + 0.64, [0.2, 0.22, 0.28], sk, false); } else { op.box(lx + 0.42, gy + 0.24, lz, lx + 0.58, gy + 0.38, lz + 1, [0.5, 0.98, 1.0], 1, true); op.box(lx + 0.36, gy, lz + 0.4, lx + 0.64, gy + 0.24, lz + 0.6, [0.2, 0.22, 0.28], sk, false); } continue; }
+          if (wr_ === 'moon') { const dk = !!(world.railDark && world.railDark(wx, wz)), bc = dk ? [0.13, 0.17, 0.22] : [0.5, 0.98, 1.0]; /* v356: the beam of a dock that is not open yet is dark glass: it lights when the mirrors have walked the light to it */ if (alongX) { op.box(lx, gy + 0.24, lz + 0.42, lx + 1, gy + 0.38, lz + 0.58, bc, dk ? sk : 1, !dk); op.box(lx + 0.4, gy, lz + 0.36, lx + 0.6, gy + 0.24, lz + 0.64, [0.2, 0.22, 0.28], sk, false); } else { op.box(lx + 0.42, gy + 0.24, lz, lx + 0.58, gy + 0.38, lz + 1, bc, dk ? sk : 1, !dk); op.box(lx + 0.36, gy, lz + 0.4, lx + 0.64, gy + 0.24, lz + 0.6, [0.2, 0.22, 0.28], sk, false); } continue; }
           if (wr_ === 'halo' && !(ST(lx, lz) > y + 6)) { /* v353: no track in a Halo yard either: heaps of thrown sand along both sides of where the worm lies (a mine's rails, deep under the land, stay rails) */
             const bank = [0.93, 0.81, 0.54];
             for (const sd of [-1, 1]) for (const t of [0.25, 0.75]) { const h1 = U.hash3(wx, sd + 3 + t * 8, wz, 941), h2 = U.hash3(wx, sd + 3 + t * 8, wz, 942), h3 = U.hash3(wx, sd + 3 + t * 8, wz, 943); if (h3 < 0.2) continue; const al = t + (h2 - 0.5) * 0.3, pp = sd * (1.18 + h1 * 0.3), cx = alongX ? lx + al : lx + 0.5 + pp, cz = alongX ? lz + 0.5 + pp : lz + al, r = 0.26 + h1 * 0.2, hh = 0.1 + h2 * 0.11; op.blob(cx - r, gy - hh, cz - r, cx + r, gy + hh, cz + r, 1, bank, { sky: sk, n: 2 }); }
@@ -2260,6 +2260,12 @@ const R = (() => {
           for (const hy of [0.2, 0.68]) op.tube([[cx, gy + hy, cz], [cx, gy + hy + 0.05, cz]], [0.355, 0.355], dark, { sky: sk, segs: 10, cap0: 'none', cap1: 'none' });
           if (hv < 0.3) for (let k = 0; k < 5; k++) { const a = k * 1.256 + hj * 6; const r = k ? 0.15 : 0; op.blob(cx + Math.cos(a) * r - 0.09, gy + 0.82, cz + Math.sin(a) * r - 0.09, cx + Math.cos(a) * r + 0.09, gy + 1.0, cz + Math.sin(a) * r + 0.09, 0.9, k % 2 ? [0.82, 0.16, 0.14] : [0.7, 0.78, 0.2], { sky: sk, n: 1 }); }
           else op.tube([[cx, gy + 0.86, cz], [cx, gy + 0.87, cz]], [0.24, 0.24], [wood[0] * 0.7, wood[1] * 0.7, wood[2] * 0.7], { sky: sk, segs: 10, cap0: 'flat', cap1: 'flat' });
+          continue;
+        }
+        if (id === B.MIRROR) { /* v356 the foot a Moon dock's mirror turns on: a collar of basalt and a short neck with a ring of light round it. The head (the yoke and the glass) is the village's, because it turns */
+          const sk = skyAt(lx, y + 1, lz), cx = lx + 0.5, cz = lz + 0.5, bas = [0.2, 0.22, 0.28];
+          op.tube([[cx, y, cz], [cx, y + 0.1, cz], [cx, y + 0.2, cz]], [0.36, 0.34, 0.2], bas, { sky: sk, segs: 10, cap0: 'flat', cap1: 'flat' }); op.tube([[cx, y + 0.2, cz], [cx, y + 0.47, cz]], [0.13, 0.1], bas, { sky: sk, segs: 8, cap0: 'none', cap1: 'flat' });
+          op.tube([[cx, y + 0.2, cz], [cx, y + 0.25, cz]], [0.215, 0.215], [0.5, 0.98, 1.0], { sky: 1, segs: 10, cap0: 'none', cap1: 'none', emis: true });
           continue;
         }
         if (id === B.DRUM) { /* v354 the worm's drum, at the dead end of a Halo yard: a hide as wide as a cartwheel stretched over a hoop of rib, laced down to a ring of scrap, the worm's red band round its belly, and two beaters of bone laid across the skin */

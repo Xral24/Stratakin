@@ -432,9 +432,9 @@ Dude, 25 Dec: "you got these things ... and then you get fucked almost every tim
 - Win and it comes home with their pot and three days' peace. While they hold one of yours they take a toll in Shards instead of a second Kin.
 - They are not the Howlers (who hold up the Rig until Brakk is beaten) and not the Rustcoats (who fight).
 
-## Agreed 25 Dec, not built yet: the Moon's dock quest
+## The Moon's docks: walk the light in (v356, built)
 
-- **Moon, "tune the beam"**: mirrors round the town are shot with the ray gun; every hit nudges one; about fifteen shots until the beam lands on the dock; then the Glide lifts and comes in. Replaces iron and planks on the Moon. (Dude: "tying into what you actually have the equipment to doing".)
+His brief (13:21): the mirror idea, tied to the equipment you carry: "hit it with the equivalent of your bow and arrow ... each hit moves it a nudge ... maybe like 15". Built: a feed lamp, three mirrors on basalt posts, a ray gun bolt (or an arrow) turns a mirror one notch, fifteen notches a dock, a true mirror stays true, the last one lays the light on the dock's dark beam and the Glide comes in. Each world opens its line its own way: Earth is mended (iron and planks), the Moon is lit (mirrors), Halo is answered (the Duneshrike driven off, then the drum). A new world's line needs a way of its own.
 
 ## A meeting's reach is a ball (Dude, 25 Dec 2026, v355b, built)
 
