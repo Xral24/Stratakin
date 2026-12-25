@@ -412,9 +412,17 @@ After a catch the cartridge screen has two buttons: Discard it (left, asks once 
 - She is longer than her yard: the back of her is under the sand at the dead end and comes up as she leaves. She arrives from below, never by the gate.
 - Her head is where the engine's was and the Rig where the coach was, on every world's line: the boarding, the films' cameras and the hold-ups all stand on those two places.
 
-## Agreed 25 Dec, not built yet: the yard and dock quests
-- A station on the Moon or Halo is not mended with iron and planks like Earth's, and it is not the bandits again. Each has a quest of its own that uses what he already has.
-- MOON, "tune the beam": mirrors round the town; he shoots each with the ray gun (the Moon's bow), every hit turns it a nudge, about fifteen shots in all, until the beam lands on the dock. Then the Glide lifts and comes in. Dude: "each hit moves it a nudge ... that way we're tying into what you actually have the equipment to doing."
-- HALO, changed by Dude at 15:33 on the 25th: the worm has stopped coming up because a big Kin hunts her road. "Completely unique, but you can't catch it, it's like a bit like Mew ... you kind of fight it off and it just escapes." He fights it off with his Kin, it gets away, and it is seen again down the line at the next yard. Then the drum at the dead end is beaten and she comes up (the drum was agreed at 13:21: "You're probably right. For Halo, yeah."). Riding her in is dropped.
-- Both are unlocks: an occasion and a film each.
+## Halo's yards: the Duneshrike and the drum (v354, built)
 
+Dude, 25 Dec: "it hasn't come back since because you got a big Kin that's been scaring it ... completely unique, but you can't catch it, it's a bit like Mew ... you kind of fight it off and it just escapes."
+
+- A Halo yard is not mended with iron and planks. The Duneshrike walks the worm's furrow outside the wall and she will not come up while it is there.
+- There is one Duneshrike. It cannot be linked, by anything, ever. Beaten, it does not fall: it breaks off, screams and runs away down the furrow, and it is walking the furrow of the next shut yard you come to.
+- It is six blocks tall on stilt legs, white and black with a red face, a toothed hooked beak, a crest of banded feathers and two long racket tail feathers. Its jaw is built and hinged.
+- Then the drum at the dead end of the furrow: five beats, slow and even, each after her answer. Too fast and the count starts again. On the fifth she comes up (the v353 film).
+- Riding her in was dropped.
+
+## Agreed 25 Dec, not built yet: the Moon's dock quest, and Halo's scrappers
+
+- **Moon, "tune the beam"**: mirrors round the town are shot with the ray gun; every hit nudges one; about fifteen shots until the beam lands on the dock; then the Glide lifts and comes in. Replaces iron and planks on the Moon. (Dude: "tying into what you actually have the equipment to doing".)
+- **Halo, scrapper gangs** (Dude, 17:27: "you got these things ... and then you get fucked almost every time by them. It shouldn't be a fight like with the Rust coats ... It should be something different"; "they take your weakest Kin that you have with you, and then you've got to beat them at a link down [Strata] or something"). Agreed shape: packs of five or six on the open sand, so the worm is the safe road; no Kin fight; they run you down and take the weakest Kin you have with you; their dealer offers Strata for it there and then, or a price in scrap; lose or refuse and it waits at their camp; a win takes something of theirs too. A town wall or the Rig are the ways out. They are not the Howlers (who hold up the Rig until Brakk is beaten) and they keep off her furrow.

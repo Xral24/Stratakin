@@ -239,13 +239,17 @@
             const ang = (-sw * amp) * (1 - sit) * (1 - cr * 0.5) - (1.25 * (1 - crossK) + 1.45 * crossK) * sit - CROUCH * cr, rz = -side * 0.12 * cr, ry = side * (0.3 * (1 - crossK) + 0.85 * crossK) * sit, ty = bob + Math.max(0, -Math.cos(ph + phs)) * 0.03 * mv * sc * (b.len || 1);
             // where the knee ends up: the thigh's own axis after the turn (Ry*Rx*Rz on its downward line), so the shin can hang from it
             const cx = Math.cos(ang), sx = Math.sin(ang), cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz);
-            legAt[i] = { ang, rz, ty, sw, side, crossK, ky: [-cy * sz + sy * sx * cz, cx * cz, sy * sz + cy * sx * cz] }; set(i, b.piv, ang, ry, rz, 0, ty, 0); break; }
+            legAt[i] = { ang, ry, rz, ty, sw, side, crossK, ky: [-cy * sz + sy * sx * cz, cx * cz, sy * sz + cy * sx * cz] }; set(i, b.piv, ang, ry, rz, 0, ty, 0); break; }
           case 'shin': { // the lower leg hangs from the knee wherever the thigh has swung it: straight for a stand, folded back for a crouch, down for a seat
             const L = legAt[b.leg], P = bones[b.leg]; if (!L || !P) { set(i, null, 0, 0, 0, 0, bob, 0); break; }
             const lt = P.piv[1] - b.piv[1]; const sit = a.sit || 0, cr = (a.crouch || 0) * (1 - sit);
-            const flex = 0.45 * mv * (1 - air) * Math.max(0, Math.sin(ph + phs + 1.9)); // the knee gives a little on each stride
+            const flex = 0.45 * (b.flex == null ? 1 : b.flex) * mv * (1 - air) * Math.max(0, Math.sin(ph + phs + 1.9)); // the knee gives a little on each stride (v354 flex: a bird's joint points backwards and folds the other way)
             const ang = L.ang + 1.25 * sit + 2 * CROUCH * cr + flex;
-            const K = L.ky, ck = L.crossK || 0; const sa = ang * (1 - ck) + -1.45 * ck, sy = -L.side * 1.95 * ck; set(i, b.piv, sa, sy, L.rz, -lt * K[0], L.ty + lt - lt * K[1], -lt * K[2]); break; }
+            const K = L.ky, ck = L.crossK || 0; const sa = ang * (1 - ck) + -1.45 * ck, sy = -L.side * 1.95 * ck;
+            if (b.off) { /* v354 a joint that is not straight under the hip (the Duneshrike's, behind it): carry it round the hip by the thigh's own turn, Ry*Rx*Rz, so the shank never leaves the thigh */
+              const dx = b.piv[0] - P.piv[0], dy = b.piv[1] - P.piv[1], dz = b.piv[2] - P.piv[2], cx = Math.cos(L.ang), sx = Math.sin(L.ang), cy = Math.cos(L.ry || 0), sy2 = Math.sin(L.ry || 0), cz = Math.cos(L.rz), sz = Math.sin(L.rz);
+              const ax = dx * cz - dy * sz, ay = dx * sz + dy * cz, by = ay * cx - dz * sx, bz = ay * sx + dz * cx; set(i, b.piv, sa, sy, L.rz, ax * cy + bz * sy2 - dx, L.ty + by - dy, -ax * sy2 + bz * cy - dz); break; }
+            set(i, b.piv, sa, sy, L.rz, -lt * K[0], L.ty + lt - lt * K[1], -lt * K[2]); break; }
           case 'arm': { const sw = Math.sin(ph + phs + Math.PI); const amp = (b.amp || 0.4) * mv; const atk = a.attack || 0; const sit = a.sit || 0; const blk = a.block || 0; const shieldArm = (b.side || 0) > 0; const side = b.side || 0;
             /* a swing is a movement with a beginning, a blow and an end, and each weapon has its own. The weapon is in the right hand (side < 0); the left balances it, joins it on a two-handed chop, or holds the shield.
                Keys are [time, lift (negative raises the arm forward and up), turn across the body, spread away from the body]. */

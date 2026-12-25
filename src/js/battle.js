@@ -55,6 +55,7 @@ const Battle = (() => {
     log(isAmbush ? `You caught ${n} off guard!` : `${n} noticed you!`, isAmbush ? 'good' : 'bad');
     if (wild.sp.mythic) log('The Heart stirs. This is the Mythic of the Core.', 'bad');
     if (wildE.isBoss) log(wildE.persona ? `${n}: "${wildE.persona.fight}"` : `${n} blocks the square.`, 'bad');
+    if (wildE.hunter) log(`${n}. Lv ${KIN.lv(wild)}. Nothing has ever held it: drive it off.`, 'bad');
     if (wildE.isLegend) log(`${n}, the legend of this world. Lv ${KIN.lv(wild)}.`, 'bad');
     if (wildE.isApex) log(`${n}. Lv ${KIN.lv(wild)}. Run, or be very, very sure.`, 'bad');
     if (wildE.keepBoss) log(`${n}, the warlord of this hold. Lv ${KIN.lv(wild)}.`, 'bad');
@@ -133,7 +134,7 @@ const Battle = (() => {
       if (cv.dataset.k !== key) { let ok = false; if (gn && typeof GLB !== 'undefined') try { ok = GLB.portrait(cv, gn, 56); } catch (e) {} if (ok || !gn) cv.dataset.k = key; if (!ok) try { KIN.portrait(cv, k.sp, k.stage, 56); } catch (e) {} }
     }
     card.querySelector('.nm').innerHTML = KIN.name(k) + (k.sp.mythic ? ' ✦' : '') + ((k.sp.rarity || 0) > 0 ? ` <span class="rar r${k.sp.rarity}">${rar.name}</span>` : '');
-    card.querySelector('.lv').textContent = 'Lv ' + k.level;
+    card.querySelector('.lv').textContent = 'Lv ' + KIN.lv(k); /* v354: the shown level, as everywhere else. The card alone was printing the inner 1-200 strength, so a fight read 'Lv 134' on the card and 'Lv 39' in the line under it */
     const f = card.querySelector('.hpfill'); const frac = Math.max(0, k.hp / st.hp);
     f.style.width = (frac * 100) + '%'; f.style.background = frac > 0.5 ? '#5ad66a' : frac > 0.22 ? '#f0c040' : '#f05040';
     card.querySelector('.elems').innerHTML = elemBadges(k) + `<span class="hpnum">${Math.max(0, Math.round(k.hp))}/${st.hp}</span>`;
@@ -160,6 +161,7 @@ const Battle = (() => {
     if (K && K.sp && K.sp.dino) return { list: [], why: 'It was never woven. Nothing unwoven goes on a cartridge' }; /* v113: no dinosaur can be linked, ever */
     if (E && E.rust) return { list: [], why: 'It is torn on to a Black Link cartridge. Yours cannot take it' };
     if (E && E.duel) return { list: [], why: 'It is somebody\'s partner. You do not link another person\'s Kin' };
+    if (E && E.hunter) return { list: [], why: 'Nothing has ever held the Duneshrike. Drive it off' }; /* v354: the one that hunts the worm's road. There is one of it and it is nobody's */
     if (E && E.isBoss) return { list: [], why: 'A tyrant cannot be linked. Beat him and he runs' };
     if (E && E.finalBoss) return { list: [], why: 'Not this one. This one you end' }; if (E && E.kmLast) return { list: [], why: 'Not this one. It is his to keep' }; if (E && E.pit) return { list: [], why: 'No linking in the Pit. Its beasts belong to the Pit' }; // the last fight only; the Kinmaster's own Kin and his warlords' can be caught
     if (E && E.aquatic && !E.isApex) return { list: [], why: 'Water Kin slip any cage. Fish them with a rod.' };
@@ -521,7 +523,8 @@ const Battle = (() => {
     }
     // the net moment: as soon as one more of your Kin's strongest attack would finish it (however much life it has left), it is out of it for a
     // few seconds. A blow that finishes it outright from above that line staggers it instead, so the moment is never skipped
-    if (!stunUsed && !glowPending() && mine.hp > 0 && (wild.hp <= 0 || wild.hp <= strongestHit())) { stunUsed = true; if (wild.hp <= 0) wild.hp = 1; refresh(); return stunWindow(); }
+    if (wildE && wildE.hunter && wild.hp <= 0) return breakOff(); /* v354: no stagger, no net, no last blow: when it has had enough it goes */
+    if (!stunUsed && !glowPending() && mine.hp > 0 && !(wildE && wildE.hunter) && (wild.hp <= 0 || wild.hp <= strongestHit())) { stunUsed = true; if (wild.hp <= 0) wild.hp = 1; refresh(); return stunWindow(); }
     if (wild.hp <= 0) {
       log(`${KIN.name(wild)} is defeated!`, 'good'); faintFx(wildE); G.sfx('win'); await sleep(600); return end('won');
     }
@@ -586,6 +589,9 @@ const Battle = (() => {
     let best = 0; for (const m of KIN.moves(mine)) { if (m.kind === 'util' || !m.power) continue; for (let i = 0; i < 4; i++) { const r = calcDamage(mine, wild, m); if (!r.crit) best = Math.max(best, r.dmg); } }
     return best;
   }
+  /* v354 (Dude, 25 Dec: "you can't catch it ... you kind of fight it off and it just escapes"). The Duneshrike is never put on the sand. Its head goes up, it screams, and the fight is over: yours, and it is still on its feet.
+     What it does next is the village's business (Village.shrikeBeaten, by way of G.onBattleEnd) */
+  async function breakOff() { busy = true; wild.hp = 1; refresh(); log(`${KIN.name(wild)} has had enough. It breaks off!`, 'good'); if (wildE) { wildE.jawOpen = 1; const an = wildE._an || (wildE._an = Anim.fresh(wildE, performance.now())); an.nod = -0.5; } UI.sfx('shriek'); if (wildE) wildE._cried = performance.now(); shakeT = Math.max(shakeT, 0.45); await sleep(950); if (!active) return; if (wildE) { wildE.jawOpen = 0; if (wildE._an) wildE._an.nod = 0; } return end('won'); }
   function stunWindow() {
     log(`${KIN.name(wild)} staggers, stunned! Link it now, or let it fall.`, 'good'); G.sfx('win'); if (G.knockout) G.knockout();
     stunned = true; let left = 4.0;
@@ -1075,6 +1081,13 @@ const Battle = (() => {
     const lx = (me.x + wildE.x) / 2, lz = (me.z + wildE.z) / 2, ly = (me.y + mh * 0.5 + wildE.y + wh * 0.5) / 2 + (gs ? gs.lift * 0.4 : 0);
     const ddx = lx - cx, ddz = lz - cz, ddy = ly - cy;
     let yaw = Math.atan2(-ddx, -ddz), pitch = Math.atan2(ddy, Math.hypot(ddx, ddz)) - (mobile && !gs ? 0.37 : 0.08); /* on a phone the lower half is the move panel: look further down so your own Kin clears it */
+    if (mobile && !gs && !filmCam && !(snareState && snareState.net && snareState.net.base)) { /* v354: and a foe far taller than your Kin (the Duneshrike stands six blocks) had its head off the top of an upright screen, where only the upper half is open.
+         What has to fit in that half is everything from your Kin's feet to the top of the other one. If it does not, the lens steps back along its own line until it does; then it looks up just enough to bring the top of the tall one under the hearts,
+         and never so far that your own Kin goes down behind the panel */
+      const fit = () => [Math.atan2(wildE.y + wh + 0.25 - cy, Math.hypot(wildE.x - cx, wildE.z - cz) || 1), Math.atan2(me.y + mh * 0.15 - cy, Math.hypot(me.x - cx, me.z - cz) || 1)]; let [aT, aM] = fit(), moved = false;
+      for (let i = 0; i < 8 && aT - aM > 0.5; i++) { const nx = cx + (cx - lx) * 0.1, nz = cz + (cz - lz) * 0.1, ny = cy + 0.18; if (isSolid(G.world.getBlock(Math.floor(nx), Math.floor(ny), Math.floor(nz)))) break; cx = nx; cz = nz; cy = ny; moved = true; [aT, aM] = fit(); }
+      if (moved) pitch = Math.atan2(ly - cy, Math.hypot(lx - cx, lz - cz)) - 0.37;
+      const lo = aT - 0.58, hi = aM - 0.05; if (pitch < lo) pitch = lo <= hi ? lo : Math.max(pitch, (lo + hi) / 2); }
     // throwing the net, you stand square in front of it and it fills the upper part of the view: your own eyes, a few paces back, looking a little down
     if (snareState && snareState.net && snareState.net.base) { const b = snareState.net.base, cd = snareState.camDir || [1, 0], ex = cd[0], ez = cd[1], el2 = 1, D = 3.6 + wh * 1.9; cx = b.x - ex / el2 * D; cz = b.z - ez / el2 * D; cy = wildE.y + wh * 0.55 + 1.1; const hd0 = netHead(wildE); if (hd0) { const Dh = 5.5 + wh * 0.55; cx = b.x - ex * Dh; cz = b.z - ez * Dh; cy = hd0.y - wh * 0.22; } /* a big one: stand closer and look up at the head */
       for (let i = 0; i < 6 && isSolid(G.world.getBlock(Math.floor(cx), Math.floor(cy), Math.floor(cz))); i++) cy += 0.4;

@@ -385,7 +385,8 @@ const Wild = (() => {
       const e = list[i];
       let dx = px - e.x, dz = pz - e.z, dy = (py + 0.9) - (e.y + 0.6);
       const dist = Math.hypot(dx, dz, dy * 0.8);
-      if (dist > 58 && !e.veil && !e.high && !e.finalBoss && !e.isMythic && !e.isWarden && !e.raider && !e.lieutenant && !e.isLegend && !e.isApex) { list.splice(i, 1); continue; }
+      if (dist > 58 && !e.veil && !e.high && !e.finalBoss && !e.isMythic && !e.isWarden && !e.raider && !e.lieutenant && !e.isLegend && !e.isApex && !e.hunter) { list.splice(i, 1); continue; }
+      if (e.hunter && dist > 150) { list.splice(i, 1); continue; } /* v354 the Duneshrike stands where it can be seen from the gate, a long way off: it stays until you are well gone */
       if ((e.isMythic || e.isWarden || e.isLegend || e.isApex) && dist > 100) { list.splice(i, 1); if (e.isMythic) mythicRef = null; if (e.isLegend) legendRef = null; if (e.isApex) apexRefs[e.isApex] = null; continue; }
       e.bob += dt;
       if (e.breach != null) { e.breach += dt; const c = e.breach % 11; e.hover = c < 2.2 ? Math.sin(c / 2.2 * Math.PI) * 3.0 : 0; }
@@ -438,7 +439,7 @@ const Wild = (() => {
         }
         continue;
       }
-      if (e.raider || e.siege) continue; // raiders and besiegers are steered by their village
+      if (e.raider || e.siege || e.steered) continue; // raiders and besiegers are steered by their village (v354: so is the Duneshrike once it has broken off)
       // ---- movement ----
       if (e.patrol) {
         /* ping-pong along the beat; with p.rest he stands that long at each end, turned for the way back (figures in a model from a file do: a person stops before turning) */
@@ -477,7 +478,7 @@ const Wild = (() => {
       if (e.veil) { e.alert = 0; e.ringT = 0; continue; } /* v187: Veilwisp never comes at you and never asks: you tap it or you walk past */
       if (e.cool > 0) continue;
       if (player.flying) { e.alert = Math.max(0, e.alert - dt); e.hunt = 0; continue; } // nothing reaches you in the Starship
-      if (G.repelUntil > performance.now() && !e.isBoss && !e.lieutenant && !e.raider) { e.alert = 0; e.hunt = 0; continue; } // hushed: they do not notice you
+      if (G.repelUntil > performance.now() && !e.isBoss && !e.lieutenant && !e.raider && !e.hunter) { e.alert = 0; e.hunt = 0; continue; } // hushed: they do not notice you
       /* every wild Kin meets you as the creature it is. A shy one hears you from further off, is only fooled by the slowest creep, and bolts sooner than fight. A cross one is on you the moment it sees you and does not give up. A bright one comes to look and takes its time deciding. A drowsy one barely stirs. A steady one is as it always was */
       const tq = (e.isBoss || e.lieutenant || e.raider || !e.model) ? 0 : e.grown ? 1 : (e.model.temper || 0) % 5, pvs = Math.hypot(player.vx, player.vz);
       const senseR = (tq === 1 ? 1.35 : tq === 2 ? 1.15 : tq === 4 ? 0.7 : 1) * e.senseR * (sneaking ? (inTallGrass() ? 0.38 : 0.7) : 1) * (player.senseMul || 1) * (typeof Wood !== 'undefined' && Wood.has('fox') ? 0.5 : 1) * (player.wingsOn && player.y - e.y > 2.5 ? 0.15 : 1); // silent wings overhead
@@ -497,7 +498,7 @@ const Wild = (() => {
         if (!e.sleep && !e.chase && e.alert > 0.12 && e.alert < 1) { if (!e.sus) { e.sus = true; e.susT = 0.4; } e.tx = e.x; e.tz = e.z; e.wait = Math.max(e.wait || 0, 0.6); let rel = Math.atan2(dx, dz) - e.yaw; while (rel > Math.PI) rel -= Math.PI * 2; while (rel < -Math.PI) rel += Math.PI * 2; e.lookT = U.clamp(rel, -1.15, 1.15); }
         else { e.sus = false; e.lookT = 0; }
         // only the real threats force a fight: tyrants, their guards, legends, the lab's splice and the truly rare; everything else follows you and gives up
-        const strong = (e.kin.sp.rarity || 0) >= 3 || e.lieutenant || e.isBoss || e.isLegend || e.isApex || e.isLabBoss || e.lairQuest || e.nightQuest || e.kinmaster || e.keepBoss || e.finalBoss || e.skyBoss;
+        const strong = (e.kin.sp.rarity || 0) >= 3 || e.hunter || e.lieutenant || e.isBoss || e.isLegend || e.isApex || e.isLabBoss || e.lairQuest || e.nightQuest || e.kinmaster || e.keepBoss || e.finalBoss || e.skyBoss;
         // once it has seen you, stay in its ring for three seconds and it attacks; walk out in time and it lets you go
         if (e.alert >= 1 && tq === 1 && !strong && !e.chase) { /* seen you: it is gone */ const a = Math.atan2(e.x - player.x, e.z - player.z) + (Math.random() - 0.5) * 0.9; e.tx = e.x + Math.sin(a) * 14; e.tz = e.z + Math.cos(a) * 14; e.flee = 5; e.cool = 7; e.alert = 0; e.ringT = 0; e.sus = false; e.lookT = 0; if (!e.boltT || performance.now() > e.boltT) { e.boltT = performance.now() + 9000; if (typeof UI !== 'undefined' && dist < 12) UI.toast(`${KIN.name(e.kin)} saw you and bolted. A shy one needs the slowest creep, from behind.`); } continue; }
         if (e.alert >= 1) { e.ringT = (e.ringT || 0) + dt; if (!strong) e.hunt = tq === 2 ? 9 : tq === 4 ? 2 : 4; } else e.ringT = Math.max(0, (e.ringT || 0) - dt);
@@ -529,7 +530,7 @@ const Wild = (() => {
   }
   // ---- the live fight ----
   // the ones steel cannot finish: tyrants and their guards, legends, apexes, the lab's splice, anything a quest hangs on, and the truly rare
-  function unfinishable(e) { return (e.kin.sp.rarity || 0) >= 3 || e.lieutenant || e.isBoss || e.isLegend || e.isApex || e.isLabBoss || e.isMythic || e.isWarden || e.lairQuest || e.nightQuest || e.kinmaster || e.keepBoss || e.finalBoss || e.skyBoss || e.tangleBoss || e.citadelFirst || e.thief || e.pest || e.rogue || e.raider || e.siege || e.kin.sp.mythic; }
+  function unfinishable(e) { return (e.kin.sp.rarity || 0) >= 3 || e.lieutenant || e.isBoss || e.isLegend || e.isApex || e.isLabBoss || e.isMythic || e.isWarden || e.lairQuest || e.nightQuest || e.kinmaster || e.keepBoss || e.finalBoss || e.skyBoss || e.tangleBoss || e.citadelFirst || e.thief || e.pest || e.rogue || e.raider || e.siege || e.hunter || e.kin.sp.mythic; }
   function biteDmg(e) { const big = e.isBoss || e.isLegend || e.isApex || e.keepBoss || e.finalBoss || e.lieutenant; return Math.max(1, Math.round((1 + e.kin.level / 15 + (e.chase && e.chase.rage ? 1 : 0)) * (big ? 1.5 : 1))); } // you have ten hearts: a Lv 30 Kin takes three a bite, armour and a shield take the edge off
   // it turns on you: from here it is a live fight until you deploy a Kin, beat it by hand, or get away
   function engage(e, ambush, opts = {}) {
@@ -584,7 +585,7 @@ const Wild = (() => {
     else { e.chase.t = Math.max(e.chase.t, 18); e.chase.hitCd = 1.0; }
   }
   // your Kin's blow lands: full battle damage, and a Kin can finish anything. A common Kin goes down dazed (your net window); the scripted ones (tyrants, legends, bosses, quest Kin) are beaten outright
-  function scripted(e) { return !!(e.lieutenant || e.isBoss || e.isLegend || e.isApex || e.isLabBoss || e.isMythic || e.isWarden || e.lairQuest || e.nightQuest || e.kinmaster || e.keepBoss || e.finalBoss || e.skyBoss || e.tangleBoss || e.citadelFirst || e.thief || e.pest || e.rogue || e.raider || e.siege || e.kin.sp.mythic); }
+  function scripted(e) { return !!(e.lieutenant || e.isBoss || e.isLegend || e.isApex || e.isLabBoss || e.isMythic || e.isWarden || e.lairQuest || e.nightQuest || e.kinmaster || e.keepBoss || e.finalBoss || e.skyBoss || e.tangleBoss || e.citadelFirst || e.thief || e.pest || e.rogue || e.raider || e.siege || e.hunter || e.kin.sp.mythic); }
   function hitByKin(e, dmg, k) {
     if (e.dazed > 0 || !list.includes(e) || e.peaceful) return 0;
     const before = e.kin.hp; e.kin.hp = Math.max(0, e.kin.hp - dmg); e.hitT = 0.35; e.sleep = false;
