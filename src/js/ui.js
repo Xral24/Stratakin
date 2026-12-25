@@ -701,7 +701,7 @@ const UI = (() => {
       <div class="settings"><button class="btn ghost" id="m-go-atl">Go to Atlantis</button><button class="btn ghost" id="m-go-west">Go to the Wild West</button><button class="btn ghost" id="m-go-home">Back to the first village</button></div>
       <div class="settings"><button class="btn ghost" id="m-go-skyroot">Go to the Skyroot</button></div>
       <p class="small"><b>The Skyroot</b> works from any world: it sets you down on Earth at the foot of the great tree, in front of its ladder. Up the ladder is the deck in the crown, and from there the Tangle.</p>
-      <div class="settings"><button class="btn ghost" id="m-go-train">See a station open and ride the train</button></div>
+      <div class="settings"><button class="btn ghost" id="m-go-train">${G.worldId === 'halo' ? 'See a Rig yard open: the worm comes up' : G.worldId === 'moon' ? 'See a Glide dock open and ride it' : 'See a station open and ride the train'}</button></div>
       <div class="settings"><button class="btn ghost" id="m-go-keep">Go to the next keep</button><button class="btn ghost" id="m-go-mast">Lightning on a mast</button></div>
       <p class="small"><b>Try things</b> that are built and waiting to be seen. Some of these set the story up so the thing can happen, or lend you a Kin: each says what it did.</p>
       <div class="settings"><button class="btn ghost" id="m-try-unlock">An unlock, the way it looks now</button><button class="btn ghost" id="m-try-fight">A fight with fire</button></div>
