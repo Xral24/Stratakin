@@ -58,7 +58,8 @@ const Challenge = (() => {
     else { s.losses++; G.shards = Math.max(0, G.shards - o.stake); UI.toast(o.kind === 'oren' ? `Oren bows. "Again, another day." You owe him ${o.stake} Shards and he will not take less.` : o.kind === 'rook' ? `"Still ahead!" He takes ${o.stake} Shards and is off down the road before you are up.` : `${o.who}: "${f(LOST[s.losses % LOST.length])}" You pay ${o.stake} Shards.`, 'bad'); }
     if (G.save) G.save(); }
   function update(dt) { if (!G || !G.player) return; tick -= dt; if (tick > 0) return; tick = 1.2;
-    if (cur) { const d = dist(cur.x, cur.z); if (!cur.said && !cur.over && d < 8 && !Battle.active) meet(); else if (d > (cur.over ? 40 : 75) && !Battle.active) clear(); return; }
+    if (cur) { const d = dist(cur.x, cur.z), d3 = Math.hypot(d, (cur.n && cur.n.y != null ? cur.n.y : cur.y + 1) - G.player.y); /* v355b: THE BOW WENT BY THE MAP, NOT BY WHERE HE STOOD. A challenger on the beach bowed to him at the top of the Skyroot, twenty blocks straight up ("I was in the perimeter within maybe like 1 block distance when it was horizontal, but I was like 20 blocks above them"), and the fight began. It is a ball round the challenger now: eight blocks any way, up and down included */
+      if (!cur.said && !cur.over && d3 < 8 && !Battle.active) meet(); else if (d > (cur.over ? 40 : 75) && !Battle.active) clear(); return; }
     if (Math.random() < 0.035) spawn(false); }
   return { init, update, fightEnd, roadLevel, OREN, _spawn: spawn, _meet: meet, get cur() { return cur; } };
 })();

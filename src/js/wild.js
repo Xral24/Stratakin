@@ -384,7 +384,7 @@ const Wild = (() => {
     for (let i = list.length - 1; i >= 0; i--) {
       const e = list[i];
       let dx = px - e.x, dz = pz - e.z, dy = (py + 0.9) - (e.y + 0.6);
-      const dist = Math.hypot(dx, dz, dy * 0.8);
+      const dist = Math.hypot(dx, dz, dy); /* v355b: a ball round you, the same reach up and down as sideways (Dude, 25 Dec, from the top of the Skyroot: "an invisible force field around me ... up, to the side and down, all around"). It was squashed: height counted four fifths, so a Kin under a ledge or over the water reached a quarter further than one beside you */
       if (dist > 58 && !e.veil && !e.high && !e.finalBoss && !e.isMythic && !e.isWarden && !e.raider && !e.lieutenant && !e.isLegend && !e.isApex && !e.hunter) { list.splice(i, 1); continue; }
       if (e.hunter && dist > 150) { list.splice(i, 1); continue; } /* v354 the Duneshrike stands where it can be seen from the gate, a long way off: it stays until you are well gone */
       if ((e.isMythic || e.isWarden || e.isLegend || e.isApex) && dist > 100) { list.splice(i, 1); if (e.isMythic) mythicRef = null; if (e.isLegend) legendRef = null; if (e.isApex) apexRefs[e.isApex] = null; continue; }

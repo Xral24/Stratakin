@@ -1836,6 +1836,7 @@ class World {
       const colKey = wx * 65536 + wz; // edits stored per column map to limit lookups
       const col = this.edits.get(colKey);
       if (col) for (const [y, id] of col) { if (y < 0) continue; // a note about the column, not a block (see markCut)
+        if (id === B.AIR && blocks[(lx * CH + lz) * WH + y] === B.ROPEBRIDGE) continue; /* v355b: a bridge's board is nobody's to break, so air remembered where a board now lies is an old dig through cloud that stood there before the bridges were re-hung: the board stays */
         blocks[(lx * CH + lz) * WH + y] = id;
         if (LIGHT_R[id]) this.torches.set((ox + lx) + ',' + y + ',' + (oz + lz), [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id], LIGHT_K[id] || 0]);
       }
@@ -1854,7 +1855,7 @@ class World {
     const ox = chunk.cx * CH, oz = chunk.cz * CH, blocks = chunk.blocks;
     for (let lx = 0; lx < CH; lx++) for (let lz = 0; lz < CH; lz++) {
       const wx = U.mod(ox + lx, WORLD_W), wz = U.mod(oz + lz, WORLD_W); const col = this.edits.get(wx * 65536 + wz);
-      if (col) for (const [y, id] of col) if (y >= 0) blocks[(lx * CH + lz) * WH + y] = id;
+      if (col) for (const [y, id] of col) if (y >= 0 && !(id === B.AIR && blocks[(lx * CH + lz) * WH + y] === B.ROPEBRIDGE)) blocks[(lx * CH + lz) * WH + y] = id;
       const base = (lx * CH + lz) * WH; for (let y = 1; y < WH; y++) { const id = blocks[base + y]; const k = (ox + lx) + ',' + y + ',' + (oz + lz); if (LIGHT_R[id]) this.torches.set(k, [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id], LIGHT_K[id] || 0]); else if (this.torches.has(k)) this.torches.delete(k); }
       chunk.recomputeTop(lx, lz);
     }
@@ -7156,7 +7157,9 @@ const Held = (() => {
     const mining = input && input.mine && p.mineTarget;
     if (mining) { st.mineT += dt * 7; st.swing = Math.max(0, Math.sin(st.mineT)); } else { st.mineT = 0; st.swing = p.swingT > 0 ? Math.sin(Math.min(1, p.swingT / 0.25) * Math.PI) : 0; }
     if (p.placedT > 0) { st.bump = Math.sin(Math.min(1, p.placedT / 0.18) * Math.PI); p.placedT -= dt; } else st.bump = 0;
-    if (!item) return null;
+    /* v355b: gliding, the hand is empty (Dude, 25 Dec, falling from the Skyroot in first person: "I was gliding but I was still holding my kin link ... there should be a switch where that goes away, and as soon as I get back down it comes back"). Seen from outside he already put it away (avatar.js). It drops out of sight as the sail opens and comes back up when he lands, on every world, and with wings too */
+    { const away = (typeof G !== 'undefined' && (G._glK || 0) > 0.16) || !!p.gliding || !!p.wingsOn; st.stow = U.clamp((st.stow || 0) + (away ? dt * 5 : -dt * 4), 0, 1); }
+    if (!item || st.stow > 0.97) return null;
     const tone = (G.stats && G.stats.look && G.stats.look.tone) ? C(G.stats.look.tone) : null;
     const m = mesh(key, item, tone);
     // blocking with a weapon in hand: the shield from your bag comes up in the other hand
@@ -7165,7 +7168,7 @@ const Held = (() => {
     { const A = typeof Archery !== 'undefined' ? Archery : null, want = A && (A.drawing || A.loose > 0.3) ? 1 : 0; st.bowK = (st.bowK || 0) + (want - (st.bowK || 0)) * Math.min(1, dt * 12);
       if (st.bowK > 0.05 && item.arrow && typeof Combat !== 'undefined') { const bw = Combat.bow(); if (bw && ITEMS[bw]) shown = mesh(bw, ITEMS[bw], tone).mesh; } } /* an arrow in your hand: it is the bow you see come up */
     let off = null; if (st.blockK > 0.02 && typeof Combat !== 'undefined') { const sh = Combat.shield(); if (sh && ITEMS[sh.id]) off = mesh(sh.id, ITEMS[sh.id], tone).mesh; }
-    return { mesh: shown, bob: st.bobT, moving: moving ? 1 : 0, swing: st.swing, bump: st.bump, drop: st.switchT, block: p.blocking ? 1 : 0, shieldy: key.startsWith('sh_'), offhand: off, offK: st.blockK, bowK: st.bowK, pull: typeof Archery !== 'undefined' ? Archery.charge : 0, loose: typeof Archery !== 'undefined' ? Archery.loose : 0 };
+    return { mesh: shown, bob: st.bobT, moving: moving ? 1 : 0, swing: st.swing, bump: st.bump, drop: Math.max(st.switchT, st.stow * 1.8), block: p.blocking ? 1 : 0, shieldy: key.startsWith('sh_'), offhand: off, offK: st.blockK, bowK: st.bowK, pull: typeof Archery !== 'undefined' ? Archery.charge : 0, loose: typeof Archery !== 'undefined' ? Archery.loose : 0 };
   }
   return { describe, mesh, build };
 })();
@@ -18194,7 +18197,7 @@ const Wild = (() => {
     for (let i = list.length - 1; i >= 0; i--) {
       const e = list[i];
       let dx = px - e.x, dz = pz - e.z, dy = (py + 0.9) - (e.y + 0.6);
-      const dist = Math.hypot(dx, dz, dy * 0.8);
+      const dist = Math.hypot(dx, dz, dy); /* v355b: a ball round you, the same reach up and down as sideways (Dude, 25 Dec, from the top of the Skyroot: "an invisible force field around me ... up, to the side and down, all around"). It was squashed: height counted four fifths, so a Kin under a ledge or over the water reached a quarter further than one beside you */
       if (dist > 58 && !e.veil && !e.high && !e.finalBoss && !e.isMythic && !e.isWarden && !e.raider && !e.lieutenant && !e.isLegend && !e.isApex && !e.hunter) { list.splice(i, 1); continue; }
       if (e.hunter && dist > 150) { list.splice(i, 1); continue; } /* v354 the Duneshrike stands where it can be seen from the gate, a long way off: it stays until you are well gone */
       if ((e.isMythic || e.isWarden || e.isLegend || e.isApex) && dist > 100) { list.splice(i, 1); if (e.isMythic) mythicRef = null; if (e.isLegend) legendRef = null; if (e.isApex) apexRefs[e.isApex] = null; continue; }
@@ -21068,7 +21071,7 @@ const Village = (() => {
       if (next.chase) return;
       if (!next.siege) { if (v.siege.pause > 0) { v.siege.pause -= dt; return; } next.siege = true; next.patrol = null; next.hitT = 0.3; UI.sfx('alert'); UI.toast(`${KIN.name(next.kin)}, the tyrant's guard, comes for you${guards.length > 1 ? ' (' + (guards.length - 1) + ' more behind it)' : ''}.`, 'bad'); }
       const d = chargeMove(next, player.x, player.z, dt, 3.6);
-      if (d < 1.8 && !(next.cool > 0)) { v.siege.pause = 2.5; Battle.start(next, false); }
+      if (d < 1.8 && Math.abs(next.y - player.y) < 3 && !(next.cool > 0)) { v.siege.pause = 2.5; Battle.start(next, false); } /* v355b: and on your level: it cannot reach you through a floor */
       return;
     }
     const b = v.boss; if (!b) return;
@@ -21076,7 +21079,7 @@ const Village = (() => {
     if (b.chase) return;
     if (!b.siege) { if (nd > (v.type === 'deep' ? 12 : 40)) return; b.siege = true; b.patrol = null; b.hitT = 0.3; UI.sfx('hurt'); UI.toast(`${KIN.name(b.kin)} comes for you.`, 'bad'); }
     const d = chargeMove(b, player.x, player.z, dt, 3.2);
-    if (d < 1.8 && !(b.cool > 0)) Battle.start(b, false);
+    if (d < 1.8 && Math.abs(b.y - player.y) < 3.5 && !(b.cool > 0)) Battle.start(b, false);
   }
   function lieutenantDown(info) {
     const v = recordFor(info.id); if (!v) return;
@@ -30447,8 +30450,10 @@ const Sky = (() => {
     /* v343: a layout is kept under the place it was laid out AT, not just its name. Until the story's places exist (the first minutes of a new game) the sky places are only pencilled in, and the first chunk made
        asked for their layouts there and then: the cloud, the fort's floor and the city's streets were then stamped where the pencil said, while the fort and the spire you see, and the people, went where the story put them.
        In the session a game was begun in, Highmere and Stormspire were models hanging in the air with nothing under them to stand on. */
-    const lk = k.id + '@' + k.x + ',' + k.z; if (LAY.has(lk)) { const L0 = LAY.get(lk); if (L0.bridges && !k._bridges) k._bridges = L0.bridges; return L0; } const buckets = new Map();
-    const put = (x, y, z, id) => { if (y < 1 || y >= WH) return; const key = U.mod(Math.floor(x / CH), NCH) + ',' + U.mod(Math.floor(z / CH), NCH); let b = buckets.get(key); if (!b) buckets.set(key, b = []); b.push(U.mod(x, CH), y, U.mod(z, CH), id); };
+    const lk = k.id + '@' + k.x + ',' + k.z; if (LAY.has(lk)) { const L0 = LAY.get(lk); if (L0.bridges && !k._bridges) { k._bridges = L0.bridges; k._spans = L0.spans; } return L0; } const buckets = new Map();
+    const kept = k.kind === 'tree' ? new Map() : null, KP = (x, y, z) => ((x + 32768) * 65536 + (z + 32768)) * 256 + y; /* v355b: everything the tree's own layout has built, kept by place, so that a cut never takes a rung, a board or a lamp with it, and the cut through a wild sky island takes nothing of the Tangle's own */
+    const hard = (q) => { const w0 = kept.get(q); return w0 != null && w0 !== B.CLOUD && w0 !== B.LEAVES && w0 !== B.FLOWERS; }; /* timber, a lamp, a chest: never cut. Cloud and leaves the tree's own layout put there are cut only where a bridge needs the room */
+    const put = (x, y, z, id) => { if (y < 1 || y >= WH) return; if (kept) { if (id === B.AIR) kept.delete(KP(x, y, z)); else kept.set(KP(x, y, z), id); } const key = U.mod(Math.floor(x / CH), NCH) + ',' + U.mod(Math.floor(z / CH), NCH); let b = buckets.get(key); if (!b) buckets.set(key, b = []); b.push(U.mod(x, CH), y, U.mod(z, CH), id); };
     const X = k.x, Z = k.z, Y = k.y, R = k.R;
     // the cloud: a rounded slab, thicker in the middle, glowgrass on top
     if (k.kind !== 'tree') for (let dx = -R - 2; dx <= R + 2; dx++) for (let dz = -R - 2; dz <= R + 2; dz++) {
@@ -30525,20 +30530,42 @@ const Sky = (() => {
       for (let dx = -5; dx <= 5; dx++) for (let dz = -5; dz <= 5; dz++) { const d = Math.hypot(dx, dz); if (d > 5.2) continue; if (dx === 0 && dz === 3) continue; put(X + dx, T + 1, Z + dz, d > 4.4 ? B.FENCE : B.PLANKS); for (let y = T + 2; y <= T + 4; y++) put(X + dx, y, Z + dz, B.AIR); }
       put(X, T + 1, Z + 3, B.LADDER); put(X, T + 2, Z + 3, B.LADDER); put(X - 2, T + 2, Z - 2, B.LAMP); put(X + 2, T + 2, Z + 2, B.LAMP);
       // the Tangle: scraps of cloud strung out from the crown on rickety bridges, up and down, doubling back, with dead ends
-      k._bridges = []; const P = tangle(k); const slab = (c) => { const rr = c.r; for (let dx = -Math.ceil(rr); dx <= Math.ceil(rr); dx++) for (let dz = -Math.ceil(rr); dz <= Math.ceil(rr); dz++) { const d = Math.hypot(dx, dz) + (U.hash3(c.x + dx, 409, c.z + dz, 2) - 0.5) * 0.8; if (d > rr) continue; put(c.x + dx, c.y, c.z + dz, B.CLOUD); put(c.x + dx, c.y - 1, c.z + dz, B.CLOUD); if (d < rr - 1.2) put(c.x + dx, c.y - 2, c.z + dz, B.CLOUD); for (let y = c.y + 1; y <= c.y + 4; y++) put(c.x + dx, y, c.z + dz, B.AIR); } };
-      for (const c of P.pieces) slab(c);
-      const bridge = (A, Bp) => { // a four-connected run of bridge blocks from inside A's edge to inside B's, the height stepping one block at a time
-        const dx = Bp.x - A.x, dz = Bp.z - A.z, L = Math.hypot(dx, dz) || 1; const ux = dx / L, uz = dz / L; const t0 = A.r - 1.3, t1 = L - Bp.r + 1.3; const n = Math.ceil((t1 - t0) * 2);
-        const cells = []; for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n; const x = Math.round(A.x + ux * t), z = Math.round(A.z + uz * t); const last = cells[cells.length - 1]; if (last && last[0] === x && last[1] === z) continue; if (last && last[0] !== x && last[1] !== z) cells.push([x, last[1]]); cells.push([x, z]); }
-        for (let i = 0; i < cells.length; i++) { const [x, z] = cells[i]; const y = Math.round(A.y + (Bp.y - A.y) * i / (cells.length - 1)); put(x, y, z, B.ROPEBRIDGE); for (let yy = y + 1; yy <= y + 3; yy++) put(x, yy, z, B.AIR); cells[i][2] = y; } (k._bridges = k._bridges || []).push(cells.map(c => [c[0], c[2], c[1]])); };
-      for (const [a, b] of P.links) bridge(P.pieces[a], P.pieces[b]);
+      k._bridges = []; k._spans = []; const P = tangle(k), slabOf = new Map();
+      const slab = (c, ci) => { const rr = c.r; for (let dx = -Math.ceil(rr); dx <= Math.ceil(rr); dx++) for (let dz = -Math.ceil(rr); dz <= Math.ceil(rr); dz++) { const d = Math.hypot(dx, dz) + (U.hash3(c.x + dx, 409, c.z + dz, 2) - 0.5) * 0.8; if (d > rr) continue; put(c.x + dx, c.y, c.z + dz, B.CLOUD); put(c.x + dx, c.y - 1, c.z + dz, B.CLOUD); slabOf.set(KP(c.x + dx, c.y, c.z + dz), ci); slabOf.set(KP(c.x + dx, c.y - 1, c.z + dz), ci); if (d < rr - 1.2) { put(c.x + dx, c.y - 2, c.z + dz, B.CLOUD); slabOf.set(KP(c.x + dx, c.y - 2, c.z + dz), ci); } for (let y = c.y + 1; y <= c.y + 4; y++) put(c.x + dx, y, c.z + dz, B.AIR); } };
+      P.pieces.forEach((c, ci) => slab(c, ci));
+      /* ---- v355b THE BRIDGES RUN STRAIGHT, AND THE CLOUD IS CUT CLEAR OF THEM. Dude, 25 Dec 2026, from the Tangle with a photo: "the ladder, it's not aligned at the bottom ... when you get to the top ... I'm supposed to be
+         walking through the clouds, but the clouds are blocking me there. So I can kind of mine them, but some I can't mine ... It should be a hole all the way through where the bridge is already."
+         Two things were wrong. (1) The Tangle climbs to twelve over the crown, and the wild sky islands hang from 78 up: its top scraps and bridges run INTO them, and the way through was cut one block wide and three high,
+         only over the boards themselves. In a trench that tight a step up cannot be taken unless he is dead centre (the hop asks for room for his whole body a block up, and finds the wall), the camera sits inside the cloud,
+         and the "cloud" he could not mine was the next board, which is not his to break. (2) A bridge was a run of blocks from cloud to cloud, each a whole block north, south, east or west of the last: on any line that
+         is not square to the world it jogged sideways a block every few boards, and the drawn bridge jogged with it.
+         Now a bridge is a straight line (a span: where it starts, which way it runs, how long, how much it climbs). The boards are drawn along it, and a block lies under every cell any part of a board is over, each at the
+         height of its own place along the run, so a step is a step the whole width of the bridge. And along every span the cloud and the leaves are cut clear: three and a half wide, four high over the boards, a block
+         past each end. The cuts are all made first and the boards all laid after, so no cut takes a board; the tree's own timber is never cut (kept), and neither is the floor of a scrap the span does not end on. ---- */
+      const HWB = 0.6, RCUT = 1.75;
+      const plan = (A, Bp, ai, bi) => { const dx = Bp.x - A.x, dz = Bp.z - A.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, dy = Bp.y - A.y; let t0 = A.r - 1.3, t1 = L - Bp.r + 1.3; if (t1 - t0 < 2) { const m = (t0 + t1) / 2; t0 = m - 1; t1 = m + 1; } while (Math.abs(dy) / (t1 - t0) > 0.8 && t1 - t0 < L + 2) { t0 -= 0.5; t1 += 0.5; } /* never steeper than a block in a block and a quarter: a short span reaches further on to each cloud instead */
+        const len = t1 - t0, x0 = A.x + ux * t0, z0 = A.z + uz * t0, y0 = A.y, tOf = (x, z) => (x - x0) * ux + (z - z0) * uz, yAt = (t) => Math.round(y0 + dy * U.clamp(t, 0, len) / len + (dy < 0 ? -1e-6 : 1e-6));
+        const sup = new Map(); for (let t = 0; t <= len + 0.01; t += 0.2) for (let o = -HWB; o <= HWB + 0.01; o += 0.2) { const x = Math.round(x0 + ux * t - uz * o), z = Math.round(z0 + uz * t + ux * o), key = x + ',' + z; if (!sup.has(key)) sup.set(key, [x, yAt(tOf(x, z)), z]); }
+        const mid = []; for (let t = 0; t <= len + 0.01; t += 0.5) { const x = Math.round(x0 + ux * t), z = Math.round(z0 + uz * t), c = sup.get(x + ',' + z), last = mid[mid.length - 1]; if (c && (!last || last[0] !== x || last[2] !== z)) mid.push(c.slice()); }
+        return { x0, y0, z0, ux, uz, len, dy, ai, bi, sup: [...sup.values()], mid, tOf, yAt }; };
+      const cutFor = (S) => { const seen = new Set(); for (let t = -1.2; t <= S.len + 1.21; t += 0.4) for (let o = -RCUT; o <= RCUT + 0.01; o += 0.35) { const x = Math.round(S.x0 + S.ux * t - S.uz * o), z = Math.round(S.z0 + S.uz * t + S.ux * o), key = x + ',' + z; if (seen.has(key)) continue; seen.add(key); const tc = S.tOf(x, z), ya = S.yAt(tc - 1.5), yb = S.yAt(tc + 1.5);
+          for (let y = Math.min(ya, yb) + 1; y <= Math.max(ya, yb) + 4; y++) { const q = KP(x, y, z); if (hard(q)) continue; const so = slabOf.get(q); if (so != null && so !== S.ai && so !== S.bi) continue; put(x, y, z, B.AIR); } } };
+      const boards = (S) => { for (const [x, y, z] of S.sup) { if (!hard(KP(x, y, z))) put(x, y, z, B.ROPEBRIDGE); /* (where the tree's own boards already lie at this height, on the deck, they are the floor) */ for (let yy = y + 1; yy <= y + 3; yy++) if (!hard(KP(x, yy, z))) put(x, yy, z, B.AIR); } k._bridges.push(S.mid); k._spans.push({ x0: S.x0, y0: S.y0, z0: S.z0, ux: S.ux, uz: S.uz, len: S.len, dy: S.dy, sup: S.sup }); };
+      const runs = P.links.map(([a, b]) => plan(P.pieces[a], P.pieces[b], a, b));
       // the gate in the crown's rail where the first bridge leaves, the far cloud's chest, lamp and flowers
-      const first = P.pieces[0]; const ga = Math.atan2(first.z - Z, first.x - X); put(X + Math.round(Math.cos(ga) * 4.7), T + 1, Z + Math.round(Math.sin(ga) * 4.7), B.PLANKS); put(X + Math.round(Math.cos(ga) * 5), T + 1, Z + Math.round(Math.sin(ga) * 5), B.PLANKS);
-      for (let d = 4; d <= 12; d += 0.5) for (let off = -1.5; off <= 1.5; off += 0.5) for (let dy = 2; dy <= 4; dy++) put(Math.round(X + Math.cos(ga) * d - Math.sin(ga) * off), T + dy, Math.round(Z + Math.sin(ga) * d + Math.cos(ga) * off), B.AIR); // the way out through the leaves
+      const first = P.pieces[0]; const ga = Math.atan2(first.z - Z, first.x - X); for (let d = 4.2; d <= 5.4; d += 0.2) for (let off = -0.8; off <= 0.81; off += 0.2) { const gx = Math.round(X + Math.cos(ga) * d - Math.sin(ga) * off), gz = Math.round(Z + Math.sin(ga) * d + Math.cos(ga) * off); if (kept.get(KP(gx, T + 1, gz)) === B.FENCE) put(gx, T + 1, gz, B.PLANKS); } /* v355b: the gap in the rail is as wide as the bridge that leaves by it (it was one post wide, and the bridge is not square to the deck) */
+      for (let d = 4; d <= 12; d += 0.5) for (let off = -1.5; off <= 1.5; off += 0.5) for (let dy = 2; dy <= 4; dy++) { const lx = Math.round(X + Math.cos(ga) * d - Math.sin(ga) * off), lz = Math.round(Z + Math.sin(ga) * d + Math.cos(ga) * off); if (!hard(KP(lx, T + dy, lz))) put(lx, T + dy, lz, B.AIR); } // the way out through the leaves
       /* v346: THE WAY OUT OF THE CROWN HAD NO FLOOR. The way through the leaves was cut from the deck's own level (dy 1), so it took the deck's boards and the gate's with it, and beyond the rail there was nothing at all:
          the Tangle's first scrap hangs thirteen out from the trunk and the deck is five across. He walked out through the gap in the rail and fell (t-tangle, on v345). The cut now starts above the boards, and one more bridge
          runs from the deck's edge to that first scrap, written after the cut so that nothing takes it away */
-      bridge({ x: X, y: T + 1, z: Z, r: 5.5 }, first);
+      runs.push(plan({ x: X, y: T + 1, z: Z, r: 5.5 }, first, -1, 0));
+      for (const S of runs) cutFor(S);
+      /* and where the Tangle runs into a wild sky island (they hang from 78 up to 89, and the Tangle climbs to 84 and more), the island is cut right through, top to underside, nine wide along every bridge and four clear
+         round every scrap: "a hole all the way through", open to the sky, not a tunnel with the camera inside the cloud. Only columns that really carry wild cloud are touched, and nothing the Tangle built is taken */
+      { const done = new Set(), shaft = (x, z) => { const key = x + ',' + z; if (done.has(key)) return; done.add(key); let wild = false; try { wild = world.colInfo(x, z).sky > 0.615; } catch (e) {} if (!wild) return; for (let y = 76; y <= 91; y++) if (!kept.has(KP(x, y, z))) put(x, y, z, B.AIR); };
+        for (const S of runs) for (let t = -3; t <= S.len + 3.01; t += 0.5) for (let o = -4.6; o <= 4.61; o += 0.46) shaft(Math.round(S.x0 + S.ux * t - S.uz * o), Math.round(S.z0 + S.uz * t + S.ux * o));
+        for (const c of P.pieces) { const rr = Math.ceil(c.r + 4); for (let dx = -rr; dx <= rr; dx++) for (let dz = -rr; dz <= rr; dz++) if (Math.hypot(dx, dz) <= c.r + 4) shaft(c.x + dx, c.z + dz); } }
+      for (const S of runs) boards(S);
       for (const [a, b] of P.links) { const A = P.pieces[a], Bp = P.pieces[b]; const dx = Bp.x - A.x, dz = Bp.z - A.z, L = Math.hypot(dx, dz) || 1; for (let t = 0; t <= L; t += 0.5) { const x = Math.round(A.x + dx / L * t), z = Math.round(A.z + dz / L * t), y = Math.round(A.y + (Bp.y - A.y) * t / L); for (let yy = y + 1; yy <= y + 3; yy++) for (const [ox, oz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (world.getBlock(x + ox, yy, z + oz) === B.LEAVES) put(x + ox, yy, z + oz, B.AIR); } }
       const end = P.pieces[P.end]; put(end.x + 3, end.y + 1, end.z + 3, B.CHEST); put(end.x - 3, end.y + 1, end.z - 3, B.LAMP); for (let dx = -5; dx <= 5; dx++) for (let dz = -5; dz <= 5; dz++) if (Math.hypot(dx, dz) < 5 && U.hash3(end.x + dx, 410, end.z + dz, 5) < 0.12) put(end.x + dx, end.y + 1, end.z + dz, B.FLOWERS);
     } else {
@@ -30547,7 +30574,7 @@ const Sky = (() => {
       for (let d = -4; d <= 4; d++) { put(X + 5, Y + 1, Z + d, B.FENCE); } for (let d = 1; d <= 4; d++) { put(X + d, Y + 1, Z - 4, B.FENCE); put(X + d, Y + 1, Z + 4, B.FENCE); }
       for (let dx = 1; dx <= 4; dx++) for (let dz = -3; dz <= 3; dz++) if (U.hash3(X + dx, 406, Z + dz, 4) < 0.5) put(X + dx, Y + 1, Z + dz, B.FLOWERS); // a flower garden behind
     }
-    const L = { buckets, bridges: k._bridges || null }; LAY.set(lk, L); return L;
+    const L = { buckets, bridges: k._bridges || null, spans: k._spans || null }; LAY.set(lk, L); return L;
   }
   // the plan of the Tangle: a chain of a dozen scraps from the crown, each bridge turning, climbing or dropping, with dead-end spurs
   const TANGLES = new Map();
@@ -30610,7 +30637,7 @@ const Sky = (() => {
   function treeTick(k, p, d) {
     const s = st(); const P = tangle(k); const end = P.pieces[P.end];
     if (!s.seen_skyroot && d < 70) { s.seen_skyroot = true; UI.toast('The Skyroot. A ladder runs up its trunk, and something is strung out from its crown.', 'good'); }
-    if (!s.tangleSeen && Math.hypot(p.x - P.pieces[0].x, p.z - P.pieces[0].z) < 6 && Math.abs(p.y - P.pieces[0].y) < 4) { s.tangleSeen = true; UI.toast('The Tangle. Scraps of cloud on rope bridges, one block wide. Mind the drop.', 'bad'); }
+    if (!s.tangleSeen && Math.hypot(p.x - P.pieces[0].x, p.z - P.pieces[0].z) < 6 && Math.abs(p.y - P.pieces[0].y) < 4) { s.tangleSeen = true; UI.toast('The Tangle. Scraps of cloud on rope bridges. Mind the drop.', 'bad'); }
     if (s.tangleDone) return;
     const de = Math.hypot(p.x - end.x, p.z - end.z);
     if (de < 10 && Math.abs(p.y - end.y) < 6 && (!tangleBoss || !Wild.list.includes(tangleBoss))) {
@@ -30663,11 +30690,11 @@ const Sky = (() => {
   function puffEntities() { if (!puffs.length) return []; const mesh = R.entityMesh('cloudpuff', (mb) => mb.blob(-0.5, -0.35, -0.5, 0.5, 0.35, 0.5, 1, [0.97, 0.98, 1.0], { n: 3, soft: 0.8, under: [0.86, 0.9, 0.98] })); return puffs.map(f => { const u = f.t / f.dur; return { x: f.x, y: f.y, z: f.z, yaw: 0, scale: f.s * (0.25 + u * 0.55), hover: 0, skyMul: 1, isFx: true, noOutline: true, alpha: (1 - u) * 0.85, mesh }; }); }
   // ---------- the loop ----------
   /* the bridges of the Tangle, drawn as what they are: one long sagging run of slats on two ropes, with hand ropes strung between leaning posts. The blocks underneath only hold you up */
-  function bridgeMesh(k, i) { const cells = k._bridges[i], o = cells[0]; return R.entityMesh('skybr2:' + k.id + ':' + i + ':' + cells.length, (mb) => { const wood = [0.62, 0.45, 0.25], wood2 = [0.5, 0.36, 0.2], rope = [0.78, 0.68, 0.46], post = [0.36, 0.26, 0.16];
-      let pts = cells.map(c => [c[0] - o[0], c[1] - o[1] + 1.03, c[2] - o[2]]); for (let pass = 0; pass < 3; pass++) pts = pts.map((q, j) => j === 0 || j === pts.length - 1 ? q : [(pts[j - 1][0] + q[0] * 2 + pts[j + 1][0]) / 4, (pts[j - 1][1] + q[1] * 2 + pts[j + 1][1]) / 4, (pts[j - 1][2] + q[2] * 2 + pts[j + 1][2]) / 4]);
-      const n = pts.length; pts = pts.map((q, j) => [q[0], q[1] - Math.sin(Math.PI * j / Math.max(1, n - 1)) * 0.14, q[2]]);
+  function bridgeMesh(k, i) { const S = k._spans[i], o = [Math.round(S.x0), 0, Math.round(S.z0)]; return R.entityMesh('skybr3:' + k.id + ':' + i + ':' + Math.round(S.len * 8) + ':' + S.dy + ':' + Math.round(Math.atan2(S.uz, S.ux) * 200), (mb) => { const wood = [0.62, 0.45, 0.25], wood2 = [0.5, 0.36, 0.2], rope = [0.78, 0.68, 0.46], post = [0.36, 0.26, 0.16];
+      /* v355b: straight from end to end, as the span is (the blocks under it are laid to the boards now, not the boards to the blocks). The climb is even along it, and it sags a hand in the middle */
+      const n = Math.max(3, Math.round(S.len) + 1); const pts = []; for (let j = 0; j < n; j++) { const u = j / (n - 1); pts.push([S.ux * S.len * u, S.dy * u + 1.03 - Math.sin(Math.PI * u) * 0.14, S.uz * S.len * u]); }
       const seg = (a, b, th, col) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], h = Math.hypot(dx, dz), L = Math.hypot(h, dy); if (L < 0.01) return; mb.push(); mb.translate(a[0], a[1], a[2]); mb.rotate(-Math.atan2(dy, h), Math.atan2(dx, dz), 0); mb.box(-th, -th, 0, th, th, L, col); mb.pop(); };
-      const side = (j, s, up) => { const a = pts[Math.max(0, j - 1)], b = pts[Math.min(n - 1, j + 1)], dx = b[0] - a[0], dz = b[2] - a[2], h = Math.hypot(dx, dz) || 1; return [pts[j][0] - dz / h * s, pts[j][1] + up, pts[j][2] + dx / h * s]; };
+      const side = (j, s, up) => [pts[j][0] - S.uz * s, pts[j][1] + up, pts[j][2] + S.ux * s];
       for (let j = 0; j + 1 < n; j++) { const a = pts[j], b = pts[j + 1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], h = Math.hypot(dx, dz), L = Math.hypot(h, dy), m = Math.max(1, Math.round(L / 0.3));
         for (let t = 0; t < m; t++) { const u = (t + 0.5) / m, hh = U.hash3(o[0] + j, i * 7 + t, o[2], 5), w = 0.56 + hh * 0.1; mb.push(); mb.translate(a[0] + dx * u, a[1] + dy * u, a[2] + dz * u); mb.rotate(-Math.atan2(dy, h), Math.atan2(dx, dz) + (hh - 0.5) * 0.16, (hh - 0.5) * 0.08); mb.box(-w, -0.035, -0.115, w, 0.035, 0.115, hh > 0.5 ? wood : wood2); mb.pop(); }
         for (const s of [-0.5, 0.5]) seg(side(j, s, -0.06), side(j + 1, s, -0.06), 0.035, rope); } /* the two ropes the slats are tied to */
@@ -30774,12 +30801,22 @@ const Sky = (() => {
   /* v343: the city's spire stops you as drawn (the sky places had no blocks under them in the session a game was begun in, see layout(); that is mended). The fort stays soft, and so, from v344, do the Skyroot's bark and bridges (see below) */
   let fortInBook = false;
   function entities() { const out = []; if (!onEarth() || !G) return out; for (const b of sites()) { if ((b.kind !== 'city' && b.kind !== 'fort') || dist(b, G.player) > 230) continue; if (b.kind === 'fort') out.push({ x: b.x + 0.5, y: b.y + 1, z: b.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: !fortInBook /* v349: drawn cell for cell over its own blocks, which are what stop you (see fortMesh): it has no need of the book. (A test puts it in, to compare the drawing with the blocks: t-fortsolid) */, noOutline: true, mesh: fortMesh(b) }); else out.push({ x: b.x + 0.5, y: b.y + 1, z: b.z - 9.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, noOutline: true, mesh: spireMesh(b) }); }
-    const k = sites().find(x => x.kind === 'tree'); if (!k || dist(k, G.player) > 260) return out; if (!k._bridges) layout(k); out.push({ x: k.x + 0.5, y: k.h - 2, z: k.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true /* v344: soft again, see the bridges just below */, mesh: trunkMesh(k) }); if (dist(k, G.player) > 150) return out; /*B*/ (k._bridges || []).forEach((c, i) => { if (c.length < 2) return; out.push({ x: c[0][0] + 0.5, y: c[0][1], z: c[0][2] + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true, mesh: bridgeMesh(k, i) }); }); return out; }
+    const k = sites().find(x => x.kind === 'tree'); if (!k || dist(k, G.player) > 260) return out; if (!k._bridges) layout(k); out.push({ x: k.x + 0.5, y: k.h - 2, z: k.z + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true /* v344: soft again, see the bridges just below */, mesh: trunkMesh(k) }); if (dist(k, G.player) > 150) return out; /*B*/ (k._spans || []).forEach((S, i) => { out.push({ x: S.x0 + 0.5, y: S.y0, z: S.z0 + 0.5, yaw: 0, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true, wide: S.len + 2, mesh: bridgeMesh(k, i) }); }); return out; }
   /* v344: THE SKYROOT'S BRIDGES AND BARK ARE SOFT AGAIN. v343 made them solid and shipped before the walk over them had been run (t-climb was queued, not run): with the bridge's own ropes and sagging boards in the book he dropped a block into the first bridge and stuck there, 51 steps in. With them soft he crosses in 100, as he always did: the boards he walks on are blocks. They stay soft until the bridge can be crossed and the ladder climbed with them solid. The city's spire stays solid (walked round, t-reach) */
   /* v346: THE TREE MOVED UNDER A PLAYER. Where the Skyroot stood in the water it now stands on land (rootSite), and whoever was up it or out on the Tangle when the game was last saved would wake in the air where it used to be,
      with the sea under him. The game remembers that the tree moved and where from (stats.sky.treeMoved, treeWas). Once, on the first tick after that: if he is near where it stood (within 200, which takes in the
      whole Tangle) and over the sea, in the water, in the air or falling, he is set down at its foot on dry land and told why; if he is standing on land there, he is only told which way it went.
      Anywhere else, nothing: he will find it where the map says */
+  /* v355b: THE BRIDGES WERE RE-HUNG UNDER WHOEVER WAS ON THEM. They run straight now and the wild cloud round them is cut away, so the board (or the cloud he had dug into) that was under a player when the game was last
+     saved may not be there. Asked once as a game opens, while he is still where the save left him (G.start): if he is up in the Tangle, on his own feet, with nothing to stand on within three blocks under him, he is set on the
+     nearest scrap of cloud, or on the deck, and told why. Anybody standing on something is left alone */
+  function footCheck(p) { if (!onEarth() || !p || p.flying || p.gliding || p.mount) return false; let k = null; try { k = sites().find(x => x.kind === 'tree'); } catch (e) { return false; } if (!k || dist(k, p) > 240 || p.y < k.y - 8) return false;
+    const P = tangle(k); layout(k); world.ensureAround(Math.floor(p.x / CH), Math.floor(p.z / CH), 1, 99);
+    const under = (x, z) => { for (let d = 0; d <= 3; d++) { const b = world.getBlock(Math.floor(x), Math.floor(p.y - 0.05) - d, Math.floor(z)); if (b !== B.AIR && BLOCKS[b] && BLOCKS[b].solid !== false && !BLOCKS[b].fluid) return true; } return false; };
+    for (const [ox, oz] of [[0, 0], [0.3, 0.3], [-0.3, 0.3], [0.3, -0.3], [-0.3, -0.3]]) if (under(p.x + ox, p.z + oz)) return false;
+    let best = { x: k.x, y: k.y + 1, z: k.z }, bd = Math.hypot(p.x - k.x - 0.5, p.z - k.z - 0.5, p.y - k.y - 2); for (const c of P.pieces) { const d = Math.hypot(p.x - c.x - 0.5, p.z - c.z - 0.5, p.y - c.y - 1); if (d < bd) { bd = d; best = c; } } if (bd > 45) return false;
+    world.ensureAround(Math.floor(best.x / CH), Math.floor(best.z / CH), 1, 99); p.x = best.x + 0.5; p.z = best.z + 0.5; p.y = best.y + 1.05; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.onGround = true;
+    setTimeout(() => { try { UI.toast('The Tangle\'s bridges have been re-hung straight and the cloud cut clear of them. You were between boards, so you are on the nearest cloud.', 'good'); } catch (e) {} }, 1800); return true; }
   let rootChecked = false;
   function rootMoved(p) { rootChecked = true; let k = null; try { k = SITES.find(x => x.kind === 'tree'); } catch (e) { return; } const s = st(); if (s.treeMoved !== 1 || !s.treeWas || !k) return; s.treeMoved = 2;
     if (p.flying || p.gliding || p.mount || (typeof Battle !== 'undefined' && Battle.active)) return; if (Math.hypot(dW(p.x, s.treeWas[0]), dW(p.z, s.treeWas[1])) > 200) return;
@@ -30802,7 +30839,7 @@ const Sky = (() => {
     if (!rootChecked && SITES) rootMoved(p);
   }
   function mapMarks() { if (!onEarth()) return []; return sites().filter(k => (k.kind === 'tree' && (st().rootTold || st().seen_skyroot)) || (k.kind === 'city' && G.questState && Quests.isDone && (Quests.isDone('glider'))) || st()['seen_' + k.id] || (k.kind === 'fort' && st().fortSeen)).map(k => ({ x: k.x, z: k.z, t: k.kind === 'tree' ? '🌳' : k.kind === 'city' ? '☁' : k.kind === 'fort' ? (st().fortTaken ? '♜' : '⛈') : '☁', name: k.name + (k.kind === 'fort' && !st().fortTaken ? ' (the Storm Warden)' : '') })); }
-  return { init, sites, overlay, update, talk, onBattle, inFort, gloom, mapMarks, layout, tangle, rootHint, puffEntities, entities, skyrootLog, skyCap, hideFor, kit, _fortBook: (on) => { fortInBook = !!on; }, rootCheck: (p) => { if (rootChecked || !onEarth()) return; try { sites(); } catch (e) { return; } if (SITES) rootMoved(p); }, _rootMemo: () => ROOTMEMO, _rootSite: (sp, ang, bare) => { ROOTMEMO = null; const r = rootSite(sp, ang, true, bare); ROOTMEMO = null; return r; } };
+  return { init, sites, overlay, update, talk, onBattle, inFort, gloom, mapMarks, layout, tangle, rootHint, puffEntities, entities, skyrootLog, skyCap, hideFor, kit, footCheck, _fortBook: (on) => { fortInBook = !!on; }, rootCheck: (p) => { if (rootChecked || !onEarth()) return; try { sites(); } catch (e) { return; } if (SITES) rootMoved(p); }, _rootMemo: () => ROOTMEMO, _rootSite: (sp, ang, bare) => { ROOTMEMO = null; const r = rootSite(sp, ang, true, bare); ROOTMEMO = null; return r; } };
 })();
 
 </script>
@@ -33974,8 +34011,9 @@ const Rust = (() => {
   function update(dt) { if (!G || !G.player) return; tick -= dt; if (tick > 0) return; tick = 1.5; const p = G.player; try { infTick(p); } catch (e) { if (!update._w) { update._w = 1; console.warn('rust inf:', e.message); } } if (S().caught && sq) { clear(sq); sq = null; }
     try { tendCamp(); } catch (err) { console.warn('rust: ' + err.message); }
     const unseen = typeof Veil !== 'undefined' && Veil.hidden(); /* v187: hidden by Veilwisp, they walk straight past */
-    if (sq) { const d = dist(sq.x, sq.z); if (!sq.said && d < 6.5 && !Battle.active && !unseen) meet(); else if (d > 70 && !Battle.active) { clear(sq); sq = null; UI.toast('The two in the rust-red coats do not follow. They will try somebody easier.'); } }
-    else if (camp) { if (!camp.said && dist(camp.x, camp.z) < 6.5 && !Battle.active && !unseen) meet(); }
+    const up3 = (o) => Math.hypot(dist(o.x, o.z), (o.y + 1) - G.player.y); /* v355b: by where you stand, height included: nobody is met from a roof or a cliff over their heads */
+    if (sq) { const d = dist(sq.x, sq.z); if (!sq.said && up3(sq) < 6.5 && !Battle.active && !unseen) meet(); else if (d > 70 && !Battle.active) { clear(sq); sq = null; UI.toast('The two in the rust-red coats do not follow. They will try somebody easier.'); } }
+    else if (camp) { if (!camp.said && up3(camp) < 6.5 && !Battle.active && !unseen) meet(); }
     else if (!unseen && Math.random() < 0.03) ambush(false); }
   /* the stolen Kin, in its crate at the camp, looking at the path */
   function entities() { const s = G && G.stats.rust, t = s && s.taken; if (!camp || !t) return [];
@@ -34059,7 +34097,7 @@ const Scrap = (() => {
   function gangTick(dt) { const g = gang, p = G.player; g.t += dt;
     if (G.worldId !== 'halo') { clear(g); gang = null; return; }
     if (g.st === 'come') { const dx = wd(p.x - g.cx), dz = wd(p.z - g.cz), d = Math.hypot(dx, dz) || 1; g.hx = dx / d; g.hz = dz / d; const sp = V * Math.min(1, 0.35 + g.t * 0.6); g.cx += g.hx * sp * dt; g.cz += g.hz * sp * dt; const rx = g.hz, rz = -g.hx; let near = 1e9;
-        g.men.forEach((n, i) => { const o = SLOT[i]; place(n, g.cx + rx * o[0] + g.hx * o[1], g.cz + rz * o[0] + g.hz * o[1], dt, null, [g.hx, g.hz]); near = Math.min(near, Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - p.y) * 0.5); }); dust(g, dt, 0.8);
+        g.men.forEach((n, i) => { const o = SLOT[i]; place(n, g.cx + rx * o[0] + g.hx * o[1], g.cz + rz * o[0] + g.hz * o[1], dt, null, [g.hx, g.hz]); near = Math.min(near, Math.hypot(n.x - p.x, n.z - p.z, n.y - p.y)); /* v355b: a ball, the same reach up and down as sideways */ }); dust(g, dt, 0.8);
         g.chk -= dt; if (g.chk <= 0) { g.chk = 0.3; const gy = G.world.groundY(Math.floor(p.x), Math.floor(p.z), Math.floor(p.y) + 3), h = haven(p); g.air = gy != null && p.y - gy > 6 ? (g.air || 0) + 0.3 : 0;
           if (h) return leave(g, h); if (p.flying || g.air > 2.4) return leave(g, 'air'); if (d > 90 || g.t > 70) return leave(g, 'far'); if (Battle.active || (typeof Wild !== 'undefined' && Wild.chaser) || (typeof Veil !== 'undefined' && Veil.hidden && Veil.hidden())) return leave(g, ''); /* a Kin that has turned on him is no business of theirs: they keep well clear of anything with teeth */ }
         if (near < 2.3 && !Battle.active && !Dialogue.active()) { g.st = 'ring'; g.t = 0; g.a0 = Math.atan2(g.cx - p.x, g.cz - p.z); p.mount = null; p.frozen = true; p.vx = p.vz = 0; UI.sfx('hurt'); } }
@@ -34221,7 +34259,8 @@ const Challenge = (() => {
     else { s.losses++; G.shards = Math.max(0, G.shards - o.stake); UI.toast(o.kind === 'oren' ? `Oren bows. "Again, another day." You owe him ${o.stake} Shards and he will not take less.` : o.kind === 'rook' ? `"Still ahead!" He takes ${o.stake} Shards and is off down the road before you are up.` : `${o.who}: "${f(LOST[s.losses % LOST.length])}" You pay ${o.stake} Shards.`, 'bad'); }
     if (G.save) G.save(); }
   function update(dt) { if (!G || !G.player) return; tick -= dt; if (tick > 0) return; tick = 1.2;
-    if (cur) { const d = dist(cur.x, cur.z); if (!cur.said && !cur.over && d < 8 && !Battle.active) meet(); else if (d > (cur.over ? 40 : 75) && !Battle.active) clear(); return; }
+    if (cur) { const d = dist(cur.x, cur.z), d3 = Math.hypot(d, (cur.n && cur.n.y != null ? cur.n.y : cur.y + 1) - G.player.y); /* v355b: THE BOW WENT BY THE MAP, NOT BY WHERE HE STOOD. A challenger on the beach bowed to him at the top of the Skyroot, twenty blocks straight up ("I was in the perimeter within maybe like 1 block distance when it was horizontal, but I was like 20 blocks above them"), and the fight began. It is a ball round the challenger now: eight blocks any way, up and down included */
+      if (!cur.said && !cur.over && d3 < 8 && !Battle.active) meet(); else if (d > (cur.over ? 40 : 75) && !Battle.active) clear(); return; }
     if (Math.random() < 0.035) spawn(false); }
   return { init, update, fightEnd, roadLevel, OREN, _spawn: spawn, _meet: meet, get cur() { return cur; } };
 })();
@@ -34247,7 +34286,7 @@ const Patrol = (() => {
   function update(dt) { if (!G || !G.player) return; const p = G.player; air = up(p) ? air + dt : 0;
     if (cur) { const e = cur.e; if (!Wild.list.includes(e) && !Battle.active) { cur = null; return; } const o = e.orbit; cur.t += dt;
       if (!cur.said && o) { const k = Math.min(1, dt * 1.1); o.cx += (p.x - o.cx) * k; o.cz += (p.z - o.cz) * k; o.r = Math.max(3.5, o.r - dt * 0.8); o.alt += (Math.max(6, p.y + 1 - o.gy) - o.alt) * Math.min(1, dt * 1.5);
-        const d = Math.hypot(e.x - p.x, e.z - p.z, (e.y - p.y) * 0.6); if (d < 9 && !Battle.active && G.kin.some(q => q.hp > 0)) { cur.said = true; UI.toast(`${cur.who}: "${cur.stake} Shards says mine out-flies yours. Bow back!"`); Battle.start(e, false); }
+        const d = Math.hypot(e.x - p.x, e.z - p.z, e.y - p.y); /* v355b: a ball, not a squashed one */ if (d < 9 && !Battle.active && G.kin.some(q => q.hp > 0)) { cur.said = true; UI.toast(`${cur.who}: "${cur.stake} Shards says mine out-flies yours. Bow back!"`); Battle.start(e, false); }
         else if ((!up(p) && cur.t > 6) || cur.t > 40) { try { Wild.remove(e); } catch (err) {} UI.toast(`${cur.who} peels away. No sport in somebody on the ground.`); cur = null; } }
       return; }
     tick -= dt; if (tick > 0) return; tick = 1; if (air > 4 && Math.random() < 0.2) spawn(false); }
@@ -34316,7 +34355,7 @@ const Favours = (() => {
       if (near && !L.npc) { try { const y = Episodes._gy(st.x, st.z, 64); const n = Village.makeNpc(960 + QUESTS.indexOf(q), 'elder', st.x, st.z, q.who, null, y, st.vid, 'land', false); n.wander = false; n.tag = st.done ? (q.tag || '').split(',')[0] : q.tag; n.onTalk = () => talk(q); Village.addLoose(n); L.npc = n; } catch (err) { /* try again next time round */ } }
       else if (!near && L.npc) { Village.dropLoose(L.npc); L.npc = null; }
       const step = stepOf(q); if (step && step.t === 'spot' && st.tx != null) { const d = dist(st.tx, st.tz); if (step.act === 'beat' && d < 30 && !L.guard && !Battle.active) { const body = 'earth', pool = KIN.dex(body).filter(k => !k.legend && !k.mythic && !k.dino && !k.fusion && !k.noWild && (k.rarity || 0) <= 1 && (!step.elems || step.elems.some(el => isEl(k, el)))), sp = pool[Math.floor(Math.random() * pool.length)] || KIN.dex(body)[0], best = Math.max(1, ...G.kin.map(k => k.level || 1)), y = land(st.tx, st.tz); const e = Wild.makeEntity(sp, Math.max(3, Math.min(KIN.capOf(sp), best)), st.tx + 0.5, (y == null ? G.player.y : y) + 1, st.tz + 0.5, { plain: true }); e.favQ = q.id; e.duel = true; e.fought = true; Wild.list.push(e); L.guard = e; }
-        if (step.act === 'beat' && L.guard && d < 5 && !Battle.active && !L.asked && G.kin.some(k => k.hp > 0)) { L.asked = true; Dialogue.show(q.title, [step.near], () => { if (L.guard) Battle.start(L.guard, false); }); } if (d > 12) L.asked = false; } } }
+        if (step.act === 'beat' && L.guard && Math.hypot(d, (L.guard.y || G.player.y) - G.player.y) < 5 && !Battle.active && !L.asked && G.kin.some(k => k.hp > 0)) { L.asked = true; Dialogue.show(q.title, [step.near], () => { if (L.guard) Battle.start(L.guard, false); }); } if (d > 12) L.asked = false; } } }
   function update(dt) { if (!G || !G.player || G.worldId !== 'earth') return; tick -= dt; if (tick > 0) return; tick = 1.3; if (typeof Cine !== 'undefined' && Cine.active()) return; try { place(); tend(); } catch (err) { console.warn('favours: ' + err.message); } }
   function fightEnd(result, e) { const q = Q(e.favQ), L = q && live[q.id]; if (!q || !L) return; L.guard = null; const st = stepOf(q); if (result === 'won' && st && st.t === 'spot') { Dialogue.show(q.title, st.won || ['It is done.'], () => advance(q)); } else { L.asked = false; UI.toast(`${q.title}: it is still there. Come back when your Kin are rested.`, 'bad'); } }
   /* ---- the places ---- */
@@ -35074,6 +35113,7 @@ G.start = function () {
   if (this.camp && this.worldId === 'earth' && w.getBlock(this.camp.x, this.camp.y, this.camp.z) !== B.CAMPFIRE) w.setBlock(this.camp.x, this.camp.y, this.camp.z, B.CAMPFIRE);
   /* v346: has the Skyroot moved from under him since this game was saved (it stands on land now)? Asked here, while he is still where the save left him: by the first tick he has dropped to whatever is below */
   if (this.worldId === 'earth' && typeof Sky !== 'undefined' && Sky.rootCheck) { try { Sky.rootCheck(p); } catch (e) { /* asked again on the first tick */ } }
+  if (this.worldId === 'earth' && typeof Sky !== 'undefined' && Sky.footCheck) { try { Sky.footCheck(p); } catch (e) { console.warn('footCheck:', e.message); } } /* v355b: the Tangle's bridges were re-hung: nobody wakes in the air where a board used to be */
   this.meshPass(99);
   UI.loading(false); UI.hideStart();
   this.running = true; this.lastT = performance.now();

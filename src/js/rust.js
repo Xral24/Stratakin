@@ -99,8 +99,9 @@ const Rust = (() => {
   function update(dt) { if (!G || !G.player) return; tick -= dt; if (tick > 0) return; tick = 1.5; const p = G.player; try { infTick(p); } catch (e) { if (!update._w) { update._w = 1; console.warn('rust inf:', e.message); } } if (S().caught && sq) { clear(sq); sq = null; }
     try { tendCamp(); } catch (err) { console.warn('rust: ' + err.message); }
     const unseen = typeof Veil !== 'undefined' && Veil.hidden(); /* v187: hidden by Veilwisp, they walk straight past */
-    if (sq) { const d = dist(sq.x, sq.z); if (!sq.said && d < 6.5 && !Battle.active && !unseen) meet(); else if (d > 70 && !Battle.active) { clear(sq); sq = null; UI.toast('The two in the rust-red coats do not follow. They will try somebody easier.'); } }
-    else if (camp) { if (!camp.said && dist(camp.x, camp.z) < 6.5 && !Battle.active && !unseen) meet(); }
+    const up3 = (o) => Math.hypot(dist(o.x, o.z), (o.y + 1) - G.player.y); /* v355b: by where you stand, height included: nobody is met from a roof or a cliff over their heads */
+    if (sq) { const d = dist(sq.x, sq.z); if (!sq.said && up3(sq) < 6.5 && !Battle.active && !unseen) meet(); else if (d > 70 && !Battle.active) { clear(sq); sq = null; UI.toast('The two in the rust-red coats do not follow. They will try somebody easier.'); } }
+    else if (camp) { if (!camp.said && up3(camp) < 6.5 && !Battle.active && !unseen) meet(); }
     else if (!unseen && Math.random() < 0.03) ambush(false); }
   /* the stolen Kin, in its crate at the camp, looking at the path */
   function entities() { const s = G && G.stats.rust, t = s && s.taken; if (!camp || !t) return [];

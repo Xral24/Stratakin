@@ -2226,3 +2226,37 @@ Checked on the built file (dist-single), stills at 412x860:
 - Not checked: a real phone; a full game of Strata against Vesh (only the hand-in and the three endings were driven); how often it feels like in an hour of play; a pack over cliffs, brine or into a hut; being caught on a mount; an old save.
 
 Tests: t-scrapfolk.js (the six as a sheet), t-scrap.js (A caught and walk, B camp and pay, C win/lose/leave the table, D toll and one Kin, E furrow, wall, air, natural), t-scraplook.js (SHOTS=pack,ring,offer,camp,campclose), t-scrapwhy.js.
+
+## v355b (25 Dec 2026, evening, Fable): the Tangle's bridges run straight and the cloud is cut clear of them, a meeting's reach is a ball, the hand is empty while he glides
+
+Asked (20:01, from the Skyroot, two photos): "the ladder, it's not aligned at the bottom ... when you get to the top ... I'm supposed to be walking through the clouds, but the clouds are blocking me there. So I can kind of mine them, but some I can't mine ... It should be a hole all the way through where the bridge is already." And: at the top of the tree "I got a notification saying, oh, like, we're gonna fight ... I was in the perimeter within maybe like 1 block distance when it was horizontal, but I was like 20 blocks above them ... It should be like kind of an invisible force field around me ... up, to the side and down, all around." (20:07): gliding in first person "I was still holding my kin link ... there should be a switch where that goes away, and as soon as I get back down it comes back."
+
+What was wrong, each found before it was changed:
+- THE CLOUD. The Tangle climbs to twelve over the crown (84 and more) and the wild sky islands hang from 78 to 89, so its top scraps and bridges run INTO them (t-cutscan: on world look-3 three scraps and three bridges, with 22 and 20 blocks of cloud right beside the boards at body height). The way through was cut one block wide and three high, only over the boards themselves. The camera sat inside the cloud (stills), a step up could only be taken dead centre, and the "cloud" he could not mine was the next board, which is nobody's to break.
+- THE STAIR. A bridge was a run of blocks from cloud to cloud, each a whole block north, south, east or west of the last, so on any line not square to the world it jogged sideways a block every few boards, and the drawn bridge jogged with it.
+- THE FIGHT. Not a wild Kin: a road challenger (challenge.js, "Jory Fenn" in his first photo). He bowed when you were within eight blocks ON THE MAP, with no look at height. t-radar on v355: he bows to a man 20, 12 and 9 blocks straight over his head. The wild Kin's own reach was nearly right but squashed (height counted four fifths), the air patrol's worse (three fifths), the Rustcoats', the favour guards' and the tyrant's charge went by the map alone.
+- THE HAND. Seen from outside he already put what he held away when the sail opened (avatar.js). In first person nothing did.
+
+What changed:
+- `sky.js`: a bridge is a SPAN (where it starts, which way, how long, how much it climbs: `plan`). The boards are drawn straight along it (`bridgeMesh`, key skybr3) and a block lies under every cell any part of a board is over, each at the height of its own place along the run, so a step is a step the whole width. `k._spans[i]` holds the span and its blocks; `k._bridges[i]` is still the list of cells down its middle. A short steep span reaches further on to each cloud so it is never steeper than a block in a block and a quarter.
+- The cut (`cutFor`): three and a half wide and four high along every span, a block past each end, through cloud and leaves. All the cuts are made first and all the boards laid after. The tree's own timber is never cut, nor the floor of a scrap the span does not end on. The gap in the deck's rail is as wide as the bridge that leaves by it.
+- The wild island: where the Tangle meets one it is cut right through, top to underside (76 to 91), nine wide along every bridge and four clear round every scrap, only in columns that really carry wild cloud. Open to the sky, not a tunnel.
+- `world.js`: air remembered where a board now lies (an old dig through cloud that stood there) no longer takes the board out.
+- `sky.js footCheck`, asked in `G.start`: a game saved on the old Tangle with nothing under him now is opened with him set on the nearest scrap, and told why. Anybody standing on something is left alone.
+- Reach is a ball: `wild.js` (height counts in full), `challenge.js` (eight blocks any way, by the challenger's own height), `patrol.js`, `rust.js` (squad and camp), `scrap.js` (the catch), `favours.js` (the guard), and the tyrant's guard and the tyrant only close when they are on your level (`village.js`).
+- `held.js`: the hand drops out of sight as the sail opens (or wings) and comes back when he lands. Every world.
+- The toast no longer says the bridges are one block wide: under the boards they are as wide as the boards.
+
+Checked on the built file:
+- t-tanglerun (new): from the deck to the last scrap and back down the main chain, then every spur out and back, on his own legs with the phone's auto-jump, swinging half a block either side of the line as a thumb does. look-3: all 30 legs. look-8: all 34. (On src, also dude-7, malta-1, sliema-2 at 0.55: all walked. On v355 the same walk got through too, except one spur on sliema-2: it does not reproduce what he hit, which was the camera and the trench; the stills and t-cutscan do.)
+- t-cutscan (new): look-3 after the change: nothing beside any board at body height, nothing in the corridor, on all 15 bridges.
+- t-tangle (the old board-to-board walk), dude-7: every bridge crossed both ways. t-climb and t-skybtn: the button, the ladder (24 rungs), the deck, the first bridge, as before.
+- t-footsave (new): saved in the air beside a bridge -> set on a scrap 6.7 away, standing, 10/10, told once; saved on a board, on a scrap, on the ground 29 under it -> not moved; three boards "dug" before the save -> 3 of 3 still there.
+- t-radar (new): road challenger at 1 aside and 20, 12, 9 up -> nothing (v355: bowed at all three); 6 up or 6 aside -> bows. Wild Kin with a reach of 5: seen at 3 and 5 any way, not at 7 any way (v355: seen from 7 below).
+- t-glidehand (new), Earth, Moon, Halo: in his hand standing; gone half a second into the glide; shown in 0 of 228, 405 and 183 frames of the glide; back one second after landing.
+- Stills at 412x860 in docs/trial: tangle_stair_straight_v355b, tangle_cut_through_wild_cloud_v355b, tangle_cut_from_above_v355b.
+- Not checked: a real phone; his own world (I do not have its seed: five other worlds were walked); the Rustcoats, the favour guard and the tyrant's charge by a test of their own (the change is one line each); a Tangle that runs into a hill; the buddy on the wider bridges.
+
+Asked the same evening and NOT built yet (20:07, 20:09): the Tangle as a much bigger climb with every bridge moving, moving platforms, gaps to glide and a last long glide down to a cloud that holds still. Written up in FABLE-BRIEF.md. The Moon's mirrors (v356) are written and stashed (`git stash list`), not tested.
+
+Tests: t-cutscan.js, t-cutlook.js (SHOTS=foot,top,along,down,side,over), t-tanglerun.js (WOBBLE, SEED), t-footsave.js, t-radar.js, t-glidehand.js (WORLD, SHOTS).

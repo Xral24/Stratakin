@@ -1743,7 +1743,7 @@ const Village = (() => {
       if (next.chase) return;
       if (!next.siege) { if (v.siege.pause > 0) { v.siege.pause -= dt; return; } next.siege = true; next.patrol = null; next.hitT = 0.3; UI.sfx('alert'); UI.toast(`${KIN.name(next.kin)}, the tyrant's guard, comes for you${guards.length > 1 ? ' (' + (guards.length - 1) + ' more behind it)' : ''}.`, 'bad'); }
       const d = chargeMove(next, player.x, player.z, dt, 3.6);
-      if (d < 1.8 && !(next.cool > 0)) { v.siege.pause = 2.5; Battle.start(next, false); }
+      if (d < 1.8 && Math.abs(next.y - player.y) < 3 && !(next.cool > 0)) { v.siege.pause = 2.5; Battle.start(next, false); } /* v355b: and on your level: it cannot reach you through a floor */
       return;
     }
     const b = v.boss; if (!b) return;
@@ -1751,7 +1751,7 @@ const Village = (() => {
     if (b.chase) return;
     if (!b.siege) { if (nd > (v.type === 'deep' ? 12 : 40)) return; b.siege = true; b.patrol = null; b.hitT = 0.3; UI.sfx('hurt'); UI.toast(`${KIN.name(b.kin)} comes for you.`, 'bad'); }
     const d = chargeMove(b, player.x, player.z, dt, 3.2);
-    if (d < 1.8 && !(b.cool > 0)) Battle.start(b, false);
+    if (d < 1.8 && Math.abs(b.y - player.y) < 3.5 && !(b.cool > 0)) Battle.start(b, false);
   }
   function lieutenantDown(info) {
     const v = recordFor(info.id); if (!v) return;

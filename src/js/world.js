@@ -718,6 +718,7 @@ class World {
       const colKey = wx * 65536 + wz; // edits stored per column map to limit lookups
       const col = this.edits.get(colKey);
       if (col) for (const [y, id] of col) { if (y < 0) continue; // a note about the column, not a block (see markCut)
+        if (id === B.AIR && blocks[(lx * CH + lz) * WH + y] === B.ROPEBRIDGE) continue; /* v355b: a bridge's board is nobody's to break, so air remembered where a board now lies is an old dig through cloud that stood there before the bridges were re-hung: the board stays */
         blocks[(lx * CH + lz) * WH + y] = id;
         if (LIGHT_R[id]) this.torches.set((ox + lx) + ',' + y + ',' + (oz + lz), [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id], LIGHT_K[id] || 0]);
       }
@@ -736,7 +737,7 @@ class World {
     const ox = chunk.cx * CH, oz = chunk.cz * CH, blocks = chunk.blocks;
     for (let lx = 0; lx < CH; lx++) for (let lz = 0; lz < CH; lz++) {
       const wx = U.mod(ox + lx, WORLD_W), wz = U.mod(oz + lz, WORLD_W); const col = this.edits.get(wx * 65536 + wz);
-      if (col) for (const [y, id] of col) if (y >= 0) blocks[(lx * CH + lz) * WH + y] = id;
+      if (col) for (const [y, id] of col) if (y >= 0 && !(id === B.AIR && blocks[(lx * CH + lz) * WH + y] === B.ROPEBRIDGE)) blocks[(lx * CH + lz) * WH + y] = id;
       const base = (lx * CH + lz) * WH; for (let y = 1; y < WH; y++) { const id = blocks[base + y]; const k = (ox + lx) + ',' + y + ',' + (oz + lz); if (LIGHT_R[id]) this.torches.set(k, [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id], LIGHT_K[id] || 0]); else if (this.torches.has(k)) this.torches.delete(k); }
       chunk.recomputeTop(lx, lz);
     }

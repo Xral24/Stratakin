@@ -17,7 +17,7 @@ const Patrol = (() => {
   function update(dt) { if (!G || !G.player) return; const p = G.player; air = up(p) ? air + dt : 0;
     if (cur) { const e = cur.e; if (!Wild.list.includes(e) && !Battle.active) { cur = null; return; } const o = e.orbit; cur.t += dt;
       if (!cur.said && o) { const k = Math.min(1, dt * 1.1); o.cx += (p.x - o.cx) * k; o.cz += (p.z - o.cz) * k; o.r = Math.max(3.5, o.r - dt * 0.8); o.alt += (Math.max(6, p.y + 1 - o.gy) - o.alt) * Math.min(1, dt * 1.5);
-        const d = Math.hypot(e.x - p.x, e.z - p.z, (e.y - p.y) * 0.6); if (d < 9 && !Battle.active && G.kin.some(q => q.hp > 0)) { cur.said = true; UI.toast(`${cur.who}: "${cur.stake} Shards says mine out-flies yours. Bow back!"`); Battle.start(e, false); }
+        const d = Math.hypot(e.x - p.x, e.z - p.z, e.y - p.y); /* v355b: a ball, not a squashed one */ if (d < 9 && !Battle.active && G.kin.some(q => q.hp > 0)) { cur.said = true; UI.toast(`${cur.who}: "${cur.stake} Shards says mine out-flies yours. Bow back!"`); Battle.start(e, false); }
         else if ((!up(p) && cur.t > 6) || cur.t > 40) { try { Wild.remove(e); } catch (err) {} UI.toast(`${cur.who} peels away. No sport in somebody on the ground.`); cur = null; } }
       return; }
     tick -= dt; if (tick > 0) return; tick = 1; if (air > 4 && Math.random() < 0.2) spawn(false); }

@@ -435,3 +435,17 @@ Dude, 25 Dec: "you got these things ... and then you get fucked almost every tim
 ## Agreed 25 Dec, not built yet: the Moon's dock quest
 
 - **Moon, "tune the beam"**: mirrors round the town are shot with the ray gun; every hit nudges one; about fifteen shots until the beam lands on the dock; then the Glide lifts and comes in. Replaces iron and planks on the Moon. (Dude: "tying into what you actually have the equipment to doing".)
+
+## A meeting's reach is a ball (Dude, 25 Dec 2026, v355b, built)
+
+"It should be like kind of an invisible force field around me ... up, to the side and down, all around." Anything that starts a fight or a forced talk because you came near measures in three dimensions, with height counting the same as distance on the ground: wild Kin, road challengers, the air patrol, the Rustcoats, the scrappers, a favour's guard. The tyrant and its guard close only when they are on your level. In water the same. A new encounter that goes by `dist(x, z)` alone is a bug.
+
+## The Tangle: straight spans, and nothing to mine through (v355b, built)
+
+A bridge is a span: a straight line with a climb. Boards are drawn along it and blocks laid under every board. Wherever a span or a scrap meets cloud or leaves, the way is cut clear before the boards are laid, and a wild sky island in the way is cut through to the sky. "I shouldn't have to mine my way through the clouds to get there."
+
+## Agreed 25 Dec, not built yet: the Tangle as a moving climb
+
+His words (20:07, 20:09): "a bit like Harry Potter, where they've got the moving stairs ... the bridges should like move, so you could like timey jump and everything to get there." "Make it like maybe 4 times bigger" (an example of scale, not a number). "You go a bit higher ... it goes up. But then you gotta maybe glide from one to the next one sometimes." "You got some moving platforms." "It should be all moving bridges, and then like the last one, little island thing, like Cloud Island, where the things stop moving ... You just have to glide, but that's where you need to be at a higher position, because you glide down a bit." "Then you can walk up, and then it's the last bit to above the cloud." "Make sure that it's possible."
+
+Shape to build: a much longer chain from the crown, gaining height as it goes. Every bridge is a span that moves (swings between two clouds, or draws back and returns), so you time your step on and off. A few free platforms that travel. Some gaps with no bridge: glide. The last leg is a long glide DOWN from the highest moving piece to one big still cloud, then a walk up through the cloud to the top. Every jump and glide to be done by a test player before he gets it.

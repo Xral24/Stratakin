@@ -113,6 +113,7 @@ G.start = function () {
   if (this.camp && this.worldId === 'earth' && w.getBlock(this.camp.x, this.camp.y, this.camp.z) !== B.CAMPFIRE) w.setBlock(this.camp.x, this.camp.y, this.camp.z, B.CAMPFIRE);
   /* v346: has the Skyroot moved from under him since this game was saved (it stands on land now)? Asked here, while he is still where the save left him: by the first tick he has dropped to whatever is below */
   if (this.worldId === 'earth' && typeof Sky !== 'undefined' && Sky.rootCheck) { try { Sky.rootCheck(p); } catch (e) { /* asked again on the first tick */ } }
+  if (this.worldId === 'earth' && typeof Sky !== 'undefined' && Sky.footCheck) { try { Sky.footCheck(p); } catch (e) { console.warn('footCheck:', e.message); } } /* v355b: the Tangle's bridges were re-hung: nobody wakes in the air where a board used to be */
   this.meshPass(99);
   UI.loading(false); UI.hideStart();
   this.running = true; this.lastT = performance.now();

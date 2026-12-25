@@ -103,7 +103,9 @@ const Held = (() => {
     const mining = input && input.mine && p.mineTarget;
     if (mining) { st.mineT += dt * 7; st.swing = Math.max(0, Math.sin(st.mineT)); } else { st.mineT = 0; st.swing = p.swingT > 0 ? Math.sin(Math.min(1, p.swingT / 0.25) * Math.PI) : 0; }
     if (p.placedT > 0) { st.bump = Math.sin(Math.min(1, p.placedT / 0.18) * Math.PI); p.placedT -= dt; } else st.bump = 0;
-    if (!item) return null;
+    /* v355b: gliding, the hand is empty (Dude, 25 Dec, falling from the Skyroot in first person: "I was gliding but I was still holding my kin link ... there should be a switch where that goes away, and as soon as I get back down it comes back"). Seen from outside he already put it away (avatar.js). It drops out of sight as the sail opens and comes back up when he lands, on every world, and with wings too */
+    { const away = (typeof G !== 'undefined' && (G._glK || 0) > 0.16) || !!p.gliding || !!p.wingsOn; st.stow = U.clamp((st.stow || 0) + (away ? dt * 5 : -dt * 4), 0, 1); }
+    if (!item || st.stow > 0.97) return null;
     const tone = (G.stats && G.stats.look && G.stats.look.tone) ? C(G.stats.look.tone) : null;
     const m = mesh(key, item, tone);
     // blocking with a weapon in hand: the shield from your bag comes up in the other hand
@@ -112,7 +114,7 @@ const Held = (() => {
     { const A = typeof Archery !== 'undefined' ? Archery : null, want = A && (A.drawing || A.loose > 0.3) ? 1 : 0; st.bowK = (st.bowK || 0) + (want - (st.bowK || 0)) * Math.min(1, dt * 12);
       if (st.bowK > 0.05 && item.arrow && typeof Combat !== 'undefined') { const bw = Combat.bow(); if (bw && ITEMS[bw]) shown = mesh(bw, ITEMS[bw], tone).mesh; } } /* an arrow in your hand: it is the bow you see come up */
     let off = null; if (st.blockK > 0.02 && typeof Combat !== 'undefined') { const sh = Combat.shield(); if (sh && ITEMS[sh.id]) off = mesh(sh.id, ITEMS[sh.id], tone).mesh; }
-    return { mesh: shown, bob: st.bobT, moving: moving ? 1 : 0, swing: st.swing, bump: st.bump, drop: st.switchT, block: p.blocking ? 1 : 0, shieldy: key.startsWith('sh_'), offhand: off, offK: st.blockK, bowK: st.bowK, pull: typeof Archery !== 'undefined' ? Archery.charge : 0, loose: typeof Archery !== 'undefined' ? Archery.loose : 0 };
+    return { mesh: shown, bob: st.bobT, moving: moving ? 1 : 0, swing: st.swing, bump: st.bump, drop: Math.max(st.switchT, st.stow * 1.8), block: p.blocking ? 1 : 0, shieldy: key.startsWith('sh_'), offhand: off, offK: st.blockK, bowK: st.bowK, pull: typeof Archery !== 'undefined' ? Archery.charge : 0, loose: typeof Archery !== 'undefined' ? Archery.loose : 0 };
   }
   return { describe, mesh, build };
 })();
