@@ -1275,6 +1275,7 @@ defBlock(B.PEBBLES, 'Pebbles', '#8e9197', '#86898f', { solid: false, hard: 0.2, 
 
 // blocks that light their surroundings, and how far
 const LIGHT_R = { [B.TORCH]: 10, [B.CAMPFIRE]: 14, [B.FIREPIT]: 13, [B.MOONGLOW]: 12, [B.RINGSHARD]: 10, [B.PEARLCORAL]: 8, [B.INCUBATOR]: 9, [B.LAMP]: 12, [B.ALIGHT]: 14 };
+const LIGHT_K = { [B.MOONGLOW]: 1 }; /* the colour of the light a thing throws: 1 is cold (pale mint), anything else is firelight */
 // blocks the sky light passes through when working out how deep a column is
 const SKY_CLEAR = { [B.CLOUD]: 1, [B.ROPEBRIDGE]: 1, /* v345: a scrap of cloud or a rope bridge overhead is not a cave roof: the Tangle's scraps hang 20 blocks over the land, and by the nine-block rule everything under them (leaves, the ground, the sea) went black */ [B.TRACK]: 1, [B.GLOWLINE]: 1, [B.CHIMNEY]: 1, [B.FALLS]: 1, [B.BUNTING]: 1, [B.SIGNPOST]: 1, [B.SAILS]: 1, [B.LAMP]: 1, [B.FLOWERBOX]: 1, [B.RAIL]: 1, [B.BANNER]: 1, [B.BASIN]: 1, [B.FOUNTAIN]: 1, [B.TIPI]: 1, [B.LODGE]: 1, [B.HIDE]: 1, [B.FENCE]: 1, [B.FIREPIT]: 1, [B.TOTEM]: 1, [B.FROND]: 1, [B.MUSHROOM]: 1, [B.FLOWERS]: 1, [B.PEBBLES]: 1, [B.LADDER]: 1, [B.TORCH]: 1, [B.GLASS]: 1, [B.SELGLASS]: 1, [B.CAMPFIRE]: 1, [B.MOONGLOW]: 1, [B.GLOWWORM]: 1, [B.FERN]: 1, [B.PORTAL]: 1, [B.BERRY]: 1, [B.RINGSHARD]: 1, [B.AGLASS]: 1, [B.ALIGHT]: 1, [B.GATE]: 1 };
 const isSolid = (id) => BLOCKS[id].solid;
@@ -1835,13 +1836,13 @@ class World {
       const col = this.edits.get(colKey);
       if (col) for (const [y, id] of col) { if (y < 0) continue; // a note about the column, not a block (see markCut)
         blocks[(lx * CH + lz) * WH + y] = id;
-        if (LIGHT_R[id]) this.torches.set((ox + lx) + ',' + y + ',' + (oz + lz), [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id]]);
+        if (LIGHT_R[id]) this.torches.set((ox + lx) + ',' + y + ',' + (oz + lz), [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id], LIGHT_K[id] || 0]);
       }
     }
     // torches that are part of generated structures
     for (let lx = 0; lx < CH; lx++) for (let lz = 0; lz < CH; lz++) {
       const base = (lx * CH + lz) * WH;
-      for (let y = 1; y < WH; y++) { const id = blocks[base + y]; if (LIGHT_R[id]) this.torches.set((ox + lx) + ',' + y + ',' + (oz + lz), [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id]]); }
+      for (let y = 1; y < WH; y++) { const id = blocks[base + y]; if (LIGHT_R[id]) this.torches.set((ox + lx) + ',' + y + ',' + (oz + lz), [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id], LIGHT_K[id] || 0]); }
     }
     for (let lx = 0; lx < CH; lx++) for (let lz = 0; lz < CH; lz++) chunk.recomputeTop(lx, lz);
     chunk.generated = true;
@@ -1853,7 +1854,7 @@ class World {
     for (let lx = 0; lx < CH; lx++) for (let lz = 0; lz < CH; lz++) {
       const wx = U.mod(ox + lx, WORLD_W), wz = U.mod(oz + lz, WORLD_W); const col = this.edits.get(wx * 65536 + wz);
       if (col) for (const [y, id] of col) if (y >= 0) blocks[(lx * CH + lz) * WH + y] = id;
-      const base = (lx * CH + lz) * WH; for (let y = 1; y < WH; y++) { const id = blocks[base + y]; const k = (ox + lx) + ',' + y + ',' + (oz + lz); if (LIGHT_R[id]) this.torches.set(k, [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id]]); else if (this.torches.has(k)) this.torches.delete(k); }
+      const base = (lx * CH + lz) * WH; for (let y = 1; y < WH; y++) { const id = blocks[base + y]; const k = (ox + lx) + ',' + y + ',' + (oz + lz); if (LIGHT_R[id]) this.torches.set(k, [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id], LIGHT_K[id] || 0]); else if (this.torches.has(k)) this.torches.delete(k); }
       chunk.recomputeTop(lx, lz);
     }
     chunk.dirty = true; this.markDirty(chunk.cx - 1, chunk.cz); this.markDirty(chunk.cx + 1, chunk.cz); this.markDirty(chunk.cx, chunk.cz - 1); this.markDirty(chunk.cx, chunk.cz + 1);
@@ -1885,7 +1886,7 @@ class World {
     if (lz === 0) this.markDirty(cx, cz - 1); if (lz === CH - 1) this.markDirty(cx, cz + 1);
     const tk = x + ',' + y + ',' + z;
     if (LIGHT_R[prev]) this.torches.delete(tk);
-    if (LIGHT_R[id]) this.torches.set(tk, [x + 0.5, y + 0.6, z + 0.5, LIGHT_R[id]]);
+    if (LIGHT_R[id]) this.torches.set(tk, [x + 0.5, y + 0.6, z + 0.5, LIGHT_R[id], LIGHT_K[id] || 0]);
     if (record) {
       const wx = U.mod(x, WORLD_W), wz = U.mod(z, WORLD_W);
       const colKey = wx * 65536 + wz;
@@ -2282,9 +2283,9 @@ const R = (() => {
     vec3 n = dot(vN, vN) > 0.1 ? normalize(vN) : normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (dot(n, V) < -0.2) n = -n;
     float sky = vCol.a; float emis = step(0.999, sky);
     float skyL = sky * uSkyMul;
-    float torch = 0.0;
-    for (int i = 0; i < 8; i++) { float d = distance(vWorld, uLights[i]); torch = max(torch, clamp(1.0 - d / max(uLightR[i], 0.001), 0.0, 1.0)); }
-    torch = torch * torch * (3.0 - 2.0 * torch);
+    float torch = 0.0, torchC = 0.0; /* v350: a lamp throws its own colour. A Moonglow bulb is lime, and it threw firelight: the white Glide stood salmon pink at its platform. A light whose reach is given below nought is a cold one */
+    for (int i = 0; i < 8; i++) { float d = distance(vWorld, uLights[i]); float tq = clamp(1.0 - d / max(abs(uLightR[i]), 0.001), 0.0, 1.0); if (uLightR[i] < 0.0) torchC = max(torchC, tq); else torch = max(torch, tq); }
+    torch = torch * torch * (3.0 - 2.0 * torch); torchC = torchC * torchC * (3.0 - 2.0 * torchC); float torchW = torch; torch = max(torch, torchC);
     vec3 col;
     float alpha = uAlpha;
     if (uWave > 1.5) { n = normalize(vec3(0.0, 1.0, 0.0) + V * 0.3); }
@@ -2328,7 +2329,7 @@ const R = (() => {
       amb += vec3(0.24, 0.18, 0.09) * uDay * uSunAmt * (1.0 - max(n.y, 0.0)) * (1.0 - 0.6 * lam * sh); // sunlight thrown back off the ground: walls in shade are warm, not grey-blue
       amb *= 1.0 + 0.32 * uGrade; /* storybook light: the sky fills the shade, the sun is a little gentler, so a shadow is cool colour and not a dark hole */
       vec3 light = skyL * (amb * (0.88 + 0.12 * sh) + uSunCol * lam * sh * (0.88 - 0.12 * uGrade) * uDay);
-      light = max(light, vec3(uAmbient)); light = max(light, vec3(1.0, 0.78, 0.52) * torch * 0.95);
+      light = max(light, vec3(uAmbient)); light = max(light, vec3(1.0, 0.78, 0.52) * torchW * 0.95); light = max(light, vec3(0.74, 1.0, 0.8) * torchC * 0.95);
       if (vWorld.y < 14.5 && uCoreGlow > 0.5) { // the Core: the lava sea lights everything from below, orange on the undersides, fading up toward the roof
         float up = clamp((vWorld.y - 3.5) / 9.0, 0.0, 1.0); float under = 0.55 - 0.45 * n.y;
         float flick = 0.9 + 0.1 * sin(uTime * 2.3 + vWorld.x * 0.7 + vWorld.z * 0.9);
@@ -2582,9 +2583,9 @@ const R = (() => {
     vec3 n = normalize(vNorm); if (dot(n, V) < -0.15) n = -n;
     float sky = vCol.a; float emis = step(0.999, sky); float skyL = sky * uSkyMul;
     if (uFairy > 0.001 && emis > 0.5 && min(base.r, min(base.g, base.b)) < 0.85) { /* Frayling: every lit stitch is a bulb on a string of lights, each on its own beat, stepping through five colours and blinking as it changes */ vec3 cell = floor(vLocal * 15.0 / uFairy); /* uFairy is the model's scale, so a bulb is the same share of the body at any size */ float ph = hash3(cell + 7.0); float tt = uBond.y * 1.6 + ph * 5.0; float idx = mod(floor(tt) + floor(ph * 5.0), 5.0); vec3 lc = idx < 0.5 ? vec3(1.0, 0.14, 0.2) : idx < 1.5 ? vec3(0.15, 1.0, 0.35) : idx < 2.5 ? vec3(1.0, 0.8, 0.12) : idx < 3.5 ? vec3(0.15, 0.55, 1.0) : vec3(1.0, 0.25, 0.9); base = lc * (0.55 + 0.45 * step(0.18, fract(tt))); }
-    float torch = 0.0;
-    for (int i = 0; i < 8; i++) { float d = distance(vWorld, uLights[i]); torch = max(torch, clamp(1.0 - d / max(uLightR[i], 0.001), 0.0, 1.0)); }
-    torch = torch * torch * (3.0 - 2.0 * torch);
+    float torch = 0.0, torchC = 0.0; /* v350: a lamp throws its own colour. A Moonglow bulb is lime, and it threw firelight: the white Glide stood salmon pink at its platform. A light whose reach is given below nought is a cold one */
+    for (int i = 0; i < 8; i++) { float d = distance(vWorld, uLights[i]); float tq = clamp(1.0 - d / max(abs(uLightR[i]), 0.001), 0.0, 1.0); if (uLightR[i] < 0.0) torchC = max(torchC, tq); else torch = max(torch, tq); }
+    torch = torch * torch * (3.0 - 2.0 * torch); torchC = torchC * torchC * (3.0 - 2.0 * torchC); float torchW = torch; torch = max(torch, torchC);
     float lam = max(dot(n, uSun), 0.0) * uSunAmt;
     float hl = (dot(n, uSun) * 0.5 + 0.5) * uSunAmt; // half-lambert: the shadow side still turns toward the light, the way toon shading does
     float ramp = smoothstep(0.4, 0.5, hl) * 0.8 + smoothstep(0.74, 0.92, hl) * 0.2; /* one clean shadow edge, then a soft lift toward the light */
@@ -2593,7 +2594,7 @@ const R = (() => {
     vec3 amb = vec3(0.94, 0.95, 1.0) * (0.42 + 0.24 * uDay) * (0.84 + 0.2 * n.y); /* was (0.86, 0.9, 1.02): with the cool shade below it turned every pale Kin lilac on its shadow side */
     amb *= 1.0 + 0.26 * uGrade;
     vec3 light = skyL * (amb * (0.88 + 0.12 * sh) + uSunCol * ramp * (0.78 - 0.08 * uGrade) * uDay);
-    light = max(light, vec3(uAmbient)); light = max(light, vec3(1.0, 0.78, 0.52) * torch * 0.95);
+    light = max(light, vec3(uAmbient)); light = max(light, vec3(1.0, 0.78, 0.52) * torchW * 0.95); light = max(light, vec3(0.74, 1.0, 0.8) * torchC * 0.95);
     if (vWorld.y < 14.5 && uCoreGlow > 0.5) { float up = clamp((vWorld.y - 3.5) / 9.0, 0.0, 1.0); light = max(light, vec3(1.0, 0.42, 0.1) * (1.0 - up * 0.75) * (0.55 - 0.45 * n.y) * 1.1 + vec3(0.6, 0.16, 0.05) * 0.45); }
     light = mix(light, vec3(1.0), emis);
     vec3 vc = base; float lum = dot(vc, vec3(0.3, 0.59, 0.11)); vc = clamp(mix(vec3(lum), vc, 1.14), 0.0, 1.0);
@@ -4210,15 +4211,31 @@ const R = (() => {
         if (id === B.FOUNTAIN) { // a city fountain: a round basin of dressed stone, water in it, a column with an upper bowl, a jet, and the water falling back
           /* v344 (Dude: "Moon: glow, nothing Earth-like"): a Moon city's square had Earth's fountain in it, pale dressed stone with water jumping in the vacuum. On the Moon it is a fountain of LIGHT: the same basin, column and bowl in basalt,
              and what rises from the spout and spills from the bowl is moonglow, into a pool of light. No water is drawn there at all */
-          const sk = skyAt(lx, y + 1, lz); const cx = lx + 0.5, cz = lz + 0.5; const stone = moonPods ? [0.25, 0.23, 0.28] : [0.6, 0.62, 0.66], dark = moonPods ? [0.16, 0.15, 0.19] : [0.46, 0.48, 0.52], jet = moonPods ? [0.78, 1.0, 0.5] : [0.78, 0.9, 0.98], spill = moonPods ? [0.7, 1.0, 0.48] : [0.74, 0.88, 0.98];
+          /* v350 (Dude: "nor on Halo, there should be its own equivalent"): a Halo city's square had Earth's fountain too, pale stone and jumping water on a world with no water and no air. On Halo it is a SANDFALL:
+             the kerb and basin in the town's dressed sandstone, the column and bowl in rusted iron, a ring shard held in an iron claw over the spout for its light, and what pours from the bowl is sand, into a basin
+             full of sand with a heap under each fall. Nothing in it shines but the shard, and no water is drawn */
+          const sk = skyAt(lx, y + 1, lz); const cx = lx + 0.5, cz = lz + 0.5; const haloF = haloHuts, stone = moonPods ? [0.25, 0.23, 0.28] : haloF ? [0.84, 0.69, 0.45] : [0.6, 0.62, 0.66], dark = moonPods ? [0.16, 0.15, 0.19] : haloF ? [0.63, 0.5, 0.32] : [0.46, 0.48, 0.52], jet = moonPods ? [0.78, 1.0, 0.5] : [0.78, 0.9, 0.98], spill = moonPods ? [0.7, 1.0, 0.48] : [0.74, 0.88, 0.98];
+          const metal = haloF ? [0.45, 0.31, 0.24] : stone, metal2 = haloF ? [0.33, 0.24, 0.2] : stone, sand = [0.92, 0.79, 0.55], sand2 = [0.84, 0.7, 0.47];
           const ring = (r, segs) => { const pts = []; for (let i = 0; i <= segs; i++) { const a = i / segs * 6.2832; pts.push([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r]); } return pts; };
           op.curMat = 14; const iF = op.ni;
           const rim = ring(2.3, 28); op.tube(rim.map(p => [p[0], y + 0.42, p[2]]), rim.map(() => [0.28, 0.3]), stone, { sky: sk, segs: 8, cap0: 'none', cap1: 'none' }); // the kerb
           op.tube([[cx, y - 0.02, cz], [cx, y + 0.2, cz]], [2.35, 2.35], dark, { sky: sk, segs: 28, cap0: 'none', cap1: 'none' }); // the basin wall below the kerb
-          op.tube([[cx, y + 0.7, cz], [cx, y + 1.6, cz], [cx, y + 1.75, cz]], [0.34, 0.26, 0.5], stone, { sky: sk, segs: 12, cap0: 'none', cap1: 'none' }); // the column, flaring into the bowl
-          op.tube([[cx, y + 1.75, cz], [cx, y + 1.95, cz], [cx, y + 2.0, cz]], [0.8, 0.85, 0.7], stone, { sky: sk, segs: 16, cap0: 'none', cap1: 'none' }); // the upper bowl
-          op.tube([[cx, y + 2.0, cz], [cx, y + 2.1, cz], [cx, y + 2.5, cz]], [0.2, 0.14, 0.09], stone, { sky: sk, segs: 8, cap0: 'none', cap1: 'none' }); // the spout
+          op.tube(haloF ? [[cx, y + 0.95, cz], [cx, y + 1.08, cz], [cx, y + 1.6, cz], [cx, y + 1.75, cz]] : [[cx, y + 0.7, cz], [cx, y + 1.6, cz], [cx, y + 1.75, cz]], haloF ? [0.46, 0.33, 0.26, 0.5] : [0.34, 0.26, 0.5], metal, { sky: sk, segs: 12, cap0: 'none', cap1: 'none' }); // the column, flaring into the bowl (on Halo it stands in the sand, so it is drawn down into it)
+          op.tube([[cx, y + 1.75, cz], [cx, y + 1.95, cz], [cx, y + 2.0, cz]], [0.8, 0.85, 0.7], metal, { sky: sk, segs: 16, cap0: 'none', cap1: 'none' }); // the upper bowl
+          if (haloF) for (const hy of [1.2, 1.45]) op.tube([[cx, y + hy, cz], [cx, y + hy + 0.07, cz]], [0.345 - (hy - 1.2) * 0.14, 0.345 - (hy - 1.2) * 0.14], metal2, { sky: sk, segs: 12, cap0: 'none', cap1: 'none' }); // two riveted bands round the iron column
+          op.tube([[cx, y + 2.0, cz], [cx, y + 2.1, cz], [cx, y + 2.5, cz]], [0.2, 0.14, 0.09], metal, { sky: sk, segs: 8, cap0: 'none', cap1: 'none' }); // the spout
           op.curMat = 0; solidOp('fountain:' + wx + ',' + y + ',' + wz, iF, op.ni, cx, y, cz); /* v342: the round kerb, the column and the bowl stop you where they are drawn (the square of blocks under the basin did, and still does) */
+          if (haloF) { /* the ring shard in its claw; six falls of sand from the bowl, a heap under each; the basin and the bowl full of sand */
+            for (let k = 0; k < 3; k++) { const a = k / 3 * 6.2832 + 0.5; op.tube([[cx + Math.cos(a) * 0.08, y + 2.46, cz + Math.sin(a) * 0.08], [cx + Math.cos(a) * 0.3, y + 2.7, cz + Math.sin(a) * 0.3], [cx + Math.cos(a) * 0.2, y + 3.0, cz + Math.sin(a) * 0.2]], [0.045, 0.04, 0.02], metal2, { sky: sk, segs: 5, cap0: 'none', cap1: 'round' }); }
+            op.tube([[cx, y + 2.52, cz], [cx, y + 2.98, cz]], [0.02, 0.2], [1, 0.94, 0.75], { sky: 1, segs: 5, cap0: 'none', cap1: 'none', emis: true }); op.tube([[cx, y + 2.98, cz], [cx, y + 3.55, cz]], [0.2, 0.015], [1, 0.9, 0.62], { sky: 1, segs: 5, cap0: 'none', cap1: 'none', emis: true });
+            for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832 + 0.3, r0 = 0.76, r1 = 1.3; const path = []; for (let i = 0; i <= 5; i++) { const t = i / 5; path.push([cx + Math.cos(a) * (r0 + (r1 - r0) * t), y + 1.99 - t * t * 0.95, cz + Math.sin(a) * (r0 + (r1 - r0) * t)]); } op.tube(path, [0.075, 0.07, 0.065, 0.06, 0.06, 0.07], sand, { sky: sk, segs: 6, cap0: 'none', cap1: 'none' });
+              const hx = cx + Math.cos(a) * r1, hz = cz + Math.sin(a) * r1; op.tube([[hx, y + 0.94, hz], [hx, y + 1.06, hz], [hx, y + 1.3, hz]], [0.5, 0.3, 0.03], sand, { sky: sk, segs: 8, cap0: 'none', cap1: 'none' }); }
+            /* THE SAND IN THE BASIN IS HEAPED TO THE TOP OF ITS BLOCKS. The basin's blocks are a whole block high and he can step up onto them (he always could: on Earth that leaves him standing half a block over the water).
+               Here what he stands on is drawn: a heap level at the block tops out to a block and a half from the middle, falling to the kerb at the edge. The upper bowl has its own small heap */
+            { const c0 = op.nv, nn = 24, rings = [[0, 1.0], [1.5, 1.0], [2.2, 0.64]]; op.vert(cx, y + 1.0, cz, 0, 1, 0, sand2[0], sand2[1], sand2[2], sk, false); for (let ri = 1; ri < rings.length; ri++) for (let i = 0; i < nn; i++) { const a2 = i / nn * 6.2832, sh = 0.92 + 0.08 * Math.sin(i * 2.4 + ri), rr = rings[ri][0]; op.vert(cx + Math.cos(a2) * rr, y + rings[ri][1], cz + Math.sin(a2) * rr, ri === 2 ? Math.cos(a2) * 0.42 : 0, ri === 2 ? 0.9 : 1, ri === 2 ? Math.sin(a2) * 0.42 : 0, sand2[0] * sh, sand2[1] * sh, sand2[2] * sh, sk, false); }
+              for (let i = 0; i < nn; i++) { const j = (i + 1) % nn; op.tri(c0, c0 + 1 + i, c0 + 1 + j); op.tri(c0 + 1 + i, c0 + 1 + nn + i, c0 + 1 + nn + j); op.tri(c0 + 1 + i, c0 + 1 + nn + j, c0 + 1 + j); } }
+            { const c0 = op.nv, nn = 12; op.vert(cx, y + 2.08, cz, 0, 1, 0, sand[0], sand[1], sand[2], sk, false); for (let i = 0; i < nn; i++) { const a2 = i / nn * 6.2832; op.vert(cx + Math.cos(a2) * 0.72, y + 1.98, cz + Math.sin(a2) * 0.72, 0, 1, 0, sand[0] * 0.92, sand[1] * 0.92, sand[2] * 0.92, sk, false); } for (let i = 0; i < nn; i++) op.tri(c0, c0 + 1 + i, c0 + 1 + (i + 1) % nn); }
+            continue; }
           op.tube([[cx, y + 2.5, cz], [cx, y + 3.3, cz], [cx, y + 3.5, cz]], [0.07, 0.1, 0.16], jet, { sky: 1, segs: 6, cap0: 'none', cap1: 'round', emis: true }); // the jet
           for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832 + 0.3; const r0 = 0.7, r1 = 1.9; const path = []; for (let i = 0; i <= 4; i++) { const t = i / 4; path.push([cx + Math.cos(a) * (r0 + (r1 - r0) * t), y + 2.0 - t * t * 1.45, cz + Math.sin(a) * (r0 + (r1 - r0) * t)]); } op.tube(path, [0.06, 0.05, 0.045, 0.04, 0.03], spill, { sky: 1, segs: 5, cap0: 'none', cap1: 'round', emis: true }); } // water spilling from the bowl
           if (moonPods) { /* the pool of light in the basin and in the bowl: two glowing discs on the solid mesh (the water mesh would give them waves and a sky to mirror) */
@@ -4433,6 +4450,18 @@ const R = (() => {
           const P = (a, c, yy) => [mx + al[0] * a + ac[0] * c, yy, mz + al[1] * a + ac[1] * c]; // along the gate, across it (the way you walk through), up
           const BX = (a0, a1, c0, c1, y0, y1, rnd, col, o) => { const p = P(a0, c0, y0), q = P(a1, c1, y1); op.blob(Math.min(p[0], q[0]), y0, Math.min(p[2], q[2]), Math.max(p[0], q[0]), y1, Math.max(p[2], q[2]), rnd, col, o); };
           const A0 = -d0, A1 = d1, AM = (A0 + A1) / 2, Y = y + 1, iron = [0.17, 0.18, 0.21], hv = U.hash3(wx, 7, wz, 411), HER = [[0.78, 0.2, 0.2], [0.2, 0.42, 0.75], [0.92, 0.72, 0.2], [0.24, 0.6, 0.36], [0.6, 0.3, 0.7]][Math.min(4, Math.floor(hv * 5))];
+          if (world.preset.id === 'moon') { /* v350: the Moon's own gate, whatever its wall is made of. It was Earth's: a log and a thatched roof over the first wall, an arch with battlements and pennants over the others.
+              Two pylons, each with a lit band let into it and a pale cap, and from cap to cap an arc of cold light with a finer one under it; a violet cut stone burns at the crown. Nothing hangs in the opening */
+            const hull = [0.86, 0.89, 0.95], dk = [0.2, 0.22, 0.28], glow = [0.5, 0.98, 1.0], gl2 = [0.72, 1.0, 0.5]; op.curMat = 0;
+            for (const a of [A0, A1]) { BX(a - 0.57, a + 0.57, -0.57, 0.57, Y - 1.5, Y - 1.32, 0.25, glow, { emis: true, sky: 1, n: 2 }); BX(a - 0.57, a + 0.57, -0.57, 0.57, Y - 0.62, Y - 0.44, 0.25, glow, { emis: true, sky: 1, n: 2 });
+              BX(a - 0.62, a + 0.62, -0.62, 0.62, Y - 0.04, Y + 0.2, 0.3, dk, { sky: sk, n: 2 }); BX(a - 0.5, a + 0.5, -0.5, 0.5, Y + 0.16, Y + 1.2, 0.45, hull, { sky: sk, n: 3, tap: [1.0, 0.42] });
+              const t = P(a, 0, Y + 1.36); op.ball(t[0], t[1], t[2], 0.2, gl2, { emis: true, sky: 1, n: 2 }); }
+            const N = lod ? 8 : 18, arc = (lift, rise, r, col, in0) => { const pts = [], rr = []; for (let i = 0; i <= N; i++) { const t = i / N; pts.push(P(A0 + in0 + (A1 - A0 - 2 * in0) * t, 0, Y + lift + Math.sin(Math.PI * t) * rise)); rr.push(r); } op.tube(pts, rr, col, { emis: true, sky: 1, segs: lod ? 4 : 6, cap0: 'round', cap1: 'round' }); };
+            arc(1.36, 1.5, 0.085, glow, 0); arc(0.5, 1.15, 0.04, gl2, 0.55);
+            { const c = P(AM, 0, Y + 2.86), up = [c[0], c[1] + 0.62, c[2]], dn = [c[0], c[1] - 0.42, c[2]], q = [P(AM - 0.3, 0, Y + 2.86), P(AM, 0.3, Y + 2.86), P(AM + 0.3, 0, Y + 2.86), P(AM, -0.3, Y + 2.86)], hc = [0.8, 0.62, 1.0], e1 = [1, 1, 1]; /* violet: with the cyan of the arc and the lime of the bulbs it is the Moon's three lights. Not the shield's colour: that changes from gate to gate, and one town would have worn four */
+              for (let i = 0; i < 4; i++) { const k = 0.8 + 0.2 * (i % 2), cc = [hc[0] * k, hc[1] * k, hc[2] * k], cd = [cc[0] * 0.78, cc[1] * 0.78, cc[2] * 0.78], a = q[i], b = q[(i + 1) % 4]; /* both ways round: it is seen from inside the town and from outside */
+                op.quad([a, b, up, up], [cc, cc, cc, cc], e1.concat(1), true); op.quad([b, a, up, up], [cc, cc, cc, cc], e1.concat(1), true); op.quad([b, a, dn, dn], [cd, cd, cd, cd], e1.concat(1), true); op.quad([a, b, dn, dn], [cd, cd, cd, cd], e1.concat(1), true); } }
+            op.curMat = 0; continue; }
           if (timber) { const WOOD = [0.5, 0.36, 0.2], DARK = [0.36, 0.25, 0.14], TH = BLOCKS[B.THATCH].top, ROPE = [0.74, 0.64, 0.44];
             op.curMat = 6;
             op.tube([P(A0 - 1.05, 0, Y + 0.3), P(AM, 0, Y + 0.36), P(A1 + 1.05, 0, Y + 0.3)], [0.34, 0.36, 0.34], WOOD, { sky: sk, segs: 9, cap0: 'flat', cap1: 'flat' }); // the head: one great log laid across the posts, its ends standing out past them
@@ -5203,7 +5232,7 @@ const R = (() => {
     // lights
     const L = new Float32Array(24), LR = new Float32Array(8);
     const lights = extras.lights || [];
-    for (let i = 0; i < 8; i++) { const l = lights[i]; if (l) { L[i * 3] = l[0]; L[i * 3 + 1] = l[1]; L[i * 3 + 2] = l[2]; LR[i] = l[3]; } else { L[i * 3 + 1] = -999; LR[i] = 0.001; } }
+    for (let i = 0; i < 8; i++) { const l = lights[i]; if (l) { L[i * 3] = l[0]; L[i * 3 + 1] = l[1]; L[i * 3 + 2] = l[2]; LR[i] = l[4] ? -l[3] : l[3]; /* a cold light (Moonglow) is told to the shader by a reach below nought */ } else { L[i * 3 + 1] = -999; LR[i] = 0.001; } }
     gl.uniform3fv(loc.uLights, L); gl.uniform1fv(loc.uLightR, LR);
     gl.uniform1f(loc.uAlpha, 1); gl.uniform1f(loc.uWave, 0);
     const ident = U.m4identity();
@@ -19485,7 +19514,7 @@ const Village = (() => {
     // the square: a fountain in the cities, the Fusion Table to one side
     const stalls = [];
     if (city) {
-      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { push(vx + a, vy - 1, vz + b, M.pod ? M.plazaEdge : B.MASONRY /* v344: on the Moon the fountain is light in basalt (render.js), and stands on basalt, not on Earth's dressed stone */); if (Math.hypot(a, b) <= 2.5) push(vx + a, vy, vz + b, (a || b) ? B.BASIN : B.FOUNTAIN); }
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { push(vx + a, vy - 1, vz + b, M.pod || M.hut ? M.plazaEdge : B.MASONRY /* v344: on the Moon the fountain is light in basalt (render.js), and stands on basalt, not on Earth's dressed stone. v350: on Halo it is a sandfall, on Halo's own paving */); if (Math.hypot(a, b) <= 2.5) push(vx + a, vy, vz + b, (a || b) ? B.BASIN : B.FOUNTAIN); }
       push(vx + 5, vy, vz - 5, B.FUSION);
     } else {
       push(vx, vy, vz, B.FUSION); if (M.houses) push(vx + 3, vy, vz - 6, B.SIGNPOST);
@@ -19629,7 +19658,7 @@ const Village = (() => {
         const at = (a, l) => ax ? [a, l] : [l, a]; const base = ax ? vx : vz;
         rail = { ax, line, along0, sgn, plat: ax ? c.z + dZ * 3 : c.x + dX * 3, plat2: ax ? c.z + dZ * 2 : c.x + dX * 2, y: vy, sh: { x: sh.x, z: sh.z } };
         for (let a = along0 - 3 * sgn; (a - base) * sgn <= R + 3; a += sgn) { const [x, z] = at(a, line); push(x, vy - 1, z, M === MATS.land || !M.plazaEdge ? B.GRAVEL : M.plazaEdge); push(x, vy, z, B.RAIL); push(x, vy + 1, z, B.AIR); push(x, vy + 2, z, B.AIR); }
-        { const [x, z] = at(along0 - 4 * sgn, line); push(x, vy, z, B.BEAM); } // the buffer stop at the dead end, under the station's own eave
+        { const [x, z] = at(along0 - 4 * sgn, line); push(x, vy, z, M.pod ? B.BASALT : B.BEAM); } // the buffer stop at the dead end, under the station's own eave
         for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) if (Math.abs(dx) === 4 || Math.abs(dz) === 4) push(sh.x + dx, vy, sh.z + dz, M.plazaEdge); // the plinth the station stands on
         for (let k = -3; k <= 7; k++) { const a = along0 + sgn * k; const [x1, z1] = at(a, rail.plat), [x2, z2] = at(a, rail.plat2); push(x1, vy, z1, M.plazaEdge); push(x2, vy, z2, M.west ? B.PLANKS : M.plaza); } // the platform runs from the station front out toward the gate
         for (const k of [-3, 7]) { const [x, z] = at(along0 + sgn * k, rail.plat2); push(x, vy + 1, z, M.lamp || M.light); }
@@ -20438,7 +20467,7 @@ const Village = (() => {
       const lightCol = role === 'light', pier = role === 'post';
       const base = Math.min(gy + 1, vy), top = pier ? vy + 4 : Math.max(vy + H - 1, gy + H);
       const post = !masonry && (lightCol || corner || pier); // in a palisade the piers of the gates, the corners and the posts that carry the lamps are single stout logs
-      for (let y = base; y <= top; y++) set(x, y, z, post ? B.LOG : blk);
+      for (let y = base; y <= top; y++) set(x, y, z, post ? (v.style === 'alien' ? B.BASALT : B.LOG) : blk); /* v350: no tree ever grew on the Moon. Its first wall stood its gates, corners and lamps on trunks, and a gate of logs and thatch was drawn across them */
       if (masonry && !pier) { if (corner) { for (let y = top + 1; y <= top + 3; y++) set(x, y, z, blk); } else if (along % 2 === 0) set(x, top + 1, z, blk); } // battlements, and a taller pier at each corner
       if (lightCol) set(x, top + (masonry && along % 2 === 0 ? 2 : 1), z, M.light);
     }
@@ -20473,6 +20502,12 @@ const Village = (() => {
         K.q([[fx + tx + nx * 0.34, y0 - 0.2, fz + tz + nz * 0.34], [fx - tx + nx * 0.34, y0 - 0.2, fz - tz + nz * 0.34], [fx - tx, y0 + 1.1, fz - tz], [fx + tx, y0 + 1.1, fz + tz]], c, false, [nn, nn, nn, nn]); /* the sloped foot */
         if (open && role !== 'post' && along % 2 === 0) { const A = [dx, y1 + 0.42, dz], h = 0.56, C = [[dx - h, y1, dz - h], [dx + h, y1, dz - h], [dx + h, y1, dz + h], [dx - h, y1, dz + h]], cc = K.sh(col, 1.06); for (let i = 0; i < 4; i++) K.q([C[i], C[(i + 1) % 4], A, A], cc, false, U4); } } });
     v._wd = { key, mesh }; return mesh; }
+  /* v350: Moon towns walled before today have tree trunks in their walls, kept in the save. Basalt goes in their place, once, in the save itself and in whatever of the town is loaded */
+  function moonPosts(v) { const st = state(v.id); if (st.moonPost1) return 0; st.moonPost1 = true; let n = 0;
+    try { for (const [x, z] of ringCols(v, st)) { const col = world.edits.get(U.mod(x, WORLD_W) * 65536 + U.mod(z, WORLD_W)); if (!col) continue; for (const [y, id] of col) if (y >= 0 && id === B.LOG) { col.set(y, B.BASALT); n++; } }
+      if (n) { const wr = wallRadius(st) + 1; for (const c of world.chunks.values()) { const x0 = c.cx * CH, z0 = c.cz * CH; if (x0 + CH < v.x - wr || x0 > v.x + wr || z0 + CH < v.z - wr || z0 > v.z + wr) continue; world.reapplyEdits(c); } }
+    } catch (e) { console.warn('moon posts:', e.message); }
+    remember(v, st); return n; }
   function clearWall(v, st) {
     const vy = v.y; const M = MATS[v.style] || MATS.land;
     for (const [x, z] of ringCols(v, st)) for (let y = vy - 1; y <= vy + 7; y++) { const b = world.getBlock(x, y, z); if (WALL_BLOCKS.has(b)) world.setBlock(x, y, z, y === vy - 1 ? M.ground : B.AIR); }
@@ -21863,6 +21898,7 @@ const Village = (() => {
     if (near && nd < 90) {
       frame(near, player.x, player.z);
       if (state(near.id).stamped && near.type === 'sea' && !state(near.id).reef1) { ensureStamped(near); if (G.meshPass) G.meshPass(99); }
+      if (near.style === 'alien' && near.type === 'land' && !near.founded && state(near.id).stamped && !state(near.id).moonPost1) moonPosts(near);
       if (near.atlantis && !state(near.id).stamped) { ensureStamped(near); atlS().seen = true; UI.sfx('quest'); UI.toast('Atlantis. A city under glass on the floor of the sea, lit like day. Swim down the falls through the eye of the dome, or in at one of the four gates at its foot.', 'good'); }
       if (!state(near.id).stamped) { ensureStamped(near); UI.toast(`${near.name}: ${near.style === 'atlantis' ? 'a city of the sea people' : near.type === 'sea' ? 'a village on stilts' : near.type === 'deep' ? 'a village under the sea' : near.style === 'alien' ? 'an alien settlement' : near.style === 'frontier' ? 'a frontier town' : near.style === 'halo' ? 'a caravan town' : 'a village'}${state(near.id).freed ? '' : near.type === 'land' && world.preset.id === 'earth' ? `, held at level ${bossLevelFor(near)}. The wild Kin round it are his, and nearly as strong` : ', held by a tyrant'}.`); }
       if (state(near.id).stamped && !near._tableOk && !near.founded && !near.atlantis) { near._tableOk = true; /* a table that was dug up before tables were made fast goes back where it stood, and the one in your bag goes with it */
@@ -22332,7 +22368,15 @@ const Village = (() => {
   /* the starting signal: a post just inside the gate the line leaves by. Its arm is level and its lamp red while the station is shut; the arm goes up and the lamp green once the line is open.
      It is the thing you see change when you mend a station: you threw the lever, and that is the lever's other end. */
   const sigS = (P) => P.room - 1.0, SIG_P = 2.2; /* beside the gate, on the platform's side of the line, clear of every place the film stands a camera */
-  function signalMesh(clear) { const wid = world.preset.id; return R.entityMesh('signal:' + wid + ':' + (clear ? 1 : 0), (mb) => {
+  function signalMesh(clear) { const wid = world.preset.id; return R.entityMesh('signal2:' + wid + ':' + (clear ? 1 : 0), (mb) => {
+    if (wid === 'moon') { /* v350: the Moon never had a lamp-man or an arm on a pivot. Its signal is a ringed lamp on a white mast: cold green when the line is clear, red when it is not, and three small lights down the mast that are lit only when you may go */
+      const hull = [0.86, 0.89, 0.95], dark = [0.2, 0.22, 0.28], on = clear ? [0.4, 1.0, 0.78] : [1.0, 0.24, 0.18], off = [0.16, 0.19, 0.24];
+      mb.blob(-0.32, 0, -0.32, 0.32, 0.24, 0.32, 0.5, dark, { n: 2 }); mb.tube([[0, 0.16, 0], [0, 1.7, 0], [0, 3.42, 0]], [0.14, 0.09, 0.06], hull, { segs: 8, cap0: 'flat', cap1: 'flat' });
+      mb.tube([[0, 0.9, 0], [0, 1.0, 0]], [0.135, 0.13], dark, { segs: 8, cap0: 'flat', cap1: 'flat' });
+      for (const y of [2.2, 2.55, 2.9]) for (const z of [0.085, -0.085]) mb.ball(0, y, z, 0.055, clear ? on : off, { emis: clear, n: 2 });
+      mb.tube([[0, 3.4, 0], [0, 3.52, 0]], [0.1, 0.14], dark, { segs: 8, cap0: 'flat', cap1: 'flat' }); mb.ball(0, 3.92, 0, 0.25, on, { emis: true, n: 3 });
+      const hoop = (ax) => { const pts = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * 6.2832, c = Math.cos(a) * 0.43, sn = Math.sin(a) * 0.43; pts.push(ax ? [c, 3.92 + sn, 0] : [0, 3.92 + sn, c]); } mb.tube(pts, pts.map(() => 0.034), hull, { segs: 5, cap0: 'none', cap1: 'none' }); }; hoop(0); hoop(1);
+      mb.tube([[0, 4.33, 0], [0, 4.62, 0]], [0.035, 0.008], hull, { segs: 5, cap0: 'none', cap1: 'none' }); return; }
     const iron = wid === 'halo' ? [0.3, 0.18, 0.12] : [0.18, 0.18, 0.21], post = wid === 'moon' ? [0.84, 0.88, 0.95] : wid === 'halo' ? [0.46, 0.3, 0.2] : [0.93, 0.92, 0.87], red = [0.84, 0.14, 0.12], wht = [0.95, 0.94, 0.9], lampC = clear ? [0.3, 1.0, 0.45] : [1.0, 0.22, 0.16];
     mb.box(-0.26, 0, -0.26, 0.26, 0.16, 0.26, iron); mb.tube([[0, 0.12, 0], [0, 4.3, 0]], [0.1, 0.075], post, { segs: 8, cap0: 'flat', cap1: 'flat' }); mb.tube([[0, 0.12, 0], [0, 1.05, 0]], [0.115, 0.115], iron, { segs: 8, cap0: 'flat', cap1: 'flat' }); mb.ball(0, 4.42, 0, 0.12, iron);
     for (let y = 1.3; y < 3.3; y += 0.4) mb.box(-0.18, y, -0.02, 0.18, y + 0.035, 0.02, iron); /* the lamp-man's rungs */
@@ -22539,7 +22583,7 @@ const Village = (() => {
   /* who is standing about near a spot: the town's people, anyone loose in the country (Rook, Maren at the hatchery), a gang waiting its turn. For a camera that wants to know who would be in its way. */
   function peopleNear(x, z, r) { const out = [], r2 = r * r, take = (n) => { if (!n || n.hidden || n.x == null) return; const dx = n.x - x, dz = n.z - z; if (dx * dx + dz * dz <= r2) out.push({ x: n.x, y: n.y, z: n.z, h: 1.9 * (n.scale || 1) }); };
     try { if (active) { for (const n of active.npcs || []) take(n); if (active.gang) for (const g of active.gang) take(g); } for (const n of loose) take(n); } catch (e) {} return out; }
-  return { peopleNear, _trainMesh: (kind, wid) => trainMesh(kind, wid), _TS: TS, _trainFilm: (v) => trainFilm(v), _trainPieces: (v) => trainPieces(v), _trainHold: (v, off) => { if (off == null) trains.delete(v.id); else trains.set(v.id, { t: 0, off, wait: 1e9, dur: 1e9, puffT: 1e9 }); }, _trainPath: (v) => trainPath(v, layout(v).rail), _railReport: railReport, designerStation, _layout: (v) => layout(v), builtNear, planReady: () => !!PLAN, hermitNear: (x, z, r) => { if (!PLAN) return false; const cx0 = Math.floor(U.mod(x, WORLD_W) / CELL), cz0 = Math.floor(U.mod(z, WORLD_W) / CELL); for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const h = hermitFor(cx0 + dx, cz0 + dz); if (h && dist2d(h.x, h.z, x, z) < r) return true; } return false; }, get _film() { return film; } /* tests: the freeing film, to be looked at beat by beat */, _trails: () => { if (!TRAILS) trailWear(0, 0); return TRAILS; }, breachLabel, breachTap, say, gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
+  return { peopleNear, _trainMesh: (kind, wid) => trainMesh(kind, wid), _TS: TS, _trainFilm: (v) => trainFilm(v), _trainPieces: (v) => trainPieces(v), _trainHold: (v, off) => { if (off == null) trains.delete(v.id); else trains.set(v.id, { t: 0, off, wait: 1e9, dur: 1e9, puffT: 1e9 }); }, _trainPath: (v) => trainPath(v, layout(v).rail), _railReport: railReport, designerStation, _layout: (v) => layout(v), builtNear, planReady: () => !!PLAN, hermitNear: (x, z, r) => { if (!PLAN) return false; const cx0 = Math.floor(U.mod(x, WORLD_W) / CELL), cz0 = Math.floor(U.mod(z, WORLD_W) / CELL); for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const h = hermitFor(cx0 + dx, cz0 + dz); if (h && dist2d(h.x, h.z, x, z) < r) return true; } return false; }, get _film() { return film; } /* tests: the freeing film, to be looked at beat by beat */, _trails: () => { if (!TRAILS) trailWear(0, 0); return TRAILS; }, breachLabel, breachTap, say, gameOf, _traveller: makeTraveller, _raiseWall: raiseWallFree, bossLevel: (v) => bossLevelFor(v), doorLocked, bossBeaten, makeNpc, addLoose: (n) => { if (!loose.includes(n)) loose.push(n); }, dropLoose: (n) => { const i = loose.indexOf(n); if (i >= 0) loose.splice(i, 1); }, designerWall, wallRadiusOf: (v) => wallRadius(state(v.id)), _stateOf: (id) => state(id), _moonPosts: (v) => moonPosts(v), atlantis: () => { if (world && world.preset.id === 'earth') plan(); return ATL; }, planned: () => { plan(); return (PLANNED || []).map(v => siteFor(Math.floor(U.mod(v.x, WORLD_W) / CELL), Math.floor(U.mod(v.z, WORLD_W) / CELL)) || v); }, railAt, quarterAt, plotsOf, plotPrice, ownsPlotAt, buyPlot, enterShow, thiefCaught, layout, townList, init, stamp, restoreStart, update, pick, talk, entities, buy, boardTrain, trainArrive, trainFilm, trainOf, sell, sellValue, raiseDome, shopDef, freed, onBossGone, lieutenantDown, tableChallenge, placeKit, portalList, portalHere, markers, wakeDialogue, questTarget, dawn, pendingIncome, foundingInfo, foundVillage, summaryHtml, ledger, station, recall, upgradeWall, repairWall, expand, build, postShop, levelOf, SHOPS, WALLS,
     get def() { return active ? { x: active.x, y: active.y, z: active.z } : null; }, set def(v) { restoreStart(v); }, get active() { return active; }, get boss() { return active ? active.boss : null; }, get elder() { return active ? active.elder : null; }, get walking() { return !!walkState; }, get fisher() { return fisher; } };
 })();
 
@@ -35405,9 +35449,9 @@ G.loop = function (t) {
   if (p.holdingTorch()) lights.push([eye.x, eye.y - 0.2, eye.z, 14]); /* a torch in the hand reaches the far wall of a gallery, not just your boots */
   else if (this.traits().includes('Lantern')) lights.push([eye.x, eye.y - 0.2, eye.z, 16]);
   else { const wl = Wood.light(eye); if (wl) lights.push(wl); } /* a Lampwart along: no torch needed */
-  const torches = [...w.torches.values()].map(tp => [tp[0], tp[1], tp[2], (tp[0] - p.x) ** 2 + (tp[2] - p.z) ** 2, tp[3]]).sort((a, b) => a[3] - b[3]);
+  const torches = [...w.torches.values()].map(tp => [tp[0], tp[1], tp[2], (tp[0] - p.x) ** 2 + (tp[2] - p.z) ** 2, tp[3], tp[4] || 0]).sort((a, b) => a[3] - b[3]);
   if (w.heart && p.y < 20 && Math.hypot(w.heart.x - p.x, w.heart.z - p.z) < 48) lights.push([w.heart.x + 0.5, 7, w.heart.z + 0.5, 18]);
-  for (let i = 0; i < torches.length && lights.length < 8; i++) lights.push([torches[i][0], torches[i][1], torches[i][2], torches[i][4] || 12]);
+  for (let i = 0; i < torches.length && lights.length < 8; i++) lights.push([torches[i][0], torches[i][1], torches[i][2], torches[i][4] || 12, torches[i][5]]);
   const lines = [];
   if (!inBattle && !this.paused) { const hit = p.raycast(5.5); if (hit && BLOCKS[hit.id].hard !== Infinity && !w.lostKeep(hit.x, hit.z)) lines.push({ data: R.targetLines(w, hit.x, hit.y, hit.z), color: [0, 0, 0, 0.75] }); }
   lines.push(...Wild.rings(p)); lines.push(...Hazards.lines());

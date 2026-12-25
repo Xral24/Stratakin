@@ -157,6 +157,7 @@ defBlock(B.PEBBLES, 'Pebbles', '#8e9197', '#86898f', { solid: false, hard: 0.2, 
 
 // blocks that light their surroundings, and how far
 const LIGHT_R = { [B.TORCH]: 10, [B.CAMPFIRE]: 14, [B.FIREPIT]: 13, [B.MOONGLOW]: 12, [B.RINGSHARD]: 10, [B.PEARLCORAL]: 8, [B.INCUBATOR]: 9, [B.LAMP]: 12, [B.ALIGHT]: 14 };
+const LIGHT_K = { [B.MOONGLOW]: 1 }; /* the colour of the light a thing throws: 1 is cold (pale mint), anything else is firelight */
 // blocks the sky light passes through when working out how deep a column is
 const SKY_CLEAR = { [B.CLOUD]: 1, [B.ROPEBRIDGE]: 1, /* v345: a scrap of cloud or a rope bridge overhead is not a cave roof: the Tangle's scraps hang 20 blocks over the land, and by the nine-block rule everything under them (leaves, the ground, the sea) went black */ [B.TRACK]: 1, [B.GLOWLINE]: 1, [B.CHIMNEY]: 1, [B.FALLS]: 1, [B.BUNTING]: 1, [B.SIGNPOST]: 1, [B.SAILS]: 1, [B.LAMP]: 1, [B.FLOWERBOX]: 1, [B.RAIL]: 1, [B.BANNER]: 1, [B.BASIN]: 1, [B.FOUNTAIN]: 1, [B.TIPI]: 1, [B.LODGE]: 1, [B.HIDE]: 1, [B.FENCE]: 1, [B.FIREPIT]: 1, [B.TOTEM]: 1, [B.FROND]: 1, [B.MUSHROOM]: 1, [B.FLOWERS]: 1, [B.PEBBLES]: 1, [B.LADDER]: 1, [B.TORCH]: 1, [B.GLASS]: 1, [B.SELGLASS]: 1, [B.CAMPFIRE]: 1, [B.MOONGLOW]: 1, [B.GLOWWORM]: 1, [B.FERN]: 1, [B.PORTAL]: 1, [B.BERRY]: 1, [B.RINGSHARD]: 1, [B.AGLASS]: 1, [B.ALIGHT]: 1, [B.GATE]: 1 };
 const isSolid = (id) => BLOCKS[id].solid;
@@ -717,13 +718,13 @@ class World {
       const col = this.edits.get(colKey);
       if (col) for (const [y, id] of col) { if (y < 0) continue; // a note about the column, not a block (see markCut)
         blocks[(lx * CH + lz) * WH + y] = id;
-        if (LIGHT_R[id]) this.torches.set((ox + lx) + ',' + y + ',' + (oz + lz), [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id]]);
+        if (LIGHT_R[id]) this.torches.set((ox + lx) + ',' + y + ',' + (oz + lz), [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id], LIGHT_K[id] || 0]);
       }
     }
     // torches that are part of generated structures
     for (let lx = 0; lx < CH; lx++) for (let lz = 0; lz < CH; lz++) {
       const base = (lx * CH + lz) * WH;
-      for (let y = 1; y < WH; y++) { const id = blocks[base + y]; if (LIGHT_R[id]) this.torches.set((ox + lx) + ',' + y + ',' + (oz + lz), [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id]]); }
+      for (let y = 1; y < WH; y++) { const id = blocks[base + y]; if (LIGHT_R[id]) this.torches.set((ox + lx) + ',' + y + ',' + (oz + lz), [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id], LIGHT_K[id] || 0]); }
     }
     for (let lx = 0; lx < CH; lx++) for (let lz = 0; lz < CH; lz++) chunk.recomputeTop(lx, lz);
     chunk.generated = true;
@@ -735,7 +736,7 @@ class World {
     for (let lx = 0; lx < CH; lx++) for (let lz = 0; lz < CH; lz++) {
       const wx = U.mod(ox + lx, WORLD_W), wz = U.mod(oz + lz, WORLD_W); const col = this.edits.get(wx * 65536 + wz);
       if (col) for (const [y, id] of col) if (y >= 0) blocks[(lx * CH + lz) * WH + y] = id;
-      const base = (lx * CH + lz) * WH; for (let y = 1; y < WH; y++) { const id = blocks[base + y]; const k = (ox + lx) + ',' + y + ',' + (oz + lz); if (LIGHT_R[id]) this.torches.set(k, [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id]]); else if (this.torches.has(k)) this.torches.delete(k); }
+      const base = (lx * CH + lz) * WH; for (let y = 1; y < WH; y++) { const id = blocks[base + y]; const k = (ox + lx) + ',' + y + ',' + (oz + lz); if (LIGHT_R[id]) this.torches.set(k, [ox + lx + 0.5, y + 0.6, oz + lz + 0.5, LIGHT_R[id], LIGHT_K[id] || 0]); else if (this.torches.has(k)) this.torches.delete(k); }
       chunk.recomputeTop(lx, lz);
     }
     chunk.dirty = true; this.markDirty(chunk.cx - 1, chunk.cz); this.markDirty(chunk.cx + 1, chunk.cz); this.markDirty(chunk.cx, chunk.cz - 1); this.markDirty(chunk.cx, chunk.cz + 1);
@@ -767,7 +768,7 @@ class World {
     if (lz === 0) this.markDirty(cx, cz - 1); if (lz === CH - 1) this.markDirty(cx, cz + 1);
     const tk = x + ',' + y + ',' + z;
     if (LIGHT_R[prev]) this.torches.delete(tk);
-    if (LIGHT_R[id]) this.torches.set(tk, [x + 0.5, y + 0.6, z + 0.5, LIGHT_R[id]]);
+    if (LIGHT_R[id]) this.torches.set(tk, [x + 0.5, y + 0.6, z + 0.5, LIGHT_R[id], LIGHT_K[id] || 0]);
     if (record) {
       const wx = U.mod(x, WORLD_W), wz = U.mod(z, WORLD_W);
       const colKey = wx * 65536 + wz;

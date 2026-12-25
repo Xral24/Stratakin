@@ -231,9 +231,9 @@ const R = (() => {
     vec3 n = dot(vN, vN) > 0.1 ? normalize(vN) : normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (dot(n, V) < -0.2) n = -n;
     float sky = vCol.a; float emis = step(0.999, sky);
     float skyL = sky * uSkyMul;
-    float torch = 0.0;
-    for (int i = 0; i < 8; i++) { float d = distance(vWorld, uLights[i]); torch = max(torch, clamp(1.0 - d / max(uLightR[i], 0.001), 0.0, 1.0)); }
-    torch = torch * torch * (3.0 - 2.0 * torch);
+    float torch = 0.0, torchC = 0.0; /* v350: a lamp throws its own colour. A Moonglow bulb is lime, and it threw firelight: the white Glide stood salmon pink at its platform. A light whose reach is given below nought is a cold one */
+    for (int i = 0; i < 8; i++) { float d = distance(vWorld, uLights[i]); float tq = clamp(1.0 - d / max(abs(uLightR[i]), 0.001), 0.0, 1.0); if (uLightR[i] < 0.0) torchC = max(torchC, tq); else torch = max(torch, tq); }
+    torch = torch * torch * (3.0 - 2.0 * torch); torchC = torchC * torchC * (3.0 - 2.0 * torchC); float torchW = torch; torch = max(torch, torchC);
     vec3 col;
     float alpha = uAlpha;
     if (uWave > 1.5) { n = normalize(vec3(0.0, 1.0, 0.0) + V * 0.3); }
@@ -277,7 +277,7 @@ const R = (() => {
       amb += vec3(0.24, 0.18, 0.09) * uDay * uSunAmt * (1.0 - max(n.y, 0.0)) * (1.0 - 0.6 * lam * sh); // sunlight thrown back off the ground: walls in shade are warm, not grey-blue
       amb *= 1.0 + 0.32 * uGrade; /* storybook light: the sky fills the shade, the sun is a little gentler, so a shadow is cool colour and not a dark hole */
       vec3 light = skyL * (amb * (0.88 + 0.12 * sh) + uSunCol * lam * sh * (0.88 - 0.12 * uGrade) * uDay);
-      light = max(light, vec3(uAmbient)); light = max(light, vec3(1.0, 0.78, 0.52) * torch * 0.95);
+      light = max(light, vec3(uAmbient)); light = max(light, vec3(1.0, 0.78, 0.52) * torchW * 0.95); light = max(light, vec3(0.74, 1.0, 0.8) * torchC * 0.95);
       if (vWorld.y < 14.5 && uCoreGlow > 0.5) { // the Core: the lava sea lights everything from below, orange on the undersides, fading up toward the roof
         float up = clamp((vWorld.y - 3.5) / 9.0, 0.0, 1.0); float under = 0.55 - 0.45 * n.y;
         float flick = 0.9 + 0.1 * sin(uTime * 2.3 + vWorld.x * 0.7 + vWorld.z * 0.9);
@@ -531,9 +531,9 @@ const R = (() => {
     vec3 n = normalize(vNorm); if (dot(n, V) < -0.15) n = -n;
     float sky = vCol.a; float emis = step(0.999, sky); float skyL = sky * uSkyMul;
     if (uFairy > 0.001 && emis > 0.5 && min(base.r, min(base.g, base.b)) < 0.85) { /* Frayling: every lit stitch is a bulb on a string of lights, each on its own beat, stepping through five colours and blinking as it changes */ vec3 cell = floor(vLocal * 15.0 / uFairy); /* uFairy is the model's scale, so a bulb is the same share of the body at any size */ float ph = hash3(cell + 7.0); float tt = uBond.y * 1.6 + ph * 5.0; float idx = mod(floor(tt) + floor(ph * 5.0), 5.0); vec3 lc = idx < 0.5 ? vec3(1.0, 0.14, 0.2) : idx < 1.5 ? vec3(0.15, 1.0, 0.35) : idx < 2.5 ? vec3(1.0, 0.8, 0.12) : idx < 3.5 ? vec3(0.15, 0.55, 1.0) : vec3(1.0, 0.25, 0.9); base = lc * (0.55 + 0.45 * step(0.18, fract(tt))); }
-    float torch = 0.0;
-    for (int i = 0; i < 8; i++) { float d = distance(vWorld, uLights[i]); torch = max(torch, clamp(1.0 - d / max(uLightR[i], 0.001), 0.0, 1.0)); }
-    torch = torch * torch * (3.0 - 2.0 * torch);
+    float torch = 0.0, torchC = 0.0; /* v350: a lamp throws its own colour. A Moonglow bulb is lime, and it threw firelight: the white Glide stood salmon pink at its platform. A light whose reach is given below nought is a cold one */
+    for (int i = 0; i < 8; i++) { float d = distance(vWorld, uLights[i]); float tq = clamp(1.0 - d / max(abs(uLightR[i]), 0.001), 0.0, 1.0); if (uLightR[i] < 0.0) torchC = max(torchC, tq); else torch = max(torch, tq); }
+    torch = torch * torch * (3.0 - 2.0 * torch); torchC = torchC * torchC * (3.0 - 2.0 * torchC); float torchW = torch; torch = max(torch, torchC);
     float lam = max(dot(n, uSun), 0.0) * uSunAmt;
     float hl = (dot(n, uSun) * 0.5 + 0.5) * uSunAmt; // half-lambert: the shadow side still turns toward the light, the way toon shading does
     float ramp = smoothstep(0.4, 0.5, hl) * 0.8 + smoothstep(0.74, 0.92, hl) * 0.2; /* one clean shadow edge, then a soft lift toward the light */
@@ -542,7 +542,7 @@ const R = (() => {
     vec3 amb = vec3(0.94, 0.95, 1.0) * (0.42 + 0.24 * uDay) * (0.84 + 0.2 * n.y); /* was (0.86, 0.9, 1.02): with the cool shade below it turned every pale Kin lilac on its shadow side */
     amb *= 1.0 + 0.26 * uGrade;
     vec3 light = skyL * (amb * (0.88 + 0.12 * sh) + uSunCol * ramp * (0.78 - 0.08 * uGrade) * uDay);
-    light = max(light, vec3(uAmbient)); light = max(light, vec3(1.0, 0.78, 0.52) * torch * 0.95);
+    light = max(light, vec3(uAmbient)); light = max(light, vec3(1.0, 0.78, 0.52) * torchW * 0.95); light = max(light, vec3(0.74, 1.0, 0.8) * torchC * 0.95);
     if (vWorld.y < 14.5 && uCoreGlow > 0.5) { float up = clamp((vWorld.y - 3.5) / 9.0, 0.0, 1.0); light = max(light, vec3(1.0, 0.42, 0.1) * (1.0 - up * 0.75) * (0.55 - 0.45 * n.y) * 1.1 + vec3(0.6, 0.16, 0.05) * 0.45); }
     light = mix(light, vec3(1.0), emis);
     vec3 vc = base; float lum = dot(vc, vec3(0.3, 0.59, 0.11)); vc = clamp(mix(vec3(lum), vc, 1.14), 0.0, 1.0);
@@ -2159,15 +2159,31 @@ const R = (() => {
         if (id === B.FOUNTAIN) { // a city fountain: a round basin of dressed stone, water in it, a column with an upper bowl, a jet, and the water falling back
           /* v344 (Dude: "Moon: glow, nothing Earth-like"): a Moon city's square had Earth's fountain in it, pale dressed stone with water jumping in the vacuum. On the Moon it is a fountain of LIGHT: the same basin, column and bowl in basalt,
              and what rises from the spout and spills from the bowl is moonglow, into a pool of light. No water is drawn there at all */
-          const sk = skyAt(lx, y + 1, lz); const cx = lx + 0.5, cz = lz + 0.5; const stone = moonPods ? [0.25, 0.23, 0.28] : [0.6, 0.62, 0.66], dark = moonPods ? [0.16, 0.15, 0.19] : [0.46, 0.48, 0.52], jet = moonPods ? [0.78, 1.0, 0.5] : [0.78, 0.9, 0.98], spill = moonPods ? [0.7, 1.0, 0.48] : [0.74, 0.88, 0.98];
+          /* v350 (Dude: "nor on Halo, there should be its own equivalent"): a Halo city's square had Earth's fountain too, pale stone and jumping water on a world with no water and no air. On Halo it is a SANDFALL:
+             the kerb and basin in the town's dressed sandstone, the column and bowl in rusted iron, a ring shard held in an iron claw over the spout for its light, and what pours from the bowl is sand, into a basin
+             full of sand with a heap under each fall. Nothing in it shines but the shard, and no water is drawn */
+          const sk = skyAt(lx, y + 1, lz); const cx = lx + 0.5, cz = lz + 0.5; const haloF = haloHuts, stone = moonPods ? [0.25, 0.23, 0.28] : haloF ? [0.84, 0.69, 0.45] : [0.6, 0.62, 0.66], dark = moonPods ? [0.16, 0.15, 0.19] : haloF ? [0.63, 0.5, 0.32] : [0.46, 0.48, 0.52], jet = moonPods ? [0.78, 1.0, 0.5] : [0.78, 0.9, 0.98], spill = moonPods ? [0.7, 1.0, 0.48] : [0.74, 0.88, 0.98];
+          const metal = haloF ? [0.45, 0.31, 0.24] : stone, metal2 = haloF ? [0.33, 0.24, 0.2] : stone, sand = [0.92, 0.79, 0.55], sand2 = [0.84, 0.7, 0.47];
           const ring = (r, segs) => { const pts = []; for (let i = 0; i <= segs; i++) { const a = i / segs * 6.2832; pts.push([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r]); } return pts; };
           op.curMat = 14; const iF = op.ni;
           const rim = ring(2.3, 28); op.tube(rim.map(p => [p[0], y + 0.42, p[2]]), rim.map(() => [0.28, 0.3]), stone, { sky: sk, segs: 8, cap0: 'none', cap1: 'none' }); // the kerb
           op.tube([[cx, y - 0.02, cz], [cx, y + 0.2, cz]], [2.35, 2.35], dark, { sky: sk, segs: 28, cap0: 'none', cap1: 'none' }); // the basin wall below the kerb
-          op.tube([[cx, y + 0.7, cz], [cx, y + 1.6, cz], [cx, y + 1.75, cz]], [0.34, 0.26, 0.5], stone, { sky: sk, segs: 12, cap0: 'none', cap1: 'none' }); // the column, flaring into the bowl
-          op.tube([[cx, y + 1.75, cz], [cx, y + 1.95, cz], [cx, y + 2.0, cz]], [0.8, 0.85, 0.7], stone, { sky: sk, segs: 16, cap0: 'none', cap1: 'none' }); // the upper bowl
-          op.tube([[cx, y + 2.0, cz], [cx, y + 2.1, cz], [cx, y + 2.5, cz]], [0.2, 0.14, 0.09], stone, { sky: sk, segs: 8, cap0: 'none', cap1: 'none' }); // the spout
+          op.tube(haloF ? [[cx, y + 0.95, cz], [cx, y + 1.08, cz], [cx, y + 1.6, cz], [cx, y + 1.75, cz]] : [[cx, y + 0.7, cz], [cx, y + 1.6, cz], [cx, y + 1.75, cz]], haloF ? [0.46, 0.33, 0.26, 0.5] : [0.34, 0.26, 0.5], metal, { sky: sk, segs: 12, cap0: 'none', cap1: 'none' }); // the column, flaring into the bowl (on Halo it stands in the sand, so it is drawn down into it)
+          op.tube([[cx, y + 1.75, cz], [cx, y + 1.95, cz], [cx, y + 2.0, cz]], [0.8, 0.85, 0.7], metal, { sky: sk, segs: 16, cap0: 'none', cap1: 'none' }); // the upper bowl
+          if (haloF) for (const hy of [1.2, 1.45]) op.tube([[cx, y + hy, cz], [cx, y + hy + 0.07, cz]], [0.345 - (hy - 1.2) * 0.14, 0.345 - (hy - 1.2) * 0.14], metal2, { sky: sk, segs: 12, cap0: 'none', cap1: 'none' }); // two riveted bands round the iron column
+          op.tube([[cx, y + 2.0, cz], [cx, y + 2.1, cz], [cx, y + 2.5, cz]], [0.2, 0.14, 0.09], metal, { sky: sk, segs: 8, cap0: 'none', cap1: 'none' }); // the spout
           op.curMat = 0; solidOp('fountain:' + wx + ',' + y + ',' + wz, iF, op.ni, cx, y, cz); /* v342: the round kerb, the column and the bowl stop you where they are drawn (the square of blocks under the basin did, and still does) */
+          if (haloF) { /* the ring shard in its claw; six falls of sand from the bowl, a heap under each; the basin and the bowl full of sand */
+            for (let k = 0; k < 3; k++) { const a = k / 3 * 6.2832 + 0.5; op.tube([[cx + Math.cos(a) * 0.08, y + 2.46, cz + Math.sin(a) * 0.08], [cx + Math.cos(a) * 0.3, y + 2.7, cz + Math.sin(a) * 0.3], [cx + Math.cos(a) * 0.2, y + 3.0, cz + Math.sin(a) * 0.2]], [0.045, 0.04, 0.02], metal2, { sky: sk, segs: 5, cap0: 'none', cap1: 'round' }); }
+            op.tube([[cx, y + 2.52, cz], [cx, y + 2.98, cz]], [0.02, 0.2], [1, 0.94, 0.75], { sky: 1, segs: 5, cap0: 'none', cap1: 'none', emis: true }); op.tube([[cx, y + 2.98, cz], [cx, y + 3.55, cz]], [0.2, 0.015], [1, 0.9, 0.62], { sky: 1, segs: 5, cap0: 'none', cap1: 'none', emis: true });
+            for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832 + 0.3, r0 = 0.76, r1 = 1.3; const path = []; for (let i = 0; i <= 5; i++) { const t = i / 5; path.push([cx + Math.cos(a) * (r0 + (r1 - r0) * t), y + 1.99 - t * t * 0.95, cz + Math.sin(a) * (r0 + (r1 - r0) * t)]); } op.tube(path, [0.075, 0.07, 0.065, 0.06, 0.06, 0.07], sand, { sky: sk, segs: 6, cap0: 'none', cap1: 'none' });
+              const hx = cx + Math.cos(a) * r1, hz = cz + Math.sin(a) * r1; op.tube([[hx, y + 0.94, hz], [hx, y + 1.06, hz], [hx, y + 1.3, hz]], [0.5, 0.3, 0.03], sand, { sky: sk, segs: 8, cap0: 'none', cap1: 'none' }); }
+            /* THE SAND IN THE BASIN IS HEAPED TO THE TOP OF ITS BLOCKS. The basin's blocks are a whole block high and he can step up onto them (he always could: on Earth that leaves him standing half a block over the water).
+               Here what he stands on is drawn: a heap level at the block tops out to a block and a half from the middle, falling to the kerb at the edge. The upper bowl has its own small heap */
+            { const c0 = op.nv, nn = 24, rings = [[0, 1.0], [1.5, 1.0], [2.2, 0.64]]; op.vert(cx, y + 1.0, cz, 0, 1, 0, sand2[0], sand2[1], sand2[2], sk, false); for (let ri = 1; ri < rings.length; ri++) for (let i = 0; i < nn; i++) { const a2 = i / nn * 6.2832, sh = 0.92 + 0.08 * Math.sin(i * 2.4 + ri), rr = rings[ri][0]; op.vert(cx + Math.cos(a2) * rr, y + rings[ri][1], cz + Math.sin(a2) * rr, ri === 2 ? Math.cos(a2) * 0.42 : 0, ri === 2 ? 0.9 : 1, ri === 2 ? Math.sin(a2) * 0.42 : 0, sand2[0] * sh, sand2[1] * sh, sand2[2] * sh, sk, false); }
+              for (let i = 0; i < nn; i++) { const j = (i + 1) % nn; op.tri(c0, c0 + 1 + i, c0 + 1 + j); op.tri(c0 + 1 + i, c0 + 1 + nn + i, c0 + 1 + nn + j); op.tri(c0 + 1 + i, c0 + 1 + nn + j, c0 + 1 + j); } }
+            { const c0 = op.nv, nn = 12; op.vert(cx, y + 2.08, cz, 0, 1, 0, sand[0], sand[1], sand[2], sk, false); for (let i = 0; i < nn; i++) { const a2 = i / nn * 6.2832; op.vert(cx + Math.cos(a2) * 0.72, y + 1.98, cz + Math.sin(a2) * 0.72, 0, 1, 0, sand[0] * 0.92, sand[1] * 0.92, sand[2] * 0.92, sk, false); } for (let i = 0; i < nn; i++) op.tri(c0, c0 + 1 + i, c0 + 1 + (i + 1) % nn); }
+            continue; }
           op.tube([[cx, y + 2.5, cz], [cx, y + 3.3, cz], [cx, y + 3.5, cz]], [0.07, 0.1, 0.16], jet, { sky: 1, segs: 6, cap0: 'none', cap1: 'round', emis: true }); // the jet
           for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832 + 0.3; const r0 = 0.7, r1 = 1.9; const path = []; for (let i = 0; i <= 4; i++) { const t = i / 4; path.push([cx + Math.cos(a) * (r0 + (r1 - r0) * t), y + 2.0 - t * t * 1.45, cz + Math.sin(a) * (r0 + (r1 - r0) * t)]); } op.tube(path, [0.06, 0.05, 0.045, 0.04, 0.03], spill, { sky: 1, segs: 5, cap0: 'none', cap1: 'round', emis: true }); } // water spilling from the bowl
           if (moonPods) { /* the pool of light in the basin and in the bowl: two glowing discs on the solid mesh (the water mesh would give them waves and a sky to mirror) */
@@ -2382,6 +2398,18 @@ const R = (() => {
           const P = (a, c, yy) => [mx + al[0] * a + ac[0] * c, yy, mz + al[1] * a + ac[1] * c]; // along the gate, across it (the way you walk through), up
           const BX = (a0, a1, c0, c1, y0, y1, rnd, col, o) => { const p = P(a0, c0, y0), q = P(a1, c1, y1); op.blob(Math.min(p[0], q[0]), y0, Math.min(p[2], q[2]), Math.max(p[0], q[0]), y1, Math.max(p[2], q[2]), rnd, col, o); };
           const A0 = -d0, A1 = d1, AM = (A0 + A1) / 2, Y = y + 1, iron = [0.17, 0.18, 0.21], hv = U.hash3(wx, 7, wz, 411), HER = [[0.78, 0.2, 0.2], [0.2, 0.42, 0.75], [0.92, 0.72, 0.2], [0.24, 0.6, 0.36], [0.6, 0.3, 0.7]][Math.min(4, Math.floor(hv * 5))];
+          if (world.preset.id === 'moon') { /* v350: the Moon's own gate, whatever its wall is made of. It was Earth's: a log and a thatched roof over the first wall, an arch with battlements and pennants over the others.
+              Two pylons, each with a lit band let into it and a pale cap, and from cap to cap an arc of cold light with a finer one under it; a violet cut stone burns at the crown. Nothing hangs in the opening */
+            const hull = [0.86, 0.89, 0.95], dk = [0.2, 0.22, 0.28], glow = [0.5, 0.98, 1.0], gl2 = [0.72, 1.0, 0.5]; op.curMat = 0;
+            for (const a of [A0, A1]) { BX(a - 0.57, a + 0.57, -0.57, 0.57, Y - 1.5, Y - 1.32, 0.25, glow, { emis: true, sky: 1, n: 2 }); BX(a - 0.57, a + 0.57, -0.57, 0.57, Y - 0.62, Y - 0.44, 0.25, glow, { emis: true, sky: 1, n: 2 });
+              BX(a - 0.62, a + 0.62, -0.62, 0.62, Y - 0.04, Y + 0.2, 0.3, dk, { sky: sk, n: 2 }); BX(a - 0.5, a + 0.5, -0.5, 0.5, Y + 0.16, Y + 1.2, 0.45, hull, { sky: sk, n: 3, tap: [1.0, 0.42] });
+              const t = P(a, 0, Y + 1.36); op.ball(t[0], t[1], t[2], 0.2, gl2, { emis: true, sky: 1, n: 2 }); }
+            const N = lod ? 8 : 18, arc = (lift, rise, r, col, in0) => { const pts = [], rr = []; for (let i = 0; i <= N; i++) { const t = i / N; pts.push(P(A0 + in0 + (A1 - A0 - 2 * in0) * t, 0, Y + lift + Math.sin(Math.PI * t) * rise)); rr.push(r); } op.tube(pts, rr, col, { emis: true, sky: 1, segs: lod ? 4 : 6, cap0: 'round', cap1: 'round' }); };
+            arc(1.36, 1.5, 0.085, glow, 0); arc(0.5, 1.15, 0.04, gl2, 0.55);
+            { const c = P(AM, 0, Y + 2.86), up = [c[0], c[1] + 0.62, c[2]], dn = [c[0], c[1] - 0.42, c[2]], q = [P(AM - 0.3, 0, Y + 2.86), P(AM, 0.3, Y + 2.86), P(AM + 0.3, 0, Y + 2.86), P(AM, -0.3, Y + 2.86)], hc = [0.8, 0.62, 1.0], e1 = [1, 1, 1]; /* violet: with the cyan of the arc and the lime of the bulbs it is the Moon's three lights. Not the shield's colour: that changes from gate to gate, and one town would have worn four */
+              for (let i = 0; i < 4; i++) { const k = 0.8 + 0.2 * (i % 2), cc = [hc[0] * k, hc[1] * k, hc[2] * k], cd = [cc[0] * 0.78, cc[1] * 0.78, cc[2] * 0.78], a = q[i], b = q[(i + 1) % 4]; /* both ways round: it is seen from inside the town and from outside */
+                op.quad([a, b, up, up], [cc, cc, cc, cc], e1.concat(1), true); op.quad([b, a, up, up], [cc, cc, cc, cc], e1.concat(1), true); op.quad([b, a, dn, dn], [cd, cd, cd, cd], e1.concat(1), true); op.quad([a, b, dn, dn], [cd, cd, cd, cd], e1.concat(1), true); } }
+            op.curMat = 0; continue; }
           if (timber) { const WOOD = [0.5, 0.36, 0.2], DARK = [0.36, 0.25, 0.14], TH = BLOCKS[B.THATCH].top, ROPE = [0.74, 0.64, 0.44];
             op.curMat = 6;
             op.tube([P(A0 - 1.05, 0, Y + 0.3), P(AM, 0, Y + 0.36), P(A1 + 1.05, 0, Y + 0.3)], [0.34, 0.36, 0.34], WOOD, { sky: sk, segs: 9, cap0: 'flat', cap1: 'flat' }); // the head: one great log laid across the posts, its ends standing out past them
@@ -3152,7 +3180,7 @@ const R = (() => {
     // lights
     const L = new Float32Array(24), LR = new Float32Array(8);
     const lights = extras.lights || [];
-    for (let i = 0; i < 8; i++) { const l = lights[i]; if (l) { L[i * 3] = l[0]; L[i * 3 + 1] = l[1]; L[i * 3 + 2] = l[2]; LR[i] = l[3]; } else { L[i * 3 + 1] = -999; LR[i] = 0.001; } }
+    for (let i = 0; i < 8; i++) { const l = lights[i]; if (l) { L[i * 3] = l[0]; L[i * 3 + 1] = l[1]; L[i * 3 + 2] = l[2]; LR[i] = l[4] ? -l[3] : l[3]; /* a cold light (Moonglow) is told to the shader by a reach below nought */ } else { L[i * 3 + 1] = -999; LR[i] = 0.001; } }
     gl.uniform3fv(loc.uLights, L); gl.uniform1fv(loc.uLightR, LR);
     gl.uniform1f(loc.uAlpha, 1); gl.uniform1f(loc.uWave, 0);
     const ident = U.m4identity();
