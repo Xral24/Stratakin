@@ -137,6 +137,7 @@ const UI = (() => {
         case 'alert': tone(700, 900, 0.08, 'square', 0.05); break;
         case 'fuse': tone(200, 1200, 0.6, 'sawtooth', 0.08); tone(1200, 600, 0.4, 'triangle', 0.08, 0.5); break;
         case 'rumble': tone(70, 38, 0.9, 'sawtooth', 0.12); tone(55, 30, 1.1, 'square', 0.06, 0.2); break;
+        case 'wormcall': tone(50, 86, 0.9, 'sawtooth', 0.13); tone(75, 129, 0.9, 'triangle', 0.08); tone(86, 44, 1.5, 'sawtooth', 0.12, 0.85); tone(129, 66, 1.5, 'triangle', 0.07, 0.85); tone(40, 33, 2.3, 'sine', 0.1, 0.1); break; /* v353 the worm's own voice: up from the bottom of her and down again, longer than a man can hold a breath */
         case 'whistle': tone(2200, 500, 1.6, 'sine', 0.07); tone(1800, 420, 1.4, 'triangle', 0.03, 0.1); break;
       }
     } catch (e) { /* audio refused */ }

@@ -1347,7 +1347,7 @@ G.addRoost = function (r) {
   if (!this.stats.roosts) this.stats.roosts = [];
   if (this.stats.roosts.some(x => x.id === r.id)) return;
   this.stats.roosts.push(r);
-  if (this.stats.roosts.length === 2 && !this.stats.roostTold) { this.stats.roostTold = true; this.explain('The train', 'Two stations open. The line runs between every town whose station you have fixed: talk to any stationmaster and pick where to go, for a few shards. Every town you free has a station; every station has its own repairs.'); }
+  if (this.stats.roosts.length === 2 && !this.stats.roostTold) { this.stats.roostTold = true; this.explain('The train', 'Two stations open. The line runs between every town whose station you have fixed: talk to any stationmaster and pick where to go, for a few shards. Every town you free has a station; every station has its own repairs. (On the Moon it is the Glide and its docks; on Halo the Rig, which a worm carries from yard to yard.)'); }
 };
 G.roostHere = function () {
   const v = Village.active, p = this.player; if (!v || v.type === 'deep') return null;
@@ -1368,7 +1368,7 @@ G.flyTo = function (id) {
       const p = this.player, w = this.world; w.ensureAround(Math.floor(r.x / CH), Math.floor(r.z / CH), 3, 9999);
       p.x = r.x; p.z = r.z; const gy = w.groundY(Math.floor(r.x), Math.floor(r.z)); p.y = Math.max(Number.isFinite(gy) ? gy + 1 : -1, Number.isFinite(r.y) ? r.y : -1, SEA + 1) + 0.05; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.gliding = false; p.frozen = false;
       Village.trainArrive(Village.active); this.meshPass(999); this.paused = false; Controls.setEnabled(true);
-      setTimeout(() => { f.style.opacity = 0; UI.toast(r.tide ? `The Current sets you down in ${r.name}, under the glass.` : r.ferry || (Village.active && Village.active.type === 'sea') ? `The ferry ties up at ${r.name}.` : `The train pulls into ${r.name}.`, 'good'); }, 300);
+      setTimeout(() => { f.style.opacity = 0; UI.toast(r.tide ? `The Current sets you down in ${r.name}, under the glass.` : r.ferry || (Village.active && Village.active.type === 'sea') ? `The ferry ties up at ${r.name}.` : this.worldId === 'halo' ? `The worm sets the Rig down in ${r.name}.` : this.worldId === 'moon' ? `The Glide settles at ${r.name}.` : `The train pulls into ${r.name}.`, 'good'); }, 300);
     };
     setTimeout(() => { const byTrain = !r.tide && !r.ferry && r.type !== 'sea' && r.type !== 'deep' && !!Village.trainOf(here); if (byTrain && Roads.holdup(r, f, arrive)) return; arrive(); }, 1100); /* now and then the train does not get there in one go */
   };

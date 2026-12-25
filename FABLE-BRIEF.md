@@ -405,10 +405,16 @@ After a catch the cartridge screen has two buttons: Discard it (left, asks once 
 "It shouldn't open underwater. You just do a double jump and you got the glider."
 - A jump while swimming is not the second jump. Neither glider nor wings open while he is just out of the water with water (or brine, or lava) under him.
 
-## Agreed 25 Dec, not built yet: the rides and their quests on the Moon and Halo
-- Halo's equivalent of the train is a GIANT SANDWORM. She hauls the Rig (the Rig Yard, the Howlers boarding it and Rig-friend all stay).
-- A station on the Moon or Halo is not mended with iron and planks like Earth's, and it is not the bandits again. Each has a quest of its own that uses what he already carries.
+## Three worlds, three ways to travel (Dude, 25 Dec 2026)
+- Earth: a train ON rails. The Moon: the Glide ABOVE a beam ("make sure it levitates ... to show that it's very different"). Halo: a worm IN the sand ("a giant sandworm or something that is the equivalent"), with the Rig strapped on her back.
+- "It shouldn't have a train track, of course." Halo has none: nothing laid, nothing straight, nothing a wheel could use. Her road is only the sand she throws up either side of where she goes. Marks at even spaces across the bed read as sleepers from down the yard and were taken out.
+- She is a creature and is built like one (kin.js `x_worm`): skeleton, one skin, a real hinged jaw with teeth, eyes that blink. The yard's harness and the Rig are hard pieces on her. A piece of her to a mesh so she follows her road.
+- She is longer than her yard: the back of her is under the sand at the dead end and comes up as she leaves. She arrives from below, never by the gate.
+- Her head is where the engine's was and the Rig where the coach was, on every world's line: the boarding, the films' cameras and the hold-ups all stand on those two places.
+
+## Agreed 25 Dec, not built yet: the yard and dock quests
+- A station on the Moon or Halo is not mended with iron and planks like Earth's, and it is not the bandits again. Each has a quest of its own that uses what he already has.
 - MOON, "tune the beam": mirrors round the town; he shoots each with the ray gun (the Moon's bow), every hit turns it a nudge, about fifteen shots in all, until the beam lands on the dock. Then the Glide lifts and comes in. Dude: "each hit moves it a nudge ... that way we're tying into what you actually have the equipment to doing."
-- HALO, "call the worm": a great drum at the yard, the call beaten in time, the worm comes up out on the sand, he rides her in. Dude, after weighing one big worm for everybody: "You're probably right. For Halo, yeah."
+- HALO, changed by Dude at 15:33 on the 25th: the worm has stopped coming up because a big Kin hunts her road. "Completely unique, but you can't catch it, it's like a bit like Mew ... you kind of fight it off and it just escapes." He fights it off with his Kin, it gets away, and it is seen again down the line at the next yard. Then the drum at the dead end is beaten and she comes up (the drum was agreed at 13:21: "You're probably right. For Halo, yeah."). Riding her in is dropped.
 - Both are unlocks: an occasion and a film each.
 
