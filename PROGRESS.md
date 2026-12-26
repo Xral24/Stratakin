@@ -2455,3 +2455,26 @@ Not checked: a real phone; the forty trees and fifteen parries by a person's own
 Not done: nothing more for Halo this time (it has three). A sound for the Tangle's movers and for the yard, and a board of the yard's winners, are still open from v357 and v358.
 
 Tests: t-rare2.js, t-rareshot.js, t-rarerun.js, t-rarehang.js, t-rarelook2.js (SHOTS, TAG), t-raresilks.js, t-rareshade.js, t-figdims2.js, t-figbody.js.
+
+## v361 (26 Dec 2026, afternoon, Fable): the Tangle at twice the pace, and a button to the Stormspire
+
+Dude, 26 Dec 15:21, from the top of the Tangle: "he did all the moving bridges, fucking excellent, by the way. So I made it all the way to the top ... I would recommend that you make everything 2 times faster. So it's a little bit harder, because it's like kind of easy. Just make sure that the movement of everything is 2 times faster. That's going to make it quite hard, okay?" And, having looked at the top for "the factory ... shooting down the energy to everything else" and been told it is the Stormspire (15:35): "get me a button so I can go to Stormspire ... I want to check it out."
+
+The Tangle. One line: the Tangle's clock runs at twice real time (`RATE = 2`, tangle.js). Every mover's place is a function of that clock, so every swing, crossing, lift and bob takes half as long, and every wait at a dock is half as long too: a ferry now stands 1.75 s at each end and crosses at 4.8 blocks a second (faster than he walks), a lift climbs at 4, a swing bridge rests 3 s (2.5 s the second one) and sweeps in 2, a bobbing raft goes up and down in 2.5 s. Nothing else changed: the landings, the lengths, the glides, the carry on a mover and through the air off it, the rule that the clock stops in a fight.
+- What that does to the swing bridges: nobody gets across one inside a single stop any more. He steps on whenever he likes (it is hinged on the landing he stands on), walks out along it while it swings, and steps off the far end when it comes to rest there. That is what the test rider now does.
+
+The Stormspire button. Menu, Settings, Designer shortcuts, "Go to the Stormspire" (`G.designerStorm`, main.js), from any world. He is set down on the fortress's own cloud, 8.5 blocks out from the gate in the north wall and facing it, 25 blocks from the nearest of the Warden's men, so that nobody has seen him. It moves him and changes nothing in the story. Up there it is mountain-cold and the only way off is down, so a frost cloak and a glider are put in his bag if he has none, and an iron longsword if he has nothing to swing; the toast says which. The menu's note says what the place is and that in the story it is flown to from Highmere, not climbed to.
+
+What is at the Stormspire (built in v308 and v312, written here because he had not found it): eight of the Warden's men in the yard; six storm cells along the walls, each under its own lightning rod, which are what feed every mast on Earth ("The battery hall" is explained as he arrives); smash all six and the lightning stops everywhere, the dead ground round each mast halves and the domes flicker; then the Storm Warden's Kin, level 76.
+
+Checked on the built file:
+- t-tgrun, the whole climb by the test rider with the game's own physics, at the new pace: finished with 10 hearts of 10 on five worlds (look-3, dude-7, look-8, malta-1, sliema-2) in 87 to 118 s, with a thumb 0.15, 0.3, 0.45 and 0.6 s late, a rider who stands about 1.7 s before each move, and three different starts of the clock. At the old pace it took 142 to 169 s.
+- t-tgprobe: all thirteen landings stood on; all eleven movers ridden a full cycle with no frame in the air. t-tghop: three hops on each swing, ferry and lift land back on it; both dead ends reached and come back from. t-tgmisc: the six Tangle buttons; a fall glided back; a game saved on a ferry, a landing, the deck, the island and in the air opens where it should; a fight stops the clock.
+- t-storm, the button pressed from a game just begun and from the Moon: on Earth, on solid cloud, not in a block, facing the gate, not cold, 10 hearts; eight men, none awake after three seconds; the six cells there and the battery hall explained; walked straight in through the gate to the middle of the yard; a cell smashed ("A storm cell bursts. 5 left.").
+
+Not checked: a real thumb at the new pace. The test rider knows where each mover will be and never panics; a person does not, and he asked for hard. If it turns out too hard the first thing to give back is time at the docks (the dwell), not the speed.
+Noticed and left: a storm cell takes about fifty blows of an iron longsword (it is tuned for the blades of that part of the story). The red line from the gate to the hall is coral blocks and reads as weed, not as a carpet.
+
+Still to do from his message of 15:21 and 15:35 (tasks 41 to 46): wild Kin kept ten blocks from people; "Downloading Kin" on the cartridge while the riff plays; the loose bits and the gap at the foot of the Skyroot's ladder; the top of the Tangle showing where the Stormspire is; the rare pieces handed over by a person who has something new to say, not by a pop-up.
+
+Tests: t-tgrun.js (now reasons in real seconds, `K = Tangle.RATE`; the v357 one is kept as t-tgrun.v357.js), t-storm.js (FROM, SHOT).

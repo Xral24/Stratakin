@@ -344,6 +344,23 @@ G.designerJump = function (where) {
 };
 /* v345 (Dude, 24 Dec 2026: "Put me in a button as well so I can go to the sky route. Beginning, I want to explore that whole area"): the Skyroot, from wherever you are and whatever world you are on.
    It only moves you. You are set down at the beginning, on the ground at the foot of the great tree, in front of the ladder up its south face and looking at it. Wild Kin leave you be for a minute */
+/* v361 (Dude, 26 Dec 2026, told that what feeds the masts is not on the Skyroot: "get me a button so I can go to Stormspire ... I want to check it out"). The Storm Warden's fortress on the clouds, from any world. It moves him and
+   changes nothing in the story: he is set down on the fortress's own cloud, outside the gate and looking at it, far enough off that the men on the walls have not seen him. Up there it is as cold as a mountain top and the only
+   way off is down, so a frost cloak and a glider are put in his bag if he has none, and a sword if he has nothing to swing, and he is told which. */
+G.designerStorm = function () {
+  if (Battle.active || Taming.active) return; UI.closePanel(); if (typeof Cine !== 'undefined' && Cine.active()) Cine.stop(true);
+  if (typeof Sky === 'undefined') { UI.toast('The sky is not in this build.', 'bad'); return; }
+  const go = () => { try { if (typeof Campaign !== 'undefined' && Campaign.sites) Campaign.sites(); } catch (e) { /* the story's places could not be laid out yet */ }
+    let k = null; try { k = Sky.sites().find(s => s.kind === 'fort'); } catch (e) { k = null; } if (!k) { UI.toast('This Earth has no Stormspire yet: leave the first village, then press again.', 'bad'); return; }
+    const p = this.player, w = this.world, X = k.x, Z = k.z; p.mount = null; p.flying = false; p.gliding = false; p.vx = p.vy = p.vz = 0; p.fallStart = null; p.frozen = false; this._wasFly = null; this.shipPark = null;
+    p.x = X + 0.5; p.z = Z - 30.5; p.y = k.y + 3; w.ensureAround(Math.floor(X / CH), Math.floor(Z / CH), 4, 9999); for (let i = 0; i < 6; i++) { try { Sky.update(0.6, p); } catch (e) { /* not laid yet */ } }
+    let gy = null; for (let y = k.y + 5; y >= k.y - 5 && gy == null; y--) { const b = w.getBlock(Math.floor(p.x), y, Math.floor(p.z)); if (b && BLOCKS[b] && BLOCKS[b].solid) gy = y; } /* the top of the cloud where he is put: eight blocks out from the gate, which is in the north wall */
+    p.y = (gy == null ? k.y : gy) + 1.05; p.yaw = Math.atan2(-(X + 0.5 - p.x), -(Z + 0.5 - p.z)); p.pitch = 0; p.hp = p.maxHp; p.breath = 1; if (this.orbit) { this.orbit.yaw = p.yaw; this.orbit.pitch = -0.08; }
+    const lent = []; if (!p.has('frostcloak')) { p.add('frostcloak', 1); lent.push('a frost cloak (it is mountain-cold up here)'); } if (!p.has('glider')) { p.add('glider', 1); lent.push('a glider (the only way off is down)'); }
+    if (typeof Combat !== 'undefined' && ![...p.inv.keys()].some(q => Combat.GEAR[q] && Combat.GEAR[q].kind !== 'shield')) { p.add('sw_iron_long', 1); lent.push('an iron longsword'); } if (lent.length && UI.renderHotbar) UI.renderHotbar();
+    for (let i = 0; i < 3; i++) { try { Sky.update(0.3, p); } catch (e) {} } this.meshPass(99); this.repelUntil = Math.max(this.repelUntil || 0, performance.now() + 20000);
+    UI.toast('Test jump: the Stormspire, on its cloud. The gate is in front of you and his men have not seen you. Inside: the men, then six storm cells under their lightning rods (a sword or arrows, and not while a rod is glowing), then the Storm Warden\'s Kin.' + (lent.length ? ' In your bag: ' + lent.join(', ') + '.' : ''), 'good'); };
+  if (this.worldId !== 'earth') { this.travel('earth'); const t0 = performance.now(), iv = setInterval(() => { if (this.worldId === 'earth' && this.running) { clearInterval(iv); setTimeout(go, 1200); } else if (performance.now() - t0 > 30000) clearInterval(iv); }, 300); } else go(); };
 /* v357: the Tangle's own try-it buttons. where: 'start' the first landing, 'lift' the landing under the first lift, 'glide' the landing the first glide leaves from, 'launch' the highest landing, 'isle' Cloud Island, 'top' the top.
    Sets him down there on Earth, with a glider in his bag if he has none (and says so). Nothing else is changed */
 G.designerTangle = function (where) {

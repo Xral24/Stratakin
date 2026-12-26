@@ -21,6 +21,9 @@
    The plan is the same course in every world, turned to face away from where the game began (as the old Tangle's first scrap was), and it is laid out by rule (plan): every leg's length is what its mover needs. */
 const Tangle = (() => {
   let G = null, clock = 0; const PLANS = new Map(), TAU = Math.PI * 2;
+  /* v361. Dude, 26 Dec 2026, from the top of it: "make everything 2 times faster ... it's kind of easy. Just make sure that the movement of everything is 2 times faster. That's going to make it quite hard." The whole machine runs on one clock, so the
+     clock runs at twice the pace: every swing, crossing, lift and bob takes half as long, and so does every wait at a dock. Every number below (dwell, sweep, speed, period) is still written in the clock's own seconds. */
+  const RATE = 2;
   const sm = (v) => { v = v < 0 ? 0 : v > 1 ? 1 : v; return v * v * (3 - 2 * v); }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function init(g) { G = g; clock = 0; PLANS.clear(); }
   const R_RAFT = 1.5, R_LIFT = 1.4, R_BOB = 1.15, GAP = 1.1 /* between bobbing rafts: a jump */, SLIDE = 0.85 /* how far a raft slides level out of and into a dock */, LAP = 0.15 /* how far a docked raft's rim overlaps a landing's */;
@@ -85,13 +88,13 @@ const Tangle = (() => {
   function resume() { try { clock = +(sk().tgT) || 0; } catch (e) { clock = 0; } for (const P of PLANS.values()) for (const m of P.movers) m.pose = null; }
   function standing(p, k) { const P = plan(k); if (P.st.some(q => Math.abs(p.y - q.top) < 0.5 && Math.hypot(p.x - q.x, p.z - q.z) < q.r + 0.2)) return true; return P.movers.some(m => { const o = poseOf(m, clock); return Math.abs(p.y - o.y) < 0.6 && inside(m, o, p.x, p.z, 0.2); }); }
   function update(dt, p, k) { if (!G || !k) return; const P = plan(k); if (Math.hypot(p.x - P.cx, p.z - P.cz) > 190) { P._near = false; return; }
-    const S = solids(P), fight = typeof Battle !== 'undefined' && Battle.active; if (!fight && dt > 0) clock += Math.min(dt, 0.25); /* (never backwards, and never a lurch: a frame that took a second does not throw a raft a second on) */ P._near = true;
+    const S = solids(P), fight = typeof Battle !== 'undefined' && Battle.active; if (!fight && dt > 0) clock += Math.min(dt, 0.25) * RATE; /* (never backwards, and never a lurch: a frame that took a second does not throw a raft a second on) */ P._near = true;
     const still = onStill(P, p), free = !fight && !p.flying && !p.mount && !p.gliding && !still && p.vy <= 0.5; let rode = null;
     /* IN THE AIR OFF A THING THAT MOVES he keeps its way. A hop on a ferry in mid-crossing used to leave the ferry to go on without him: it does two and a half blocks a second, a jump lasts seven tenths, and a raft is
        three across, so a hop for no reason dropped him off the back. Now whoever leaves a mover through the air is carried sideways with it (not up or down: a jump is the same jump everywhere) until he comes down,
        opens his glider, or a second and a half has gone by */
     let air = P._air; if (air) { air.t += dt; if (fight || p.onGround || p.gliding || p.flying || p.mount || air.t > 1.5) air = P._air = null; } else if (P._rode >= 0 && !p.onGround && !fight && !p.gliding && !p.flying && !p.mount) air = P._air = { id: P._rode, t: 0 };
-    for (const m of P.movers) { const o = m.pose || poseOf(m, clock - dt), n = poseOf(m, clock);
+    for (const m of P.movers) { const o = m.pose || poseOf(m, clock - dt * RATE), n = poseOf(m, clock);
       if (free && !rode && (p.onGround || P._rode === m.id) && Math.abs(p.y - o.y) < 0.25 && inside(m, o, p.x, p.z, 0.3)) { rode = m; /* carried: turned with a swinging bridge, moved and lifted with a raft. (Whoever rode it last tick still rides it though his feet have left it for a frame: a raft going down falls away from under him faster than he lands, and he must not be shaken loose) */
         if (m.kind === 'swing') { const d = wrap(n.th - o.th); if (d) { const c = Math.cos(d), s = Math.sin(d), px = p.x - m.cx, pz = p.z - m.cz; p.x = m.cx + px * c - pz * s; p.z = m.cz + px * s + pz * c; const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), gx = fx * c - fz * s, gz = fx * s + fz * c; p.yaw = Math.atan2(-gx, -gz); } }
         else { p.x += n.x - o.x; p.z += n.z - o.z; p.y = n.y + 0.002; p.vy = 0; p.onGround = true; p.fallStart = null; } }
@@ -147,5 +150,5 @@ const Tangle = (() => {
   function entities(k) { if (!G || !k) return []; const P = plan(k); if (!P._near) return []; const out = [], E = (x, y, z, yaw, mesh, wide) => out.push({ x, y, z, yaw, scale: 1, hover: 0, skyMul: 1, isStatue: true, soft: true, wide: wide || 4, mesh });
     for (const s of P.st) E(s.x, s.top, s.z, (s.i * 1.7) % TAU, padMesh(s.r), s.r + 2);
     for (const m of P.movers) { const o = m.pose || poseOf(m, clock); if (m.kind === 'swing') E(m.cx, o.y, m.cz, Math.PI / 2 - o.th, deckMesh(m), m.r1 + 2); else E(o.x, o.y, o.z, m.id * 0.9, raftMesh(m.r, !!m.lift), m.r + 3); } return out; }
-  return { init, plan, poseOf, inside, update, blocks, entities, resume, standing, get clock() { return clock; }, set clock(v) { clock = v; }, R_RAFT, R_LIFT, R_BOB };
+  return { init, plan, poseOf, inside, update, blocks, entities, resume, standing, get clock() { return clock; }, set clock(v) { clock = v; }, RATE, R_RAFT, R_LIFT, R_BOB };
 })();
