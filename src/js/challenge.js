@@ -35,7 +35,7 @@ const Challenge = (() => {
     return false; }
   function theirKin(o) { const body = G.worldId === 'moon' || G.worldId === 'halo' ? G.worldId : 'earth', dex = KIN.dex(body); let sp = null;
     if (o.kind === 'oren') sp = dex.find(q => q.natPick === 'k_rimelet'); if (!sp) { const pool = dex.filter(q => !q.legend && !q.mythic && !q.dino && !q.fusion && !q.noWild && (q.rarity || 0) <= (o.kind === 'rook' ? 2 : 1)); sp = pool[Math.floor(Math.random() * pool.length)]; }
-    const gy = ground(o.x + 1.6, o.z + 1.6, o.y), e = Wild.makeEntity(sp, Math.max(2, Math.min(KIN.capOf(sp), o.lv)), o.x + 2.1, (gy == null ? o.y : gy) + 1, o.z + 2.1, { plain: true }); e.duel = true; e.fought = true; Wild.list.push(e); return e; }
+    const gy = ground(o.x + 1.6, o.z + 1.6, o.y), e = Wild.makeEntity(sp, Math.max(2, Math.min(KIN.capOf(sp), o.lv)), o.x + 2.1, (gy == null ? o.y : gy) + 1, o.z + 2.1, { plain: true }); e.duel = true; e.fought = true; e.owner = o.who; Wild.list.push(e); return e; }
   function clear() { if (!cur) return; Village.dropLoose(cur.n); if (cur.e) { try { Wild.remove(cur.e); } catch (err) {} } cur = null; }
   function spawn(force) { if (cur) return false; const p = G.player, s = S(); if (!force && (day() < (s.next || 0) || (G.trainerLevel || 1) < 3 || !G.kin.some(k => k.hp > 0) || p.mount || p.flying || Battle.active || inTown() || performance.now() < (G.fightGrace || 0) || (typeof Rust !== 'undefined' && (Rust.squad || Rust.camp)))) return false;
     const r = Math.random(), metOren = typeof Episodes !== 'undefined' && Episodes.done('duel'), kind = force && force !== true ? force : metOren && s.oren < OREN.length && r < 0.22 ? 'oren' : (G.trainerLevel || 1) >= 5 && r > 0.8 ? 'rook' : null;

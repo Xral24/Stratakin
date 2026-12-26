@@ -2747,10 +2747,11 @@ const R = (() => {
         if (id === B.LADDER) { // two rails and rungs, flat against whichever side has a wall
           const sk = skyAt(lx, y, lz); const wood = [0.62, 0.47, 0.26], dark = [0.48, 0.35, 0.18];
           const wall = (dx, dz) => isOpaque(get(lx + dx, y, lz + dz));
-          const sideAt = (yy) => { const w2 = (dx, dz) => isOpaque(get(lx + dx, yy, lz + dz)); return w2(1, 0) ? 'x+' : w2(-1, 0) ? 'x-' : w2(0, 1) ? 'z+' : w2(0, -1) ? 'z-' : null; };
-          let side = sideAt(y); // a stretch with nothing behind it lines up with the rest of the ladder above or below, so it stays one ladder
-          for (let k = 1; !side && k < 12; k++) { if (get(lx, y + k, lz) === B.LADDER) side = sideAt(y + k); if (!side && get(lx, y - k, lz) === B.LADDER) side = sideAt(y - k); }
-          side = side || 'x+';
+          /* v362: ONE LADDER, ONE WALL. Each rung used to hang on the first wall it found, asking east, west, south, north in that order: so wherever a ladder passed something beside it (a plank perch, the hole in a deck,
+             the sides of a pit) that one rung turned a quarter round and stood off the rest as a loose bit. The Skyroot's did it at its foot, at each perch and at the deck. Now the whole run of ladder this rung
+             belongs to (twelve up and twelve down) is asked, and it hangs where most of the run has a wall; even, and the old order decides. A rung with nothing behind it still lines up with the rest */
+          let ya = y, yb = y; while (ya > y - 12 && get(lx, ya - 1, lz) === B.LADDER) ya--; while (yb < y + 12 && get(lx, yb + 1, lz) === B.LADDER) yb++;
+          let side = 'x+', most = 0; for (const [nm, dx, dz] of [['x+', 1, 0], ['x-', -1, 0], ['z+', 0, 1], ['z-', 0, -1]]) { let n = 0; for (let yy = ya; yy <= yb; yy++) if (isOpaque(get(lx + dx, yy, lz + dz))) n++; if (n > most) { most = n; side = nm; } }
           const at = side === 'x+' ? 0.86 : side === 'x-' ? 0.02 : side === 'z+' ? 0.86 : 0.02;
           if (side[0] === 'x') { op.box(lx + at, y, lz + 0.12, lx + at + 0.12, y + 1, lz + 0.22, dark, sk, false); op.box(lx + at, y, lz + 0.78, lx + at + 0.12, y + 1, lz + 0.88, dark, sk, false); for (const r of [0.15, 0.4, 0.65, 0.9]) op.box(lx + at, y + r - 0.04, lz + 0.22, lx + at + 0.1, y + r + 0.04, lz + 0.78, wood, sk, false); }
           else { op.box(lx + 0.12, y, lz + at, lx + 0.22, y + 1, lz + at + 0.12, dark, sk, false); op.box(lx + 0.78, y, lz + at, lx + 0.88, y + 1, lz + at + 0.12, dark, sk, false); for (const r of [0.15, 0.4, 0.65, 0.9]) op.box(lx + 0.22, y + r - 0.04, lz + at, lx + 0.78, y + r + 0.04, lz + at + 0.1, wood, sk, false); }

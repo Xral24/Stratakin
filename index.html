@@ -1501,7 +1501,7 @@ class World {
       default: return [0.58 + temp * 0.2, 0.72, 0.3 + moist * 0.08];
     }
   }
-  treeAt(x, z, info) { const t = this.treeAt0(x, z, info); if (!t) return null; if (this.trailWear && this.trailWear(x, z) > 0.1) return null; if (this.trackAt) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (this.trackAt(x + a, z + b)) return null; return t; } // no tree grows in a footpath or beside the railway
+  treeAt(x, z, info) { const t = this.treeAt0(x, z, info); if (!t) return null; if (typeof Sky !== 'undefined' && Sky.rootBare && Sky.rootBare(x, z, this)) return null; /* v362: nor among the Skyroot's own roots */ if (this.trailWear && this.trailWear(x, z) > 0.1) return null; if (this.trackAt) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (this.trackAt(x + a, z + b)) return null; return t; } // no tree grows in a footpath or beside the railway
   /* the dark wood: one old forest a good walk from home. Where it is depends on the world; how deep in you are is 0 outside, 1 at its heart */
   woodC() { if (this._wood !== undefined) return this._wood; if (this.preset.id !== 'earth' || !this.spawn) return null; const a0 = U.hash3(7, 7, 7, this.seed + 4242) * 6.283; let best = null; /* it wants rolling wooded country: not a mountain top, not the sea, not the desert. The first bearing that offers that, working round from where the world would have put it */
     for (let i = 0; i < 48 && !best; i++) { const a = a0 + (i % 24) * 0.2618, d = i < 24 ? 430 : 560, cx = Math.round(this.spawn.x + Math.sin(a) * d), cz = Math.round(this.spawn.z + Math.cos(a) * d); let ok = true; for (const [ox, oz] of [[0, 0], [55, 0], [-55, 0], [0, 55], [0, -55], [38, 38], [-38, -38]]) { const q = this.colInfo(U.mod(cx + ox, WORLD_W), U.mod(cz + oz, WORLD_W)); if (q.h <= SEA + 1 || q.h > 66 || q.beach || q.lost || q.lostRim || q.biome === BIOME.DESERT || q.biome === BIOME.SNOW) { ok = false; break; } } if (ok) best = { x: cx, z: cz, r: 100 }; }
@@ -4808,10 +4808,11 @@ const R = (() => {
         if (id === B.LADDER) { // two rails and rungs, flat against whichever side has a wall
           const sk = skyAt(lx, y, lz); const wood = [0.62, 0.47, 0.26], dark = [0.48, 0.35, 0.18];
           const wall = (dx, dz) => isOpaque(get(lx + dx, y, lz + dz));
-          const sideAt = (yy) => { const w2 = (dx, dz) => isOpaque(get(lx + dx, yy, lz + dz)); return w2(1, 0) ? 'x+' : w2(-1, 0) ? 'x-' : w2(0, 1) ? 'z+' : w2(0, -1) ? 'z-' : null; };
-          let side = sideAt(y); // a stretch with nothing behind it lines up with the rest of the ladder above or below, so it stays one ladder
-          for (let k = 1; !side && k < 12; k++) { if (get(lx, y + k, lz) === B.LADDER) side = sideAt(y + k); if (!side && get(lx, y - k, lz) === B.LADDER) side = sideAt(y - k); }
-          side = side || 'x+';
+          /* v362: ONE LADDER, ONE WALL. Each rung used to hang on the first wall it found, asking east, west, south, north in that order: so wherever a ladder passed something beside it (a plank perch, the hole in a deck,
+             the sides of a pit) that one rung turned a quarter round and stood off the rest as a loose bit. The Skyroot's did it at its foot, at each perch and at the deck. Now the whole run of ladder this rung
+             belongs to (twelve up and twelve down) is asked, and it hangs where most of the run has a wall; even, and the old order decides. A rung with nothing behind it still lines up with the rest */
+          let ya = y, yb = y; while (ya > y - 12 && get(lx, ya - 1, lz) === B.LADDER) ya--; while (yb < y + 12 && get(lx, yb + 1, lz) === B.LADDER) yb++;
+          let side = 'x+', most = 0; for (const [nm, dx, dz] of [['x+', 1, 0], ['x-', -1, 0], ['z+', 0, 1], ['z-', 0, -1]]) { let n = 0; for (let yy = ya; yy <= yb; yy++) if (isOpaque(get(lx + dx, yy, lz + dz))) n++; if (n > most) { most = n; side = nm; } }
           const at = side === 'x+' ? 0.86 : side === 'x-' ? 0.02 : side === 'z+' ? 0.86 : 0.02;
           if (side[0] === 'x') { op.box(lx + at, y, lz + 0.12, lx + at + 0.12, y + 1, lz + 0.22, dark, sk, false); op.box(lx + at, y, lz + 0.78, lx + at + 0.12, y + 1, lz + 0.88, dark, sk, false); for (const r of [0.15, 0.4, 0.65, 0.9]) op.box(lx + at, y + r - 0.04, lz + 0.22, lx + at + 0.1, y + r + 0.04, lz + 0.78, wood, sk, false); }
           else { op.box(lx + 0.12, y, lz + at, lx + 0.22, y + 1, lz + at + 0.12, dark, sk, false); op.box(lx + 0.78, y, lz + at, lx + 0.88, y + 1, lz + at + 0.12, dark, sk, false); for (const r of [0.15, 0.4, 0.65, 0.9]) op.box(lx + 0.22, y + r - 0.04, lz + at, lx + 0.78, y + r + 0.04, lz + at + 0.1, wood, sk, false); }
@@ -17992,7 +17993,7 @@ const Wild = (() => {
     for (const h of haunts()) {
       const d = Math.hypot(h.x - player.x, h.z - player.z); if (d > 90 || d < 22) continue; // fill it up while you are near but not looking right at it
       const n = list.filter(e => e.kin.sp.seed === h.sp.seed && Math.hypot(e.x - h.x, e.z - h.z) < 24).length; if (n >= 2) continue;
-      for (let t = 0; t < 10; t++) { const x = Math.floor(h.x + (Math.random() - 0.5) * 12), z = Math.floor(h.z + (Math.random() - 0.5) * 12); const gy = world.groundY(x, z); if (gy == null || !standable(x, gy + 1, z, false)) continue;
+      for (let t = 0; t < 10; t++) { const x = Math.floor(h.x + (Math.random() - 0.5) * 12), z = Math.floor(h.z + (Math.random() - 0.5) * 12); const gy = world.groundY(x, z); if (gy == null || !standable(x, gy + 1, z, false)) continue; if (folkNear(x + 0.5, z + 0.5, FOLK_R, gy + 1)) continue;
         const lvl = Math.max(2, Math.min(KIN.capOf(h.sp), zoneLevel(x, gy + 1, z, contextAt(x, gy + 1, z), trainerLevel)));
         const e = makeEntity(h.sp, lvl, x + 0.5, gy + 1, z + 0.5, { wild: true }); e.haunt = h.sp.seed; list.push(e); break; }
     }
@@ -18067,8 +18068,15 @@ const Wild = (() => {
       skyMul: 1, elite: !!opts.elite, patrol: opts.patrol || null, sleep: !!opts.sleep, isMythic: !!opts.isMythic, isWarden: !!opts.isWarden, isLegend: !!opts.isLegend, isApex: opts.isApex || null, skyT: 0
     };
     if (grown) e.grown = true;
+    if (opts.wild) e.wildOne = true; /* v362: one of the free-roaming wild, as against anybody's Kin, a story's or a place's: these are the ones that keep clear of people */
     return e;
   }
+  /* v362 WILD KIN KEEP CLEAR OF PEOPLE. Dude, 26 Dec 2026, having had a person's speech and a Kin's fight come up at the same moment: "there should never be a kin near someone. It should always be like maybe 10 blocks radius,
+     like a wild kin, you know, especially. Because if not with Thunderhoof, it'd be weird." So: nothing wild is put down within ten blocks of a person, and a wild Kin that finds itself that near one (it wandered in, or the person
+     arrived) turns and walks away until it is clear, noticing nobody while it does. Kin that are somebody's or some story's (a challenger's partner, Thunderhoof, a tyrant's guard) are not wild and stay where they belong.
+     Who counts as a person: everybody the main loop is drawing who is a person and not a Kin (G._folk, set each frame). */
+  const FOLK_R = 10;
+  function folkNear(x, z, r, y) { const fk = (G && G._folk) || []; let best = null, bd = r; for (const n of fk) { if (!n || n.hidden || n.x == null) continue; if (y != null && n.y != null && Math.abs(n.y - y) > 8) continue; const d = Math.hypot(n.x - x, n.z - z); if (d < bd) { bd = d; best = n; } } return best; }
   function trySpawn(player, trainerLevel) {
     const px = player.x, py = player.y, pz = player.z;
     const layer = world.layerAt(Math.floor(py), Math.floor(px), Math.floor(pz));
@@ -18098,6 +18106,7 @@ const Wild = (() => {
       if (api.noSpawn && Math.hypot(x - api.noSpawn.x, z - api.noSpawn.z) < api.noSpawn.r) continue;
       if (typeof First !== 'undefined' && First.quiet(x, z)) continue; /* nothing wild wanders into the camp while you are still finding your first Kin */
       if (typeof Keeps !== 'undefined' && Keeps.near(x, z, 24).length) continue; // nothing wild walks into a hold
+      if (!aquatic && folkNear(x + 0.5, z + 0.5, FOLK_R, y)) continue; /* v362 nor within ten blocks of a person */
       const r = roll(x + 0.5, y, z + 0.5, trainerLevel); if (!r) continue;
       const e = makeEntity(r.sp, r.level, x + 0.5, y, z + 0.5, { aquatic, elite: r.elite, wild: true });
       if (e.kin.sp.rarity >= 4) { e.speed *= 0.5; e.senseR = 3.5; e.legend = true; if (aquatic) { e.breach = Math.random() * 10; e.sleep = true; } }
@@ -18288,6 +18297,11 @@ const Wild = (() => {
         continue;
       }
       if (e.raider || e.siege || e.steered) continue; // raiders and besiegers are steered by their village (v354: so is the Duneshrike once it has broken off)
+      if (e.wildOne && !e.high && !e.aquatic) { /* v362 a wild one within ten blocks of a person walks straight away from them, and sees nobody until it is clear */
+        e.folkT = (e.folkT || 0) - dt; if (e.folkT <= 0) { e.folkT = 0.4; e.shyOf = folkNear(e.x, e.z, e.shyOf ? FOLK_R + 1.5 : FOLK_R, e.y); if (!e.shyOf) e.shyStuck = 0; }
+        if (e.shyOf) { const n = e.shyOf, a0 = Math.atan2(e.x - n.x, e.z - n.z), step = Math.max(e.speed, 2.8) * dt; let went = false; e.alert = 0; e.hunt = 0; e.ringT = 0; e.sus = false; e.lookT = 0; e.sleep = false; e.moving = false; e.tx = e.x; e.tz = e.z;
+          for (const da of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]) { const a = a0 + da, nx = e.x + Math.sin(a) * step, nz = e.z + Math.cos(a) * step, gy = findGround(nx, e.y, nz, e); if (gy != null) { e.x = nx; e.z = nz; settleY(e, (e.flying && !e.aquatic ? gy + 0.6 : gy), dt, 6); e.yaw = a; went = true; break; } }
+          e.shyStuck = went ? 0 : (e.shyStuck || 0) + dt; if (e.shyStuck > 2.5) list.splice(i, 1); /* boxed in beside somebody with no way out: it is gone */ continue; } }
       // ---- movement ----
       if (e.patrol) {
         /* ping-pong along the beat; with p.rest he stands that long at each end, turned for the way back (figures in a model from a file do: a person stops before turning) */
@@ -18323,7 +18337,7 @@ const Wild = (() => {
         }
       }
       // ---- detection ----
-      if (e.veil) { e.alert = 0; e.ringT = 0; continue; } /* v187: Veilwisp never comes at you and never asks: you tap it or you walk past */
+      if (e.veil || e.duel) { e.alert = 0; e.ringT = 0; e.hunt = 0; continue; } /* v362: nor does a challenger's partner. It stood beside its person and noticed you like any wild thing, so the person's challenge and the Kin's own "noticed you" came up together. It fights when its person says so, and not before */ /* v187: Veilwisp never comes at you and never asks: you tap it or you walk past */
       if (e.cool > 0) continue;
       if (player.flying) { e.alert = Math.max(0, e.alert - dt); e.hunt = 0; continue; } // nothing reaches you in the Starship
       if (G.repelUntil > performance.now() && !e.isBoss && !e.lieutenant && !e.raider && !e.hunter) { e.alert = 0; e.hunt = 0; continue; } // hushed: they do not notice you
@@ -18501,7 +18515,7 @@ const Wild = (() => {
     return out;
   }
   function clear() { drops.length = 0; list.length = 0; mythicRef = null; legendRef = null; apexRefs.rex = apexRefs.mosa = null; }
-  const api = { haunts, leads, inTallGrass, isHigh, dropEntities, init, update, list, remove, nearest, pick, rings, roll, ensureHeart, ensureLegend, ensureApex, apexSea, apexLevel: APEX_LV, clear, makeEntity, zoneLevel, noSpawn: null, chaser: null, engage, disengage, strike, hitByKin, daze, focusText, engagedNear, unfinishable, scripted, _ground: (x, y, z, e) => findGround(x, y, z, e), get mythic() { return mythicRef; }, get legend() { return legendRef; } };
+  const api = { haunts, leads, inTallGrass, isHigh, dropEntities, init, update, list, remove, nearest, pick, rings, roll, ensureHeart, ensureLegend, ensureApex, apexSea, apexLevel: APEX_LV, clear, makeEntity, zoneLevel, noSpawn: null, chaser: null, engage, disengage, strike, hitByKin, daze, focusText, engagedNear, unfinishable, scripted, folkNear, FOLK_R, _ground: (x, y, z, e) => findGround(x, y, z, e), get mythic() { return mythicRef; }, get legend() { return legendRef; } };
   return api;
 })();
 
@@ -23181,7 +23195,7 @@ const Battle = (() => {
     el.log.innerHTML = '';
     refresh();
     const n = KIN.name(wild);
-    log(isAmbush ? `You caught ${n} off guard!` : `${n} noticed you!`, isAmbush ? 'good' : 'bad');
+    log(e && e.duel && e.owner ? `${e.owner} sends out ${n}.` : isAmbush ? `You caught ${n} off guard!` : `${n} noticed you!`, isAmbush ? 'good' : 'bad'); /* v362: a challenger's Kin has not "noticed you": its person sent it out */
     if (wild.sp.mythic) log('The Heart stirs. This is the Mythic of the Core.', 'bad');
     if (wildE.isBoss) log(wildE.persona ? `${n}: "${wildE.persona.fight}"` : `${n} blocks the square.`, 'bad');
     if (wildE.hunter) log(`${n}. Lv ${KIN.lv(wild)}. Nothing has ever held it: drive it off.`, 'bad');
@@ -23795,10 +23809,10 @@ const Battle = (() => {
       const dl = R.state.dayLight != null ? R.state.dayLight : 1, hud = (document.getElementById('where') || {}).textContent || '', place = hud.split(' · y ')[0].split(' · ').filter(x => x && !/fps|wild/.test(x)).slice(-2).join(', ');
       wild.card = Cards.roll(wild, { time: dl > 0.75 ? 'day' : dl < 0.3 ? 'night' : 'dusk', where: `Caught in ${place || 'the wild'}, day ${(G.dayCount || 0) + 1}` });
       log(`The signal holds. ${KIN.name(wild)} is yours!`, 'good'); G.sfx('caught');
-      { const sp0 = wild.sp && wild.sp.dexAs != null ? (KIN.bySeed(wild.sp.dexAs) || wild.sp) : wild.sp, first = !(G.stats.dex && sp0 && G.stats.dex[sp0.seed] === 'caught'); try { await catchFilm(first || rar >= 2 || !!wild.shiny); } catch (er) {} }
+      { const sp0 = wild.sp && wild.sp.dexAs != null ? (KIN.bySeed(wild.sp.dexAs) || wild.sp) : wild.sp, first = !(G.stats.dex && sp0 && G.stats.dex[sp0.seed] === 'caught'); wild._riffOn = first || rar >= 2 || !!wild.shiny; try { await catchFilm(wild._riffOn); } catch (er) {} }
       { /* kept, or let go. The ones the story hangs on (a legend, the two great beasts of the Lost World, the Mythic, the eight of the dark wood, a Veil Kin) and anything caught for somebody are simply kept */
         const forStory = !!(wild.sp.mythic || wild.sp.legend || wild.sp.apex || wild.sp.wood || wild.sp.veil || (wildE && (wildE.isApex || wildE.isLegend || wildE.epGuard || wildE.lairQuest || wildE.nightQuest || wildE.sideFight || wildE.favQ || wildE.rookArc || wildE.fray)));
-        const pick = await Device.result(true, wild, null, !forStory); if (pick === 'discard') wild._letGo = true; }
+        const pick = await Device.result(true, wild, null, !forStory, { riff: !!wild._riffOn }); delete wild._riffOn; if (pick === 'discard') wild._letGo = true; }
       return end('caught');
     }
     wild._linkTries = tries + 1;
@@ -27676,35 +27690,63 @@ const Device = (() => {
     });
   }
   /* after the fight has said whether it held. Held: the cartridge comes up out of the slot, and can be looked at. Not held: the device says so and closes */
-  function result(ok, k, msg, choice) { /* choice: the catch may be kept or let go (v343). The promise answers 'keep' or 'discard' */
+  function result(ok, k, msg, choice, more) { /* choice: the catch may be kept or let go (v343). The promise answers 'keep' or 'discard'. more.riff (v362): the long riff is still ringing, so the download runs to the end of it */
     return new Promise((done) => {
       if (!ok) { let t = 0; S = { frame(dt, now) { t += dt; const L = body(now, ['off', 'off', 'fail'], 0, null), scr = L.scr; viewfinder(scr, '#ff5a5a', now); c.fillStyle = 'rgba(255,60,60,0.18)'; c.fillRect(scr.x, scr.y, scr.w, scr.h); text('IT SHOOK FREE', scr.x + scr.w / 2, scr.y + scr.h * 0.45, `800 24px ${MONO}`, '#ff6a6a', 'center', '#ff5a5a'); text(msg || '', scr.x + scr.w / 2, scr.y + scr.h * 0.58, `400 14px system-ui, sans-serif`, '#d6e2ee'); endScreen(scr); if (t > 1.3 || auto()) { hide(); done(); } } }; show(); return; }
-      view(k, { eject: true, choice: !!choice }).then(done);
+      view(k, { eject: true, choice: !!choice, riff: !!(more && more.riff) }).then(done);
     });
   }
+  /* v362 THE CARTRIDGE'S SCREEN WHILE THE KIN IS BEING WRITTEN ON TO IT. Dude, 26 Dec 2026: "the cartridge comes up, it's just black screen on the cartridge, it makes a sound ... the guitar kind of rip ... Then when the
+     jingle thing is finished, then it comes up on the screen of the cartridge. So maybe it should say something like loading with like a loading bar on the black screen ... with like a little movement ... or you could say
+     downloading kin ... And then when the guitar rip is finished, then it shows the kin." (The black was the picture not being ready yet: on a phone the card's art takes a moment the first time.)
+     So the wait is the Kin coming down the beam. cc is the cartridge's own canvas; p is how far it has got; live is the finished screen if it can be drawn yet, which shows through from the top down, dim, as a thing half read.
+     Its name spells itself out a letter at a time, the bar fills in twenty cells, and the rows still to come flicker under the line. It never says 100% before the picture is really there. */
+  function downloading(cc, k, p, now, live) { const { x, y, w, h } = Cards.SCR, TEAL = '#5dffd0', f8 = Math.floor(now / 80), rnd = (i) => { const v = Math.sin(i * 127.1 + f8 * 311.7) * 43758.5453; return v - Math.floor(v); };
+    cc.save(); cc.beginPath(); cc.rect(x, y, w, h); cc.clip(); cc.fillStyle = '#02070a'; cc.fillRect(x, y, w, h); const ly = y + h * p;
+    if (live && p > 0.02) { cc.save(); cc.globalAlpha = 0.6; cc.drawImage(live, x, y, w, h * p, x, y, w, h * p); cc.globalAlpha = 1; cc.fillStyle = 'rgba(0,26,22,0.5)'; cc.fillRect(x, y, w, h * p); cc.restore(); }
+    for (let i = 0; i < 46; i++) { const yy = ly + 6 + rnd(i) * Math.max(0, y + h - ly - 8), xx = x + rnd(i + 99) * w, len = 10 + rnd(i + 7) * 70; cc.fillStyle = `rgba(93,255,208,${(0.08 + rnd(i + 3) * 0.22).toFixed(2)})`; cc.fillRect(xx, yy, len, 3); }
+    if (p < 1) { cc.save(); cc.shadowColor = TEAL; cc.shadowBlur = 18; cc.fillStyle = TEAL; cc.fillRect(x, ly - 2, w, 4); cc.restore(); }
+    const cy = y + h * 0.5; cc.fillStyle = 'rgba(2,7,10,0.8)'; cc.fillRect(x, cy - 112, w, 190); /* a dark band, so that the words read over whatever has arrived */
+    cc.textAlign = 'center'; cc.textBaseline = 'middle'; cc.save(); cc.shadowColor = TEAL; cc.shadowBlur = 16; cc.fillStyle = TEAL; cc.font = `800 46px ${MONO}`; cc.fillText('DOWNLOADING KIN', x + w / 2, cy - 66); cc.restore();
+    { const N = 20, bw = w * 0.64, bx = x + (w - bw) / 2 - 40, by = cy + 2, cw = bw / N, on = Math.round(p * N); for (let i = 0; i < N; i++) { if (i < on) { cc.save(); cc.shadowColor = TEAL; cc.shadowBlur = 8; cc.fillStyle = TEAL; cc.fillRect(bx + i * cw + 2, by, cw - 4, 26); cc.restore(); } else { cc.fillStyle = 'rgba(93,255,208,0.13)'; cc.fillRect(bx + i * cw + 2, by, cw - 4, 26); } }
+      cc.textAlign = 'left'; cc.font = `700 30px ${MONO}`; cc.fillStyle = '#ffffff'; cc.fillText(Math.round(p * 100) + '%', bx + bw + 16, by + 14); }
+    cc.fillStyle = 'rgba(0,0,0,0.16)'; for (let yy = y; yy < y + h; yy += 4) cc.fillRect(x, yy, w, 1.4); /* it is a screen: fine lines */
+    cc.restore();
+    /* the cartridge's own label and readout are not written yet either. The name spells itself along the label a letter at a time (what has not come is whatever the line is carrying); the readout says what is going on */
+    { const nm = String(KIN.name(k) || '').replace('✦ ', '').toUpperCase(), shown = Math.floor(p * nm.length + 0.001), GL = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%'; cc.fillStyle = '#080c10'; cc.fillRect(64, 48, 550, 68); cc.textAlign = 'left'; cc.textBaseline = 'middle'; let fs = 44; cc.font = `700 ${fs}px ${MONO}`; while (cc.measureText(nm).width > 380 && fs > 24) { fs -= 2; cc.font = `700 ${fs}px ${MONO}`; }
+      const adv = cc.measureText('M').width; for (let i = 0; i < nm.length; i++) { if (nm[i] === ' ') continue; const got = i < shown; cc.fillStyle = got ? '#eafff8' : 'rgba(93,255,208,0.4)'; cc.fillText(got ? nm[i] : GL[Math.floor(rnd(i + 31) * GL.length)], 78 + i * adv, 83); }
+      const ty = y + h + 80; cc.fillStyle = '#080c10'; cc.fillRect(54, ty + 8, Cards.W - 108, 152); cc.fillStyle = TEAL; cc.font = `700 26px ${MONO}`; cc.fillText('> WRITING CARTRIDGE' + '.'.repeat(1 + (Math.floor(now / 320) % 3)), 68, ty + 34);
+      cc.fillStyle = 'rgba(93,255,208,0.5)'; cc.font = `400 20px ${MONO}`; cc.fillText('ROW ' + String(Math.round(p * 520)).padStart(3, '0') + ' OF 520', 68, ty + 70); let hx = ''; for (let i = 0; i < 26; i++) hx += '0123456789ABCDEF'[Math.floor(rnd(i + 200) * 16)] + (i % 2 ? ' ' : ''); cc.fillStyle = 'rgba(93,255,208,0.28)'; cc.fillText(hx, 68, ty + 104); cc.fillText(hx.split('').reverse().join(''), 68, ty + 132); } }
   /* a cartridge, big, with its Kin alive on the screen. Drag (or tip the phone) to move the light across it */
   function view(k, o = {}) {
     return new Promise((done) => {
       const shellCv = document.createElement('canvas'), cart = document.createElement('canvas'); cart.width = Cards.W; cart.height = Cards.H; const cc = cart.getContext('2d');
-      let bg = null, t = 0, tilt = 0.45, lastDraw = -1, lastTilt = -1, closing = false, pick = 'keep', armT = -9; /* v343 (Dude, 24 Dec 2026: "there's a button that says keep it. There should be another one next to it ... keep it or discard it"): with o.choice there are two buttons. Discard asks once more before it lets the Kin go: a slip of the thumb must not cost a catch */
+      let bg = null, t = 0, tilt = 0.45, lastDraw = -1, lastTilt = -1, closing = false, pick = 'keep', armT = -9;
+      const fin = document.createElement('canvas'), fc = fin.getContext('2d'), riffLeft = () => { try { return typeof UI !== 'undefined' && UI.riffLeft ? UI.riffLeft() : (o.riff ? 2.1 : 0); } catch (e) { return 0; } }; let DL = o.eject ? 1.5 : 0; fin.width = cart.width; fin.height = cart.height; let ready = false, finAt = -1e9, dlDone = o.eject ? -1 : 0, pShown = 0; /* v362 a cartridge fresh out of the device downloads first: for as long as the riff playing over it has left to run (UI.riffLeft, about 2.1 s as a rule; never under 1.2 s nor over 3.4), and 1.5 s where there is no riff, and for as long after that as the picture takes to be ready */ /* v343 (Dude, 24 Dec 2026: "there's a button that says keep it. There should be another one next to it ... keep it or discard it"): with o.choice there are two buttons. Discard asks once more before it lets the Kin go: a slip of the thumb must not cost a catch */
       const build = () => { Cards.casing(shellCv, k, { tilt }); bg = Cards.screenBack(k, { tilt }); lastTilt = tilt; };
       Cards.preload(Object.values(Cards.BG).concat(Object.values(Cards.OWN))).then(() => { try { build(); } catch (e) { console.error(e); } });
       try { build(); } catch (e) { console.error(e); }
-      S = { tiltIn: null, tap(x, y) { if (!(t > (o.eject ? 1.6 : 0.3) && y > H - 84)) return; if (o.choice && x < W / 2) { if (t - armT < 3.2) { pick = 'discard'; closing = true; } else armT = t; return; } closing = true; }, frame(dt, now) {
-        t += dt; if (ptr.down && ptr.y < H - 84) { tilt = U.clamp(tilt + ptr.dx / 300, 0, 1); } ptr.dx = 0; if (S.tiltIn != null && !ptr.down) tilt += (S.tiltIn - tilt) * Math.min(1, dt * 5);
+      let w0 = null; S = { tiltIn: null, tap(x, y) { if (!(t > (o.eject ? Math.max(1.6, dlDone < 0 ? 1e9 : dlDone + 0.3) : 0.3) && y > H - 84)) return; if (o.choice && x < W / 2) { if (t - armT < 3.2) { pick = 'discard'; closing = true; } else armT = t; return; } closing = true; }, frame(dt, now) {
+        if (w0 == null) { w0 = now; if (o.eject) { const left = riffLeft(); DL = left > 0.3 ? U.clamp(left + 0.05, 1.2, 3.4) : 1.5; } /* measured on the first frame it is drawn, not when it was asked for: making the cartridge takes a moment of its own */ } t = o.eject ? (now - w0) / 1000 : t + dt; if (typeof window !== 'undefined' && typeof window.__viewT === 'number') t = window.__viewT; /* v362: a cartridge coming out of the device keeps the clock on the wall, so that the download ends with the riff however slowly the frames come (a test can hold the clock) */
+        if (ptr.down && ptr.y < H - 84) { tilt = U.clamp(tilt + ptr.dx / 300, 0, 1); } ptr.dx = 0; if (S.tiltIn != null && !ptr.down) tilt += (S.tiltIn - tilt) * Math.min(1, dt * 5);
         if (Math.abs(tilt - lastTilt) > 0.04 && (k.card && k.card.finish && k.card.finish !== 'normal')) { try { bg = Cards.screenBack(k, { tilt }); lastTilt = tilt; } catch (_) {} }
-        if (now - lastDraw > 80) { lastDraw = now; cc.clearRect(0, 0, cart.width, cart.height); cc.drawImage(shellCv, 0, 0); try { Cards.screen(cc, k, { tilt, now, live: true }, bg); if (k.bonded) Cards.bondSheen(cc, now); } catch (e) { if (!S.err) { S.err = 1; console.error(e); } } }
+        if (now - lastDraw > (dlDone < 0 || t - dlDone < 0.45 ? 30 : 80)) { lastDraw = now; cc.clearRect(0, 0, cart.width, cart.height); cc.drawImage(shellCv, 0, 0);
+          if (dlDone < 0) { if (now - finAt > 260) { finAt = now; try { fc.clearRect(0, 0, fin.width, fin.height); Cards.screen(fc, k, { tilt, now, live: true }, bg); ready = true; } catch (e) { ready = false; } }
+            const u = U.clamp(t / DL, 0, 1), want = Math.min(ready ? 1 : 0.94, Math.floor((1 - Math.pow(1 - u, 1.7)) * 25 + 0.001) / 25); pShown = Math.max(pShown, want); try { downloading(cc, k, pShown, now, ready ? fin : null); } catch (e) { if (!S.err) { S.err = 1; console.error(e); } pShown = 1; }
+            if (pShown >= 1) { dlDone = t; try { UI.sfx('gem'); } catch (_) {} } }
+          else { try { Cards.screen(cc, k, { tilt, now, live: true }, bg); if (k.bonded) Cards.bondSheen(cc, now); } catch (e) { if (!S.err) { S.err = 1; console.error(e); } }
+            if (o.eject && t - dlDone < 0.4) { const q = Cards.SCR; cc.save(); cc.globalAlpha = 1 - (t - dlDone) / 0.4; cc.fillStyle = '#eafff8'; cc.fillRect(q.x, q.y, q.w, q.h); cc.restore(); } /* the picture snaps in: one bright frame that fades */ } }
         const u = o.eject ? U.clamp((t - 0.25) / 1.1, 0, 1) : 1, e = 1 - Math.pow(1 - u, 3);
         const ch = Math.min(H - 150, (W - 36) * Cards.H / Cards.W), cw = ch * Cards.W / Cards.H, cx = (W - cw) / 2, cyEnd = (H - 84 - ch) / 2 + 6;
         if (o.eject && u < 1) { const sc = 0.6, w2 = cw * sc, h2 = ch * sc, off = e * h2 * 0.92; c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(4,7,10,0.96)'; c.fillRect(0, 0, W, H); c.save(); c.translate(0, off); /* the device sinks as the cartridge comes up out of it */ const L = body(now, ['done', 'done', 'done'], 3, '#5dff9a'); const sy = L.by + 18; c.save(); c.beginPath(); c.rect(0, -off, W, off + sy + 2); c.clip(); c.drawImage(cart, (W - w2) / 2, sy - h2 * e, w2, h2); c.restore(); text('CARTRIDGE WRITTEN', L.scr.x + L.scr.w / 2, L.scr.y + L.scr.h / 2, `800 20px ${MONO}`, '#5dff9a', 'center', '#5dff9a'); c.restore(); }
         else { c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(4,7,10,0.96)'; c.fillRect(0, 0, W, H); const a = o.eject ? U.clamp((t - 1.35) / 0.4, 0, 1) : U.clamp(t / 0.25, 0, 1), rot = (tilt - 0.5) * 0.10;
           c.save(); c.globalAlpha = a; c.translate(W / 2, cyEnd + ch / 2 + (1 - a) * -40); c.rotate(rot * 0.3); c.transform(1, 0, rot * 0.5, 1, 0, 0); c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 30; c.shadowOffsetY = 12; c.drawImage(cart, -cw / 2, -ch / 2, cw, ch); c.restore();
-          if (o.choice) { const bw = Math.min(168, (W - 44) / 2), armed = t - armT < 3.2, lx = W / 2 - 7 - bw, rx = W / 2 + 7; /* left: let it go. Right, under the thumb: keep it */
+          if (o.eject && (dlDone < 0 || t < dlDone + 0.3)) { /* nothing to press until all of it is here */ } else if (o.choice) { const bw = Math.min(168, (W - 44) / 2), armed = t - armT < 3.2, lx = W / 2 - 7 - bw, rx = W / 2 + 7; /* left: let it go. Right, under the thumb: keep it */
             rr(lx, H - 66, bw, 46, 14); c.fillStyle = armed ? '#6a2328' : '#2c2529'; c.fill(); c.strokeStyle = armed ? '#ff7a7a' : '#8a5a5f'; c.lineWidth = 2; c.stroke(); text(armed ? 'Sure? Tap again' : 'Discard it', lx + bw / 2, H - 43, `700 ${armed ? 15 : 17}px system-ui, sans-serif`, armed ? '#ffd6d6' : '#e8c9cb');
             rr(rx, H - 66, bw, 46, 14); c.fillStyle = '#23412f'; c.fill(); c.strokeStyle = '#5dff9a'; c.lineWidth = 2; c.stroke(); text('Keep it', rx + bw / 2, H - 43, `700 17px system-ui, sans-serif`, '#fff'); }
           else { const bw = Math.min(260, W - 60); rr((W - bw) / 2, H - 66, bw, 46, 14); c.fillStyle = '#2b3743'; c.fill(); c.strokeStyle = '#6d7f91'; c.lineWidth = 2; c.stroke(); text(o.eject ? 'Keep it' : 'Close', W / 2, H - 43, `700 17px system-ui, sans-serif`, '#fff'); }
-          if (t < 6) text('drag to catch the light', W / 2, H - 80, `400 12px system-ui, sans-serif`, '#7f93a6'); }
-        if (closing || (auto() && t > (window.__deviceHold || 2.2))) { hide(); done(pick); }
+          if (t < 6 && dlDone >= 0) text('drag to catch the light', W / 2, H - 80, `400 12px system-ui, sans-serif`, '#7f93a6'); }
+        if (closing || (auto() && dlDone >= 0 && t > Math.max(window.__deviceHold || 2.2, dlDone + 0.5))) { hide(); done(pick); }
       } };
       show();
     });
@@ -27787,7 +27829,8 @@ const UI = (() => {
     for (let i = 0; i < P; i++) line[i] = Math.random() * 2 - 1; let k = 0; for (let i = 0; i < n; i++) { const a = line[k], c = line[(k + 1) % P]; line[k] = (a + c) * 0.5 * 0.997; d[i] = a; k = (k + 1) % P; } if (ksCache.size > 40) ksCache.clear(); ksCache.set(key, b); return b; }
   let ampCurve = null; const amp = () => { if (ampCurve) return ampCurve; const N = 2048; ampCurve = new Float32Array(N); for (let i = 0; i < N; i++) { const x = i / (N - 1) * 2 - 1; ampCurve[i] = Math.tanh(x * 9) * 0.9; } return ampCurve; };
   function chord(ctx, out, t, root, dur, palm) { const ring = palm ? 0.16 : dur; for (const [m, v] of [[1, 1], [1.4983, 0.8], [2, 0.6]]) { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = ksString(ctx, root * m, Math.min(1.6, ring + 0.1)); g.gain.setValueAtTime(v * 0.5, t); g.gain.setValueAtTime(v * 0.5, t + ring * 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + ring); src.connect(g); g.connect(out); src.start(t); src.stop(t + ring + 0.05); } }
-  function riff(kind) { if (!soundOn) return; const ctx = audio(); if (!ctx) return; try { const t = ctx.currentTime + 0.02, pre = ctx.createGain(), sh = ctx.createWaveShaper(), cab = ctx.createBiquadFilter(), mid = ctx.createBiquadFilter(), vol = ctx.createGain();
+  let riffEnd = 0; /* v362: when the riff now playing will have died away, by the clock on the wall, so that a screen can wait for exactly that (the cartridge's download) */
+  function riff(kind) { if (!soundOn) return; const ctx = audio(); if (!ctx) return; try { riffEnd = performance.now() + (kind === 'surge' ? 3040 : kind === 'doom' ? 2420 : kind === 'hero' ? 2700 : 680); const t = ctx.currentTime + 0.02, pre = ctx.createGain(), sh = ctx.createWaveShaper(), cab = ctx.createBiquadFilter(), mid = ctx.createBiquadFilter(), vol = ctx.createGain();
       pre.gain.value = 1.6; sh.curve = amp(); sh.oversample = '2x'; cab.type = 'lowpass'; cab.frequency.value = 3400; cab.Q.value = 0.8; mid.type = 'peaking'; mid.frequency.value = 900; mid.gain.value = 4; vol.gain.value = kind === 'hit' ? 0.075 : 0.1;
       pre.connect(sh); sh.connect(mid); mid.connect(cab); cab.connect(vol); vol.connect(ctx.destination);
       const E = 82.41, G2 = 98.0, A = 110.0, D = 73.42, Bb = 116.54;
@@ -28968,7 +29011,7 @@ const UI = (() => {
   function lookLabel(t) { const e = document.getElementById('look'); if (e.textContent !== t) e.textContent = t; }
   function hideStart() { el.start.classList.add('hidden'); el.hud.classList.remove('hidden'); document.body.classList.toggle('desktop', !Controls.isTouch); }
   function loading(v) { el.loading.classList.toggle('hidden', !v); }
-  return { unlock, panelOpen: () => !!panelOpen, init, sfx, riff, sample, sampleData, preload, audio, toast, explain, renderHud, renderMinimap, renderHotbar, openPanel, closePanel, showStart, hideStart, showTutorial, lookLabel, setButtons, renderSky, loading, floater, floatersTick, get panelOpen() { return panelOpen; }, get soundOn() { return soundOn; } };
+  return { unlock, panelOpen: () => !!panelOpen, init, sfx, riff, riffLeft: () => Math.max(0, riffEnd - performance.now()) / 1000, sample, sampleData, preload, audio, toast, explain, renderHud, renderMinimap, renderHotbar, openPanel, closePanel, showStart, hideStart, showTutorial, lookLabel, setButtons, renderSky, loading, floater, floatersTick, get panelOpen() { return panelOpen; }, get soundOn() { return soundOn; } };
 })();
 
 </script>
@@ -31210,19 +31253,29 @@ const Sky = (() => {
     } else if (k.kind === 'tree') {
       const H = k.h, T = Y, s = world.seed || 1;
       // the trunk, five wide with the corners off, and roots spreading at the foot
-      for (let y = H - 2; y <= T; y++) for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue; put(X + dx, y, Z + dz, B.LOG); }
-      for (const [a, b] of [[3, 0], [-3, 0], [0, 3], [0, -3], [3, 2], [-3, -2], [2, -3], [-2, 3]]) { const gy = world.colInfo(X + a, Z + b).h; for (let y = gy; y <= Math.max(gy, H + 1); y++) put(X + a, y, Z + b, B.LOG); if (Math.abs(a) === 3 && !b) put(X + a + Math.sign(a), gy, Z + b, B.LOG); if (Math.abs(b) === 3 && !a) put(X + a, gy, Z + b + Math.sign(b), B.LOG); }
+      /* v362: THE FOOT OF IT (Dude, 26 Dec: "the ladder still isn't fixed now. You got like 2 bits at the bottom and the gap"). Three things were wrong down here, on every world:
+         the ladder began at the tree's base less one, whatever the ground did, so on level ground its two lowest rungs were let INTO the ground: a pit a block wide at the foot of the trunk, and in it two rungs
+         which the mesher hung on the pit's east wall (the first wall it asks about), a quarter turn from the ladder over them. Those are the two bits and the gap;
+         the "roots" were eight logs laid flat in the turf, one of them in the ladder's own place and one in front of it: square tiles with the end grain up, at the foot of a trunk that is drawn round with roots of its own;
+         and the trunk's logs began two under the base, land or no land under them.
+         Now the logs go down to the ground under each column of the trunk, there are no tiles, and the ladder stands on the ground it meets (see below) */
+      const gAt = (dx, dz) => world.colInfo(X + dx, Z + dz).h;
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue; for (let y = Math.min(H - 2, gAt(dx, dz)); y <= T; y++) put(X + dx, y, Z + dz, B.LOG); }
       for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { const gy = world.colInfo(X + dx, Z + dz).h; for (let y = gy + 1; y <= H + 6; y++) if (Math.abs(dx) + Math.abs(dz) > 2 && !(Math.abs(dx) <= 2 && Math.abs(dz) <= 2)) put(X + dx, y, Z + dz, B.AIR); } // clear the brush round the foot
       // branches at three heights, each a limb out from the trunk with a ball of leaves at the end
       /* (v345: one of the six limbs grew straight out over the ladder, through its shaft and through the rung at its height. A limb that would point within half a right angle of the ladder's side is turned off to the nearer side of it) */
-      for (let i = 0; i < 6; i++) { const a = limbA(i), by = T - 16 + i * 2.6; const L = 6 + (i % 3); const ux = Math.cos(a), uz = Math.sin(a); for (let d = 2; d <= L; d++) put(Math.round(X + ux * d), Math.round(by + d * 0.25), Math.round(Z + uz * d), B.LOG); const ex = Math.round(X + ux * L), ey = Math.round(by + L * 0.25), ez = Math.round(Z + uz * L); for (let dx = -3; dx <= 3; dx++) for (let dy = -2; dy <= 3; dy++) for (let dz = -3; dz <= 3; dz++) if (Math.hypot(dx, dy * 1.2, dz) <= 3.2 && U.hash3(ex + dx, ey + dy, ez + dz, 7) > 0.15) put(ex + dx, ey + dy, ez + dz, B.LEAVES); }
+      for (let i = 0; i < 6; i++) { const a = limbA(i), by = limbY(k, i); const L = 6 + (i % 3); const ux = Math.cos(a), uz = Math.sin(a); for (let d = 2; d <= L; d++) put(Math.round(X + ux * d), Math.round(by + d * 0.25), Math.round(Z + uz * d), B.LOG); const ex = Math.round(X + ux * L), ey = Math.round(by + L * 0.25), ez = Math.round(Z + uz * L); for (let dx = -3; dx <= 3; dx++) for (let dy = -2; dy <= 3; dy++) for (let dz = -3; dz <= 3; dz++) if (Math.hypot(dx, dy * 1.2, dz) <= 3.2 && U.hash3(ex + dx, ey + dy, ez + dz, 7) > 0.15) put(ex + dx, ey + dy, ez + dz, B.LEAVES); }
       // the crown: a dome of leaves over the top, hollowed over the platform
       for (let dx = -10; dx <= 10; dx++) for (let dy = -3; dy <= 8; dy++) for (let dz = -10; dz <= 10; dz++) { const r = Math.hypot(dx / 10, (dy - 2) / 6, dz / 10); if (r > 1) continue; const flat = Math.hypot(dx, dz); if (dy >= 1 && dy <= 4 && flat <= 5.5) continue; if (Math.abs(dx) <= 2 && Math.abs(dz) <= 2 && dy <= 0) continue; if (dx === 0 && dz >= 3 && dz <= 5 && dy <= 4) continue; if (r > 0.78 && U.hash3(X + dx, T + dy, Z + dz, 8) < 0.25) continue; put(X + dx, T + dy, Z + dz, B.LEAVES); }
       // the ladder up the south face, a plank perch every ten rungs. (v345: done AFTER the limbs and the crown, so that nothing grows back into the shaft or over a rung)
       /* v345: THE LADDER HAD NO MIDDLE. Each rung was put in and then the shaft was cleared round it, and the clearing (three wide, from the trunk's face outward) took the rung's own place with it: what a write says last is what stands.
          So on any Skyroot of real height there were three rungs at the foot and six under the deck with nothing between (t-skybtn, the day he asked to go there: 9 rungs of 24, and he hung at 2.3 up). It was not seen before because
          the test world's tree was a stump too short to have a shaft. The shaft is cleared first and the rung goes in last */
-      for (let y = H - 1; y <= T + 2; y++) { for (let dx = -1; dx <= 1; dx++) for (let dz = 3; dz <= 5; dz++) if (y > H + 1 && y < T - 3) put(X + dx, y, Z + dz, B.AIR); put(X, y, Z + 3, B.LADDER); if ((y - H) % 10 === 0 && y > H + 1 && y < T - 3) { for (const dx of [-1, 1]) put(X + dx, y, Z + 3, B.PLANKS); put(X, y, Z + 4, B.PLANKS); for (const dx of [-1, 1]) put(X + dx, y, Z + 4, B.PLANKS); } }
+      /* v362: its lowest rung is the first block over the ground at the trunk's face. Where that ground stands two or more over the ground in front, the ladder is let down through it to one step up from where he stands;
+         where the ground in front stands two or more over the ladder's foot, that is cut down to a step. Nothing is left growing in the three columns he comes in by */
+      const g3 = gAt(0, 3), g4 = gAt(0, 4), foot = Math.min(g3, g4 + 1);
+      for (let dz = 4; dz <= 5; dz++) for (let dx = -1; dx <= 1; dx++) { const top = Math.min(gAt(dx, dz), dx === 0 ? foot + dz - 3 : 999); for (let y = top + 1; y <= H + 6; y++) put(X + dx, y, Z + dz, B.AIR); }
+      for (let y = foot + 1; y <= T + 2; y++) { for (let dx = -1; dx <= 1; dx++) for (let dz = 3; dz <= 5; dz++) if (y > H + 1 && y < T - 3) put(X + dx, y, Z + dz, B.AIR); put(X, y, Z + 3, B.LADDER); if ((y - H) % 10 === 0 && y > H + 1 && y < T - 3) { for (const dx of [-1, 1]) put(X + dx, y, Z + 3, B.PLANKS); put(X, y, Z + 4, B.PLANKS); for (const dx of [-1, 1]) put(X + dx, y, Z + 4, B.PLANKS); } }
       for (let dx = -5; dx <= 5; dx++) for (let dz = -5; dz <= 5; dz++) { const d = Math.hypot(dx, dz); if (d > 5.2) continue; if (dx === 0 && dz === 3) continue; put(X + dx, T + 1, Z + dz, d > 4.4 ? B.FENCE : B.PLANKS); for (let y = T + 2; y <= T + 4; y++) put(X + dx, y, Z + dz, B.AIR); }
       put(X, T + 1, Z + 3, B.LADDER); put(X, T + 2, Z + 3, B.LADDER); put(X - 2, T + 2, Z - 2, B.LAMP); put(X + 2, T + 2, Z + 2, B.LAMP);
       // the Tangle: scraps of cloud strung out from the crown on rickety bridges, up and down, doubling back, with dead ends
@@ -31260,6 +31313,10 @@ const Sky = (() => {
     }
     const L = { buckets, bridges: k._bridges || null, spans: k._spans || null }; LAY.set(lk, L); return L;
   }
+  /* v362: how high each of the six limbs leaves the trunk. They were hung from the top down, sixteen under the deck and up, whatever the tree's height: a Skyroot in high country is only sixteen to twenty tall, and its lowest limb
+     then lay along the ground at the foot (dude-7) or at head height (sliema-2), its ball of leaves down in the turf beside the ladder. The lowest is never under seven blocks over the base now; a short tree's limbs sit closer
+     together. A tree of twenty-three and over is as it was. The blocks and the drawn limbs both ask here */
+  function limbY(k, i) { const lo = Math.max(k.y - 16, k.h + 7), gap = Math.min(2.6, (k.y - 3 - lo) / 5); return lo + i * Math.max(0.6, gap); }
   /* which way each of the Skyroot's six limbs grows. One of them (the second) would point straight out over the ladder: it is turned off to the nearer side. The blocks (layout) and the drawn limbs (trunkMesh) both ask here, so they stay one tree */
   const limbA = (i) => { let a = i * 1.05 + 0.6; const off = Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2)); if (Math.abs(off) < 0.85) a = Math.PI / 2 + (off < 0 ? -1.1 : 1.1); return a; };
   function tangle(k) { return Tangle.plan(k); } /* v357: the plan of the Tangle is tangle.js's. pieces[] (the landings, then Cloud Island, then the top) and end (the top) are what the rest of this file goes by */
@@ -31364,14 +31421,14 @@ const Sky = (() => {
       let last = null; for (let j = 0; j < n; j += 2) { const jj = Math.min(n - 1, j), cur = [-1, 1].map(sg => { const foot = side(jj, sg * 0.62, -0.05), lean = (U.hash3(o[0] + jj, 3 + sg, o[2], 8) - 0.5) * 0.16, top = side(jj, sg * (0.66 + lean), 1.02); seg(foot, top, 0.045, post); return top; });
         if (last) for (const q of [0, 1]) { const a = last[q], b = cur[q], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.2, (a[2] + b[2]) / 2]; seg(a, mid, 0.022, rope); seg(mid, b, 0.022, rope); const lo = [mid[0], mid[1] - 0.4, mid[2]], la = [a[0], a[1] - 0.5, a[2]], lb = [b[0], b[1] - 0.5, b[2]]; seg(la, lo, 0.016, rope); seg(lo, lb, 0.016, rope); } last = cur; } }); }
   /* the Skyroot's trunk and limbs, drawn round. Under it is a five-wide stack of logs that holds the ladder and stops you walking through; over it, bark: sixteen faces, furrowed, swelling into buttress roots at the foot */
-  function trunkMesh(k) { const hgt = k.y - (k.h - 2); return R.entityMesh('skytrunk4:' + k.id + ':' + hgt, (mb) => { const N = 16, base = [0.4, 0.29, 0.19], rad = (y) => 2.96 + Math.max(0, 1 - y / 7) * 0.0, sk = [1, 1, 1, 1];
+  function trunkMesh(k) { const hgt = k.y - (k.h - 2); return R.entityMesh('skytrunk5:' + k.id + ':' + hgt, (mb) => { const N = 16, base = [0.4, 0.29, 0.19], rad = (y) => 2.96 + Math.max(0, 1 - y / 7) * 0.0, sk = [1, 1, 1, 1];
       /* v345: THE LADDER IS IN A GROOVE. The bark is drawn 2.96 out from the middle and the ladder hangs on the logs' own face at 2.5: it was a third of a block INSIDE the bark, never seen, and whoever climbed it climbed inside the tree.
          The one ring corner on the ladder's side (south, i = N / 4) is drawn in at 2.3, which leaves a worn channel up the trunk with the rails standing clear in it */
       const ring = (y) => { const out = []; for (let i = 0; i < N; i++) { const a = i / N * 6.2832, r = i === N / 4 ? 2.3 : rad(y) + (i % 2 ? 0.1 : 0); out.push([Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(a), Math.sin(a)]); } return out; };
-      const step = 3; for (let y = 0; y < hgt; y += step) { const y1 = Math.min(hgt, y + step), A = ring(y), Bq = ring(y1); for (let i = 0; i < N; i++) { const j = (i + 1) % N, sh = 0.82 + 0.3 * U.hash3(i, Math.floor(y / step), 3, 77) * (i % 2 ? 1 : 0.7), c = [base[0] * sh, base[1] * sh, base[2] * sh]; mb.quad([[A[j][0], y, A[j][2]], [A[i][0], y, A[i][2]], [Bq[i][0], y1, Bq[i][2]], [Bq[j][0], y1, Bq[j][2]]], [c, c, c, c], sk, false, [[A[j][3], 0, A[j][4]], [A[i][3], 0, A[i][4]], [A[i][3], 0, A[i][4]], [A[j][3], 0, A[j][4]]]); } }
+      const step = 3; for (let y = -3 /* v362: one band under the base, for ground that falls away on one side */; y < hgt; y += step) { const y1 = Math.min(hgt, y + step), A = ring(y), Bq = ring(y1); for (let i = 0; i < N; i++) { const j = (i + 1) % N, sh = 0.82 + 0.3 * U.hash3(i, Math.floor(y / step), 3, 77) * (i % 2 ? 1 : 0.7), c = [base[0] * sh, base[1] * sh, base[2] * sh]; mb.quad([[A[j][0], y, A[j][2]], [A[i][0], y, A[i][2]], [Bq[i][0], y1, Bq[i][2]], [Bq[j][0], y1, Bq[j][2]]], [c, c, c, c], sk, false, [[A[j][3], 0, A[j][4]], [A[i][3], 0, A[i][4]], [A[i][3], 0, A[i][4]], [A[j][3], 0, A[j][4]]]); } }
       const seg = (a, b, th, col) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], h = Math.hypot(dx, dz), L = Math.hypot(h, dy); for (const rz of [0, 0.785]) { mb.push(); mb.translate(a[0], a[1], a[2]); mb.rotate(-Math.atan2(dy, h), Math.atan2(dx, dz), rz); mb.box(-th, -th, 0, th, th, L, col); mb.pop(); } };
       for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.39; if (Math.abs(Math.sin(a) - 1) < 0.35) continue; /* not across the ladder */ const cx = Math.cos(a), sz = Math.sin(a), w = 0.78 + (i % 2) * 0.16, rc = [base[0] * 0.9, base[1] * 0.9, base[2] * 0.9], top = 5 + (i % 3) * 1.4; seg([cx * 2.2, top, sz * 2.2], [cx * 3.3, top * 0.38, sz * 3.3], w, rc); seg([cx * 3.1, top * 0.42, sz * 3.1], [cx * 4.4, 0.5, sz * 4.4], w * 0.8, rc); seg([cx * 4.2, 0.7, sz * 4.2], [cx * 6.2, -0.5, sz * 6.2], w * 0.58, rc); } /* buttress roots */
-      const T = hgt; for (let i = 0; i < 6; i++) { const a = limbA(i), by = T - 16 + i * 2.6, L = 6 + (i % 3), ux = Math.cos(a), uz = Math.sin(a); seg([ux * 1.5, by + 0.9, uz * 1.5], [ux * (L + 0.6), by + L * 0.25 + 0.6, uz * (L + 0.6)], 0.74, [base[0] * 1.05, base[1] * 1.05, base[2] * 1.05]); } /* the six great limbs */
+      const T = hgt; for (let i = 0; i < 6; i++) { const a = limbA(i), by = limbY(k, i) - (k.h - 2), L = 6 + (i % 3), ux = Math.cos(a), uz = Math.sin(a); seg([ux * 1.5, by + 0.9, uz * 1.5], [ux * (L + 0.6), by + L * 0.25 + 0.6, uz * (L + 0.6)], 0.74, [base[0] * 1.05, base[1] * 1.05, base[2] * 1.05]); } /* the six great limbs */
       for (let i = 0; i < 7; i++) { const a = i * 2.1 + 0.5, y = 4 + i * (hgt - 8) / 7; if (Math.abs(Math.sin(a) - 1) < 0.4) continue; mb.box(Math.cos(a) * 3.0 - 0.3, y - 0.3, Math.sin(a) * 3.0 - 0.3, Math.cos(a) * 3.0 + 0.3, y + 0.3, Math.sin(a) * 3.0 + 0.3, [base[0] * 0.7, base[1] * 0.7, base[2] * 0.7]); } }); } /* and a few knots */
   /* ---- the sky's stonework, drawn whole. The blocks stay underneath to stand on and bump into; these meshes are what you see: round towers,
      battered walls, witch-hat roofs. kit() is the handful of shapes they are all made from ---- */
@@ -31459,6 +31516,11 @@ const Sky = (() => {
     const F = B.FORTSTONE; return (x, y, z, id) => { if (y <= k.y || y > k.y + 10) return false; if (!(id === F || id === B.SLIT || id === B.EMBERLIGHT || id === B.IRONWALL || id === B.EMBER || id === B.BASALT || id === B.VOID)) return false; const dz = dW(z, k.z); return Math.abs(dW(x, k.x)) <= 25 && dz >= -26 && dz <= 25; }; }
   /* is this log part of the Skyroot? the renderer leaves those undrawn, the bark mesh stands in for them */
   /* under the Skyroot's crown the land's cover is looked for from below the deck (World recomputeTop): 0 anywhere else, and 0 until the sky's places are settled */
+  /* v362: no tree of the land's own grows among the Skyroot's roots. They reach six blocks out from the middle of it, and ordinary trees were coming up through them: one stood a block inside the bark on one world,
+     and on another one stood in the straight line to the ladder, three blocks short of it. Eight blocks round the middle are kept for the great tree alone (World.treeAt asks here). Only what is already known is used:
+     this is asked for every column of every chunk, so the places are worked out here at most twice a second while they are not yet known (the first chunk of a session is made before anything else has asked),
+     and only for the world the sky belongs to */
+  let _bareT = -1e9; function rootBare(wx, wz, w) { if (w && w !== world) return false; if (!SITES) { const now = typeof performance !== 'undefined' ? performance.now() : 0; if (now - _bareT < 500) return false; _bareT = now; try { sites(); } catch (e) { /* too early */ } if (!SITES) return false; } if (_capS !== SITES) { _capS = SITES; _capK = SITES.find(x => x.kind === 'tree') || null; } const k = _capK; if (!k) return false; const dx = dW(wx, k.x), dz = dW(wz, k.z); return dx * dx + dz * dz <= 64; }
   let _capS = null, _capK = null; function skyCap(wx, wz) { if (!SITES) return 0; if (_capS !== SITES) { _capS = SITES; _capK = SITES.find(x => x.kind === 'tree') || null; } const k = _capK; if (!k) return 0; const dx = Math.abs(dW(wx, k.x)), dz = Math.abs(dW(wz, k.z)); return dx <= 7 && dz <= 7 ? k.y - 4 : 0; }
   function warmAt(x, z, y) { if (!SITES || !onEarth()) return false; const k = treeSite(); return !!k && y >= k.y - 3 && Math.hypot(dW(x, k.x + 0.5), dW(z, k.z + 0.5)) < 46; }
   let _rk = null, _rw = null; function skyrootLog(wx, y, wz) { if (!world) return false; if (_rw !== world) { _rw = world; _rk = sites().find(x => x.kind === 'tree') || null; } const k = _rk; if (!k || y < k.h - 3 || y > k.y + 1) return false; const dx = Math.abs(wx - k.x), dz = Math.abs(wz - k.z); return y >= k.y - 18 ? dx <= 10 && dz <= 10 : dx <= 4 && dz <= 4; }
@@ -31510,7 +31572,7 @@ const Sky = (() => {
     if (!rootChecked && SITES) rootMoved(p);
   }
   function mapMarks() { if (!onEarth()) return []; return sites().filter(k => (k.kind === 'tree' && (st().rootTold || st().seen_skyroot)) || (k.kind === 'city' && G.questState && Quests.isDone && (Quests.isDone('glider'))) || st()['seen_' + k.id] || (k.kind === 'fort' && st().fortSeen)).map(k => ({ x: k.x, z: k.z, t: k.kind === 'tree' ? '🌳' : k.kind === 'city' ? '☁' : k.kind === 'fort' ? (st().fortTaken ? '♜' : '⛈') : '☁', name: k.name + (k.kind === 'fort' && !st().fortTaken ? ' (the Storm Warden)' : '') })); }
-  return { init, sites, overlay, update, talk, onBattle, inFort, gloom, mapMarks, layout, tangle, rootHint, puffEntities, entities, skyrootLog, skyCap, hideFor, kit, footCheck, warmAt, _fortBook: (on) => { fortInBook = !!on; }, rootCheck: (p) => { if (rootChecked || !onEarth()) return; try { sites(); } catch (e) { return; } if (SITES) rootMoved(p); }, _rootMemo: () => ROOTMEMO, _rootSite: (sp, ang, bare) => { ROOTMEMO = null; const r = rootSite(sp, ang, true, bare); ROOTMEMO = null; return r; } };
+  return { init, sites, overlay, update, talk, onBattle, inFort, gloom, mapMarks, layout, tangle, rootHint, puffEntities, entities, skyrootLog, skyCap, rootBare, hideFor, kit, footCheck, warmAt, _fortBook: (on) => { fortInBook = !!on; }, rootCheck: (p) => { if (rootChecked || !onEarth()) return; try { sites(); } catch (e) { return; } if (SITES) rootMoved(p); }, _rootMemo: () => ROOTMEMO, _rootSite: (sp, ang, bare) => { ROOTMEMO = null; const r = rootSite(sp, ang, true, bare); ROOTMEMO = null; return r; } };
 })();
 
 </script>
@@ -34908,7 +34970,7 @@ const Challenge = (() => {
     return false; }
   function theirKin(o) { const body = G.worldId === 'moon' || G.worldId === 'halo' ? G.worldId : 'earth', dex = KIN.dex(body); let sp = null;
     if (o.kind === 'oren') sp = dex.find(q => q.natPick === 'k_rimelet'); if (!sp) { const pool = dex.filter(q => !q.legend && !q.mythic && !q.dino && !q.fusion && !q.noWild && (q.rarity || 0) <= (o.kind === 'rook' ? 2 : 1)); sp = pool[Math.floor(Math.random() * pool.length)]; }
-    const gy = ground(o.x + 1.6, o.z + 1.6, o.y), e = Wild.makeEntity(sp, Math.max(2, Math.min(KIN.capOf(sp), o.lv)), o.x + 2.1, (gy == null ? o.y : gy) + 1, o.z + 2.1, { plain: true }); e.duel = true; e.fought = true; Wild.list.push(e); return e; }
+    const gy = ground(o.x + 1.6, o.z + 1.6, o.y), e = Wild.makeEntity(sp, Math.max(2, Math.min(KIN.capOf(sp), o.lv)), o.x + 2.1, (gy == null ? o.y : gy) + 1, o.z + 2.1, { plain: true }); e.duel = true; e.fought = true; e.owner = o.who; Wild.list.push(e); return e; }
   function clear() { if (!cur) return; Village.dropLoose(cur.n); if (cur.e) { try { Wild.remove(cur.e); } catch (err) {} } cur = null; }
   function spawn(force) { if (cur) return false; const p = G.player, s = S(); if (!force && (day() < (s.next || 0) || (G.trainerLevel || 1) < 3 || !G.kin.some(k => k.hp > 0) || p.mount || p.flying || Battle.active || inTown() || performance.now() < (G.fightGrace || 0) || (typeof Rust !== 'undefined' && (Rust.squad || Rust.camp)))) return false;
     const r = Math.random(), metOren = typeof Episodes !== 'undefined' && Episodes.done('duel'), kind = force && force !== true ? force : metOren && s.oren < OREN.length && r < 0.22 ? 'oren' : (G.trainerLevel || 1) >= 5 && r > 0.8 ? 'rook' : null;
@@ -35309,7 +35371,7 @@ const RookArc = (() => {
   function meet() { if (!cur || Battle.active || Dialogue.active()) return; const b = cur.b; G.talkNpc = cur.n; if (cur.said) { Dialogue.show('Rook', ['What. I have said what I had to say.']); return; }
     if (b.fight != null && !G.kin.some(k => k.hp > 0)) { Dialogue.show('Rook', ['Not like that. Get them on their feet first. I am not having you say it did not count.']); return; }
     cur.said = true; Dialogue.show('Rook', b.hello(), () => { if (!cur) return; if (b.fight == null) return finish(null);
-      try { const L = Math.max(3, best() + b.fight), e = Wild.makeEntity(sp(), L, cur.x + 1.2, cur.y + 1, cur.z + 0.8, { plain: true }); e.duel = true; e.rookArc = b.id; e.fought = true; Wild.list.push(e); cur.e = e; Battle.start(e, false); } catch (err) { console.warn('rook fight off:', err.message); finish(null); } }); }
+      try { const L = Math.max(3, best() + b.fight), e = Wild.makeEntity(sp(), L, cur.x + 1.2, cur.y + 1, cur.z + 0.8, { plain: true }); e.duel = true; e.owner = (typeof Episodes !== 'undefined' && Episodes.KID) || 'Rook'; e.rookArc = b.id; e.fought = true; Wild.list.push(e); cur.e = e; Battle.start(e, false); } catch (err) { console.warn('rook fight off:', err.message); finish(null); } }); }
   function fightEnd(result, e) { if (!cur || !e || !e.rookArc) return; try { Wild.remove(e); } catch (err) {} cur.e = null; const b = cur.b, r = result === 'won' ? 'won' : 'lost'; G.talkNpc = cur.n; setTimeout(() => { if (!cur) return; Dialogue.show('Rook', (r === 'won' ? b.won : b.lost)(), () => { if (cur) finish(r); }); }, 600); }
   /* v337 a designer's shortcut: one of his talks, here and now, whatever the story has reached. He is put down a little way off and walks up to you before he opens his mouth
      (Dude, 20 Dec: nobody is dropped into a conversation from nowhere) */
@@ -36893,6 +36955,7 @@ G.loop = function (t, tok) {
   } else this.meEnt = null;
   if (p.mount) { const k = p.mount; const m = KIN.dress(KIN.model(k.sp, k.stage), k.wear); const fwd = U.forwardVec(p.yaw, 0); if (!k._an) k._an = { ph: 0, mv: 0, lx: p.x, lz: p.z, ly: p.y, lt: performance.now(), vy: 0, seed: 5, air: 0 }; k._an.swim = p.mountMode === 'water' ? 1 : 0; const mt = { x: p.x + fwd[0] * 0.5, y: G.mountBase(p), z: p.z + fwd[2] * 0.5, yaw: p.yaw + Math.PI, model: m, mesh: R.entityMesh(KIN.meshKey(k.sp, k.stage) + KIN.wearKey(k.wear), (mb) => KIN.buildMesh(mb, m)), scale: 1, hover: 0, skyMul: 1, isMount: true, flying: p.mountMode === 'air' && !p.onGround, _an: k._an }; ents.push(mt); if (Taming.active) Taming.pose(mt, this.meEnt, cam.yaw); /* it bucks, and you with it */ }
   if (typeof Home !== 'undefined') ents.push(...Home.entities()); if (typeof Yard !== 'undefined') ents.push(...Yard.entities()); if (typeof Archery !== 'undefined') ents.push(...Archery.entities()); ents.push(...Battle.fxEntities()); ents.push(...Sky.puffEntities()); ents.push(...Wild.dropEntities()); ents.push(...Gems.entities()); ents.push(...Buddy.entities()); ents.push(...First.entities()); ents.push(...Cine.entities()); ents.push(...Wood.entities()); ents.push(...Arena.entities()); ents.push(...Roads.entities()); ents.push(...Garrison.entities()); if (typeof Masts !== 'undefined') ents.push(...Masts.entities()); if (Keeps.entities) ents.push(...Keeps.entities()); if (typeof Portals !== 'undefined') ents.push(...Portals.entities()); if (typeof Citadel !== 'undefined' && Citadel.entities) ents.push(...Citadel.entities()); ents.push(...Sky.entities()); if (typeof Races !== 'undefined') ents.push(...Races.entities()); ents.push(...Ruins.entities()); ents.push(...Fields.entities()); ents.push(...Harvest.entities()); ents.push(...Hub.entities()); ents.push(...Side.entities()); ents.push(...Farms.entities()); ents.push(...Felling.entities()); ents.push(...Combat.entities()); ents.push(...Hazards.entities()); ents.push(...Npcs.entities());
+  { const fk = []; for (const e of ents) { const s = e && e.src; if (s && typeof s === 'object' && !s.kin && !s.sp && e.model && !e.swim && !e.isStatue && s.x != null) fk.push(s); } this._folk = fk; } /* v362 the people in sight, for the wild Kin to keep clear of (wild.js): everyone drawn who is a person and not somebody's Kin */
   /* in a film the one speaking is whoever stands where the view is put: their mouth works, as it does across a counter */
   { const sa = Cine.speakAt, tt = performance.now() / 1000; for (const e of ents) { if (!e || !e.model) continue; const o = e.src || e, on = !!sa && Math.abs(e.x - sa.x) < 0.9 && Math.abs(e.z - sa.z) < 0.9 && Math.abs(e.y - sa.y) < 3; if (on) { o.talkOpen = Math.abs(Math.sin(tt * 11.5)) * (0.35 + 0.65 * Math.abs(Math.sin(tt * 3.3 + 1))); o._said = true; } else if (o._said) { o._said = false; o.talkOpen = 0; } } }
   if (typeof GLB !== 'undefined') GLB.dressAll(ents); /* the cast who have models from files wear them (see glb.js) */

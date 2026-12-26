@@ -52,7 +52,7 @@ const Battle = (() => {
     el.log.innerHTML = '';
     refresh();
     const n = KIN.name(wild);
-    log(isAmbush ? `You caught ${n} off guard!` : `${n} noticed you!`, isAmbush ? 'good' : 'bad');
+    log(e && e.duel && e.owner ? `${e.owner} sends out ${n}.` : isAmbush ? `You caught ${n} off guard!` : `${n} noticed you!`, isAmbush ? 'good' : 'bad'); /* v362: a challenger's Kin has not "noticed you": its person sent it out */
     if (wild.sp.mythic) log('The Heart stirs. This is the Mythic of the Core.', 'bad');
     if (wildE.isBoss) log(wildE.persona ? `${n}: "${wildE.persona.fight}"` : `${n} blocks the square.`, 'bad');
     if (wildE.hunter) log(`${n}. Lv ${KIN.lv(wild)}. Nothing has ever held it: drive it off.`, 'bad');
@@ -666,10 +666,10 @@ const Battle = (() => {
       const dl = R.state.dayLight != null ? R.state.dayLight : 1, hud = (document.getElementById('where') || {}).textContent || '', place = hud.split(' · y ')[0].split(' · ').filter(x => x && !/fps|wild/.test(x)).slice(-2).join(', ');
       wild.card = Cards.roll(wild, { time: dl > 0.75 ? 'day' : dl < 0.3 ? 'night' : 'dusk', where: `Caught in ${place || 'the wild'}, day ${(G.dayCount || 0) + 1}` });
       log(`The signal holds. ${KIN.name(wild)} is yours!`, 'good'); G.sfx('caught');
-      { const sp0 = wild.sp && wild.sp.dexAs != null ? (KIN.bySeed(wild.sp.dexAs) || wild.sp) : wild.sp, first = !(G.stats.dex && sp0 && G.stats.dex[sp0.seed] === 'caught'); try { await catchFilm(first || rar >= 2 || !!wild.shiny); } catch (er) {} }
+      { const sp0 = wild.sp && wild.sp.dexAs != null ? (KIN.bySeed(wild.sp.dexAs) || wild.sp) : wild.sp, first = !(G.stats.dex && sp0 && G.stats.dex[sp0.seed] === 'caught'); wild._riffOn = first || rar >= 2 || !!wild.shiny; try { await catchFilm(wild._riffOn); } catch (er) {} }
       { /* kept, or let go. The ones the story hangs on (a legend, the two great beasts of the Lost World, the Mythic, the eight of the dark wood, a Veil Kin) and anything caught for somebody are simply kept */
         const forStory = !!(wild.sp.mythic || wild.sp.legend || wild.sp.apex || wild.sp.wood || wild.sp.veil || (wildE && (wildE.isApex || wildE.isLegend || wildE.epGuard || wildE.lairQuest || wildE.nightQuest || wildE.sideFight || wildE.favQ || wildE.rookArc || wildE.fray)));
-        const pick = await Device.result(true, wild, null, !forStory); if (pick === 'discard') wild._letGo = true; }
+        const pick = await Device.result(true, wild, null, !forStory, { riff: !!wild._riffOn }); delete wild._riffOn; if (pick === 'discard') wild._letGo = true; }
       return end('caught');
     }
     wild._linkTries = tries + 1;

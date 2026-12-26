@@ -138,35 +138,63 @@ const Device = (() => {
     });
   }
   /* after the fight has said whether it held. Held: the cartridge comes up out of the slot, and can be looked at. Not held: the device says so and closes */
-  function result(ok, k, msg, choice) { /* choice: the catch may be kept or let go (v343). The promise answers 'keep' or 'discard' */
+  function result(ok, k, msg, choice, more) { /* choice: the catch may be kept or let go (v343). The promise answers 'keep' or 'discard'. more.riff (v362): the long riff is still ringing, so the download runs to the end of it */
     return new Promise((done) => {
       if (!ok) { let t = 0; S = { frame(dt, now) { t += dt; const L = body(now, ['off', 'off', 'fail'], 0, null), scr = L.scr; viewfinder(scr, '#ff5a5a', now); c.fillStyle = 'rgba(255,60,60,0.18)'; c.fillRect(scr.x, scr.y, scr.w, scr.h); text('IT SHOOK FREE', scr.x + scr.w / 2, scr.y + scr.h * 0.45, `800 24px ${MONO}`, '#ff6a6a', 'center', '#ff5a5a'); text(msg || '', scr.x + scr.w / 2, scr.y + scr.h * 0.58, `400 14px system-ui, sans-serif`, '#d6e2ee'); endScreen(scr); if (t > 1.3 || auto()) { hide(); done(); } } }; show(); return; }
-      view(k, { eject: true, choice: !!choice }).then(done);
+      view(k, { eject: true, choice: !!choice, riff: !!(more && more.riff) }).then(done);
     });
   }
+  /* v362 THE CARTRIDGE'S SCREEN WHILE THE KIN IS BEING WRITTEN ON TO IT. Dude, 26 Dec 2026: "the cartridge comes up, it's just black screen on the cartridge, it makes a sound ... the guitar kind of rip ... Then when the
+     jingle thing is finished, then it comes up on the screen of the cartridge. So maybe it should say something like loading with like a loading bar on the black screen ... with like a little movement ... or you could say
+     downloading kin ... And then when the guitar rip is finished, then it shows the kin." (The black was the picture not being ready yet: on a phone the card's art takes a moment the first time.)
+     So the wait is the Kin coming down the beam. cc is the cartridge's own canvas; p is how far it has got; live is the finished screen if it can be drawn yet, which shows through from the top down, dim, as a thing half read.
+     Its name spells itself out a letter at a time, the bar fills in twenty cells, and the rows still to come flicker under the line. It never says 100% before the picture is really there. */
+  function downloading(cc, k, p, now, live) { const { x, y, w, h } = Cards.SCR, TEAL = '#5dffd0', f8 = Math.floor(now / 80), rnd = (i) => { const v = Math.sin(i * 127.1 + f8 * 311.7) * 43758.5453; return v - Math.floor(v); };
+    cc.save(); cc.beginPath(); cc.rect(x, y, w, h); cc.clip(); cc.fillStyle = '#02070a'; cc.fillRect(x, y, w, h); const ly = y + h * p;
+    if (live && p > 0.02) { cc.save(); cc.globalAlpha = 0.6; cc.drawImage(live, x, y, w, h * p, x, y, w, h * p); cc.globalAlpha = 1; cc.fillStyle = 'rgba(0,26,22,0.5)'; cc.fillRect(x, y, w, h * p); cc.restore(); }
+    for (let i = 0; i < 46; i++) { const yy = ly + 6 + rnd(i) * Math.max(0, y + h - ly - 8), xx = x + rnd(i + 99) * w, len = 10 + rnd(i + 7) * 70; cc.fillStyle = `rgba(93,255,208,${(0.08 + rnd(i + 3) * 0.22).toFixed(2)})`; cc.fillRect(xx, yy, len, 3); }
+    if (p < 1) { cc.save(); cc.shadowColor = TEAL; cc.shadowBlur = 18; cc.fillStyle = TEAL; cc.fillRect(x, ly - 2, w, 4); cc.restore(); }
+    const cy = y + h * 0.5; cc.fillStyle = 'rgba(2,7,10,0.8)'; cc.fillRect(x, cy - 112, w, 190); /* a dark band, so that the words read over whatever has arrived */
+    cc.textAlign = 'center'; cc.textBaseline = 'middle'; cc.save(); cc.shadowColor = TEAL; cc.shadowBlur = 16; cc.fillStyle = TEAL; cc.font = `800 46px ${MONO}`; cc.fillText('DOWNLOADING KIN', x + w / 2, cy - 66); cc.restore();
+    { const N = 20, bw = w * 0.64, bx = x + (w - bw) / 2 - 40, by = cy + 2, cw = bw / N, on = Math.round(p * N); for (let i = 0; i < N; i++) { if (i < on) { cc.save(); cc.shadowColor = TEAL; cc.shadowBlur = 8; cc.fillStyle = TEAL; cc.fillRect(bx + i * cw + 2, by, cw - 4, 26); cc.restore(); } else { cc.fillStyle = 'rgba(93,255,208,0.13)'; cc.fillRect(bx + i * cw + 2, by, cw - 4, 26); } }
+      cc.textAlign = 'left'; cc.font = `700 30px ${MONO}`; cc.fillStyle = '#ffffff'; cc.fillText(Math.round(p * 100) + '%', bx + bw + 16, by + 14); }
+    cc.fillStyle = 'rgba(0,0,0,0.16)'; for (let yy = y; yy < y + h; yy += 4) cc.fillRect(x, yy, w, 1.4); /* it is a screen: fine lines */
+    cc.restore();
+    /* the cartridge's own label and readout are not written yet either. The name spells itself along the label a letter at a time (what has not come is whatever the line is carrying); the readout says what is going on */
+    { const nm = String(KIN.name(k) || '').replace('✦ ', '').toUpperCase(), shown = Math.floor(p * nm.length + 0.001), GL = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%'; cc.fillStyle = '#080c10'; cc.fillRect(64, 48, 550, 68); cc.textAlign = 'left'; cc.textBaseline = 'middle'; let fs = 44; cc.font = `700 ${fs}px ${MONO}`; while (cc.measureText(nm).width > 380 && fs > 24) { fs -= 2; cc.font = `700 ${fs}px ${MONO}`; }
+      const adv = cc.measureText('M').width; for (let i = 0; i < nm.length; i++) { if (nm[i] === ' ') continue; const got = i < shown; cc.fillStyle = got ? '#eafff8' : 'rgba(93,255,208,0.4)'; cc.fillText(got ? nm[i] : GL[Math.floor(rnd(i + 31) * GL.length)], 78 + i * adv, 83); }
+      const ty = y + h + 80; cc.fillStyle = '#080c10'; cc.fillRect(54, ty + 8, Cards.W - 108, 152); cc.fillStyle = TEAL; cc.font = `700 26px ${MONO}`; cc.fillText('> WRITING CARTRIDGE' + '.'.repeat(1 + (Math.floor(now / 320) % 3)), 68, ty + 34);
+      cc.fillStyle = 'rgba(93,255,208,0.5)'; cc.font = `400 20px ${MONO}`; cc.fillText('ROW ' + String(Math.round(p * 520)).padStart(3, '0') + ' OF 520', 68, ty + 70); let hx = ''; for (let i = 0; i < 26; i++) hx += '0123456789ABCDEF'[Math.floor(rnd(i + 200) * 16)] + (i % 2 ? ' ' : ''); cc.fillStyle = 'rgba(93,255,208,0.28)'; cc.fillText(hx, 68, ty + 104); cc.fillText(hx.split('').reverse().join(''), 68, ty + 132); } }
   /* a cartridge, big, with its Kin alive on the screen. Drag (or tip the phone) to move the light across it */
   function view(k, o = {}) {
     return new Promise((done) => {
       const shellCv = document.createElement('canvas'), cart = document.createElement('canvas'); cart.width = Cards.W; cart.height = Cards.H; const cc = cart.getContext('2d');
-      let bg = null, t = 0, tilt = 0.45, lastDraw = -1, lastTilt = -1, closing = false, pick = 'keep', armT = -9; /* v343 (Dude, 24 Dec 2026: "there's a button that says keep it. There should be another one next to it ... keep it or discard it"): with o.choice there are two buttons. Discard asks once more before it lets the Kin go: a slip of the thumb must not cost a catch */
+      let bg = null, t = 0, tilt = 0.45, lastDraw = -1, lastTilt = -1, closing = false, pick = 'keep', armT = -9;
+      const fin = document.createElement('canvas'), fc = fin.getContext('2d'), riffLeft = () => { try { return typeof UI !== 'undefined' && UI.riffLeft ? UI.riffLeft() : (o.riff ? 2.1 : 0); } catch (e) { return 0; } }; let DL = o.eject ? 1.5 : 0; fin.width = cart.width; fin.height = cart.height; let ready = false, finAt = -1e9, dlDone = o.eject ? -1 : 0, pShown = 0; /* v362 a cartridge fresh out of the device downloads first: for as long as the riff playing over it has left to run (UI.riffLeft, about 2.1 s as a rule; never under 1.2 s nor over 3.4), and 1.5 s where there is no riff, and for as long after that as the picture takes to be ready */ /* v343 (Dude, 24 Dec 2026: "there's a button that says keep it. There should be another one next to it ... keep it or discard it"): with o.choice there are two buttons. Discard asks once more before it lets the Kin go: a slip of the thumb must not cost a catch */
       const build = () => { Cards.casing(shellCv, k, { tilt }); bg = Cards.screenBack(k, { tilt }); lastTilt = tilt; };
       Cards.preload(Object.values(Cards.BG).concat(Object.values(Cards.OWN))).then(() => { try { build(); } catch (e) { console.error(e); } });
       try { build(); } catch (e) { console.error(e); }
-      S = { tiltIn: null, tap(x, y) { if (!(t > (o.eject ? 1.6 : 0.3) && y > H - 84)) return; if (o.choice && x < W / 2) { if (t - armT < 3.2) { pick = 'discard'; closing = true; } else armT = t; return; } closing = true; }, frame(dt, now) {
-        t += dt; if (ptr.down && ptr.y < H - 84) { tilt = U.clamp(tilt + ptr.dx / 300, 0, 1); } ptr.dx = 0; if (S.tiltIn != null && !ptr.down) tilt += (S.tiltIn - tilt) * Math.min(1, dt * 5);
+      let w0 = null; S = { tiltIn: null, tap(x, y) { if (!(t > (o.eject ? Math.max(1.6, dlDone < 0 ? 1e9 : dlDone + 0.3) : 0.3) && y > H - 84)) return; if (o.choice && x < W / 2) { if (t - armT < 3.2) { pick = 'discard'; closing = true; } else armT = t; return; } closing = true; }, frame(dt, now) {
+        if (w0 == null) { w0 = now; if (o.eject) { const left = riffLeft(); DL = left > 0.3 ? U.clamp(left + 0.05, 1.2, 3.4) : 1.5; } /* measured on the first frame it is drawn, not when it was asked for: making the cartridge takes a moment of its own */ } t = o.eject ? (now - w0) / 1000 : t + dt; if (typeof window !== 'undefined' && typeof window.__viewT === 'number') t = window.__viewT; /* v362: a cartridge coming out of the device keeps the clock on the wall, so that the download ends with the riff however slowly the frames come (a test can hold the clock) */
+        if (ptr.down && ptr.y < H - 84) { tilt = U.clamp(tilt + ptr.dx / 300, 0, 1); } ptr.dx = 0; if (S.tiltIn != null && !ptr.down) tilt += (S.tiltIn - tilt) * Math.min(1, dt * 5);
         if (Math.abs(tilt - lastTilt) > 0.04 && (k.card && k.card.finish && k.card.finish !== 'normal')) { try { bg = Cards.screenBack(k, { tilt }); lastTilt = tilt; } catch (_) {} }
-        if (now - lastDraw > 80) { lastDraw = now; cc.clearRect(0, 0, cart.width, cart.height); cc.drawImage(shellCv, 0, 0); try { Cards.screen(cc, k, { tilt, now, live: true }, bg); if (k.bonded) Cards.bondSheen(cc, now); } catch (e) { if (!S.err) { S.err = 1; console.error(e); } } }
+        if (now - lastDraw > (dlDone < 0 || t - dlDone < 0.45 ? 30 : 80)) { lastDraw = now; cc.clearRect(0, 0, cart.width, cart.height); cc.drawImage(shellCv, 0, 0);
+          if (dlDone < 0) { if (now - finAt > 260) { finAt = now; try { fc.clearRect(0, 0, fin.width, fin.height); Cards.screen(fc, k, { tilt, now, live: true }, bg); ready = true; } catch (e) { ready = false; } }
+            const u = U.clamp(t / DL, 0, 1), want = Math.min(ready ? 1 : 0.94, Math.floor((1 - Math.pow(1 - u, 1.7)) * 25 + 0.001) / 25); pShown = Math.max(pShown, want); try { downloading(cc, k, pShown, now, ready ? fin : null); } catch (e) { if (!S.err) { S.err = 1; console.error(e); } pShown = 1; }
+            if (pShown >= 1) { dlDone = t; try { UI.sfx('gem'); } catch (_) {} } }
+          else { try { Cards.screen(cc, k, { tilt, now, live: true }, bg); if (k.bonded) Cards.bondSheen(cc, now); } catch (e) { if (!S.err) { S.err = 1; console.error(e); } }
+            if (o.eject && t - dlDone < 0.4) { const q = Cards.SCR; cc.save(); cc.globalAlpha = 1 - (t - dlDone) / 0.4; cc.fillStyle = '#eafff8'; cc.fillRect(q.x, q.y, q.w, q.h); cc.restore(); } /* the picture snaps in: one bright frame that fades */ } }
         const u = o.eject ? U.clamp((t - 0.25) / 1.1, 0, 1) : 1, e = 1 - Math.pow(1 - u, 3);
         const ch = Math.min(H - 150, (W - 36) * Cards.H / Cards.W), cw = ch * Cards.W / Cards.H, cx = (W - cw) / 2, cyEnd = (H - 84 - ch) / 2 + 6;
         if (o.eject && u < 1) { const sc = 0.6, w2 = cw * sc, h2 = ch * sc, off = e * h2 * 0.92; c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(4,7,10,0.96)'; c.fillRect(0, 0, W, H); c.save(); c.translate(0, off); /* the device sinks as the cartridge comes up out of it */ const L = body(now, ['done', 'done', 'done'], 3, '#5dff9a'); const sy = L.by + 18; c.save(); c.beginPath(); c.rect(0, -off, W, off + sy + 2); c.clip(); c.drawImage(cart, (W - w2) / 2, sy - h2 * e, w2, h2); c.restore(); text('CARTRIDGE WRITTEN', L.scr.x + L.scr.w / 2, L.scr.y + L.scr.h / 2, `800 20px ${MONO}`, '#5dff9a', 'center', '#5dff9a'); c.restore(); }
         else { c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(4,7,10,0.96)'; c.fillRect(0, 0, W, H); const a = o.eject ? U.clamp((t - 1.35) / 0.4, 0, 1) : U.clamp(t / 0.25, 0, 1), rot = (tilt - 0.5) * 0.10;
           c.save(); c.globalAlpha = a; c.translate(W / 2, cyEnd + ch / 2 + (1 - a) * -40); c.rotate(rot * 0.3); c.transform(1, 0, rot * 0.5, 1, 0, 0); c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 30; c.shadowOffsetY = 12; c.drawImage(cart, -cw / 2, -ch / 2, cw, ch); c.restore();
-          if (o.choice) { const bw = Math.min(168, (W - 44) / 2), armed = t - armT < 3.2, lx = W / 2 - 7 - bw, rx = W / 2 + 7; /* left: let it go. Right, under the thumb: keep it */
+          if (o.eject && (dlDone < 0 || t < dlDone + 0.3)) { /* nothing to press until all of it is here */ } else if (o.choice) { const bw = Math.min(168, (W - 44) / 2), armed = t - armT < 3.2, lx = W / 2 - 7 - bw, rx = W / 2 + 7; /* left: let it go. Right, under the thumb: keep it */
             rr(lx, H - 66, bw, 46, 14); c.fillStyle = armed ? '#6a2328' : '#2c2529'; c.fill(); c.strokeStyle = armed ? '#ff7a7a' : '#8a5a5f'; c.lineWidth = 2; c.stroke(); text(armed ? 'Sure? Tap again' : 'Discard it', lx + bw / 2, H - 43, `700 ${armed ? 15 : 17}px system-ui, sans-serif`, armed ? '#ffd6d6' : '#e8c9cb');
             rr(rx, H - 66, bw, 46, 14); c.fillStyle = '#23412f'; c.fill(); c.strokeStyle = '#5dff9a'; c.lineWidth = 2; c.stroke(); text('Keep it', rx + bw / 2, H - 43, `700 17px system-ui, sans-serif`, '#fff'); }
           else { const bw = Math.min(260, W - 60); rr((W - bw) / 2, H - 66, bw, 46, 14); c.fillStyle = '#2b3743'; c.fill(); c.strokeStyle = '#6d7f91'; c.lineWidth = 2; c.stroke(); text(o.eject ? 'Keep it' : 'Close', W / 2, H - 43, `700 17px system-ui, sans-serif`, '#fff'); }
-          if (t < 6) text('drag to catch the light', W / 2, H - 80, `400 12px system-ui, sans-serif`, '#7f93a6'); }
-        if (closing || (auto() && t > (window.__deviceHold || 2.2))) { hide(); done(pick); }
+          if (t < 6 && dlDone >= 0) text('drag to catch the light', W / 2, H - 80, `400 12px system-ui, sans-serif`, '#7f93a6'); }
+        if (closing || (auto() && dlDone >= 0 && t > Math.max(window.__deviceHold || 2.2, dlDone + 0.5))) { hide(); done(pick); }
       } };
       show();
     });

@@ -144,7 +144,7 @@ const Wild = (() => {
     for (const h of haunts()) {
       const d = Math.hypot(h.x - player.x, h.z - player.z); if (d > 90 || d < 22) continue; // fill it up while you are near but not looking right at it
       const n = list.filter(e => e.kin.sp.seed === h.sp.seed && Math.hypot(e.x - h.x, e.z - h.z) < 24).length; if (n >= 2) continue;
-      for (let t = 0; t < 10; t++) { const x = Math.floor(h.x + (Math.random() - 0.5) * 12), z = Math.floor(h.z + (Math.random() - 0.5) * 12); const gy = world.groundY(x, z); if (gy == null || !standable(x, gy + 1, z, false)) continue;
+      for (let t = 0; t < 10; t++) { const x = Math.floor(h.x + (Math.random() - 0.5) * 12), z = Math.floor(h.z + (Math.random() - 0.5) * 12); const gy = world.groundY(x, z); if (gy == null || !standable(x, gy + 1, z, false)) continue; if (folkNear(x + 0.5, z + 0.5, FOLK_R, gy + 1)) continue;
         const lvl = Math.max(2, Math.min(KIN.capOf(h.sp), zoneLevel(x, gy + 1, z, contextAt(x, gy + 1, z), trainerLevel)));
         const e = makeEntity(h.sp, lvl, x + 0.5, gy + 1, z + 0.5, { wild: true }); e.haunt = h.sp.seed; list.push(e); break; }
     }
@@ -219,8 +219,15 @@ const Wild = (() => {
       skyMul: 1, elite: !!opts.elite, patrol: opts.patrol || null, sleep: !!opts.sleep, isMythic: !!opts.isMythic, isWarden: !!opts.isWarden, isLegend: !!opts.isLegend, isApex: opts.isApex || null, skyT: 0
     };
     if (grown) e.grown = true;
+    if (opts.wild) e.wildOne = true; /* v362: one of the free-roaming wild, as against anybody's Kin, a story's or a place's: these are the ones that keep clear of people */
     return e;
   }
+  /* v362 WILD KIN KEEP CLEAR OF PEOPLE. Dude, 26 Dec 2026, having had a person's speech and a Kin's fight come up at the same moment: "there should never be a kin near someone. It should always be like maybe 10 blocks radius,
+     like a wild kin, you know, especially. Because if not with Thunderhoof, it'd be weird." So: nothing wild is put down within ten blocks of a person, and a wild Kin that finds itself that near one (it wandered in, or the person
+     arrived) turns and walks away until it is clear, noticing nobody while it does. Kin that are somebody's or some story's (a challenger's partner, Thunderhoof, a tyrant's guard) are not wild and stay where they belong.
+     Who counts as a person: everybody the main loop is drawing who is a person and not a Kin (G._folk, set each frame). */
+  const FOLK_R = 10;
+  function folkNear(x, z, r, y) { const fk = (G && G._folk) || []; let best = null, bd = r; for (const n of fk) { if (!n || n.hidden || n.x == null) continue; if (y != null && n.y != null && Math.abs(n.y - y) > 8) continue; const d = Math.hypot(n.x - x, n.z - z); if (d < bd) { bd = d; best = n; } } return best; }
   function trySpawn(player, trainerLevel) {
     const px = player.x, py = player.y, pz = player.z;
     const layer = world.layerAt(Math.floor(py), Math.floor(px), Math.floor(pz));
@@ -250,6 +257,7 @@ const Wild = (() => {
       if (api.noSpawn && Math.hypot(x - api.noSpawn.x, z - api.noSpawn.z) < api.noSpawn.r) continue;
       if (typeof First !== 'undefined' && First.quiet(x, z)) continue; /* nothing wild wanders into the camp while you are still finding your first Kin */
       if (typeof Keeps !== 'undefined' && Keeps.near(x, z, 24).length) continue; // nothing wild walks into a hold
+      if (!aquatic && folkNear(x + 0.5, z + 0.5, FOLK_R, y)) continue; /* v362 nor within ten blocks of a person */
       const r = roll(x + 0.5, y, z + 0.5, trainerLevel); if (!r) continue;
       const e = makeEntity(r.sp, r.level, x + 0.5, y, z + 0.5, { aquatic, elite: r.elite, wild: true });
       if (e.kin.sp.rarity >= 4) { e.speed *= 0.5; e.senseR = 3.5; e.legend = true; if (aquatic) { e.breach = Math.random() * 10; e.sleep = true; } }
@@ -440,6 +448,11 @@ const Wild = (() => {
         continue;
       }
       if (e.raider || e.siege || e.steered) continue; // raiders and besiegers are steered by their village (v354: so is the Duneshrike once it has broken off)
+      if (e.wildOne && !e.high && !e.aquatic) { /* v362 a wild one within ten blocks of a person walks straight away from them, and sees nobody until it is clear */
+        e.folkT = (e.folkT || 0) - dt; if (e.folkT <= 0) { e.folkT = 0.4; e.shyOf = folkNear(e.x, e.z, e.shyOf ? FOLK_R + 1.5 : FOLK_R, e.y); if (!e.shyOf) e.shyStuck = 0; }
+        if (e.shyOf) { const n = e.shyOf, a0 = Math.atan2(e.x - n.x, e.z - n.z), step = Math.max(e.speed, 2.8) * dt; let went = false; e.alert = 0; e.hunt = 0; e.ringT = 0; e.sus = false; e.lookT = 0; e.sleep = false; e.moving = false; e.tx = e.x; e.tz = e.z;
+          for (const da of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]) { const a = a0 + da, nx = e.x + Math.sin(a) * step, nz = e.z + Math.cos(a) * step, gy = findGround(nx, e.y, nz, e); if (gy != null) { e.x = nx; e.z = nz; settleY(e, (e.flying && !e.aquatic ? gy + 0.6 : gy), dt, 6); e.yaw = a; went = true; break; } }
+          e.shyStuck = went ? 0 : (e.shyStuck || 0) + dt; if (e.shyStuck > 2.5) list.splice(i, 1); /* boxed in beside somebody with no way out: it is gone */ continue; } }
       // ---- movement ----
       if (e.patrol) {
         /* ping-pong along the beat; with p.rest he stands that long at each end, turned for the way back (figures in a model from a file do: a person stops before turning) */
@@ -475,7 +488,7 @@ const Wild = (() => {
         }
       }
       // ---- detection ----
-      if (e.veil) { e.alert = 0; e.ringT = 0; continue; } /* v187: Veilwisp never comes at you and never asks: you tap it or you walk past */
+      if (e.veil || e.duel) { e.alert = 0; e.ringT = 0; e.hunt = 0; continue; } /* v362: nor does a challenger's partner. It stood beside its person and noticed you like any wild thing, so the person's challenge and the Kin's own "noticed you" came up together. It fights when its person says so, and not before */ /* v187: Veilwisp never comes at you and never asks: you tap it or you walk past */
       if (e.cool > 0) continue;
       if (player.flying) { e.alert = Math.max(0, e.alert - dt); e.hunt = 0; continue; } // nothing reaches you in the Starship
       if (G.repelUntil > performance.now() && !e.isBoss && !e.lieutenant && !e.raider && !e.hunter) { e.alert = 0; e.hunt = 0; continue; } // hushed: they do not notice you
@@ -653,6 +666,6 @@ const Wild = (() => {
     return out;
   }
   function clear() { drops.length = 0; list.length = 0; mythicRef = null; legendRef = null; apexRefs.rex = apexRefs.mosa = null; }
-  const api = { haunts, leads, inTallGrass, isHigh, dropEntities, init, update, list, remove, nearest, pick, rings, roll, ensureHeart, ensureLegend, ensureApex, apexSea, apexLevel: APEX_LV, clear, makeEntity, zoneLevel, noSpawn: null, chaser: null, engage, disengage, strike, hitByKin, daze, focusText, engagedNear, unfinishable, scripted, _ground: (x, y, z, e) => findGround(x, y, z, e), get mythic() { return mythicRef; }, get legend() { return legendRef; } };
+  const api = { haunts, leads, inTallGrass, isHigh, dropEntities, init, update, list, remove, nearest, pick, rings, roll, ensureHeart, ensureLegend, ensureApex, apexSea, apexLevel: APEX_LV, clear, makeEntity, zoneLevel, noSpawn: null, chaser: null, engage, disengage, strike, hitByKin, daze, focusText, engagedNear, unfinishable, scripted, folkNear, FOLK_R, _ground: (x, y, z, e) => findGround(x, y, z, e), get mythic() { return mythicRef; }, get legend() { return legendRef; } };
   return api;
 })();
