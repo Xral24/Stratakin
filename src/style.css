@@ -58,6 +58,9 @@ button { font-family: var(--font); color: var(--ui); }
 #btn-jump { position: absolute; right: 26px; bottom: calc(164px + env(safe-area-inset-bottom)); width: 58px; height: 58px; border-radius: 50%; background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.4); font-size: 22px; pointer-events: auto; }
 #btn-sneak { position: absolute; right: 26px; bottom: calc(96px + env(safe-area-inset-bottom)); width: 58px; height: 58px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.4); font-size: 20px; pointer-events: auto; }
 #btn-sneak.on { background: rgba(242,181,68,.5); }
+/* v358 in a race the two round buttons say what they do */
+#btn-jump.word, #btn-sneak.word { font-size: 12px; font-weight: 800; letter-spacing: .04em; color: #fff; }
+#btn-sneak.word { background: rgba(242,120,60,.34); }
 #hud.in-battle #hotbar, #hud.in-battle #item-name, #hud.in-battle #touch-ui, #hud.in-battle #quest-hint, #hud.in-battle #mine-bar, #hud.in-battle #drop-bar, #hud.in-battle #look { display: none; }
 #toasts { position: absolute; left: 50%; top: 80px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; width: 90vw; }
 .toast { position: relative; background: var(--bg2); border: 1px solid var(--line); padding: 8px 14px 8px 26px; border-radius: 12px; font-size: 13px; font-weight: 700; line-height: 1.3; opacity: 0; transform: translateY(-6px); transition: all .3s; max-width: 100%; text-align: left; box-shadow: var(--shadow); }
@@ -437,6 +440,9 @@ body.desktop #joy, body.desktop #btn-jump, body.desktop #btn-sneak { display: no
 #tamegauge { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -47%); width: min(56vw, 500px, 118vh); z-index: 7; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
 @media (orientation: portrait) { #tamegauge { width: min(88vw, 500px); } }
 #tamegauge.hidden { display: none; }
+/* v358 the race yard: the same gauge, but small and at the top, because the middle of the screen is the track ahead */
+#tamegauge.race { top: 15%; transform: translate(-50%, 0); width: min(46vw, 300px); opacity: .92; }
+@media (orientation: portrait) { #tamegauge.race { width: min(58vw, 300px); top: 13%; } }
 #tamegauge svg { width: 100%; height: auto; display: block; overflow: visible; filter: drop-shadow(0 2px 5px rgba(0,0,0,.3)); }
 #tamegauge .tg-back { fill: none; stroke: rgba(8,16,28,.3); stroke-width: 36; }
 #tamegauge .tg-edge { fill: none; stroke: rgba(255,255,255,.5); stroke-width: 1.5; }

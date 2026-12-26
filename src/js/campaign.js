@@ -665,14 +665,15 @@ const Taming = (() => {
     st = { k, t: 0, need, level: opts.level != null ? opts.level : (hard ? 0.7 : LEVEL[rar]), ramp: opts.ramp || (opts.endless ? 0.03 : 0.04), endless: !!opts.endless,
       b: 0, vb: 0, dir: Math.random() < 0.5 ? -1 : 1, mag: 0.35, pushT: 0.9, kickT: 0, spin: 0, ph: Math.random() * 6, hop: 0, said: -1,
       onDone: opts.onDone, onFall: opts.onFall, label: opts.label, drive: opts.drive, noHurt: !!opts.noHurt, ent: opts.ent || null, leap: opts.leap || 1,
+      steady: !!opts.steady, ext: 0, hintGo: opts.hintGo || null, /* v358 the race yard: steady = the animal is running a course, so it does not spin or rear on the spot (its legs are its own gait); ext = a push on the needle from outside (a bend throws you outward), set every tick by drive */
       was: { mount: p.mount, mode: p.mountMode, frozen: p.frozen } };
     if (st.ent) { st.ent.ridden = true; p.x = st.ent.x; p.z = st.ent.z; if (Number.isFinite(st.ent.y)) p.y = st.ent.y + 0.02; p.vx = p.vy = p.vz = 0; }
     p.mount = k; p.mountMode = opts.mode || G.rideMode(k) || 'land'; p.frozen = true; // you are on its back from the first moment: the ride is the taming
-    if (!el) build(); el.classList.remove('hidden'); el.classList.toggle('endless', st.endless);
+    if (!el) build(); el.classList.remove('hidden'); el.classList.toggle('endless', st.endless); el.classList.toggle('race', !!opts.steady);
     /* a count in before it starts, on the ring and for your first rides anywhere: she stands still, the needle follows your thumb so you can feel
        which way it goes, then 3, 2, 1, go, and she starts gently (Alexander, 29 Nov 2026: it went from a message straight to full speed, and it was not clear it was the stick, not tilting the phone) */
     const learn = !!opts.countdown || ((G.stats && G.stats.tames) || 0) < 2; if (G.stats && !opts.countdown) G.stats.tames = (G.stats.tames || 0) + 1; /* the ring always counts in, so its rides do not use up your first two wild ones */ st.learn = learn; st.cd = learn ? 3.6 : 0;
-    hint.textContent = learn ? (Controls.isTouch ? 'Use the joystick, not the phone. When the needle swings one way, push the stick the other way to bring it back to the middle. Try it now.' : 'Use A and D. When the needle swings one way, press the other key to bring it back to the middle. Try it now.') : (Controls.isTouch ? 'Lean against it with the left stick' : 'Lean against it: A and D');
+    hint.textContent = learn ? (Controls.isTouch ? 'Use the joystick, not the phone. When the needle swings one way, push the stick the other way to bring it back to the middle. Try it now.' : 'Use A and D. When the needle swings one way, press the other key to bring it back to the middle. Try it now.') : (Controls.isTouch ? 'Lean against it with the left stick' : 'Lean against it: A and D'); if (opts.hint) hint.textContent = opts.hint;
     draw(); UI.sfx('alert');
     if (!opts.quiet) UI.toast(KIN.name(k) + ' bucks! Keep the needle in the middle: push the stick against the side it goes to.');
   }
@@ -690,19 +691,20 @@ const Taming = (() => {
     if (st.cd > 0) { const c0 = st.cd, step = (c) => c > 2.6 ? 3 : c > 1.6 ? 2 : c > 0.6 ? 1 : 0; st.cd -= dt; if (step(st.cd) !== step(c0)) UI.sfx(step(st.cd) ? 'click' : 'alert');
       const u0 = U.clamp((Controls.input && Controls.input.mx) || 0, -1, 1); st.b += (u0 * 0.45 - st.b) * Math.min(1, dt * 6); st.vb = 0; st.I = st.level; // practice: the needle goes the way you push
       if (st.drive) st.drive(st, dt, p);
-      if (st.cd <= 0) { st.cd = 0; st.b = 0; st.vb = 0; st.pushT = 1.4; hint.textContent = Controls.isTouch ? 'Push the stick against the way the needle goes' : 'A and D against the way the needle goes'; }
+      if (st.cd <= 0) { st.cd = 0; st.b = 0; st.vb = 0; st.pushT = 1.4; hint.textContent = st.hintGo || (Controls.isTouch ? 'Push the stick against the way the needle goes' : 'A and D against the way the needle goes'); }
       draw(); return; }
     st.t += dt; const I = st.level + st.t * st.ramp; st.I = I; const ease = st.learn ? 0.3 + 0.7 * Math.min(1, st.t / 7) : 1; // a learner's ride starts gently and builds over seven seconds
     // the animal throws its weight one way for a moment, then another: more often than not the way you are already slipping
     st.pushT -= dt;
     if (st.pushT <= 0) {
       const away = Math.abs(st.b) > 0.12 && Math.random() < 0.55; st.dir = away ? Math.sign(st.b) : (Math.random() < 0.75 ? -st.dir : st.dir);
-      st.mag = (0.5 + Math.random() * 0.5) * (0.6 + 0.62 * I) * ease; st.pushT = (0.5 + Math.random() * 0.9) / (1 + I) / (0.55 + 0.45 * ease);
-      st.vb += st.dir * (0.25 + 0.5 * I) * Math.random() * ease; st.kickT = 1; st.hop = 0.5 + Math.random() * 0.5;
+      const gn = st.gentle || 1; /* v358: how hard it throws, set by a ride that has easier and harder stretches (a Runner at a walk throws six tenths as hard as one at a run) */
+      st.mag = (0.5 + Math.random() * 0.5) * (0.6 + 0.62 * I) * ease * gn; st.pushT = (0.5 + Math.random() * 0.9) / (1 + I) / (0.55 + 0.45 * ease);
+      st.vb += st.dir * (0.25 + 0.5 * I) * Math.random() * ease * gn; st.kickT = 1; st.hop = 0.5 + Math.random() * 0.5;
       if ((st.kicks = (st.kicks || 0) + 1) % 2 === 0) UI.sfx('mine'); try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* no buzz here */ }
     }
     const u = U.clamp((Controls.input && Controls.input.mx) || 0, -1, 1); st.u = u;
-    const auth = 1.0 + 0.3 * I; const vT = st.dir * st.mag + u * auth; // what you can put against it grows too, but slower than it does
+    const auth = 1.0 + 0.3 * I; const vT = st.dir * st.mag + u * auth + (st.ext || 0); // what you can put against it grows too, but slower than it does (ext: v358, a bend's throw)
     st.vb += (vT - st.vb) * Math.min(1, dt * 7); st.b += st.vb * dt;
     st.kickT = Math.max(0, st.kickT - dt * 3); st.ph += dt * (7 + 5 * Math.min(2.5, I)); st.spin += st.dir * dt * (0.9 + 0.8 * Math.min(2.5, I));
     if (st.drive) st.drive(st, dt, p);
@@ -733,14 +735,14 @@ const Taming = (() => {
     if (!st || !mt) return;
     const I = Math.min(2.5, st.I || 0), wet = G.player.mountMode === 'water', air = G.player.mountMode === 'air';
     const hopH = (wet ? 0.12 * st.leap : air ? 0.3 : 0.34) * (0.6 + 0.4 * I) * (0.35 + 0.65 * st.hop); // in the ring the seahorse comes right out of the water
-    const dy = Math.abs(Math.sin(st.ph * 0.5)) * hopH + st.kickT * 0.12;
-    const pitch = Math.sin(st.ph * 0.5 + 0.9) * (wet ? 0.16 : 0.24) * (0.7 + 0.3 * I) - st.kickT * 0.16; // negative lifts the front: it rears at every throw
+    const dy = st.steady ? (st.jumpY || 0) + st.kickT * 0.07 : Math.abs(Math.sin(st.ph * 0.5)) * hopH + st.kickT * 0.12; /* steady: it is running, and what lifts it is a jump (jumpY, set by drive) */
+    const pitch = st.steady ? -(st.jumpP || 0) - st.kickT * 0.05 : Math.sin(st.ph * 0.5 + 0.9) * (wet ? 0.16 : 0.24) * (0.7 + 0.3 * I) - st.kickT * 0.16; // negative lifts the front: it rears at every throw
     const lean = st.b * (wet ? 0.5 : 0.36) + Math.sin(st.ph * 0.37) * 0.05; // toward the side of the screen the needle has gone to, whichever way the animal has spun
-    const dyaw = st.spin + Math.sin(st.ph * 0.23) * 0.3;
+    const dyaw = st.steady ? Math.sin(st.ph * 0.23) * 0.05 : st.spin + Math.sin(st.ph * 0.23) * 0.3;
     const f = U.forwardVec(camYaw == null ? G.player.yaw : camYaw, 0);
     const K = (extra, lift) => U.m4mul(TR(mt.x, mt.y + dy + lift, mt.z), U.m4mul(RA(f[0], 0, f[2], lean + extra), U.m4mul(RY(mt.yaw + dyaw), U.m4mul(RX(pitch), U.m4mul(RY(-mt.yaw), TR(-mt.x, -mt.y, -mt.z))))));
     const base = (e) => U.m4model(e.x, e.y + (e.hover || 0), e.z, e.yaw, e.scale || 1);
-    mt.M = U.m4mul(K(0, 0), base(mt)); mt.anim = Object.assign({}, mt._an || {}, { ph: st.ph, mv: wet ? 0.6 : 0.95, lt: performance.now() });
+    mt.M = U.m4mul(K(0, 0), base(mt)); if (!st.steady) mt.anim = Object.assign({}, mt._an || {}, { ph: st.ph, mv: wet ? 0.6 : 0.95, lt: performance.now() }); else if (st.gait) mt.anim = Object.assign({}, mt._an || {}, st.gait, { lt: performance.now() }); /* steady: its legs go by how far it has run (gait, set by drive), not by the bucking */
     if (me) { // you stay sat where you were sat: from the seat up you lean further than the animal does, and slide a little toward the side you are losing
       const sx = me.x, sy = me.y + (me.seatY || 0.5), sz = me.z, rx = -f[2], rz = f[0], sl = st.b * 0.14;
       const L = U.m4mul(TR(sx + rx * sl, sy, sz + rz * sl), U.m4mul(RA(f[0], 0, f[2], st.b * 0.5), TR(-sx, -sy, -sz)));

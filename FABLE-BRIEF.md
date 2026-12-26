@@ -457,11 +457,18 @@ Rules that came out of building it, to keep:
 - It is warm round the Skyroot. The cold is for mountains.
 - Not done yet, worth doing: sound for the movers (a creak for a swing bridge, a rope sound for a lift); a Kin that can ride with him.
 
-## Agreed 25 Dec, not built yet: the race yard on Halo
+## The Run: Halo's race yard (Dude, 25 Dec 2026, v358, built)
 
 His words (19:50): "I'm looking at the bird, that you put there. It looks awesome. It reminds me a bit of ostrich races. Wouldn't it be cool if there was a place where there's like an ostrich race? ... it's like always kind of a bit hard to stay on. Then you got to turn with it and everything. It's like for the entire duration that you do the actual race, like you still got to kind of fight to keep it, to stay on it. And to turn it as well around the corners ... And then you've got like the jump button and the like run button as well. And you've got like another 10 others that set on like ones like yours as well. And you gotta race them. And that could be something that you pay to participate ... you need to be able to win something cool as well ... something that you don't need to finish the game, or do the game, but it makes it cooler ... But now let's say you bet a kin every time. You gotta bet a kin, that's even better. Even the first one, you bet a kin to play."
 
-Shape told to him: the racers are a smaller strain bred from the Duneshrike, with saddles and number cloths. You and ten others. You fight to stay on for the whole race: it leans, the corners throw you, there is a jump button and a run button, and if you come off you are out. You stake a Kin to enter, every time, the first time too. A lost stake goes to the yard's pens and is won back by placing in a later race, or bought out. (Asked him whether he would rather a lost bet is simply lost: no answer yet.) The prizes are things to have, not things you need.
+Built: a yard outside Halo's nearest city with an oval of salt crust, eleven Runners (the Duneshrike bred small, numbered and in colours), Yardmistress Ketta, a stand, three pens. You stake a Kin every time and ride number eleven for three laps against ten riders. The ride is the breaking-in needle on a bird running a course: one stick is your weight (lean against the needle, and she drifts the way you lean), every bend throws you outward, the upper button jumps the bars and the lower one runs. First three home take their Kin back with a purse; otherwise it goes in the pens until you place again or buy it out. `src/js/races.js`; PROGRESS v358 has the numbers.
+
+To keep:
+- A Kin put on the rail is never lost for good, and never a bonded Kin, the first Kin or the last one standing.
+- The stick does both jobs (staying on, and where she goes). That is what makes it "fight to stay on it the entire duration" with one thumb.
+- Winning needs RUN held through part of a bend; placing needs it on the straights; never pressing it finishes in the back half. Any retuning is run through t-run1 with all four kinds of rider before he gets it.
+- Asked him and not answered: whether a lost stake should simply be lost. It is not.
+- Not built: the prize that is a thing (the race armour at five wins is the first of the rare pieces, below); a board of the yard's winners; any sound of its own.
 
 ## Agreed 25 Dec, not built yet: rare pieces you can only win once
 
