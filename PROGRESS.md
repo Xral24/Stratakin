@@ -2505,3 +2505,26 @@ Noticed and left: a cave can run under the trunk. The drawn buttress roots can s
 Still to do from his messages of 15:21 and 15:35: the rare pieces handed over by a person with something new to say (task 46); the top of the Tangle showing where the Stormspire is (task 44).
 
 Tests: t-ladderfoot.js (SEEDS, SHOT), t-ladderscan.js, t-ladderup.js, t-download.js (SHOTS), t-folk.js.
+
+## v363 (26 Dec 2026): rare pieces are handed over by a person
+
+His message of 15:35: "who gives them to you? ... once you've done 40 trees, it's not just a pop-up that appears ... you go into a village, into one of the shops ... and it's like, oh, were you the one who did the 40 trees? ... a new speech thing, but again, you just gotta find this random guy. You don't know about it ... Same for the bow ... find the similar kind of ways ... the heart running gold ... same kind of thing." (task 46)
+
+- rare.js: doing the thing earns the piece and nothing else happens (`stats.rare.ready`, kept once set). `GIVER` says who hands each one over and what they say; `Rare.handOver(n, town)` is asked by `Village.talk` before anybody says their usual piece; `Rare.words(key)` / `Rare.hand(key)` are for the three won at somebody's own table. The card's line for each piece now says where it came from. The ten, their givers and their opening lines are in FABLE-BRIEF ("Who hands it over").
+  - Earth: the axe from any trader, the Gong from any armoury or armourer, the bow from any alchemist; land towns only, not to a mask, not while the town is refusing him.
+  - Moon: Dock Glass from a Dockmind, Crag Sheet from a child, the boots from Wellhand Teth.
+  - Halo: the Shrike Helm from a Rigmaster.
+  - At their own tables: Ketta after the fifth win (races.js; no menu after it, the card has the screen), Vesh after the third win running (scrap.js), Oren at the end of his fifth duel (challenge.js).
+  - Owed and never handed over (the game shut on the last words): Ketta when next spoken to; Vesh's gang rings him for that and takes nothing; Oren comes back down the road (six challengers in ten until he has) and does not fight.
+- ui.js / rare.js: a second button, "Rare pieces: all ten earned, go and be handed them" (earned, none in the bag, the toast says who has them, and Oren is put on the road if he is on Earth with room).
+
+Checked on the built file:
+- t-rarehand (one game, all three worlds, real towns and real keepers on Earth, people of the right shape on the Moon and Halo): one short of each count nothing is earned; at the count three are earned, none is in the bag, no card, no toast, nobody speaks. A baker opens her shop and hands over nothing. The trader says nothing of it to a mask. Then: the trader, five lines beginning "Hold on. Are you the one who has been dropping trees?", the card, the axe in the bag, nothing owed; spoken to again he says his usual piece and there is still one axe. The armoury the same with the Gong, the alchemist with the bow. Oren: after the fourth duel nothing; after the fifth his three lines and the sword. With the sword owed and not given, 22 of 40 challengers on the road were Oren, he did not fight, and handed it over. Moon: a grown-up and a trader hand over nothing; a child the sheet, a Dockmind the glass, Teth the boots and then her own talk. Halo: a child nothing; a Rigmaster the helm; Vesh win, win, lose, win, win, win: on the third running he takes it off, shade and card; owed and not given, the next ring hands it over with no Kin and no Shards taken; Ketta, if missed, hands the silks over before anything goes on the rail. All ten in the bag at the end and nothing owed. The second button: ten earned, none in the bag.
+- t-raresilks2, the Run ridden for real: five races, five wins; nothing before the fifth; on the fifth Ketta is talking, says "Five. I keep the count in chalk...", the silks are not in the bag while she talks and are when she stops, her menu does not come up, one card; next time she opens her menu as usual.
+- t-rare and t-rare2 (what the ten do, worn and away from home, sold once, kept over a reload), run with whatever is earned handed over at once: unchanged from v360.
+- t-rarehandlook: the trader on a 412x860 screen: his name over the box, 1/5 to 5/5, then UNLOCKED, Heartwood Axe, "Down off the pegs behind a trader's counter, where his father left it. There is one of these."
+
+Not checked: the real Teth, a real Dockmind, Rigmaster and Moon child in their own places (the test spoke to people made with the same names and shops through the same `Village.talk`; the three on Earth, Ketta, Vesh and Oren were the real ones). A real phone.
+Left as it was: t-rarerun, t-rarehang and t-rareshot (the feats themselves, by real play) were not run again; nothing in how a feat is counted has changed.
+
+Tests: t-rarehand.js, t-rarehandlook.js (WHO), t-raresilks2.js. The older rare tests carry a shim that hands over whatever is earned, since they are about what the pieces do.

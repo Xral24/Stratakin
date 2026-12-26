@@ -179,6 +179,7 @@ const Races = (() => {
       if (typeof G.addTrainerXp === 'function') try { G.addTrainerXp(place === 1 ? 500 : 220); } catch (e) {} }
     else { let nm = r.stake ? r.stake.name : 'Your Kin'; if (st.stake) { st.pen.push({ data: st.stake, name: nm, price: r.stake ? r.stake.price : 150, day: G.dayCount || 0 }); st.stake = null; penKey = ''; }
       lines.push(m.fell ? 'Off. You are out, and that is the rule for everybody.' : `${ORD(place)} of eleven. The first three take theirs home.`, `${nm} goes in the pens. Place in a later race and it walks out for nothing, or buy it out for ${r.stake ? r.stake.price : 150} Shards. It will be fed either way.`); UI.sfx('down'); }
+    { const rw = placed && place === 1 && typeof Rare !== 'undefined' && Rare.words ? Rare.words('silks') : null; if (rw) { say(lines.concat(rw), () => { try { Rare.hand('silks'); } catch (e) {} }); return; } } /* v363: the fifth win. She says so herself and the silks come off the rail; no menu after it, the card has the screen */
     checkHidden(st); say(lines, menu); }
   /* what five wins give is never told, here or anywhere (rare.js) */
   function checkHidden(st) { /* rare.js watches the count itself; this only makes it look now and not a second and a half from now. It will not hand anything over while Ketta is talking */ }

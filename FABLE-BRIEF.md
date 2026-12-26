@@ -490,14 +490,14 @@ To keep:
 - Asked him and not answered: whether a lost stake should simply be lost. It is not.
 - Not built: the prize that is a thing (the race armour at five wins is the first of the rare pieces, below); a board of the yard's winners; any sound of its own.
 
-## Rare pieces you can only win once (Dude, 25 Dec 2026; v359 the first five, v360 five more: ten built)
+## Rare pieces you can only win once (Dude, 25 Dec 2026; v359 the first five, v360 five more: ten built; v363 handed over by a person)
 
 His words (19:52): "a bit like RuneScape ... cool weapons or armor ... just super rare, like you can only get them once by doing these things. You can't buy them ... you can sell them, but you can't buy them back or anything ... if you win 5 of these races, you know, without anybody saying that to you, like if you win 5, then you get this cool ostrich armor ... And it's just like a normal one, it just looks cool. I think we need a lot more of these types of things in the game ... Across the moon, Halo, and Earth." (20:02): "feel free to use Higgsfield to generate images for the cool things ... like if it's a sword or armor or whatever, then once they're done, you'd put them into code, just like we've done." (22:04): "you got to win 5 times, not in a row, but just 5 times ... they should each have like a unique feature when they're on a different planet. So as an example, if you win one on Earth, then some could have some cool effects on Halo and some on the moon ... the ones that you win on the moon, they do something maybe cool on Halo and Earth, and vice versa. I'm not necessarily saying all of them ... you discover it without noticing ... it could be for if you hit a kin with it or whatever, as well."
 
 The rules, as understood:
 - One of each in a game. No shop ever stocks one. It can be sold, and then it is gone for good.
 - Its numbers are those of the ordinary piece of its kind. What is different is how it looks.
-- Nothing says how to get one: no quest, no hint in the log. You do the thing (five race wins, not in a row) and it is given.
+- Nothing says how to get one: no quest, no hint in the log. You do the thing (five race wins, not in a row) and, since v363, NOTHING HAPPENS: it is earned. Somebody hands it over (next section).
 - Most of them (not all) do something of their own on a world other than the one they were won on. Never announced: he finds it by carrying or using the piece there. It may be something that happens when he hits a Kin with it.
 - Spread over Earth, the Moon and Halo.
 - The look may be drawn on Higgsfield first (credits never over 3,000, nothing that costs money) and is then built in code.
@@ -518,8 +518,32 @@ Built (v359, `src/js/rare.js`): the rules above, and the first five. SECRET FROM
 | Wellhand's Boots (v360) | Moon | the Heart Run in gold | iron boots | Earth, Halo: a fall has to be seven blocks longer before it hurts |
 | Crag Sheet (v360) | Moon | forty seconds under the wing in one fall | a cape | Earth, Halo: the glider sinks a good quarter slower |
 
+### Who hands it over (Dude, 26 Dec 2026, v363, built)
+"Who gives them to you? ... once you've done 40 trees, it's not just a pop-up that appears, oh, here you got this. Maybe you go into a village, into one of the shops ... and it's like, oh, were you the one who did the 40 trees? ... it's a new speech thing, but again, you just gotta find this random guy. You don't know about it ... it's just if you speak to him ... Same for the bow ... find the similar kind of ways that you actually get them once it's done ... the heart running gold ... same kind of thing."
+- The deed earns the piece in silence (`stats.rare.ready`, which stays set: Vesh's three running would be lost with the next hand otherwise). No card, no toast, no marker on anybody, nobody who sends him anywhere.
+- A person who would know about it hands it over the first time they are spoken to, before their usual piece, in four or five lines of their own that say what he did. The unlock card comes as they stop. The next time they say what they always said.
+- Where the deed is done at somebody's own table, that person says it there and then, on the heels of what they say anyway: they are already talking to him. Everything else has to be come across.
+
+| Piece | Handed over by | How it is met |
+|---|---|---|
+| Heartwood Axe | any trader in a town on Earth (in every town) | "Are you the one who has been dropping trees? Forty of them, the carters say." His father's, off the pegs behind the counter |
+| The Gong | any armoury or armourer on Earth | "Is it you the raiders are complaining about?" A gong before it was a shield |
+| Hartshorn Bow | any alchemist on Earth (they sell the arrows) | "I sell arrows to every hunter on this road, and lately all they do in here is talk about yours." Her mother's |
+| The Notched Blade | Oren, at the end of the fifth duel | his father's sword, which he carried up to give back and which the Rimeguard would not take |
+| Dock Glass | the Dockmind of any dock on the Moon | the length left over when a beam is recut |
+| Crag Sheet | any child on the Moon | "You are the one who hung for forty! We counted." Hers; the record was fifteen and it was hers too |
+| Wellhand's Boots | Wellhand Teth at the Starwell | she takes them off |
+| Shrike Helm | the Rigmaster of any yard on Halo | a driver made it the winter the shrike first took the road |
+| Runner's Silks | Ketta, after the fifth win | number eleven's own, off the rail. Her menu does not come up over the card |
+| Dealer's Eyeshade | Vesh, after the third win running | he takes it off and puts it on the table |
+
+- If the game is shut on the last words of one of the three table ones, it is still owed: Ketta gives it when next spoken to, Vesh's gang rings him for that alone (no Kin off the belt, no toll), and Oren comes back down the road and does not fight.
+- Not to a face in a mask, and not while a town is refusing to serve him. Not on the wrong world: a trader on the Moon knows nothing about trees.
+- Menu, Designer shortcuts: "Rare pieces: all ten earned, go and be handed them" sets all ten earned with none in the bag and says who has them, which the game itself never does. "Hand me the ten there are" still puts them straight in the bag.
+- A NEW PIECE NEEDS ITS GIVER WRITTEN WITH IT (`GIVER` in rare.js, or `TABLE` if it is won at somebody's table): who would have heard, what they would say, where the thing has been kept. A piece with nobody to hand it over is not finished.
+
 To keep when adding more:
-- Never a quest, a hint, a description or a toast that says beforehand how one is won, and never anything at all that says what it does elsewhere. The card gives its name and one line about how it came to him, after the fact.
+- Never a quest, a hint, a description or a toast that says beforehand how one is won, and never anything at all that says what it does elsewhere. The card gives its name and one line about where it came from, after the fact; the person handing it over is the one who says what he did.
 - The effect is small, visible when it happens, and belongs to the piece (the helm cows, the blade is bowed to, the glass lights).
 - The worn ones show on him. Ordinary armour does not.
 - v360 did what was wanted next: more on Earth and the Moon; a bow, an axe, a shield; the looks drawn on Higgsfield first (five pictures, 3.75 credits) and then built by hand. The pictures can be looked at from the work session through the Higgsfield sandbox (`sandbox_exec` with `image_paths`), which is what makes drawing there first worth doing.
