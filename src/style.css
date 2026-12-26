@@ -820,3 +820,6 @@ body.scoped #drawgauge { top: calc(50% + 26vmin) !important; } /* below the scop
 #warp::before, #warp::after { content: ''; position: absolute; left: 50%; top: 46%; width: 60vmin; height: 60vmin; margin: -30vmin 0 0 -30vmin; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0) 50%, rgba(255,255,255,.95) 61%, rgba(255,255,255,0) 72%); will-change: transform, opacity; animation: warpring 1.7s linear infinite; }
 #warp::after { animation-delay: -.85s; }
 @keyframes warpring { from { transform: scale(.15); opacity: 1; } to { transform: scale(4.4); opacity: 0; } }
+/* v366 the Ringfall: how many hoops so far in this fall, while he is falling */
+#ringcount { position: fixed; top: 17%; left: 50%; transform: translateX(-50%); z-index: 30; pointer-events: none; padding: 5px 16px 6px; border-radius: 16px; background: rgba(18, 22, 38, .46); color: #fff; font-family: var(--font); font-weight: 800; font-size: 22px; letter-spacing: .6px; text-shadow: 0 2px 6px rgba(0, 0, 0, .55); opacity: 0; transition: opacity .25s; }
+#ringcount.on { opacity: 1; }

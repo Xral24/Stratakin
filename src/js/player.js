@@ -376,7 +376,7 @@ class Player {
       this.gliding = true; this.fallStart = null;
       const gm = mountShape === 'air' ? 1 : this.gearMul('glider');
       if (!wasGliding) { const w0 = typeof G !== 'undefined' && G.worldId; this.glideS = w0 === 'moon' && mountShape !== 'air' && !((G.stats || {}).wingKit || {}).moon ? Math.min(3, Math.hypot(this.vx, this.vz)) : Math.max(5.5, Math.min(9, Math.hypot(this.vx, this.vz))); this.vy = Math.max(this.vy, -3); }
-      this.yaw -= input.mx * 1.3 * dt;
+      this.yaw -= input.mx * 1.3 * (mountShape !== 'air' && typeof G !== 'undefined' && G.stats && G.stats.sky && G.stats.sky.tail ? 1.33 : 1) * dt; /* v366: with Hester Withy's Kite Tail on the wing she comes round a third quicker (ringfall.js) */
       const fy = Math.sin(this.yaw), fc = Math.cos(this.yaw);
       const dive = Math.max(0, input.mz), brake = Math.max(0, -input.mz);
       /* the same wing flies three ways. Earth is the one it was cut for. The Moon has no air for it to bite: it will not carry you anywhere, it only lets you down slowly, nearly on the spot.
@@ -393,7 +393,7 @@ class Player {
       if (halo) { const up = Player.thermal(this.x, this.z); this.inThermal = up > 0.05; if (up > 0) sink -= up * (5.2 - dive * 2); } else this.inThermal = false;
       this.vy += (-sink - this.vy) * Math.min(1, 4 * dt);
       const wd = typeof Weather !== 'undefined' && Weather.wind ? Weather.wind(this.x, this.y, this.z) : { x: 0, z: 0 };
-      this.vx = -fy * sp + wd.x; this.vz = -fc * sp + wd.z;
+      const lee = typeof Ringfall !== 'undefined' && Ringfall.lee && mountShape !== 'air' ? Ringfall.lee(this) : 1; /* v366: the hoops of the Ringfall hang in still air */ this.vx = -fy * sp + wd.x * lee; this.vz = -fc * sp + wd.z * lee;
       this.glideImpact = { s: sp, vy: this.vy };
     } else {
       const accel = this.onGround || inFluid ? 14 : 5;

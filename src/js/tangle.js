@@ -18,7 +18,15 @@
    any height. Each mover's place is a function of one clock (clock, in seconds, which only runs while you are near and not in a fight), so the whole thing is the same every time and a test can ask where a bridge will
    be. Whoever stands on a mover is carried with it (update -> carry): turned with a swinging bridge, lifted with a lift. A still landing wins over a mover that overlaps it. Movers dock flush: their tops meet a
    landing's top exactly, and anything that changes height does it clear of the landings and slides in level, so nobody is ever lifted into the underside of the thing he is going to.
-   The plan is the same course in every world, turned to face away from where the game began (as the old Tangle's first scrap was), and it is laid out by rule (plan): every leg's length is what its mover needs. */
+   The plan is the same course in every world, turned to face away from where the game began (as the old Tangle's first scrap was), and it is laid out by rule (plan): every leg's length is what its mover needs.
+
+   THE RINGFALL (v366), what is to the LEFT of the highest landing. Dude, 26 Dec 2026: "the cloud on the right, it's got that very cool kin ... But then the cloud on the left, there's like nothing to do ...
+   it seems an awful lot just to get to that one place ... on the left there should be something else ... a little quest or something to do ... the cloud on the right is fantastic, don't change it."
+   What he had found on the left was wild cloud and whoever happened to be on it. Now there is a place there that belongs to the Tangle: from the highest landing, out to the left (away from the trunk; Cloud
+   Island is on the right), seven hoops hang in the air in a line that jinks and then sweeps round and down to a cloud eighteen blocks lower, where Hester Withy, who weaves them, keeps count. The plan holds
+   where they are (ring: hoops, the cloud, its lip, the pad a raft leaves from); ringfall.js holds the game of it. A raft under a balloon goes from her cloud back up to the highest landing, so a second try
+   is a quarter of a minute away and not the whole climb. Everything is laid out from the launch (out, and on round the way the course runs), so it is the same in every world and clear of Cloud Island
+   and of the top, which are both on the other hand. */
 const Tangle = (() => {
   let G = null, clock = 0; const PLANS = new Map(), TAU = Math.PI * 2;
   /* v361. Dude, 26 Dec 2026, from the top of it: "make everything 2 times faster ... it's kind of easy. Just make sure that the movement of everything is 2 times faster. That's going to make it quite hard." The whole machine runs on one clock, so the
@@ -28,6 +36,8 @@ const Tangle = (() => {
   function init(g) { G = g; clock = 0; PLANS.clear(); }
   const R_RAFT = 1.5, R_LIFT = 1.4, R_BOB = 1.15, GAP = 1.1 /* between bobbing rafts: a jump */, SLIDE = 0.85 /* how far a raft slides level out of and into a dock */, LAP = 0.15 /* how far a docked raft's rim overlaps a landing's */;
   /* the legs after the first landing: how you get to the next one, how far it is (centre to centre; null = worked out from what the mover needs), how far out from the trunk, how much it climbs, how big it is */
+  /* the Ringfall, in blocks from the middle of the highest landing: [out from the trunk, on round the way the course runs]. A jink to the right and back, then one long sweep to the left and down */
+  const RING = [[11, 0], [20, -4], [29, -1], [37.5, 4.5], [43, 13.5], [43, 24], [37, 32.5]], RLAND = [22, 30] /* the middle of her cloud */, RDROP = 18 /* how far below the landing its top is */, RHOOP = 2.4 /* a hoop, across the half of it */, GLIDE = 7.5 / 1.55 /* blocks forward for one down, on Earth, hands off (player.js) */;
   const LEGS = [
     { kind: 'swing', len: 12.2, rho: 21.5, rise: 0, r: 2.4, spur: -75, dwell: 6, sweep: 4 },
     { kind: 'ferry', len: 13, rho: 26, rise: 3, r: 2.4 },
@@ -60,7 +70,27 @@ const Tangle = (() => {
     const summit = { x: cx + Math.cos(fs) * (rho0 + 2 * RISE + 5), z: cz + Math.sin(fs) * (rho0 + 2 * RISE + 5), top: isle.top + RISE, R: 6 }, ramp = { fx: Math.cos(fs), fz: Math.sin(fs), rho0, rho1: rho0 + 2 * RISE, rise: RISE };
     legs.push({ kind: 'glide', from: launch.i, to: 'isle', last: true }); legs.push({ kind: 'ramp', from: 'isle', to: 'summit' });
     const pc = (s) => ({ x: Math.floor(s.x), y: s.top - 1, z: Math.floor(s.z), r: s.r || s.R, spur: !!s.spur }), pieces = st.map(pc).concat([pc(isle), pc(summit)]);
-    const P = { key, a0, cx, cz, Y0, st, movers, legs, isle, summit, ramp, launch: launch.i, pieces, end: pieces.length - 1, links: [] }; PLANS.set(key, P); return P; }
+    const P = { key, a0, cx, cz, Y0, st, movers, legs, isle, summit, ramp, launch: launch.i, pieces, end: pieces.length - 1, links: [] };
+    /* the Ringfall. Its pad and its raft go on the END of the lists, so every landing and mover that was there keeps its number (a cache taken on a dead end is remembered by its landing's number) */
+    { const rl = Math.hypot(launch.x - cx, launch.z - cz) || 1, ou = [(launch.x - cx) / rl, (launch.z - cz) / rl], ot = [-ou[1], ou[0]], at = (a, b) => [launch.x + ou[0] * a + ot[0] * b, launch.z + ou[1] * a + ot[1] * b];
+      const line = [[launch.r + 0.2, 0]].concat(RING), hoops = []; let s = 0;
+      for (let i = 1; i < line.length; i++) { s += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]); const nxt = i + 1 < line.length ? line[i + 1] : RLAND, da = nxt[0] - line[i - 1][0], db = nxt[1] - line[i - 1][1], dl = Math.hypot(da, db) || 1, w = at(line[i][0], line[i][1]);
+        hoops.push({ i: i - 1, x: w[0], z: w[1], y: launch.top + 0.4 - s / GLIDE /* where the middle of him is if he has let her fly herself from the edge */, nx: (ou[0] * da + ot[0] * db) / dl, nz: (ou[1] * da + ot[1] * db) / dl /* it faces along the line from the hoop before it to the one after */, s }); }
+      const lc = at(RLAND[0], RLAND[1]), left = { x: lc[0], z: lc[1], top: launch.top - RDROP, R: 9 }, h7 = hoops[hoops.length - 1], al = Math.hypot(h7.x - left.x, h7.z - left.z) || 1;
+      const lip = { x: left.x + (h7.x - left.x) / al * (left.R + 2), z: left.z + (h7.z - left.z) / al * (left.R + 2), top: left.top - 2, R: 6 }; /* a lower shelf on the side he comes in from: whoever arrives a little short still arrives */
+      const dl2 = Math.hypot(launch.x - left.x, launch.z - left.z) || 1, vx = (launch.x - left.x) / dl2, vz = (launch.z - left.z) / dl2, dk = add(left.x + vx * (left.R - 1.2), left.z + vz * (left.R - 1.2), left.top, 2.4, { dock: true, name: 'the raft back up' });
+      const D = Math.hypot(launch.x - dk.x, launch.z - dk.z), r = R_RAFT, a = dk.r + r - LAP, b = D - (launch.r + r - LAP), Pq = (t, y) => [dk.x + vx * t, y, dk.z + vz * t];
+      const m = { id: movers.length, kind: 'raft', lift: true, r, th: 0.3, pts: [Pq(a, dk.top), Pq(a + SLIDE, dk.top), Pq(b - SLIDE, launch.top), Pq(b, launch.top)], dwell: 4, speed: 4.2, from: dk.i, to: [launch.i], back: true }; movers.push(m);
+      legs.push({ kind: 'ferry', from: dk.i, to: launch.i, movers: [m.id], back: true });
+      /* where her things stand on the cloud: e1 is toward the lip (the way flyers come in), e2 is across it, on the side away from the raft. The landing line down the middle is kept clear */
+      const e1 = [(lip.x - left.x) / (left.R + 2), (lip.z - left.z) / (left.R + 2)], sg = (-e1[1] * vx + e1[0] * vz) < 0 ? 1 : -1, e2 = [-e1[1] * sg, e1[0] * sg], spot = (f, c) => [left.x + e1[0] * f + e2[0] * c, left.z + e1[1] * f + e2[1] * c];
+      /* the still air: a round of sky that takes in the edge he leaves from, every hoop and her cloud. The wind is kept out of it (ringfall.js, lee), or the hoops could not hang on the line a wing flies */
+      const mpts = [[launch.x, launch.z]].concat(hoops.map(q => [q.x, q.z])).concat([[left.x, left.z]]), mid = [mpts.reduce((t, q) => t + q[0], 0) / mpts.length, mpts.reduce((t, q) => t + q[1], 0) / mpts.length], midR = Math.max(...mpts.map(q => Math.hypot(q[0] - mid[0], q[1] - mid[1]))) + 5;
+      /* the shelf: a broad low cloud under the last hoops, eight below hers, and a stair of cloud from it up to the lip. Whoever dives and comes in under the hoops, which is what a thumb does first, lands on it
+         and walks up; he is not dropped to the ground with the whole Tangle to climb again */
+      const shelf = { x: lip.x + e1[0] * 10, z: lip.z + e1[1] * 10, top: left.top - 8, R: 12 } /* it runs four blocks out beyond the foot of the stair, and in under the lip */, stair = { x: lip.x, z: lip.z, ex: e1[0], ez: e1[1], d0: lip.R, d1: lip.R + 2 * (lip.top - shelf.top), rise: lip.top - shelf.top };
+      P.ring = { hoops, left, lip, shelf, stair, dock: dk.i, raft: m.id, R: RHOOP, out: ou, on: ot, e1, e2, hester: spot(-0.5, 4.3), camp: spot(-3.6, 5.4), lamp: spot(3.2, 3.8), mid, midR, top: launch.top }; P.pieces = pieces.concat([{ x: Math.floor(left.x), y: left.top - 1, z: Math.floor(left.z), r: left.R }]); /* (a piece: somewhere a player found in mid-air as a game opens can be set down. The top stays where end says it is) */ }
+    PLANS.set(key, P); return P; }
 
   /* ---- where a mover is at time t, and what it is doing ---- */
   function poseOf(m, t) {
@@ -110,6 +140,8 @@ const Tangle = (() => {
     if (leg && leg.kind === 'rafts' && !T.b) { T.b = 1; UI.toast('Two rafts, rising and falling out of step. Jump when the next one comes level.'); }
     if (leg && leg.kind === 'glide' && !leg.last && !T.c) { T.c = 1; UI.toast(p.has('glider') ? 'No bridge from here. The big landing below is a glide away: run off the edge and hold ▲.' : 'No bridge from here: the next landing is a glide away, and you have no glider. Old Wren, under the tallest peak, has one.', p.has('glider') ? '' : 'bad'); }
     if (leg && leg.last && !T.d) { T.d = 1; UI.toast('The highest landing. Cloud Island hangs over the crown, below you: one long glide down to it, and from there a stair goes up through the cloud.', 'good'); }
+    else if (leg && leg.last && !T.r && P.ring) { T.r = 1; UI.toast('Out to your left a string of hoops falls away to a small cloud with a pennant on it. Somebody is down there.', 'good'); } /* v366: said on a later tick than the line above, so the two are not on the screen together */
+    if (still.dock && !T.k) { T.k = 1; UI.toast('This raft goes back up to the highest landing. Step on when it is in.'); }
     if (still.spur && !(T.got || (T.got = {}))[i]) { T.got[i] = 1; const first = Object.keys(T.got).length === 1; if (first) { p.add('feather', 4); UI.toast('A dead end, and somebody\'s cache on it: four Sky feathers.', 'good'); } else { p.add('snare_sky', 3); UI.toast('A dead end. Tied to the rail, three Sky Cartridges.', 'good'); } UI.sfx('caught'); } }
 
   /* ---- the blocks: Cloud Island, the stair, the top, and the cloud cut clear of everything ---- */
@@ -132,7 +164,20 @@ const Tangle = (() => {
     const seen = new Set(); for (let d = Rm.rho0; d <= Rm.rho1 + 1.01; d += 0.25) for (let o = -1.4; o <= 1.41; o += 0.35) { const x = Math.floor(I.x + Rm.fx * d - Rm.fz * o), z = Math.floor(I.z + Rm.fz * d + Rm.fx * o), key = x + ',' + z; if (seen.has(key)) continue; seen.add(key); const dc = (x + 0.5 - I.x) * Rm.fx + (z + 0.5 - I.z) * Rm.fz, L = IL + U.clamp(Math.floor((dc - Rm.rho0) / 2) + 1, 0, Rm.rise); for (let y = L - 2; y <= L; y++) put(x, y, z, B.CLOUD); for (let y = L + 1; y <= L + 5; y++) put(x, y, z, B.AIR); }
     /* what has always been at the end of the Tangle: the chest, a lamp, flowers */
     put(tx + 3, T.top, tz + 3, B.CHEST); put(tx - 3, T.top, tz - 3, B.LAMP); for (let dx = -5; dx <= 5; dx++) for (let dz = -5; dz <= 5; dz++) if (Math.hypot(dx, dz) < 5 && U.hash3(tx + dx, 410, tz + dz, 5) < 0.12 && !(dx === 3 && dz === 3) && !(dx === -3 && dz === -3)) put(tx + dx, T.top, tz + dz, B.FLOWERS);
-    put(ix + 4, I.top, iz - 4, B.LAMP); }
+    put(ix + 4, I.top, iz - 4, B.LAMP);
+    /* THE RINGFALL (v366): a clear way down the hoops through any wild cloud, and Hester Withy's cloud with its lower lip */
+    if (P.ring) { const Rg = P.ring, Lc = Rg.left, Lp = Rg.lip, La = P.st[P.launch], line = [[La.x, La.z]].concat(Rg.hoops.map(h => [h.x, h.z])).concat([[Lp.x, Lp.z], [Lc.x, Lc.z]]);
+      for (let i = 0; i + 1 < line.length; i++) { const a = line[i], b = line[i + 1], D = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; for (let t = 0; t <= D; t += 1.5) disc(a[0] + (b[0] - a[0]) * t / D, a[1] + (b[1] - a[1]) * t / D, 6.5, shaft); }
+      disc(Lc.x, Lc.z, Lc.R + 6, shaft); disc(Lp.x, Lp.z, Lp.R + 6, shaft); disc(Rg.shelf.x, Rg.shelf.z, Rg.shelf.R + 5, shaft);
+      const slab = (C, seedN, thick, head) => { const x0 = Math.floor(C.x), z0 = Math.floor(C.z), TLv = C.top - 1; const RR = Math.ceil(C.R) + 2; for (let dx = -RR; dx <= RR; dx++) for (let dz = -RR; dz <= RR; dz++) { const d = Math.hypot(dx, dz) + (U.hash3(x0 + dx, seedN, z0 + dz, 3) - 0.5) * 1.3; if (d > C.R) continue; const th = Math.max(2, Math.round((1 - d / C.R) * thick) + 1); for (let y = TLv - th + 1; y <= TLv; y++) put(x0 + dx, y, z0 + dz, B.CLOUD); for (let y = TLv + 1; y <= TLv + head; y++) put(x0 + dx, y, z0 + dz, B.AIR); } };
+      slab(Rg.shelf, 426, 2, 4); /* the shelf first, then its stair, then the lip, then the cloud: where two meet, the higher is what stands */
+      { const St = Rg.stair, SL = Rg.shelf.top - 1, seen = new Set(); for (let d = St.d0 - 0.5; d <= St.d1 + 0.01; d += 0.25) for (let o = -1.4; o <= 1.41; o += 0.35) { const x = Math.floor(St.x + St.ex * d - St.ez * o), z = Math.floor(St.z + St.ez * d + St.ex * o), key = x + ',' + z; if (seen.has(key)) continue; seen.add(key);
+          const dc = (x + 0.5 - St.x) * St.ex + (z + 0.5 - St.z) * St.ez, Lv = SL + U.clamp(Math.floor((St.d1 - dc) / 2) + 1, 0, St.rise); for (let y = Lv - 2; y <= Lv; y++) put(x, y, z, B.CLOUD); for (let y = Lv + 1; y <= Lv + 5; y++) put(x, y, z, B.AIR); } } /* three wide, a block up for every two along, as the stair to the top is */
+      slab(Lp, 424, 2, 9); slab(Lc, 423, 5, 7);
+      /* a step cut into the rim where the lip meets the cloud, three wide: lip, step, cloud, a block up each time, so nobody who lands short has to dig his way up */
+      { const ux = (Lp.x - Lc.x), uz = (Lp.z - Lc.z), ul = Math.hypot(ux, uz) || 1, seen = new Set(); for (const rr of [8.1, 8.9, 9.7, 10.4]) for (let o = -1.2; o <= 1.21; o += 0.6) { const x = Math.floor(Lc.x + ux / ul * rr - uz / ul * o), z = Math.floor(Lc.z + uz / ul * rr + ux / ul * o), key = x + ',' + z; if (seen.has(key)) continue; seen.add(key); put(x, Lc.top - 3, z, B.CLOUD); put(x, Lc.top - 2, z, B.CLOUD); for (let y = Lc.top - 1; y <= Lc.top + 6; y++) put(x, y, z, B.AIR); } }
+      const lx = Math.floor(Lc.x), lz = Math.floor(Lc.z), far = (x, z, q, r) => Math.hypot(x + 0.5 - q[0], z + 0.5 - q[1]) > r, dkS = P.st[Rg.dock]; put(Math.floor(Rg.lamp[0]), Lc.top, Math.floor(Rg.lamp[1]), B.LAMP);
+      for (let dx = -7; dx <= 7; dx++) for (let dz = -7; dz <= 7; dz++) { const x = lx + dx, z = lz + dz; if (Math.hypot(dx, dz) < 7 && U.hash3(x, 425, z, 5) < 0.08 && far(x, z, Rg.lamp, 1.2) && far(x, z, Rg.hester, 1.8) && far(x, z, Rg.camp, 2.8) && far(x, z, [dkS.x, dkS.z], 3.6) && Math.abs((x + 0.5 - Lc.x) * Rg.e2[0] + (z + 0.5 - Lc.z) * Rg.e2[1]) > 2.4 /* nothing on the line he lands along */) put(x, Lc.top, z, B.FLOWERS); } } }
 
   /* ---- drawn ---- */
   const WOOD = [0.62, 0.45, 0.25], WOOD2 = [0.5, 0.36, 0.2], DARK = [0.36, 0.26, 0.16], ROPE = [0.78, 0.68, 0.46], WHITE = [0.96, 0.97, 1.0], SHADE = [0.84, 0.88, 0.97];

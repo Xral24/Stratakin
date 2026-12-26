@@ -2592,4 +2592,38 @@ Noticed and left: down the middle of the track a clean rider who runs only the s
 
 Tests: t-rungauge.js (CONFIGS, a JSON list of riders; BRIEF), t-rungaugelook.js (MODE, SHOTS, TAG). t-raresilks2.js and t-runflow.js ride the inside line now.
 
-Still to do, from 26 Dec: something worth doing on the cloud to the left of the Tangle's highest landing (task 50).
+
+## v366 (26 Dec 2026, Fable): the Ringfall, something to do on the left of the Tangle's top
+
+Asked (26 Dec, 18:44): "the cloud on the right, it's got that very cool kin ... But then the cloud on the left, there's like nothing to do. There's like one person kind of gives me a task or whatever, and there is some kin ... it seems an awful lot just to get to that one place ... on the left there should be something else ... a little quest or something to do ... the cloud on the right is fantastic, don't change it."
+
+What the left was. t-leftsurvey on six worlds: the nearest cloud isle with a person on it is 222 to 508 blocks from the highest landing, and a glide from there reaches 24 to 77. So what he landed on was wild cloud and a passer-by, and it is different in every world. The answer is a place of the Tangle's own.
+
+What it is (new file `src/js/ringfall.js`, `const Ringfall`; the layout is `plan().ring` in `src/js/tangle.js`; state `G.stats.sky.ring` and `G.stats.sky.tail`):
+- THE HOOPS. Seven, of withy bound with red and cream rag, ribbons under each, each hung from its own puff of cloud. They start eight blocks off the highest landing's outer edge (his left as he arrives; Cloud Island is on the right), jink to the right and back, then sweep round to the left and down: 7.8 to 10.5 blocks apart, the last one 13.8 below the landing. They hang on the line the wing flies with the stick left alone forward and back, so the flying is steering.
+- HER CLOUD, eighteen below the landing and 37 from it: nine across the half, cloud blocks, a lamp, flowers, a tall pole with a kite tail flying from it, a post with spare hoops and a coil of rope. On the side he comes in from a lower lip (two down) with a step cut into the rim between them.
+- THE SHELF, eight below her cloud, under the last hoops: twelve across the half, with a stair of cloud three wide up to the lip. Whoever dives and comes in under the hoops lands on it and walks up.
+- THE RAFT, under a balloon, from a plank pad on her cloud up to the highest landing: 21 blocks across and 18 up in 5.1 s, two seconds at each end. Its pad and it are on the end of the plan's lists, so every older landing and mover keeps its number.
+- HESTER WITHY, an ordinary three-eared person in rust and gold. First words (two lines of who she is, two of what to do). After that she says his best and what the next count is worth. What a count is worth she hands over when he speaks to her: three, 150 Shards; five, 350 Shards and three Sky Cartridges; seven, the Kite Tail, with the unlock card ("The Kite Tail", kicker "The Ringfall"). Counts he passed in one go are all paid at once.
+- THE KITE TAIL: `stats.sky.tail`. Seven bows on a line behind his wing whenever it is open on Earth or Halo (each bow is where the back of the wing was a moment before), and the wing turns a third quicker (`player.js`).
+- THE RUN: begins when he crosses the plane of the first hoop in the air, ends when his feet are on anything. A hoop is taken if the middle of him crosses its plane inside it (2.4). A note up the scale for each one taken, the hoop turns gold (grey if missed) until six seconds after he lands, and a pill at the top of the screen counts ("3 of 7"). On landing he is told the count; two or more missed by going under them adds "You came in under them: take your thumb off forward and only steer." All seven plays the fanfare.
+- THE AIR IS STILL: inside the round of sky that holds the landing's edge, the hoops and her cloud the wind does not reach a glider (`Ringfall.lee`, asked by `player.js`), and it comes back over five blocks outside it. The wind at that height is 0.3 to 1.9 blocks a second on a clear day and up to 7.6 in a gale, against a wing that does 7.5.
+- SEEN FROM THE LANDING: the hoops and her pole carry `farFog`, as a mast does. A phone's haze starts at 32 blocks and the far hoops are 49 off.
+- The wild cloud is cut clear along the hoops, round her cloud, the lip and the shelf, and along the raft's road. Nothing wild comes for him during a fall or for four seconds after.
+- Told once on the highest landing: "Out to your left a string of hoops falls away to a small cloud with a pennant on it. Somebody is down there." And on her pad: "This raft goes back up to the highest landing. Step on when it is in."
+- Try-it buttons: "The Tangle: the Ringfall, from the top" (on the highest landing, facing the first hoop) and "The Tangle: Hester Withy's cloud".
+- `UI.sfx('hoop1'..'hoop7')`: one note of a scale each.
+- Seen in her still and mended: the label over any of the story's people read "tap to talk · tap". It says it once now (`main.js`).
+
+Checked on the built file:
+- t-ringfall, plan, on six worlds (look-3, dude-7, look-8, malta-1, sliema-2, alex): the same layout on all. Her cloud's edge is 38.6 from Cloud Island's and 19.1 from the top's; no other landing is within 19 of a hoop. Her cloud 149 cells of 149 cloud with three of air over; the lip and the shelf likewise (the few lip cells that are not are the step); lip to cloud and shelf to lip never more than one block up at a time. A tube 2.7 round the wing's line down all seven hoops: nothing solid in 13,000 cells. The raft's road clear. Hester stands on cloud, four blocks off the line he lands along.
+- t-ringfall, fly, on three worlds (the game's glider, stepped at 30 a second; all three the same, the air being still). Steering at the next hoop and nothing else: seven of seven, never more than 0.3 from the middle of a hoop, down on her cloud, 10.5 s from the first hoop. The same with his thumb a quarter of a second late and unsteady: seven. Stick a tenth forward all the way: six. A fifth forward: four, down on the lip, on her cloud four seconds later on foot. A third forward: two, down on the shelf, on her cloud in fifteen seconds by the stair. Never steering: two, and he flies off past everything. Full forward all the way: one, and past everything.
+- t-ringfall, talk: first words, four lines, nothing given; a best of two, told what three is worth; three, 150 Shards; five, 350 and three cartridges; seven, the card and the tail; after it, one line. Seven before he has ever spoken to her: seven lines, 500 Shards, three cartridges, the card, the tail. With the tail a second of full stick turns the wing 1.73 radians; without, 1.30.
+- t-ringfall, raft: stood on the pad, waited 5.6 s, rode 6.6 s, on it all the way, on the highest landing.
+- t-tgrun, the whole climb from the deck to the top: finished in 91 s with ten hearts, as before.
+- t-ringlook, seven stills at 412x860 in docs/trial (ringfall_*_v366.jpg): from the landing, the whole string, two of seven in the air, her cloud, Hester, the shelf and stair, the tail.
+
+Not checked: a real thumb. Every pilot here is a rule, and the one that steers and leaves forward alone takes all seven every time; a thumb on glass will not hold forward that still, which is the game of it, but how many a person takes is a guess. If all seven comes at the first go, the first thing to turn is RHOOP (the hoop's size) in tangle.js. Not seen: the hoops by night; the tail on Halo.
+Noticed and left: by the game's own camera the string curls away behind his head as he stands facing the first hoop, so he has to look left to see the rest.
+
+Tests: t-ringfall.js (SEEDS, PARTS=plan,fly,talk,raft, PILOTS), t-ringlook.js (SHOTS, TAG, HOUR), t-leftsurvey.js (SEEDS). t-tgrun.js skips the raft back up.
