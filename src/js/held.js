@@ -58,6 +58,7 @@ const Held = (() => {
     if (key.startsWith('pick')) return pick(mb, col);
     if (key === 'hatchet' || key.startsWith('axe')) return axe(mb, col);
     if (key === 'shovel') return shovel(mb, col);
+    if (typeof Rare !== 'undefined' && Rare.isRare(key) && Rare.held(mb, key)) return; /* v359 the two rare blades have shapes of their own */
     if (key.startsWith('sw_')) return sword(mb, col);
     if (key.startsWith('ax_')) return battleaxe(mb, col);
     if (key === 'sp_storm') return stormspear(mb); if (key === 'sp_trident') return trident(mb);

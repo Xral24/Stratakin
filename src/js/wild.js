@@ -539,7 +539,7 @@ const Wild = (() => {
     const st = KIN.stats(e.kin);
     if (e.speed0 == null) e.speed0 = e.speed; if (e.patrol) { e.patrol0 = e.patrol; e.patrol = null; }
     e.speed = Math.max(e.speed, (opts.rage ? 3.9 : 2.4) + st.spd / 45);
-    e.chase = { t: opts.rage ? 14 : 18, hitCd: ambush ? 1.4 : 0.8, phase: 'close', pt: 0, rage: !!opts.rage };
+    e.chase = { t: opts.rage ? 14 : 18, hitCd: ambush ? 1.4 : 0.8, phase: 'close', pt: 0, rage: !!opts.rage }; if (typeof Rare !== 'undefined' && !opts.rage) { try { Rare.onEngage(e); } catch (er) {} }
     e.alert = 1; e.hunt = 0; e.sleep = false; e.cool = 0; e.ringT = 0; e.flee = 0; e.moving = false;
     api.chaser = e;
     if (!opts.quiet) { UI.sfx('miss'); if (G.stats && !G.stats.liveTold) { G.stats.liveTold = true; G.explain('A wild Kin turns on you', 'It is a live fight now. Your lead Kin beside you takes it on with its own moves, far stronger than any blade; help with your weapon, hold your shield up to block, raise it or swing just as it lunges to parry, or run. DEPLOY picks which Kin fights, or sends one in when nobody is at your side.'); } else UI.toast(`${KIN.name(e.kin)} comes for you.`, 'bad'); }

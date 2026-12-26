@@ -180,8 +180,8 @@ const Races = (() => {
     else { let nm = r.stake ? r.stake.name : 'Your Kin'; if (st.stake) { st.pen.push({ data: st.stake, name: nm, price: r.stake ? r.stake.price : 150, day: G.dayCount || 0 }); st.stake = null; penKey = ''; }
       lines.push(m.fell ? 'Off. You are out, and that is the rule for everybody.' : `${ORD(place)} of eleven. The first three take theirs home.`, `${nm} goes in the pens. Place in a later race and it walks out for nothing, or buy it out for ${r.stake ? r.stake.price : 150} Shards. It will be fed either way.`); UI.sfx('down'); }
     checkHidden(st); say(lines, menu); }
-  /* what five wins give is never told, here or anywhere (see FABLE-BRIEF: rare pieces you can only win once). The piece itself comes with those; until it is in the game this does nothing */
-  function checkHidden(st) { if (st.wins >= 5 && !st.five) { try { if (typeof Rare !== 'undefined' && Rare.give) { if (Rare.give('runsilks')) st.five = 1; } } catch (e) {} } }
+  /* what five wins give is never told, here or anywhere (rare.js) */
+  function checkHidden(st) { /* rare.js watches the count itself; this only makes it look now and not a second and a half from now. It will not hand anything over while Ketta is talking */ }
 
   /* ---- drawn ---- */
   function penned(s) { const st = S(), key = st.pen.map(e => e.name + e.day).join('|') + '#' + (race && race.stake ? race.stake.name : ''); if (penEnts && penKey === key) return penEnts; penKey = key; penEnts = []; const Y = s.y + 1, list = []; if (race && race.stake) list.push({ sp: race.stake.sp, stage: race.stake.stage }); for (const e of st.pen) { try { const k = KIN.deserialize(e.data); list.push({ sp: k.sp, stage: k.stage }); } catch (er) {} }

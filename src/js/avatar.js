@@ -26,7 +26,7 @@ const Avatar = (() => {
   function species(s) { return { shape: 'human', feat: { crest: false, ears: false, horns: false, spikes: false, tail: false, wings: false, bigEyes: s.id === 'neon' }, colors: s.colors, size: 1, gen: 0, names: [s.name], neon: !!s.neon }; }
   // your look: hair, skin tone, height, face paint, a cape, your own outfit colours (from the barber, the mirror hall and the designer)
   /* what you look like, plus anything you're wearing on your face right now (a mask is worn, not held: see G.wearMask) */
-  const look = () => { const L = (G && G.stats && G.stats.look) || {}, w = G && G.stats && G.stats.wearing; return w ? Object.assign({}, L, { wearing: w }) : L; };
+  const look = () => { const L = (G && G.stats && G.stats.look) || {}, w = G && G.stats && G.stats.wearing; let r = ''; try { r = typeof Rare !== 'undefined' && G && G.player ? Rare.worn().join(',') : ''; } catch (e) { r = ''; } /* v359: and any of the rare pieces that are worn (rare.js) */ return w || r ? Object.assign({}, L, w ? { wearing: w } : null, r ? { rare: r } : null) : L; };
   // hair, face paint and a cape, built with the same primitives as the folk. Head centre (0, 1.58, 0), radius 0.27, crown 1.88; shoulders (±0.33, 1.2)
   const HAIR = {
     short: (H, c) => { H.blob(-0.3, 1.55, -0.31, 0.3, 1.94, 0.2, 0.9, c, { n: 4, tap: [0.98, 0.9] }); H.blob(-0.26, 1.72, 0.1, 0.26, 1.9, 0.29, 0.8, c, { n: 3 }); },
@@ -107,7 +107,8 @@ const Avatar = (() => {
     if (styled) sp.bald = true; else if (L.hairCol) sp.hair = L.hairCol;
     const m = KIN.model(sp, 2); for (const d of s.deco) KIN.decorate(m, d);
     const H = KIN.partHelpers(m); H.bone = 1;
-    if (styled) HAIR[hairK](H, L.hairCol || (hairK === 'mane' ? '#7a3626' : hairK === 'wave' ? '#6e4426' : '#3a2a1a')); if (L.horns && !capped) horns(H, L.hornCol || '#e8dcc0');
+    const helmed = !!(L.rare && L.rare.includes('ar_rare_beak')); /* under the Shrike Helm there is no hair to draw: the cap is where it was */
+    if (styled && !helmed) HAIR[hairK](H, L.hairCol || (hairK === 'mane' ? '#7a3626' : hairK === 'wave' ? '#6e4426' : '#3a2a1a')); if (L.horns && !capped && !helmed) horns(H, L.hornCol || '#e8dcc0');
     if (L.paint && PAINT[L.paint]) PAINT[L.paint](H, L.paintCol || '#e0302a');
     if (L.wearing === 'bandana') { /* a black neckerchief pulled up over the nose, the knot behind the head */
       for (let y = 1.47; y > 1.26; y -= 0.035) strip(H, -0.27, 0.27, y, y - 0.04, '#1c1c22');
@@ -120,6 +121,7 @@ const Avatar = (() => {
       H.ribbon(spine, widths, L.cape, { droop: 0.25, tip: U.rgbToHex(U.mixColor(U.hexToRgb(L.cape), [0, 0, 0], 0.25)) });
       H.tube([[-0.3, 1.24, -0.12], [0, 1.22, -0.2], [0.3, 1.24, -0.12]], [0.03, 0.035, 0.03], '#c9a84c', { segs: 5, cap0: 'round', cap1: 'round' }); // the clasp cord
     }
+    if (L.rare && typeof Rare !== 'undefined') { try { Rare.dress(H, L.rare.split(',')); } catch (e) { console.warn('rare dress:', e.message); } } /* v359 the rare pieces that are worn: the only armour that shows on him */
     H.done(); return m;
   }
   // what you hold, when you are seen from outside: the same item shapes as the first-person hand, gripped by the right hand (a shield

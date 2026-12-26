@@ -470,7 +470,7 @@ To keep:
 - Asked him and not answered: whether a lost stake should simply be lost. It is not.
 - Not built: the prize that is a thing (the race armour at five wins is the first of the rare pieces, below); a board of the yard's winners; any sound of its own.
 
-## Agreed 25 Dec, not built yet: rare pieces you can only win once
+## Rare pieces you can only win once (Dude, 25 Dec 2026, v359: the first five built)
 
 His words (19:52): "a bit like RuneScape ... cool weapons or armor ... just super rare, like you can only get them once by doing these things. You can't buy them ... you can sell them, but you can't buy them back or anything ... if you win 5 of these races, you know, without anybody saying that to you, like if you win 5, then you get this cool ostrich armor ... And it's just like a normal one, it just looks cool. I think we need a lot more of these types of things in the game ... Across the moon, Halo, and Earth." (20:02): "feel free to use Higgsfield to generate images for the cool things ... like if it's a sword or armor or whatever, then once they're done, you'd put them into code, just like we've done." (22:04): "you got to win 5 times, not in a row, but just 5 times ... they should each have like a unique feature when they're on a different planet. So as an example, if you win one on Earth, then some could have some cool effects on Halo and some on the moon ... the ones that you win on the moon, they do something maybe cool on Halo and Earth, and vice versa. I'm not necessarily saying all of them ... you discover it without noticing ... it could be for if you hit a kin with it or whatever, as well."
 
@@ -482,3 +482,20 @@ The rules, as understood:
 - Spread over Earth, the Moon and Halo.
 - The look may be drawn on Higgsfield first (credits never over 3,000, nothing that costs money) and is then built in code.
 - First ones named to him: the race armour for five wins at the yard; the dealer's green eyeshade for beating Vesh three times running; a beaked helm for driving the Duneshrike off every yard on Halo.
+
+Built (v359, `src/js/rare.js`): the rules above, and the first five. SECRET FROM THE PLAYER, written only here, in rare.js and in PROGRESS:
+
+| Piece | Won on | By | Is | Away from home |
+|---|---|---|---|---|
+| Runner's Silks | Halo | five wins at the Run | an iron breastplate | Earth, Moon: a Kin you ride on land runs a fifth faster |
+| Shrike Helm | Halo | the Duneshrike driven off five yards | an iron helm | Earth, Moon: a common or uncommon wild Kin that turns on you is cowed for a moment first |
+| Dealer's Eyeshade | Halo | Vesh beaten three times running | a hat | Earth, Moon: traders pay a tenth more |
+| The Notched Blade | Earth | Oren the Bow's five duels | an iron longsword | Moon, Halo: a wild Kin struck with it bows and stands three seconds |
+| Dock Glass | Moon | the light walked in at three docks | an iron sabre | Earth, Halo: in the hand it lights the dark |
+
+To keep when adding more:
+- Never a quest, a hint, a description or a toast that says beforehand how one is won, and never anything at all that says what it does elsewhere. The card gives its name and one line about how it came to him, after the fact.
+- The effect is small, visible when it happens, and belongs to the piece (the helm cows, the blade is bowed to, the glass lights).
+- The worn ones show on him. Ordinary armour does not.
+- Wanted next: more on Earth and the Moon; a bow, an axe, a shield; the look drawn on Higgsfield first where it would help (not done for these five).
+- Told him "a beaked helm for driving the Duneshrike off every yard on Halo". Built as five yards.

@@ -208,7 +208,7 @@ const Village = (() => {
   // what the trader pays for what you carry: raw things by a table, crafted things by what went into them
   const SELL = { wood: 1, planks: 1, stone: 1, dirt: 0, sand: 1, gravel: 1, snow: 2, basalt: 2, cloud: 6, frond: 1, glass: 2, berry: 1, glowworm: 3, copper: 5, iron: 7, ember: 4, void: 12, torch: 1, bread: 3, smoothie: 5, tonic_heal: 4, tonic_revive: 9, tonic_vigor: 14, tonic_might: 14, tonic_swift: 14, draught_calm: 6, draught_sleep: 20, snare: 4, snare2: 15, bait_berry: 1, bait_glow: 2, bait_void: 5, door: 3, ironwall: 8, voidwall: 20, fusion: 25, selenite: 18, tycho: 22, starsalt: 26, coral: 6, pearl: 40, gold: 30, diamond: 90, amber: 14, sulfur: 10, ringshard: 36 };
   function sellValue(item) {
-    const info = ITEMS[item]; if (!info || info.gear || info.keep || info.amulet || item.startsWith('obj:')) return 0;
+    const info = ITEMS[item]; if (info && info.rare && typeof Rare !== 'undefined') return Rare.sellValue(item); /* v359 a rare piece can be sold, once, though nothing else you keep can */ if (!info || info.gear || info.keep || info.amulet || item.startsWith('obj:')) return 0;
     if (SELL[item] != null) return SELL[item];
     if (item.startsWith('ess_')) return 10;
     const r = RECIPES.find(x => x.out === item);
@@ -216,9 +216,10 @@ const Village = (() => {
     return 1;
   }
   function sell(item, n) {
+    if (ITEMS[item] && ITEMS[item].rare && typeof Rare !== 'undefined') return Rare.sell(item); /* the first tap warns, the second sells it for good */
     const v = sellValue(item); if (!v) return 0;
     const have = G.player.count(item); const take = Math.min(have, n); if (!take) return 0;
-    G.player.take(item, take); G.shards += v * take; return v * take;
+    const tot = Math.round(v * take * (typeof Rare !== 'undefined' ? Rare.sellMul() : 1)); G.player.take(item, take); G.shards += tot; return tot;
   }
   const TRAVELLER_LINES = ['Three days in the Mines for this. Trade?', 'Walked here from the far shore. My pack is heavy, my pockets light.', 'The sky islands are quiet this season. I brought something down.', 'I do not take Shards. Bring me what I ask and the thing is yours.'];
   const SKIN = ['#e8c39e', '#c68642', '#8d5524', '#f1d3b3'];

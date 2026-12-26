@@ -336,7 +336,7 @@ const Combat = (() => {
         const { e, dx, dz, d } = o; const ang = Math.acos(U.clamp((dx * fx + dz * fz) / (d || 1), -1, 1)); if (ang > w.arc * 0.5 + 0.3) continue;
         const crit = Math.random() < w.crit; const unaware = !e.chase && (e.alert || 0) < 0.6;
         const frac = (0.025 + 0.12 * (1 - Math.exp(-w.dmg / 25))) * (crit ? 1.6 : 1) * (unaware ? 2 : 1) * (G.buffMul ? G.buffMul('blade') : 1);
-        const r = Wild.strike(e, frac, { fromX: p.x, fromZ: p.z, push: w.kind === 'axe' ? 0.5 : 0.35, heavy: w.kind === 'axe' });
+        const r = Wild.strike(e, frac, { fromX: p.x, fromZ: p.z, push: w.kind === 'axe' ? 0.5 : 0.35, heavy: w.kind === 'axe' }); if (w.rare && typeof Rare !== 'undefined') { try { Rare.onHit(w, e); } catch (er) {} }
         const hx = e.x - dx / (d || 1) * Math.max(0.3, (e.model.radius || 0.6) * e.scale * 0.8), hz = e.z - dz / (d || 1) * Math.max(0.3, (e.model.radius || 0.6) * e.scale * 0.8);
         Hazards.sparks(hx, e.y + (e.hover || 0) + e.model.height * e.scale * 0.6, hz, crit ? 14 : 8, crit ? [1.0, 0.85, 0.4] : [1.0, 0.95, 0.8]);
         G.shake = Math.max(G.shake || 0, crit ? 0.25 : 0.12); hit = true;

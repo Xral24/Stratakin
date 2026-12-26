@@ -349,7 +349,7 @@ class Player {
     if (this.inLava) speed = 1.2; else if (this.inWater) speed = 2.6 * (this.has('reeffins') ? 1.8 : 1);
     const mountShape = this.mount ? (this.mountMode || 'land') : null; // 'land' | 'water' | 'air'
     const ride = this.mount ? 1 + 0.3 * (this.mount.trust || 0) : 1; // trust: two hours under you to full stride; it fades if you leave it alone
-    if (mountShape === 'land' && !inFluid) speed *= (this.mount.sp.fast ? 3.2 : 1.8) * ride;
+    if (mountShape === 'land' && !inFluid) speed *= (this.mount.sp.fast ? 3.2 : 1.8) * ride * (typeof Rare !== 'undefined' ? Rare.rideMul() : 1);
     else if (mountShape === 'water' && this.inWater) speed = ((this.mount.sp.sail || this.mount.sp.gill) ? 13 : 6.5) * ride; /* a sailfin runs at twice a river-fish's pace */
     else if (mountShape === 'air' && !inFluid) speed *= 1.3;
     if (this.blocking && typeof Combat !== 'undefined') { const sh = Combat.shield(); if (sh) speed *= sh.slow; }
