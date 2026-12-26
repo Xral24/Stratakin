@@ -74,7 +74,7 @@ const Archery = (() => {
   function fire(c) {
     const p = G.player, bw = Combat.bow(), ammo = draw.ammo; if (!ammo || !p.has(ammo)) return;
     p.take(ammo, 1); Combat.use(bw, 1); UI.sfx('twang'); loose = 1; UI.renderHotbar && UI.renderHotbar();
-    const shot = Object.assign(launch(c), { ammo, power: 0.55 + 0.45 * c, t: 0, trail: [] }); flying.push(shot);
+    const shot = Object.assign(launch(c), { ammo, bow: bw, power: 0.55 + 0.45 * c, t: 0, trail: [] }); flying.push(shot);
     G.stats.arrowsLoosed = (G.stats.arrowsLoosed || 0) + 1;
   }
 
@@ -85,7 +85,7 @@ const Archery = (() => {
       for (let k = 0; k < n && !done; k++) { const d = dt / n; a.vy -= GRAV * d; a.x += a.vx * d; a.y += a.vy * d; a.z += a.vz * d; a.t += d; done = hitAt(a.x, a.y, a.z); }
       a.trail.push([a.x, a.y, a.z]); if (a.trail.length > 12) a.trail.shift();
       if (done) { flying.splice(i, 1); if (done.ground || done.block) UI.sfx('thunk'); burst(a, done); if (done.ground) { { const sp = Math.hypot(a.vx, a.vy, a.vz) || 1; stuck.push({ x: a.x - a.vx / sp * 0.35, y: a.y - a.vy / sp * 0.35 + 0.05, z: a.z - a.vz / sp * 0.35, yaw: Math.atan2(a.vx, a.vz), t: 0 }); } if (stuck.length > 30) stuck.shift(); }
-        try { G.arrowLand(a.ammo, Object.assign({ power: a.power }, done)); } catch (e) { console.warn(e); } continue; }
+        try { G.arrowLand(a.ammo, Object.assign({ power: a.power, bow: a.bow }, done)); } catch (e) { console.warn(e); } continue; }
       if (a.t > LIFE || a.y < 0) flying.splice(i, 1); }
     loose = Math.max(0, loose - dt * 2.8); hitK = Math.max(0, hitK - dt * 2.5);
     for (let i = sparks.length - 1; i >= 0; i--) { const q = sparks[i]; q.t += dt; q.vy -= 6 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.t > q.life) sparks.splice(i, 1); }

@@ -2406,3 +2406,52 @@ Checked on the built file:
 Not done: more of them. This is five, three of them Halo's. Earth and the Moon want more, and so do weapons that are not swords. Higgsfield was not used for these: they were drawn straight in code from the game's own pieces (the helm from the Duneshrike's head).
 
 Tests: t-rare.js, t-rarelook.js, t-figdims.js (the figure's measurements).
+
+## v360 (26 Dec 2026, afternoon, Fable): five more rare pieces, three of them not swords
+
+Dude, 26 Dec 14:07: "Well, keep working, do whatever else needs to be done." Left over from v359: more pieces on Earth and the Moon, weapons that are not swords, and the looks drawn on Higgsfield first (his words of 25 Dec 20:02: "feel free to use Higgsfield to generate images for the cool things ... then once they're done, you'd put them into code").
+
+What it is. Ten rare pieces now: Halo three, Earth four, the Moon three. The rules are v359's and none of them changed. SECRET FROM THE PLAYER, as before:
+
+| Piece | Won on | By | Is | Away from home |
+|---|---|---|---|---|
+| Hartshorn Bow | Earth | ten clean shots (a Kin that had not seen him) from twenty blocks or more | the Bow | Moon, Halo: a Kin that has not seen him, hit with an arrow from it, does not come for him |
+| Heartwood Axe | Earth | forty trees felled | an iron bearded axe | Moon, Halo: a wild Kin struck with it is thrown back two blocks and reels 0.8 s |
+| The Gong | Earth | fifteen blows parried with a shield | an iron round shield | Moon, Halo: a parry with it rings, and every wild Kin and warrior coming for him within nine blocks reels about two and a half seconds |
+| Wellhand's Boots | Moon | the Heart Run in gold | iron boots | Earth, Halo: a fall has to be seven blocks longer before it hurts |
+| Crag Sheet | Moon | forty seconds under the wing in one fall | a cape (no armour) | Earth, Halo: the glider sinks at 0.72 of its rate (6.7 across for one down, where it was 4.8) |
+
+How the looks were made. Five concept pictures on Higgsfield, one a piece, each asked for as "one object shown twice, hand-sculpted clay, forms that could be built from tubes, blobs and plates". 3.75 credits in all (2,238.98 before, 2,235.23 after). THEY CAN BE LOOKED AT FROM HERE: `sandbox_exec` with `image_paths` hands the pictures back (curl the result URLs into the sandbox, shrink them, pass the paths). Then each was built by hand in rare.js. What was taken from the pictures: the bow's two knuckles by the grip, the antler tines, the green cord and the feather on a thong; the axe's bearded bit with its bright ground edge, the slow curve of the haft, the cord and the twig with two leaves; the shield's rolled rim with eight studs, its rings, boss and scar; the boots' dark leg with a ring of light, the pale shell, the thick sole with a seam of light and the fin at the heel; the sheet's quilting in big diamonds, the lit hem, the loops at its corners and the cord at the throat.
+
+Learnt about the figure, for whoever dresses him next:
+- HIS BODY IS NOT ROUND. Half-widths 0.25 to 0.34, half-depths only 0.17 to 0.24 (the table `BODY` in rare.js, measured by t-figbody). The first cape and strap were fitted to a body 0.34 round and stood a hand off his back. Anything that lies on him goes through `onBody(x, y, side)`.
+- His shins are bones 6 and 9. The tail of his scarf hangs out to z -0.40 at y 0.84, and a cape has to clear it. A look-cape from the shop (`L.cape`) is not drawn under the Crag Sheet.
+- In the game's warm daylight a pale grey reads as bare skin. The boots' shell is a cool blue-grey for that reason.
+- One shape for two places: `gongShape(b, cx, cy, cz, s, f)` builds the Gong for the hand's toolbox and for the figure's, which take the same calls. f = -1 turns it right round for his back.
+
+How each is won and what was added for it:
+- Counts kept for these alone: `G.stats.rareN = { clean, felled, parry }`, each counted on Earth only.
+- `Rare.cleanShot(bow, dist, kin)` from `G.arrowLand` (main.js). The arrow now carries the bow that loosed it (archery.js). Away from home the Hartshorn Bow answers true: the hit is quiet and the Kin is let go again (`Wild.disengage`), never one of the great ones, a raider or a hunter. The toast then leaves out "It is coming for you."
+- `Rare.felled(height, blocks)` from `Felling.cut`: a tree of three logs' height and six blocks or more. A log stood on end is not a tree, and a pillar in a house never was (`treeOf` says no).
+- `Rare.onParry(shield)` from `Combat.takeBlow`, the shield parry only (a parry with a timed swing does not count).
+- The boots read `stats.side.run.tier === 0`, which is what Teth writes for gold. The sheet reads `stats.side.hang`, the game's own count for "Count to Fifteen".
+- THE CARRIED SHIELD. `Combat.shield()` used to be "the best block he owns". The Gong, while it is carried (the bag's "Carry it" / "Leave it"), is the one he raises; left behind it is never raised. Given to somebody who already owns a better shield, it waits in the bag, so that what he blocks with never gets worse behind his back.
+- The Hartshorn Bow is in `Combat.BOWS` (nothing sells from that list) and, of two bows of the same life, is the one an arrow in the hand draws.
+- Slung on his back the Gong shows, with a strap over his right shoulder and across his chest. While it is on his arm it is not also on his back (`Rare.shown`).
+- A gong to ring: `UI.sfx('gong')`.
+- Try-it button: "Rare pieces: hand me the ten there are".
+
+Checked on the built file:
+- t-rare2: the bow: a clean shot from 10 blocks is not counted, from 22 it is, the same Kin awake is not, one on the Moon is not; nothing at nine, the bow at ten. On the Moon a Kin hit with the plain Bow comes for him, hit with the Hartshorn it does not, twice running, and on Earth it does. The axe: of seven trunks tried, three were trees and each counted one, four were house timbers and counted nothing; logs stood on end count nothing; nothing at 39, the axe at 40. On Halo a struck Kin goes back 2.1 blocks and reels 0.8 s; with a wall three blocks behind it stops 0.7 short of it; with a ledge behind it stops on the ledge; at home it does not move. 24 damage like the iron bearded axe, and it chops. The Gong: raised as the blow lands is a parry and counts, held up a second is a block and does not, a parry on the Moon does not; nothing at 14, the Gong at 15. Carried he raises it though he owns a diamond tower shield; left he raises the tower. On the Moon a parry leaves a Kin 4 blocks off reeling 2.6 s and one 15 off untouched; with another shield, nothing; at home, nothing. Given with a better shield owned it is not carried, the button reads "Carry it", and after that he raises it. The boots and the sheet: nothing at silver and 39.9 s, both at gold and 40.1 s. With the boots a 10-block fall costs nothing and a 13-block fall two hearts; without them the 10 costs six. With the sheet the glider sinks 1.12 a second at 7.5 across, without it 1.55. The figure builds with all three worn (35,000 triangles); bow, axe and Gong build in the hand; five rows in the bag; none in any list; the bow sells for 1,000 on the second tap and is not given again though the count went on; all of it survives a save and reopen.
+- t-rareshot: REAL ARROWS, drawn and loosed by the game's own bow code on a lane laid in the sky. Plain Bow on Earth at 23 blocks: counted, the Kin comes. Hartshorn with the world called the Moon: not counted, the Kin does not come, twice running. Hartshorn on Earth: counted, comes. Plain Bow at 12 blocks: not counted.
+- t-rarerun: THE HEART RUN ITSELF. Teth is talked to until she lets go of the lamp; the dome reached in silver time gives no boots; in gold time gives them, once, with the card; gold again gives nothing more. Gold on the test world is 236 blocks in 26 s, 9.1 blocks a second: it needs a Kin under him.
+- t-rarehang: THE HANG ITSELF, on the Moon, by the game's physics and its own count. 273 needles within 136 blocks of the pad, 4 to 12 blocks tall in even numbers. From an 11-block needle on flat ground: 26 s stepped off, 37 s jumped off. So forty is not got from a needle on the flat. It takes one that stands over a drop, and there are several near the pad (drops of 24, 21, 19, 18, 17): from the 24, 52.7 s stepped off and 61.4 s jumped, and the sheet is given. A middling needle gives 23.7 s, which is the quest's fifteen and no sheet.
+- t-rare (the first five): unchanged.
+- Also played through at last, from v359's list of things not checked: t-raresilks, a test rider staking a Kin and riding until five races were won (six races); the silks are not given while Ketta is talking or her menu is up, and are given within one tick of both being shut, with one card. t-rareshade, Vesh's own result path: win, win, lose puts the count back to nought, then three wins running gives the shade.
+- t-rarelook2: twelve stills at 412x860 in docs/trial (rare_*_v360.jpg).
+
+Not checked: a real phone; the forty trees and fifteen parries by a person's own hands in a real wood and a real fight (the counts are raised by the game's own felling and blocking code, driven by the test); the Gong's ring by ear; the hang on his own world's Moon (needles are the same sort everywhere, their drops are not); how the cape sits while he rides, glides and swims.
+
+Not done: nothing more for Halo this time (it has three). A sound for the Tangle's movers and for the yard, and a board of the yard's winners, are still open from v357 and v358.
+
+Tests: t-rare2.js, t-rareshot.js, t-rarerun.js, t-rarehang.js, t-rarelook2.js (SHOTS, TAG), t-raresilks.js, t-rareshade.js, t-figdims2.js, t-figbody.js.

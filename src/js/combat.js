@@ -103,7 +103,7 @@ const Combat = (() => {
     if (UI.renderHotbar) UI.renderHotbar();
   }
   /* which one shoots. The one in your hand, if it is a bow or the ray gun. With an arrow in your hand, your best bow that takes arrows. Otherwise the best you own. (It used to be always the best you own, which meant that once you had a ray gun your bow never drew again, and with no bow you could not get the ray gun into your hand at all.) */
-  function bow() { const p = G.player, sel = p.selected && p.selected(); if (sel && BOWS[sel] && p.has(sel) && !broken(sel)) return sel; const arrowInHand = !!(sel && ITEMS[sel] && ITEMS[sel].arrow); let best = null; for (const k in BOWS) { if (arrowInHand && BOWS[k].ray) continue; if (p.has(k) && !broken(k) && (!best || BOWS[k].life > BOWS[best].life)) best = k; } return best; }
+  function bow() { const p = G.player, sel = p.selected && p.selected(); if (sel && BOWS[sel] && p.has(sel) && !broken(sel)) return sel; const arrowInHand = !!(sel && ITEMS[sel] && ITEMS[sel].arrow); let best = null; for (const k in BOWS) { if (arrowInHand && BOWS[k].ray) continue; if (p.has(k) && !broken(k) && (!best || BOWS[k].life > BOWS[best].life || (BOWS[k].life === BOWS[best].life && BOWS[k].rare))) best = k; } return best; } /* v360 the Hartshorn Bow is the Bow in all but looks: of the two, it is the one he reaches for */
   function anyBow() { return Object.keys(BOWS).some(k => G.player.has(k)); }
   // what the smith wants: cheap while it is only scuffed, steep once it has broken
   function mendList(what) { const p = G.player; const out = []; for (const k of p.inv.keys()) { const L = lifeOf(k); if (!L) continue; const isArm = !!(ARMOUR[k] || (GEAR[k] && GEAR[k].kind === 'shield')); if ((what === 'armour') !== isArm) continue; if (what === 'tools' && !TOOLS[k]) continue; const c = cond(k); if (c >= 0.999) continue; const miss = 1 - c; out.push({ id: k, c, cost: Math.max(5, Math.round((priceOf(k) * 0.5 * Math.pow(miss, 1.3) + (c <= 0 ? priceOf(k) * 0.3 : 0)) / 5) * 5) }); } return out; }
@@ -153,7 +153,7 @@ const Combat = (() => {
   }
   // ---------------- what you hold ----------------
   const weapon = () => { const k = G.player.selected(); return k && GEAR[k] && GEAR[k].kind !== 'shield' && !broken(k) ? GEAR[k] : null; };
-  function shield() { let best = null; for (const k of G.player.inv.keys()) { const g = GEAR[k]; if (g && g.kind === 'shield' && !broken(k) && (!best || g.block > best.block)) best = g; } return best; }
+  function shield() { if (typeof Rare !== 'undefined' && Rare.shield) { const rs = Rare.shield(); if (rs && GEAR[rs] && !broken(rs)) return GEAR[rs]; } /* v360 the Gong, while he carries it, is the one he raises: otherwise the best he owns, and never the Gong left behind */ let best = null; for (const k of G.player.inv.keys()) { const g = GEAR[k]; if (g && g.kind === 'shield' && !g.rare && !broken(k) && (!best || g.block > best.block)) best = g; } return best; }
   function chopTier() { let t = 0; for (const k of G.player.inv.keys()) { const g = GEAR[k]; if (g && g.chop) t = Math.max(t, g.chop); } return t; }
   // ---------------- the warriors ----------------
   const KINDS = {
@@ -354,7 +354,7 @@ const Combat = (() => {
     const spx = p.x + Math.sin(p.yaw + Math.PI) * -0.5, spz = p.z + Math.cos(p.yaw + Math.PI) * -0.5;
     if (p.blocking && sh2 && fac) {
       use(sh2.id, 1);
-      if (blockT < sh2.parry + 0.08) { UI.sfx('hit'); UI.toast('Parried!'); Hazards.sparks(spx, p.y + 1.1, spz, 12, [1.0, 0.98, 0.8], 3.5); G.shake = Math.max(G.shake || 0, 0.1); return { result: 'parry', dealt: 0 }; }
+      if (blockT < sh2.parry + 0.08) { UI.sfx('hit'); UI.toast('Parried!'); Hazards.sparks(spx, p.y + 1.1, spz, 12, [1.0, 0.98, 0.8], 3.5); G.shake = Math.max(G.shake || 0, 0.1); if (typeof Rare !== 'undefined') { try { Rare.onParry(sh2); } catch (er) {} } return { result: 'parry', dealt: 0 }; }
       const left = Math.round(dmg * (1 - sh2.block) * 10) / 10; let dealt = 0; if (left >= 1 || Math.random() < left) { dealt = Math.max(1, Math.round(left)); p.damage(dealt, cause); }
       UI.sfx('place'); Hazards.sparks(spx, p.y + 1.1, spz, 6, [0.9, 0.95, 1.0], 2.5); G.shake = Math.max(G.shake || 0, 0.15); return { result: 'block', dealt };
     }

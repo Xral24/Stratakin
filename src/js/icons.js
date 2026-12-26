@@ -100,7 +100,7 @@ const Icons = (() => {
     if (item.armour === 'boots') { boots(g, col); return; }
     if (key === 'parcel') { parcel(g, col); return; }
     if (key.startsWith('rod') || key === 'reel') { tool(g, 'rod', col); return; }
-    if (key === 'bow') { tool(g, 'bow', col); return; }
+    if (key === 'bow' || key.startsWith('bow_')) { tool(g, 'bow', col); return; }
     if (key.startsWith('arrow')) { tool(g, 'arrow', col); return; }
     if (key.startsWith('tonic') || key === 'broth' || key.startsWith('draught') || key === 'smoothie') { bottle(g, col); return; }
     if (key.startsWith('bait')) { berries(g, col); return; }

@@ -103,6 +103,7 @@ const UI = (() => {
         case 'lance': hiss(0.55, 6000, 700, 0.2, 0, 'highpass', 0.6, 0.004); tone(1900, 70, 0.55, 'sawtooth', 0.12); tone(95, 38, 0.9, 'sine', 0.2, 0.02); tone(3200, 400, 0.25, 'square', 0.05); break; /* it lets go: a crack, a falling scream, a thump under them */
         case 'steam': hiss(1.8, 5200, 2600, 0.12, 0, 'highpass', 0.5, 0.06); hiss(1.2, 1800, 900, 0.05, 0.05); break; /* the cylinders blown clear as she stops */
         case 'chuff': hiss(0.17, 430, 250, 0.14, 0, 'bandpass', 1.2, 0.012); tone(92, 60, 0.12, 'sine', 0.07); break; /* one beat of the engine */
+        case 'gong': tone(147, 142, 2.2, 'sine', 0.14); tone(220, 212, 1.7, 'sine', 0.07); tone(331, 322, 1.2, 'triangle', 0.045); tone(587, 560, 0.7, 'sine', 0.03); tone(880, 700, 0.18, 'square', 0.02); hiss(0.3, 2600, 500, 0.06, 0, 'bandpass', 0.9, 0.004); break; /* v360 beaten bronze: one low stroke that goes on */
         case 'bell': for (const d of [0, 0.42, 0.84]) { tone(1318, 1310, 0.75, 'sine', 0.085, d); tone(2637, 2620, 0.4, 'sine', 0.03, d); tone(1976, 1965, 0.55, 'triangle', 0.025, d); } break; /* the station bell, three strokes */
         case 'brake': tone(2900, 2300, 1.3, 'sine', 0.03); tone(3350, 2500, 1.2, 'triangle', 0.018, 0.05); hiss(1.2, 3000, 1500, 0.04, 0, 'bandpass', 3); break; /* iron on iron */
         case 'cheer': hiss(2.6, 900, 1300, 0.11, 0, 'bandpass', 0.7, 0.5); hiss(2.2, 2200, 2600, 0.05, 0.2, 'bandpass', 1.0, 0.6); for (let i = 0; i < 7; i++) tone(500 + Math.random() * 500, 800 + Math.random() * 600, 0.28, 'triangle', 0.018, 0.2 + Math.random() * 1.5); break; /* a crowd going up */
@@ -725,7 +726,7 @@ const UI = (() => {
       <div class="settings"><button class="btn ghost" id="m-go-scrap">Scrappers: a pack on the open sand</button></div>
       <div class="settings"><button class="btn ghost" id="m-go-scrapcamp">The scrappers' camp, with a Kin in the crate</button></div>` : ''}
       <div class="settings"><button class="btn ghost" id="m-go-run">Halo: the race yard</button><button class="btn ghost" id="m-go-runtry">Halo: on a Runner, a lap to learn her</button></div>
-      <div class="settings"><button class="btn ghost" id="m-go-runrace">Halo: a full race, a Kin on the rail</button><button class="btn ghost" id="m-go-rare">Rare pieces: hand me the five there are</button></div>
+      <div class="settings"><button class="btn ghost" id="m-go-runrace">Halo: a full race, a Kin on the rail</button><button class="btn ghost" id="m-go-rare">Rare pieces: hand me the ten there are</button></div>
       <div class="settings"><button class="btn ghost" id="m-go-keep">Go to the next keep</button><button class="btn ghost" id="m-go-mast">Lightning on a mast</button></div>
       <p class="small"><b>Try things</b> that are built and waiting to be seen. Some of these set the story up so the thing can happen, or lend you a Kin: each says what it did.</p>
       <div class="settings"><button class="btn ghost" id="m-try-unlock">An unlock, the way it looks now</button><button class="btn ghost" id="m-try-fight">A fight with fire</button></div>

@@ -470,7 +470,7 @@ To keep:
 - Asked him and not answered: whether a lost stake should simply be lost. It is not.
 - Not built: the prize that is a thing (the race armour at five wins is the first of the rare pieces, below); a board of the yard's winners; any sound of its own.
 
-## Rare pieces you can only win once (Dude, 25 Dec 2026, v359: the first five built)
+## Rare pieces you can only win once (Dude, 25 Dec 2026; v359 the first five, v360 five more: ten built)
 
 His words (19:52): "a bit like RuneScape ... cool weapons or armor ... just super rare, like you can only get them once by doing these things. You can't buy them ... you can sell them, but you can't buy them back or anything ... if you win 5 of these races, you know, without anybody saying that to you, like if you win 5, then you get this cool ostrich armor ... And it's just like a normal one, it just looks cool. I think we need a lot more of these types of things in the game ... Across the moon, Halo, and Earth." (20:02): "feel free to use Higgsfield to generate images for the cool things ... like if it's a sword or armor or whatever, then once they're done, you'd put them into code, just like we've done." (22:04): "you got to win 5 times, not in a row, but just 5 times ... they should each have like a unique feature when they're on a different planet. So as an example, if you win one on Earth, then some could have some cool effects on Halo and some on the moon ... the ones that you win on the moon, they do something maybe cool on Halo and Earth, and vice versa. I'm not necessarily saying all of them ... you discover it without noticing ... it could be for if you hit a kin with it or whatever, as well."
 
@@ -492,10 +492,19 @@ Built (v359, `src/js/rare.js`): the rules above, and the first five. SECRET FROM
 | Dealer's Eyeshade | Halo | Vesh beaten three times running | a hat | Earth, Moon: traders pay a tenth more |
 | The Notched Blade | Earth | Oren the Bow's five duels | an iron longsword | Moon, Halo: a wild Kin struck with it bows and stands three seconds |
 | Dock Glass | Moon | the light walked in at three docks | an iron sabre | Earth, Halo: in the hand it lights the dark |
+| Hartshorn Bow (v360) | Earth | ten clean shots from twenty blocks or more | the Bow | Moon, Halo: a Kin that has not seen him, hit with an arrow from it, does not come for him |
+| Heartwood Axe (v360) | Earth | forty trees felled | an iron bearded axe | Moon, Halo: a wild Kin struck with it is thrown back two blocks and reels |
+| The Gong (v360) | Earth | fifteen blows parried with a shield | an iron round shield | Moon, Halo: a parry with it rings and everything coming for him within nine blocks reels |
+| Wellhand's Boots (v360) | Moon | the Heart Run in gold | iron boots | Earth, Halo: a fall has to be seven blocks longer before it hurts |
+| Crag Sheet (v360) | Moon | forty seconds under the wing in one fall | a cape | Earth, Halo: the glider sinks a good quarter slower |
 
 To keep when adding more:
 - Never a quest, a hint, a description or a toast that says beforehand how one is won, and never anything at all that says what it does elsewhere. The card gives its name and one line about how it came to him, after the fact.
 - The effect is small, visible when it happens, and belongs to the piece (the helm cows, the blade is bowed to, the glass lights).
 - The worn ones show on him. Ordinary armour does not.
-- Wanted next: more on Earth and the Moon; a bow, an axe, a shield; the look drawn on Higgsfield first where it would help (not done for these five).
+- v360 did what was wanted next: more on Earth and the Moon; a bow, an axe, a shield; the looks drawn on Higgsfield first (five pictures, 3.75 credits) and then built by hand. The pictures can be looked at from the work session through the Higgsfield sandbox (`sandbox_exec` with `image_paths`), which is what makes drawing there first worth doing.
+- A feat has to be reachable in the world as it is, and that is measured, not assumed: forty seconds under the wing was set only after hanging from the Moon's needles with the game's own physics (a needle on the flat gives 26 to 39; one over a drop gives 50 and more).
+- A piece must never make him worse off without his knowing: the Gong given to somebody with a better shield waits in the bag.
+- His body is not round (0.25 to 0.34 wide each side, 0.17 to 0.24 deep). Anything worn is fitted to that (`BODY`, `onBody` in rare.js).
+- Halo has three, Earth four, the Moon three. More can come; nothing is owed.
 - Told him "a beaked helm for driving the Duneshrike off every yard on Halo". Built as five yards.

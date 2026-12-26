@@ -58,6 +58,7 @@ const Felling = (() => {
     const k = 'fall:' + (++serial); const grassTint = tintAt(w, x, z);
     const mesh = R.entityMesh(k, (mb) => build(mb, parts, hx, hy, hz, grassTint, t.type));
     falls.push({ key: k, mesh, x: hx, y: hy - 1, z: hz, dx, dz, t: 0, dur: 0.75 + 0.045 * (top - y), height: top - y, hit: false, model: { height: top - y, radius: 3 }, skyMul: 1, isFx: true, noOutline: false });
+    if (typeof Rare !== 'undefined') { try { Rare.felled(top - y, parts.length); } catch (e) {} } /* v360 */
     UI.sfx('break'); if (G.stats && !G.stats.timberTold) { G.stats.timberTold = true; G.explain('Timber', 'Cut any trunk block and the whole tree above it comes down; every log in it is wood in your bag. Cut low to take it all, or higher and leave a stump. Trees grow back in a few minutes.'); }
     return true;
   }

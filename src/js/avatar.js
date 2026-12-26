@@ -26,7 +26,7 @@ const Avatar = (() => {
   function species(s) { return { shape: 'human', feat: { crest: false, ears: false, horns: false, spikes: false, tail: false, wings: false, bigEyes: s.id === 'neon' }, colors: s.colors, size: 1, gen: 0, names: [s.name], neon: !!s.neon }; }
   // your look: hair, skin tone, height, face paint, a cape, your own outfit colours (from the barber, the mirror hall and the designer)
   /* what you look like, plus anything you're wearing on your face right now (a mask is worn, not held: see G.wearMask) */
-  const look = () => { const L = (G && G.stats && G.stats.look) || {}, w = G && G.stats && G.stats.wearing; let r = ''; try { r = typeof Rare !== 'undefined' && G && G.player ? Rare.worn().join(',') : ''; } catch (e) { r = ''; } /* v359: and any of the rare pieces that are worn (rare.js) */ return w || r ? Object.assign({}, L, w ? { wearing: w } : null, r ? { rare: r } : null) : L; };
+  const look = () => { const L = (G && G.stats && G.stats.look) || {}, w = G && G.stats && G.stats.wearing; let r = ''; try { r = typeof Rare !== 'undefined' && G && G.player ? Rare.shown().join(',') : ''; } catch (e) { r = ''; } /* v359: and any of the rare pieces that are worn (rare.js). v360: the shield on his back is not shown there while it is on his arm */ return w || r ? Object.assign({}, L, w ? { wearing: w } : null, r ? { rare: r } : null) : L; };
   // hair, face paint and a cape, built with the same primitives as the folk. Head centre (0, 1.58, 0), radius 0.27, crown 1.88; shoulders (±0.33, 1.2)
   const HAIR = {
     short: (H, c) => { H.blob(-0.3, 1.55, -0.31, 0.3, 1.94, 0.2, 0.9, c, { n: 4, tap: [0.98, 0.9] }); H.blob(-0.26, 1.72, 0.1, 0.26, 1.9, 0.29, 0.8, c, { n: 3 }); },
@@ -116,7 +116,7 @@ const Avatar = (() => {
     if (L.wearing === 'warmask') { /* a painted wooden half-mask over the eyes, red with a pale band */
       strip(H, -0.27, 0.27, 1.75, 1.55, '#a8382a'); strip(H, -0.27, 0.27, 1.6, 1.565, '#e8d8b0'); }
     H.bone = 0;
-    if (L.cape) { // a cape from the shoulders, falling behind to the calves, flaring a little
+    if (L.cape && !(L.rare && L.rare.includes('rare_sheet'))) { // a cape from the shoulders, falling behind to the calves, flaring a little (v360: not under the Crag Sheet, which hangs where it would)
       const spine = []; const widths = []; for (let i = 0; i <= 6; i++) { const t = i / 6; spine.push([0, 1.22 - t * 0.98, -0.2 - Math.sin(t * 2.4) * 0.14 - t * 0.04]); widths.push(0.3 + t * 0.14); }
       H.ribbon(spine, widths, L.cape, { droop: 0.25, tip: U.rgbToHex(U.mixColor(U.hexToRgb(L.cape), [0, 0, 0], 0.25)) });
       H.tube([[-0.3, 1.24, -0.12], [0, 1.22, -0.2], [0.3, 1.24, -0.12]], [0.03, 0.035, 0.03], '#c9a84c', { segs: 5, cap0: 'round', cap1: 'round' }); // the clasp cord

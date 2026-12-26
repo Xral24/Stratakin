@@ -726,8 +726,9 @@ G.arrowLand = function (ammo, hit) {
   if (AE && eff >= 1.3) setTimeout(() => UI.toast(`${AE} against ${KIN.name(e.kin)}: it hits hard!`, 'good'), 200); else if (AE && eff <= 0.75) setTimeout(() => UI.toast(`${KIN.name(e.kin)} shrugs off the ${AE}.`), 200);
   const calm = ammo === 'arrow_sleep';
   const hard = Wild.unfinishable && Wild.unfinishable(e);
-  Wild.strike(e, bite, { arrow: true, keepOne: true, quiet: calm }); // an arrow never takes the last point: it softens, and brings the Kin to you
-  if (calm) { Wild.disengage(e, 12); e.ringT = 0; e.sleep = true; }
+  let hush = false; if (unaware && typeof Rare !== 'undefined') { try { hush = Rare.cleanShot(hit.bow, Math.hypot(e.x - p.x, e.z - p.z), e) && !hard; } catch (er) { hush = false; } } /* v360 rare.js counts a long clean shot, and one bow away from home leaves the Kin none the wiser */
+  Wild.strike(e, bite, { arrow: true, keepOne: true, quiet: calm || hush }); // an arrow never takes the last point: it softens, and brings the Kin to you
+  if (calm) { Wild.disengage(e, 12); e.ringT = 0; e.sleep = true; } else if (hush) Wild.disengage(e, 2);
   this.kinFocus = e; this.kinFocusT = 25; /* hit it once and its health stays up over it while you fight */
   const name = KIN.name(e.kin), said = (t, k) => setTimeout(() => UI.toast(t, k || 'good'), 350);
   /* what each element does to a Kin. Each one's "loot" comes off a given Kin only once: hitting it again does the rest, not the drop */
@@ -748,7 +749,7 @@ G.arrowLand = function (ammo, hit) {
   const pct = Math.round(e.kin.hp / st.hp * 100);
   /* the last point: arrows never finish a Kin. Brought down to it, a Kin goes down dazed, and that is your moment to link it */
   if (e.kin.hp <= 1 && !hard && !(e.dazed > 0) && Wild.daze) { Wild.daze(e); return; }
-  UI.sfx('hit'); UI.toast(`${unaware ? 'Clean shot! ' : 'Hit! '}${name} down to ${pct}%. ${pct <= 25 ? 'One more and it goes down: then link it!' : calm ? '' : 'It is coming for you.'}`);
+  UI.sfx('hit'); UI.toast(`${unaware ? 'Clean shot! ' : 'Hit! '}${name} down to ${pct}%. ${pct <= 25 ? 'One more and it goes down: then link it!' : calm || hush ? '' : 'It is coming for you.'}`);
 };
 /* the ray gun: the bow's job without arrows. A bolt of light to whatever the crosshair is on */
 G.shootRay = function (bw) {

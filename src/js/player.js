@@ -386,7 +386,7 @@ class Player {
       const target = dive > 0.05 ? cruise + (top - cruise) * dive : brake > 0.05 ? cruise + ((moon ? 0.3 : 2.4) - cruise) * brake : cruise;
       const rate = dive > 0.05 ? 6.5 : brake > 0.05 ? 7.5 : 2.2;
       let sp = this.glideS || cruise; sp += U.clamp(target - sp, -rate * dt, rate * dt); this.glideS = sp;
-      let sink = (heavy ? 1.05 : 1.55) / Math.sqrt(gm) + 4.2 * dive;
+      let sink = (heavy ? 1.05 : 1.55) * (typeof Rare !== 'undefined' ? Rare.sinkMul() : 1) / Math.sqrt(gm) + 4.2 * dive; /* v360 rare.js */
       sink -= brake * U.clamp((sp - 4) / 5, 0, 1) * 3.3; // the flare: speed traded for lift, only while you have speed to trade
       if (sp < 3.8) sink += (3.8 - sp) * 2.4; // too slow: she stalls and drops
       if (moon) sink = 0.9 + dive * 1.6 - brake * 0.45; /* nothing to stall in and nothing to flare against: a slow fall you can hurry a little or hold back a little */
@@ -484,7 +484,7 @@ class Player {
       if (wasFalling) {
         this.onGround = true;
         if (this.fallStart != null && !inFluid) {
-          const dist = this.fallStart - this.y;
+          const dist = this.fallStart - this.y - (typeof Rare !== 'undefined' ? Rare.fallEase() : 0); /* v360 rare.js */
           if (dist > 4.5 && !(this.mount && (this.mount.sp.climber || mountShape === 'air')) && !(this.glideT > 0) && !(typeof G !== 'undefined' && G.battleEndT && performance.now() - G.battleEndT < 8000)) this.damage(Math.floor(dist - 3.5), 'fall'); /* just out of a fight, wherever it left you: no fall can kill you */
         }
         this.fallStart = null;
