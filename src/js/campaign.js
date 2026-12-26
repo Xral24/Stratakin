@@ -704,7 +704,12 @@ const Taming = (() => {
       if ((st.kicks = (st.kicks || 0) + 1) % 2 === 0) UI.sfx('mine'); try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* no buzz here */ }
     }
     const u = U.clamp((Controls.input && Controls.input.mx) || 0, -1, 1); st.u = u;
-    const auth = 1.0 + 0.3 * I; const vT = st.dir * st.mag + u * auth + (st.ext || 0); // what you can put against it grows too, but slower than it does (ext: v358, a bend's throw)
+    let auth = 1.0 + 0.3 * I; // what you can put against it grows too, but slower than it does
+    /* v365, a ride that asks for it (rescue, set by drive; the Run): pushed AGAINST a needle that is far over, the stick counts for more: nothing extra until the needle is well into the amber (0.55), then
+       rising to (1 + rescue) times at 0.85, deep in the red. It is for getting back from the edge, not for riding the middle. Dude, 26 Dec, on the Run: "even when I'm going full of my analog stick on the
+       right, like it takes a long time". In a bend at a walk the worst throw left a full stick 0.2 to 0.4 of a dial a second, and at a run less than nothing */
+    if (st.rescue && u * st.b < 0) auth *= 1 + st.rescue * Math.max(U.clamp((Math.abs(st.b) - 0.55) / 0.3, 0, 1), st.offRail ? 1 : 0); /* offRail (set by drive): she has just been knocked by a rail, and for that half second the stick counts for all of it wherever the needle is: the way off a rail is quick */
+    const vT = st.dir * st.mag + u * auth + (st.ext || 0); // (ext: v358, a bend's throw)
     st.vb += (vT - st.vb) * Math.min(1, dt * 7); st.b += st.vb * dt;
     st.kickT = Math.max(0, st.kickT - dt * 3); st.ph += dt * (7 + 5 * Math.min(2.5, I)); st.spin += st.dir * dt * (0.9 + 0.8 * Math.min(2.5, I));
     if (st.drive) st.drive(st, dt, p);
@@ -738,7 +743,7 @@ const Taming = (() => {
     const dy = st.steady ? (st.jumpY || 0) + st.kickT * 0.07 : Math.abs(Math.sin(st.ph * 0.5)) * hopH + st.kickT * 0.12; /* steady: it is running, and what lifts it is a jump (jumpY, set by drive) */
     const pitch = st.steady ? -(st.jumpP || 0) - st.kickT * 0.05 : Math.sin(st.ph * 0.5 + 0.9) * (wet ? 0.16 : 0.24) * (0.7 + 0.3 * I) - st.kickT * 0.16; // negative lifts the front: it rears at every throw
     const lean = st.b * (wet ? 0.5 : 0.36) + Math.sin(st.ph * 0.37) * 0.05; // toward the side of the screen the needle has gone to, whichever way the animal has spun
-    const dyaw = st.steady ? Math.sin(st.ph * 0.23) * 0.05 : st.spin + Math.sin(st.ph * 0.23) * 0.3;
+    const dyaw = st.steady ? Math.sin(st.ph * 0.23) * 0.05 + (st.head || 0) /* v365: head = which way its nose is off the line of the course, set by drive: it runs where it is looking */ : st.spin + Math.sin(st.ph * 0.23) * 0.3;
     const f = U.forwardVec(camYaw == null ? G.player.yaw : camYaw, 0);
     const K = (extra, lift) => U.m4mul(TR(mt.x, mt.y + dy + lift, mt.z), U.m4mul(RA(f[0], 0, f[2], lean + extra), U.m4mul(RY(mt.yaw + dyaw), U.m4mul(RX(pitch), U.m4mul(RY(-mt.yaw), TR(-mt.x, -mt.y, -mt.z))))));
     const base = (e) => U.m4model(e.x, e.y + (e.hover || 0), e.z, e.yaw, e.scale || 1);
