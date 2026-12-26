@@ -349,7 +349,7 @@ const Combat = (() => {
     return true;
   }
   // a blow aimed at you, from a warrior or a Kin: a shield in its way takes most of it, a shield raised or a swing timed as it lands turns it away
-  function takeBlow(dmg, fromX, fromZ, cause, src) {
+  function takeBlow(dmg, fromX, fromZ, cause, src) { try { G.blow(); } catch (e) {} /* v364 */
     const p = G.player; const fac = Math.cos(Math.atan2(fromX - p.x, fromZ - p.z) - (p.yaw + Math.PI)) > 0.2; const sh2 = shield(); const w = weapon();
     const spx = p.x + Math.sin(p.yaw + Math.PI) * -0.5, spz = p.z + Math.cos(p.yaw + Math.PI) * -0.5;
     if (p.blocking && sh2 && fac) {
@@ -363,7 +363,7 @@ const Combat = (() => {
   }
   // an arrow from your bow: does it hit a warrior before anything else?
   /* a real arrow reached a foe (archery.js): the same hurt as before, by element and kind */
-  function hitFoe(ammo, f) { if (!f || f.state === 'down') return false; const A = ARROWS[ammo] || ARROWS.arrow; f.wasAware = f.aware; if (A.douse) f.burn = 0; hurt(f, A.dmg, { burn: A.burn || 0, slow: A.slow || 0, stun: A.stun || 0, bleed: A.bleed || 0, knock: A.knock || 0, pierce: !!(A.pierce || A.shieldBreak), sleep: !!A.sleep, disarm: !!A.disarm, slip: A.slip || 0, frost: !!A.frost }); return true; }
+  function hitFoe(ammo, f) { if (!f || f.state === 'down') return false; try { if (!(f.isStatue || f.kind === 'relay')) G.blow(); } catch (e) {} /* v364: a blow on somebody is a fight, for the pop-ups; a blow on a cell or a relay is work */ const A = ARROWS[ammo] || ARROWS.arrow; f.wasAware = f.aware; if (A.douse) f.burn = 0; hurt(f, A.dmg, { burn: A.burn || 0, slow: A.slow || 0, stun: A.stun || 0, bleed: A.bleed || 0, knock: A.knock || 0, pierce: !!(A.pierce || A.shieldBreak), sleep: !!A.sleep, disarm: !!A.disarm, slip: A.slip || 0, frost: !!A.frost }); return true; }
   function foeList() { return foes; }
   function arrowHit(ammo, maxDist) {
     const p = G.player; const eye = p.eye(); const f0 = U.forwardVec(p.yaw, p.pitch); let best = null, bt = maxDist;
@@ -376,7 +376,7 @@ const Combat = (() => {
   function blocking() { return !!(G.player.blocking && shield()); }
   // for your buddy: the nearest warrior who is up and has seen you
   function nearestFoe(p, maxD = 10) { let best = null, bd = maxD; for (const f of foes) { if (f.state === 'down' || !f.aware) continue; const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < bd && Math.abs(f.y - p.y) < 3) { bd = d; best = f; } } return best; }
-  function hurtFoe(f, dmg, fromX, fromZ) { if (f.state === 'down') return; f.wasAware = f.aware; hurt(f, dmg, {}); const dx = f.x - fromX, dz = f.z - fromZ, d = Math.hypot(dx, dz) || 1; f.rockT = 0.3; f.rockDir = Math.atan2(-dx, -dz); const nx = f.x + dx / d * 0.3, nz = f.z + dz / d * 0.3; const gy = G.world.groundY(Math.floor(nx), Math.floor(nz), Math.floor(f.y) + 2); if (gy != null && Math.abs(gy + 1 - f.y) < 1.2) { f.x = nx; f.z = nz; } }
+  function hurtFoe(f, dmg, fromX, fromZ) { if (f.state === 'down') return; try { if (!(f.isStatue || f.kind === 'relay')) G.blow(); } catch (e) {} f.wasAware = f.aware; hurt(f, dmg, {}); const dx = f.x - fromX, dz = f.z - fromZ, d = Math.hypot(dx, dz) || 1; f.rockT = 0.3; f.rockDir = Math.atan2(-dx, -dz); const nx = f.x + dx / d * 0.3, nz = f.z + dz / d * 0.3; const gy = G.world.groundY(Math.floor(nx), Math.floor(nz), Math.floor(f.y) + 2); if (gy != null && Math.abs(gy + 1 - f.y) < 1.2) { f.x = nx; f.z = nz; } }
   function update(dt, p, input) {
     swingCd = Math.max(0, swingCd - dt); if (p.swingT > 0) p.swingT -= dt; if (pendingHit) { pendingHit.t -= dt; if (pendingHit.t <= 0) { const w1 = pendingHit.w; pendingHit = null; land(w1); } } if (G.kinFocusT > 0) G.kinFocusT -= dt;
     armT -= dt; if (armT <= 0) { armT = 1; const hb = G.buffOn ? G.buffOn('hearts') : null; const mx = 10 + (wornPerk('heart', true) ? 2 : 0) + (hb ? hb.amt : 0); if (p.maxHp !== mx) { p.maxHp = mx; if (p.hp > mx) p.hp = mx; } }

@@ -646,6 +646,14 @@ G.seenDex = function (sp, how) {
 };
 // a bubble the first time you meet something: what it is and what to do with it
 G.explain = function (title, text) { UI.explain(title, text); };
+/* v364: IS HE IN A FIGHT? The pop-ups go by this (ui.js, "nothing pops up in a fight"). A Kin battle; a warrior who has seen him, or a wild Kin that is after him, within sixteen blocks; or a blow given or taken
+   in the last two and a half seconds (G.blow, called where blows land). A storm cell or a mast's relay is not somebody: standing beside one is not a fight and neither is smashing it, or the card for
+   the last cell would come seven seconds after the blow that earned it. */
+G.blow = function () { this._blowAt = performance.now(); };
+G.engagedNow = function () { const p = this.player; if (!p || !this.running) return false; if (typeof Battle !== 'undefined' && Battle.active) return true; if (performance.now() - (this._blowAt == null ? -1e9 : this._blowAt) < 2500) return true;
+  try { for (const f of Combat.foeList()) { if (f.state === 'down' || !f.aware || f.isStatue || f.kind === 'relay') continue; if (Math.abs(f.y - p.y) < 8 && Math.hypot(f.x - p.x, f.z - p.z) < 16) return true; } } catch (e) { /* no warriors about */ }
+  try { for (const e of Wild.list) { if (!e.chase) continue; if (Math.abs(e.y - p.y) < 10 && Math.hypot(e.x - p.x, e.z - p.z) < 16) return true; } } catch (e) { /* nothing wild about */ }
+  return false; };
 G.fuseGrid = function (slots) {
   const pv = this.previewGrid(slots);
   const p = this.player;

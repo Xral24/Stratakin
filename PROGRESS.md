@@ -2528,3 +2528,31 @@ Not checked: the real Teth, a real Dockmind, Rigmaster and Moon child in their o
 Left as it was: t-rarerun, t-rarehang and t-rareshot (the feats themselves, by real play) were not run again; nothing in how a feat is counted has changed.
 
 Tests: t-rarehand.js, t-rarehandlook.js (WHO), t-raresilks2.js. The older rare tests carry a shim that hands over whatever is earned, since they are about what the pieces do.
+
+## v364 (26 Dec 2026, evening): the Stormspire on the horizon, nothing pops up in a fight, and the signs that came and went
+
+Three things, two of them from messages that arrived while the first was being built.
+
+**The Stormspire can be seen (task 44).** He had looked for "the factory kind of thing ... shooting down the energy to everything else" at the top of the Tangle and found "nothing after"; then, set down at the Stormspire by the button: "in the actual game, how do I actually get there?" (told: on wings, by way of Captain Merrow and Highmere, as the quests `sky` and `storm` have it).
+- render.js, the sky's shader: `farStorm`. A thunderhead on a bank of cloud with the keep and its spire under it, rain hanging, a flicker inside, a bolt on to the spire, an arc thrown out over the horizon. Drawn after the painted ranges and the high cloud, before the land. sky.js `farStorm(cam)` gives the bearing, the width (150 over the distance, between 0.07 and 0.3 of a radian) and how much of it there is (none inside 150 blocks, all of it from 260), and works the lightning's timing out itself so that the shader needs no clock. Gone when the fortress is taken.
+- sky.js `stormSight`: with the nest won and nothing else on the screen he is turned to face it at the top of the Tangle and a two-shot film of the game's own pictures plays (the camera comes round him, then goes out past his shoulder while the storm is drawn in closer); the Stormspire goes on his map; the unlock card and a line say that only wings will get him there. Shown once; a game that had the nest already gets it the next time he stands there. The menu has a button for it.
+
+**Nothing pops up in a fight (task 47).** "When you're engaged in combat, no pop-up comes up at all. It's only once you're finished and there's, let's say, 5 seconds calm, that they come up, and again as soon as I touch them, they go off."
+- main.js `G.engagedNow`, `G.blow`; combat.js and wild.js call `G.blow` where a blow lands on somebody. ui.js: explanation cards, unlock cards and toasts over ninety characters wait while he is engaged and for five seconds after; a card that was up comes down and comes back; afterwards they take turns; the unlock card goes when touched. The old rule that flashed a card for 1.3 s in a battle is gone.
+
+**The signs (task 48).** "The signs, depending on how I'm turned or positioned ... they kind of disappear. You only see certain parts." Two screenshots from a frontier town at night: BISCUIT HOUSE with wedges out of both ends, the board beyond it in stripes.
+- Could not be made to happen on the work machine from six slanting views of the same kind of board. What settled it was arithmetic (docs/zprec.js): the board, the wall behind it and the camera put through the same 32-bit sums a card does. At 300 blocks from the world's corner the board loses nothing; at 6,000, 4 %; at 16,400, 20 %; a poster (0.03 off the wall) 32 %; a window lifted 0.012, 40 %. Worked from the camera: nothing, at any of them.
+- render.js: every vertex shader (the land, creatures and props, grass, butterflies, lines, sprites) takes the camera's place away from a point before it multiplies anything. See FABLE-BRIEF, "Worked from the camera". This is the cause of the flicker on the Halo huts' windows as well; what was done about that in v343 (the face turned away never wins) settled exact twins and still stands.
+
+Checked on the built file:
+- t-farstorm: from the top of the Tangle on look-3 the Stormspire is 2,428 blocks off; the shader is given its bearing and a half-width of 0.07; nothing inside 140 blocks, 45 % at 200, all of it at 400; nothing once the fortress is taken; over ten seconds a flicker on 16 % of frames, the bolt on 11 %, an arc on 11 %. No film before the nest is won; with it won the film starts on the second tick, he is facing the storm, it is on the map; the card and the line come when it ends; it does not play twice; the button plays it again. Stills by day and by night and of four moments of the film.
+- t-popups: what counts (nobody about, no; a warrior who has not seen him, no; one who has, yes; thirty blocks off, no; downed, no; a cell beside him, no; a cell just hit, no; a warrior just hit, yes; 2.6 s after a blow, no; a wild Kin grazing, no; one after him, yes). In the calm a card is up at once. A fight begins: it comes down. During it: no card, no unlock, "Parried!" shows. Four seconds after it ends: still nothing. Then the unlock at 5.2 s, the first card at 9.7 s, the long note at 11.3 s. Touched, a card goes at once and the next comes; the unlock card goes at a touch. On the battle screen no card comes up.
+- t-relcam and t-westsign: by day in the first and third person the land, the grass, a butterfly, the thing in his hand, the campfire's flame and a portrait drawn to a canvas are all there, and no shader complains; six night views of a frontier town taken before and after the change are the same picture (0.03 % of pixels differ where nobody was walking).
+- t-download and t-storm, since both lean on things changed here (a portrait inside the cartridge; the Stormspire's arrival card).
+
+Not checked: his phone, which is the only place the signs went wrong. If a sign still comes and goes there after this, the next thing to try is the depth buffer itself (ask for a stencil with it, which gets twenty-four bits on cards that would otherwise give sixteen).
+Noticed and left: by night the far storm is a dark shape against the stars between flashes. The first card that teaches a live fight now arrives after that fight.
+
+Still to do, from this evening's messages: the race's gauge and steering, which can ask for opposite pushes (task 49); something worth doing on the cloud to the left of the Tangle's highest landing (task 50).
+
+Tests: t-farstorm.js (SHOTS, FILMONLY), t-popups.js, t-westsign.js (SHOTS, N, DAY), t-relcam.js; docs/zprec.js is run with node by itself.

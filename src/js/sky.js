@@ -258,7 +258,7 @@ const Sky = (() => {
     const s = st(); const P = tangle(k); const end = P.pieces[P.end];
     if (!s.seen_skyroot && d < 70) { s.seen_skyroot = true; UI.toast('The Skyroot. A ladder runs up its trunk, and something is strung out from its crown.', 'good'); }
     if (!s.tangleSeen && Math.hypot(p.x - P.pieces[0].x, p.z - P.pieces[0].z) < 6 && Math.abs(p.y - P.pieces[0].y) < 4) { s.tangleSeen = true; }
-    if (s.tangleDone) return;
+    if (s.tangleDone) { if (!s.stormShown) stormSight(p, end); return; } /* v364: the nest is won, and from up here the Stormspire can be seen */
     const de = Math.hypot(p.x - end.x, p.z - end.z);
     if (de < 10 && Math.abs(p.y - end.y) < 6 && (!tangleBoss || !Wild.list.includes(tangleBoss))) {
       const sp = tangleSpecies(); if (!sp) return; const lv = 58;
@@ -277,6 +277,42 @@ const Sky = (() => {
     if (result !== 'won' && result !== 'caught') return; const s = st(); s.fortTaken = true; boss = null; G.shards += 3000; G.addTrainerXp(600); G.player.add('feather', 10); UI.sfx('quest');
     G.explain('Stormspire falls', 'The Storm Warden\'s Kin goes down and the storm over Stormspire tears open. His sky-guards blink at the sun like men waking up. 3000 shards, and the sky over it is clear for good.');
   }
+  /* ---- THE STORM ON THE HORIZON (v364) ----
+     Dude, 26 Dec, on reaching the top of the Tangle: "where is the factory kind of thing ... I looked all around and I couldn't find it ... I found like the really cool kin ... But there was nothing after. So I'm
+     not sure if that's where the factory thing is meant to be, you know, shooting down the energy to everything else." It is not there: what feeds the masts is the Stormspire, a long flight away. But he was right
+     that the top of the Tangle owed him something, and right to look round for it. So:
+     the Stormspire's storm can be SEEN, from anywhere on Earth with the horizon open, until it is taken: a thunderhead standing still on a bank of cloud in the direction it really lies, with the keep under it,
+     lightning inside it, a bolt down on to the spire and, every few seconds, an arc thrown out over the horizon. It is part of the sky (render.js, the sky's own shader: `farStorm`), so the land hides it as it
+     hides the sun, and it grows as he flies toward it; inside two hundred and sixty blocks the real fortress and its gloom take over.
+     And the first time he stands at the top of the Tangle with the nest won, a film made of the game's own pictures turns him round to face it, says what it is, and marks it on his map (stormSight).
+     The lightning's timing is worked out here and handed to the shader, which has no clock it can trust on a phone that only gives it sixteen-bit numbers. */
+  let stormZoom = 1, sightN = 0; const FS = { v: [0, 0, 1, 0], f: [0, 0, 0, 0] }, hsh = (n, k) => { const x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const fortSite = () => (SITES ? SITES.find(x => x.kind === 'fort') : null) || null;
+  function stormFrom(x, z) { if (!onEarth() || !G || !G.stats) return null; const k = fortSite(); if (!k || st().fortTaken) return null; const dx = dW(k.x + 0.5, x), dz = dW(k.z + 0.5, z), d = Math.hypot(dx, dz); return d < 1 ? null : { bx: dx / d, bz: dz / d, d, W: U.clamp(150 / d, 0.07, 0.3) }; }
+  function farStorm(cam) { let o = null; try { o = stormFrom(cam.x, cam.z); } catch (e) { o = null; } if (!o || o.d < 150) return null; const t = performance.now() / 1000;
+    FS.v[0] = o.bx; FS.v[1] = o.bz; FS.v[2] = o.W * stormZoom; FS.v[3] = U.clamp((o.d - 150) / 110, 0, 1);
+    const s1 = Math.floor(t / 0.11), f1 = t / 0.11 - s1; FS.f[0] = hsh(s1, 1) > 0.78 ? (0.45 + 0.55 * hsh(s1, 2)) * Math.pow(1 - f1, 1.4) : 0; FS.f[1] = hsh(Math.floor(t / 0.44), 3) * 1.6 - 0.8; /* a flicker inside the cloud, somewhere along it */
+    const s2 = Math.floor(t / 1.9), u2 = t - s2 * 1.9; FS.f[2] = hsh(s2, 4) > 0.3 && u2 < 0.3 ? (u2 < 0.1 ? 1 - u2 * 7 : u2 < 0.14 ? 1 : 1 - (u2 - 0.14) / 0.16) : 0; /* the bolt on to the spire: it strikes, dims and strikes again */
+    const s3 = Math.floor((t + 0.8) / 2.6), u3 = t + 0.8 - s3 * 2.6, a3 = u3 < 0.34 ? (u3 < 0.05 ? 1 : 1 - (u3 - 0.05) / 0.29) : 0; FS.f[3] = Math.floor(hsh(s3, 5) * 4) % 4 + Math.min(0.99, a3) * 0.99; /* and the arc thrown out over the horizon: which of four, and how bright */
+    return FS; }
+  const quietNow = () => { try { if (Battle.active || Dialogue.active() || UI.panelOpen || (typeof Cine !== 'undefined' && Cine.active()) || (typeof Taming !== 'undefined' && Taming.active) || (typeof Device !== 'undefined' && Device.open) || G.paused) return false; const ex = typeof document !== 'undefined' && document.getElementById('explain'); if (ex && !ex.classList.contains('hidden')) return false; /* the card that says what the nest paid is read first */ return true; } catch (e) { return false; } };
+  /* the sight of it. Asked twice a second while he is near the tree with the nest won and this not yet shown */
+  function stormSight(p, end, now) { const s = st(), o = stormFrom(p.x, p.z); if (!o) { if (fortSite() || s.fortTaken) s.stormShown = true; /* taken already: there is no storm to show */ return false; }
+    if (!now) { if (!(Math.hypot(p.x - end.x, p.z - end.z) < 16 && Math.abs(p.y - end.y) < 7) || !p.onGround || p.gliding || p.flying || !quietNow()) { sightN = 0; return false; } if (++sightN < 2) return false; } sightN = 0;
+    s.stormShown = true; s.fortSeen = true; /* on the map from now on, film watched to the end or not */ try { if (G.save) G.save(); } catch (e) {}
+    const P0 = [p.x, p.y, p.z], bx = o.bx, bz = o.bz, sx = -bz, sz = bx, L = (a, b, k) => a + (b - a) * k, ease = (k) => U.smooth(U.clamp(k, 0, 1)); p.yaw = Math.atan2(-bx, -bz); /* he turns to face it */
+    const done = () => { stormZoom = 1; try { UI.unlock('The Stormspire', 'Seen from the top of the Tangle, and marked on your map (\u26C8). It stands on the clouds a long way out, and no ladder goes to it.', { kicker: 'On the horizon' }); } catch (e) {} try { UI.toast('The Stormspire is on your map (\u26C8). Only a Kin that flies will get you there.', 'good'); } catch (e) {} };
+    const ok = typeof Cine !== 'undefined' && Cine.play([
+      { plain: true, secs: 4.6, sfx: 'glowrise', flash: ['From the top of the Tangle you can see a long way.'],
+        shot: (t) => { const k = ease(t / 4.6), a = k * Math.PI, c = Math.cos(a), sn = Math.sin(a), dxx = bx * c - bz * sn, dzz = bx * sn + bz * c, r = L(4.6, 5.4, k), lk = ease((k - 0.62) / 0.38); /* it looks at him until it is nearly behind him, and only then out past him */
+          return { cam: [P0[0] + dxx * r, P0[1] + L(2.0, 3.3, k), P0[2] + dzz * r], look: [L(P0[0], P0[0] + bx * 40, lk), L(P0[1] + 1.3, P0[1] + 3.3 + 40 * (0.03 + o.W), lk), L(P0[2], P0[2] + bz * 40, lk)] }; } },
+      { plain: true, secs: 10.6, flash: ['Out past everything a storm stands on the clouds. It has not moved in your lifetime.', 'Every mast on Earth takes its lightning from there. That is the Stormspire.', 'No ladder goes to it. It wants wings.'],
+        tick: (t) => { stormZoom = L(1, 2.3, ease(t / 6)); },
+        shot: (t) => { const k = ease(t / 10.6), cam = [P0[0] - bx * L(5.4, 2.6, k) + sx * 0.9 * k, P0[1] + L(3.3, 4.6, k), P0[2] - bz * L(5.4, 2.6, k) + sz * 0.9 * k]; return { cam, look: [cam[0] + bx * 100, cam[1] + 100 * (0.03 + o.W * stormZoom * 1.05), cam[2] + bz * 100] }; } },
+    ], done);
+    if (!ok) done(); return true; }
+  /* the menu's button: to the top of the Tangle with the nest won (it says so), and the film as soon as he is standing there */
+  function designerStorm() { const s = st(); if (s.fortTaken) { UI.toast('Test: the Stormspire has fallen in this game, so there is no storm left to see.', 'bad'); return false; } const was = !!s.tangleDone; s.tangleDone = true; s.stormShown = false; sightN = 0; return was ? 'won' : 'set'; }
   function inFort(p) { const k = sites().find(x => x.kind === 'fort'); return !!(k && !st().fortTaken && dist(k, p) < 26 && Math.abs(p.y - k.y) < 10); }
   function gloom(px, pz) { if (!onEarth()) return 0; const k = sites().find(x => x.kind === 'fort'); if (!k || st().fortTaken) return 0; const d = Math.hypot(k.x - px, k.z - pz); return d > 220 ? 0 : Math.min(1, (220 - d) / 140); }
   // ---------- talk ----------
@@ -472,5 +508,5 @@ const Sky = (() => {
     if (!rootChecked && SITES) rootMoved(p);
   }
   function mapMarks() { if (!onEarth()) return []; return sites().filter(k => (k.kind === 'tree' && (st().rootTold || st().seen_skyroot)) || (k.kind === 'city' && G.questState && Quests.isDone && (Quests.isDone('glider'))) || st()['seen_' + k.id] || (k.kind === 'fort' && st().fortSeen)).map(k => ({ x: k.x, z: k.z, t: k.kind === 'tree' ? '🌳' : k.kind === 'city' ? '☁' : k.kind === 'fort' ? (st().fortTaken ? '♜' : '⛈') : '☁', name: k.name + (k.kind === 'fort' && !st().fortTaken ? ' (the Storm Warden)' : '') })); }
-  return { init, sites, overlay, update, talk, onBattle, inFort, gloom, mapMarks, layout, tangle, rootHint, puffEntities, entities, skyrootLog, skyCap, rootBare, hideFor, kit, footCheck, warmAt, _fortBook: (on) => { fortInBook = !!on; }, rootCheck: (p) => { if (rootChecked || !onEarth()) return; try { sites(); } catch (e) { return; } if (SITES) rootMoved(p); }, _rootMemo: () => ROOTMEMO, _rootSite: (sp, ang, bare) => { ROOTMEMO = null; const r = rootSite(sp, ang, true, bare); ROOTMEMO = null; return r; } };
+  return { init, sites, overlay, update, talk, onBattle, inFort, gloom, mapMarks, layout, tangle, rootHint, puffEntities, entities, skyrootLog, skyCap, rootBare, farStorm, stormFrom, designerStorm, _stormSight: (p) => { const k = treeSite(); if (!k) return false; const P = tangle(k); return stormSight(p, P.pieces[P.end], true); }, hideFor, kit, footCheck, warmAt, _fortBook: (on) => { fortInBook = !!on; }, rootCheck: (p) => { if (rootChecked || !onEarth()) return; try { sites(); } catch (e) { return; } if (SITES) rootMoved(p); }, _rootMemo: () => ROOTMEMO, _rootSite: (sp, ang, bare) => { ROOTMEMO = null; const r = rootSite(sp, ang, true, bare); ROOTMEMO = null; return r; } };
 })();

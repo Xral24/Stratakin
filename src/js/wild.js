@@ -563,7 +563,7 @@ const Wild = (() => {
     if (api.chaser === e) api.chaser = list.find(o => o.chase) || null;
   }
   // a blow from you (or your buddy) lands: frac of its full health, never the last point for the big ones; a common Kin can be beaten by hand and lies dazed
-  function strike(e, frac, opts = {}) {
+  function strike(e, frac, opts = {}) { try { G.blow(); } catch (er) {} /* v364: a blow landed on a wild Kin is a fight, for the pop-ups */
     if (e.dazed > 0) return { dmg: 0, pct: 0, dazed: true };
     const st = KIN.stats(e.kin); let dmg = Math.max(1, Math.round(st.hp * frac));
     const hard = unfinishable(e); if (hard) dmg = Math.max(1, Math.round(dmg * 0.35)); // the big ones shrug most of it off

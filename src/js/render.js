@@ -143,7 +143,7 @@ const R = (() => {
   const meshes = new Map(); // chunk key -> gpu mesh
   const entityMeshes = new Map();
   let lineBuf, lineData = new Float32Array(6 * 600), lineCount = 0;
-  let isMobile = false; let skyProg = null, skyBuf = null; const sloc = {};
+  let isMobile = false; let skyProg = null, skyBuf = null; const sloc = {}, NOSTORM = [0, 0, 1, 0];
   const RANGES = `float rnp(float x, float n){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(mod(i, n) * 127.1 + 3.7) * 43758.5453), b = fract(sin(mod(i + 1.0, n) * 127.1 + 3.7) * 43758.5453); return mix(a, b, f); }
   vec3 farRanges(vec3 d, vec3 c, vec3 hor, vec3 zen){ /* far mountains painted on the sky: two ranges, the back one paler and snow-capped */
     float el = d.y / max(length(d.xz), 0.001); if (el > 0.34 || el < -0.02) return c;
@@ -174,7 +174,7 @@ const R = (() => {
   // ---- the look: sunlight with warm light and cool shade, painted block texture with a faint grid, haze, living water ----
   const VS = `
   attribute vec3 aPos; attribute vec4 aCol; attribute float aMat; attribute vec3 aNorm;
-  uniform mat4 uPV; uniform mat4 uModel; uniform float uTime; uniform float uWave; uniform vec3 uFeet; uniform vec3 uEyeV; uniform float uZPush;
+  uniform mat4 uPV; uniform mat4 uPVR; uniform vec3 uCamHi; uniform vec3 uCamLo; uniform mat4 uModel; uniform float uTime; uniform float uWave; uniform vec3 uFeet; uniform vec3 uEyeV; uniform float uZPush;
   varying vec4 vCol; varying vec3 vWorld; varying float vMat; varying vec3 vN;
   void main(){
     vMat = aMat; vN = mat3(uModel) * aNorm;
@@ -184,7 +184,13 @@ const R = (() => {
     else if ((aMat > 6.5 && aMat < 7.5) || (aMat > 28.5 && aMat < 29.5) || (aMat > 30.5 && aMat < 31.5)) { float gust = sin(uTime * 0.6 + w.x * 0.05 + w.z * 0.03) * 0.5 + 0.5; w.x += sin(uTime * 0.9 + w.x * 0.35 + w.z * 0.27 + w.y * 0.5) * (0.035 + 0.05 * gust); w.z += cos(uTime * 0.75 + w.z * 0.33 + w.x * 0.21) * 0.045; w.y += sin(uTime * 1.1 + w.x * 0.4 + w.z * 0.2) * 0.025; } // leaves stir in the wind
     if (aMat > 30.5 && aMat < 31.5) { /* the great soft leaves and fronds part round whoever walks into them: pushed aside and down, more the nearer the middle, and they spring back behind */ vec2 dd = w.xz - uFeet.xz; float dl = length(dd); float dy = w.y - uFeet.y; if (dl < 1.9 && dy > -0.7 && dy < 2.6) { float k = 1.0 - dl / 1.9; k = k * k; w.xz += (dl > 0.001 ? dd / dl : vec2(1.0, 0.0)) * k * 1.5; w.y -= k * 0.5; } }
     vWorld = w.xyz; vCol = aCol;
-    gl_Position = uPV * w;
+    /* v364 WORKED FROM THE CAMERA, NOT FROM THE WORLD'S CORNER (Dude, 26 Dec, in a frontier town: "the signs, depending on how I'm turned or positioned ... they kind of disappear. You only see certain parts. I think
+       it's probably the same problem that we had before on the windows of the kind of huts on Halo"). It was, and it was never the windows or the signs. A game begins near the middle of its world, eight to sixteen
+       thousand blocks from the corner the numbers are counted from, and a graphics card works in numbers with seven figures: at sixteen thousand that is two thousandths of a block, and this line used to multiply
+       such numbers and take the difference. Depth is the difference of two of those results, so every corner of every wall and board came out up to a fifth of a block nearer or further than it was, differently
+       each time the camera moved: a board six hundredths in front of a wall was behind it over a fifth of its face (worked through in docs/zprec.js; none at three hundred blocks out, a fifth at sixteen thousand).
+       Now the camera's place is taken away first, exactly (it comes as the nearest seven-figure number and the little left over), and only then is anything multiplied. Every shader that places something does the same. */
+    gl_Position = uPVR * vec4((w.xyz - uCamHi) - uCamLo, 1.0);
     /* v343 THE BACK OF A THING NEVER WINS (Dude, 24 Dec 2026, on the Halo domes and "literally everywhere": the squares "vibrating ... ones that appear, ones that disappear, like at a really high frequency").
        Nothing in this pass is culled, and a thin thing with two sides (a hut's clay skin, a pod's glass, a sail, an awning, a rug) is drawn as two faces in the very same place, the outside in its colour and the inside darker.
        Which of the two a pixel got was a toss of the depth buffer, a new toss every time the camera moved: stipple that crawls as you walk. The scan (t-zfight.js) found 8,000 square blocks of it round two Halo towns.
@@ -490,7 +496,7 @@ const R = (() => {
   // ---- entities: smooth normals, ten bones, a soft cel ramp with rim light; a second pass draws a thin dark outline (inverted hull) ----
   const EVS = `
   attribute vec3 aPos; attribute vec4 aCol; attribute vec3 aNorm; attribute float aBone; attribute vec2 aUV; attribute vec2 aBone2;
-  uniform mat4 uPV; uniform mat4 uModel; uniform mat4 uBones[14]; uniform float uOutline; uniform vec4 uSway; uniform float uTime; uniform vec3 uCamV; uniform float uZPush;
+  uniform mat4 uPV; uniform mat4 uPVR; uniform vec3 uCamHi; uniform vec3 uCamLo; uniform mat4 uModel; uniform mat4 uBones[14]; uniform float uOutline; uniform vec4 uSway; uniform float uTime; uniform vec3 uCamV; uniform float uZPush;
   varying vec4 vCol; varying vec3 vWorld; varying vec3 vNorm; varying vec3 vLocal; varying vec2 vUV;
   void main(){
     int b = int(aBone + 0.5);
@@ -503,7 +509,7 @@ const R = (() => {
     vec4 w = M * vec4(p, 1.0);
     if (uOutline > 0.0) { w.xyz += n * uOutline * ink; w.xyz += normalize(w.xyz - uCamV) * uOutline * 2.6; } /* v200: the ink line is pushed back from the eye, so it shows where one part stands in front of another or against the sky, but not where a part grows out of the body (Dude, 13 Dec: the sprites have no line where a tail or arm joins) */
     vWorld = w.xyz; vNorm = n; vCol = aCol; vLocal = aPos; if (aCol.a > 0.99) { /* anything that glows (embers, lamps, flames) breathes and flickers, each little part to its own beat */ float fk = dot(floor(aPos * 5.0), vec3(3.1, 5.7, 2.3)); vCol.rgb *= 0.84 + 0.13 * sin(uTime * 5.1 + fk) + 0.08 * sin(uTime * 12.7 + fk * 1.7 + aPos.y * 8.0); }
-    gl_Position = uPV * w;
+    gl_Position = uPVR * vec4((w.xyz - uCamHi) - uCamLo, 1.0); /* v364: worked from the camera (see VS) */
     if (uZPush != 0.0 && uOutline <= 0.0 && dot(n, uCamV - w.xyz) < 0.0) gl_Position.z += uZPush * gl_Position.w; /* v343: the same rule as the world's (see VS): of two faces in one place, a wing's two sides, a sail, a cloak, the one turned towards you is seen */
   }`;
   const EFS = `
@@ -661,12 +667,12 @@ const R = (() => {
   function initEntityProg() {
     eprog = compile(EVS, EFS);
     for (const n of ['aPos', 'aCol', 'aNorm', 'aBone', 'aUV', 'aBone2']) eloc[n] = gl.getAttribLocation(eprog, n);
-    for (const n of ['uZPush', 'uPV', 'uModel', 'uBones', 'uOutline', 'uBond', 'uFairy', 'uSway', 'uTime', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uSunAmt', 'uFlash', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uTex', 'uUseTex', 'uKinGlow', 'uNight', 'uCamV', 'uMatte']) eloc[n] = gl.getUniformLocation(eprog, n);
+    for (const n of ['uZPush', 'uPV', 'uPVR', 'uCamHi', 'uCamLo', 'uModel', 'uBones', 'uOutline', 'uBond', 'uFairy', 'uSway', 'uTime', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uSunAmt', 'uFlash', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uTex', 'uUseTex', 'uKinGlow', 'uNight', 'uCamV', 'uMatte']) eloc[n] = gl.getUniformLocation(eprog, n);
   }
   // ---- the meadow: one blade shape drawn tens of thousands of times around you (WebGL2 instancing) ----
   const GVS = `#version 300 es
   in vec2 aBlade;
-  uniform mat4 uPV; uniform vec3 uCam; uniform vec2 uOrigin; uniform float uSpacing; uniform int uSide; uniform float uRIn; uniform float uROut; uniform float uScale; uniform float uWidth;
+  uniform mat4 uPV; uniform mat4 uPVR; uniform vec3 uCamHi; uniform vec3 uCamLo; uniform vec3 uCam; uniform vec2 uOrigin; uniform float uSpacing; uniform int uSide; uniform float uRIn; uniform float uROut; uniform float uScale; uniform float uWidth;
   uniform highp sampler2D uHM; uniform vec2 uHMO; uniform float uTime; uniform float uKind; /* 0 the grass of Earth, 1 the Moon's glass, 2 Halo's rustwire */
   out vec3 vC; out vec3 vW; out float vH;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -708,7 +714,7 @@ const R = (() => {
         vec3 w = vec3(p.x + dirc.x * aBlade.x * wid + lean.x * aBlade.y, y - 0.03 + aBlade.y * hgt, p.y + dirc.y * aBlade.x * wid + lean.y * aBlade.y);
         vec3 hue = cseed < 0.62 ? vec3(0.62, 0.42, 1.0) : cseed < 0.9 ? vec3(0.42, 0.88, 1.0) : vec3(1.0, 0.56, 0.86);
         float k = aBlade.y; vC = mix(hue * vec3(0.3, 0.26, 0.42), mix(hue, vec3(0.92, 0.96, 1.0), 0.45), k) * (0.86 + 0.28 * h3);
-        vW = w; vH = aBlade.y; gl_Position = uPV * vec4(w, 1.0); return; }
+        vW = w; vH = aBlade.y; gl_Position = uPVR * vec4((w - uCamHi) - uCamLo, 1.0); return; }
       /* Halo: rustwire. Hummocks of stiff wire the colour of rust and copper, each blade leaning out from the middle of its hummock, bone pale at the tip; here and there a dead one, all bone. It leans a little in the heavy air and does not ripple */
       float dead = step(0.86, cseed);
       float hgt = (0.3 + 0.55 * h2 + 0.3 * core) * fade * min(uScale, 1.3) * (1.0 - 0.3 * dead), wid = uWidth * 0.55 * (1.0 - aBlade.y * 0.85);
@@ -719,7 +725,7 @@ const R = (() => {
       vec3 w = vec3(p.x + dir2.x * aBlade.x * wid + lean.x, y - 0.02 + aBlade.y * hgt * (1.0 - 0.18 * aBlade.y), p.y + dir2.y * aBlade.x * wid + lean.y);
       float k = pow(aBlade.y, 0.8); vec3 rust = mix(vec3(0.3, 0.12, 0.06), mix(vec3(0.74, 0.34, 0.13), vec3(0.98, 0.8, 0.5), smoothstep(0.55, 1.0, k)), k), bone = mix(vec3(0.45, 0.4, 0.32), vec3(0.9, 0.85, 0.72), k);
       vC = mix(rust, bone, dead) * (0.84 + 0.3 * h3) * vec3(1.0 + (h1 - 0.5) * 0.16, 1.0, 1.0);
-      vW = w; vH = aBlade.y; gl_Position = uPV * vec4(w, 1.0); return; }
+      vW = w; vH = aBlade.y; gl_Position = uPVR * vec4((w - uCamHi) - uCamLo, 1.0); return; }
     if (sc < 0.03) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0); vW = vec3(0.0); vH = 0.0; return; }
     float ang = h1 * 6.2831; vec2 dir = vec2(cos(ang), sin(ang));
     float carpet = 1.0 - smoothstep(0.03, 0.08, zone);
@@ -741,7 +747,7 @@ const R = (() => {
     vC = mix(vC, vC * vec3(1.12, 1.08, 0.82) + vec3(0.06, 0.05, 0.0), tall * aBlade.y * 0.6); // tall grass goes pale and golden at the tips
     if (flower && aBlade.y > 0.6) { float fk = hash(cell + 9.1); vC = fk < 0.45 ? vec3(0.96, 0.96, 0.92) : fk < 0.7 ? vec3(0.55, 0.65, 1.0) : fk < 0.88 ? vec3(1.0, 0.86, 0.3) : vec3(0.95, 0.55, 0.7); }
     vW = w; vH = aBlade.y;
-    gl_Position = uPV * vec4(w, 1.0);
+    gl_Position = uPVR * vec4((w - uCamHi) - uCamLo, 1.0);
   }`;
   const GFS = `#version 300 es
   precision highp float;
@@ -784,7 +790,7 @@ const R = (() => {
       const mk = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
       const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, GVS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, GFS.replace('/*SHADOW*/', SHADOW_GLSL(true)))); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); GRADED.push({ p, loc: gl.getUniformLocation(p, 'uGrade') });
       grassProg = p; gloc.aBlade = gl.getAttribLocation(p, 'aBlade');
-      for (const n of ['uPV', 'uCam', 'uOrigin', 'uSpacing', 'uSide', 'uRIn', 'uROut', 'uScale', 'uWidth', 'uHM', 'uHMO', 'uTime', 'uFog', 'uFogNear', 'uFogFar', 'uSun', 'uSunCol', 'uSunAmt', 'uDay', 'uTint', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uZenith', 'uFogSky', 'uMist', 'uSeason']) gloc[n] = gl.getUniformLocation(p, n); for (const n of ['uTG', 'uGT', 'uGM0', 'uKind']) gloc[n] = gl.getUniformLocation(p, n); gl.useProgram(p); if (gloc.uTG) gl.uniform1i(gloc.uTG, GROUND.unit0);
+      for (const n of ['uPV', 'uPVR', 'uCamHi', 'uCamLo', 'uCam', 'uOrigin', 'uSpacing', 'uSide', 'uRIn', 'uROut', 'uScale', 'uWidth', 'uHM', 'uHMO', 'uTime', 'uFog', 'uFogNear', 'uFogFar', 'uSun', 'uSunCol', 'uSunAmt', 'uDay', 'uTint', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uZenith', 'uFogSky', 'uMist', 'uSeason']) gloc[n] = gl.getUniformLocation(p, n); for (const n of ['uTG', 'uGT', 'uGM0', 'uKind']) gloc[n] = gl.getUniformLocation(p, n); gl.useProgram(p); if (gloc.uTG) gl.uniform1i(gloc.uTG, GROUND.unit0);
       // a blade: two quads tapering to a point (5 vertices, a strip)
       grassBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, grassBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.42, 0.5, 0.42, 0.5, 0, 1]), gl.STATIC_DRAW);
       ensureHM();
@@ -836,7 +842,7 @@ const R = (() => {
     if (!grassProg || !state.skyPass) return;
     const now = performance.now(); freshHM(world, player);
     gl.useProgram(grassProg);
-    gl.uniformMatrix4fv(gloc.uPV, false, pv); gl.uniform3f(gloc.uCam, cam.x, cam.y, cam.z); gl.uniform1f(gloc.uTime, (now / 1000) % 3600); const kind = coverKind(world); gl.uniform1f(gloc.uKind, kind);
+    gl.uniformMatrix4fv(gloc.uPV, false, pv); relSend(gloc); gl.uniform3f(gloc.uCam, cam.x, cam.y, cam.z); gl.uniform1f(gloc.uTime, (now / 1000) % 3600); const kind = coverKind(world); gl.uniform1f(gloc.uKind, kind);
     { const on = kind === 0 && GROUND.ready && GROUND.ok && state.groundArt !== false && state.groundHere; gl.uniform1f(gloc.uGT, on ? 1 : 0); if (on) { gl.activeTexture(gl.TEXTURE0 + GROUND.unit0); gl.bindTexture(gl.TEXTURE_2D, GROUND.tex[0]); gl.uniform3fv(gloc.uGM0, GROUND.mean[0]); gl.activeTexture(gl.TEXTURE0); } }
     gl.uniform4fv(gloc.uMist, state.mist || MIST0); gl.uniform3fv(gloc.uFog, state.fogColor); gl.uniform3fv(gloc.uZenith, state.zenith || state.fogColor); gl.uniform1f(gloc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(gloc.uFogNear, state.fogNear); gl.uniform1f(gloc.uFogFar, state.fogFar); gl.uniform3fv(gloc.uSun, state.sun); gl.uniform3fv(gloc.uSunCol, state.sunCol); gl.uniform1f(gloc.uSunAmt, state.sunAmt); gl.uniform1f(gloc.uDay, state.dayLight); gl.uniform3fv(gloc.uTint, state.tint); gl.uniform1f(gloc.uSeason, seasonK);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, hmTex); gl.uniform1i(gloc.uHM, 0); gl.uniform2f(gloc.uHMO, hmCenter.ox, hmCenter.oz); bindShadow(gloc, 1);
@@ -855,7 +861,7 @@ const R = (() => {
   const LIFE_VS = `#version 300 es
   precision highp float;
   in vec2 aQ;
-  uniform mat4 uPV; uniform vec3 uCam; uniform float uTime; uniform highp sampler2D uHM; uniform vec2 uHMO; uniform float uKind; uniform float uBox; uniform float uSize;
+  uniform mat4 uPV; uniform mat4 uPVR; uniform vec3 uCamHi; uniform vec3 uCamLo; uniform vec3 uCam; uniform float uTime; uniform highp sampler2D uHM; uniform vec2 uHMO; uniform float uKind; uniform float uBox; uniform float uSize;
   out vec2 vUv; out vec3 vCol; out float vFade; out float vA;
   float hash(float n){ return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
   vec4 hm(ivec2 t){ return texelFetch(uHM, clamp(t, ivec2(0), ivec2(127)), 0); }
@@ -878,7 +884,7 @@ const R = (() => {
     }
     vec3 toCam = uCam - p; vec3 right = normalize(vec3(toCam.z, 0.0, -toCam.x) + vec3(1e-4, 0.0, 0.0)); float sz = uSize * (0.75 + s2 * 0.5);
     vec3 wp = p + right * aQ.x * sz * (0.2 + 0.8 * flap) + vec3(0.0, 1.0, 0.0) * aQ.y * sz * squash;
-    gl_Position = uPV * vec4(wp, 1.0); if (alive < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    gl_Position = uPVR * vec4((wp - uCamHi) - uCamLo, 1.0); if (alive < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     vUv = aQ; vCol = col; vFade = uKind > 1.5 ? 1.0 : 1.0 - smoothstep(uBox * 0.36, uBox * 0.48, length(toCam));
   }`;
   const LIFE_FS = `#version 300 es
@@ -898,11 +904,11 @@ const R = (() => {
     if (!grassProg || !hmCenter || !state.skyPass || lifeProg === false || world.preset.id !== 'earth' || state.underwater) return;
     if (!lifeProg) { try { const mk = (t, src) => { const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
         const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, LIFE_VS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, LIFE_FS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); GRADED.push({ p, loc: gl.getUniformLocation(p, 'uGrade') });
-        lifeProg = p; lfloc.aQ = gl.getAttribLocation(p, 'aQ'); for (const n of ['uPV', 'uCam', 'uTime', 'uHM', 'uHMO', 'uKind', 'uBox', 'uSize', 'uLight']) lfloc[n] = gl.getUniformLocation(p, n);
+        lifeProg = p; lfloc.aQ = gl.getAttribLocation(p, 'aQ'); for (const n of ['uPV', 'uPVR', 'uCamHi', 'uCamLo', 'uCam', 'uTime', 'uHM', 'uHMO', 'uKind', 'uBox', 'uSize', 'uLight']) lfloc[n] = gl.getUniformLocation(p, n);
         lifeBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, lifeBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
       } catch (e) { console.warn('small life off:', e.message); lifeProg = false; return; } }
     const day = state.dayLight, night = state.night || 0; const rain = (typeof Weather !== 'undefined' && Weather.label && Weather.label() !== 'clear');
-    gl.useProgram(lifeProg); gl.uniformMatrix4fv(lfloc.uPV, false, pv); gl.uniform3f(lfloc.uCam, cam.x, cam.y, cam.z); gl.uniform1f(lfloc.uTime, (performance.now() / 1000) % 3600);
+    gl.useProgram(lifeProg); gl.uniformMatrix4fv(lfloc.uPV, false, pv); relSend(lfloc); gl.uniform3f(lfloc.uCam, cam.x, cam.y, cam.z); gl.uniform1f(lfloc.uTime, (performance.now() / 1000) % 3600);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, hmTex); gl.uniform1i(lfloc.uHM, 0); gl.uniform2f(lfloc.uHMO, hmCenter.ox, hmCenter.oz); gl.uniform1f(lfloc.uLight, (0.45 + 0.6 * day) * (1 - 0.68 * dimK)); /* the butterflies go dark with the rest of the world when a fight dims it, or one of them near the lens is the brightest thing in the shot */
     gl.bindBuffer(gl.ARRAY_BUFFER, lifeBuf); gl.enableVertexAttribArray(lfloc.aQ); gl.vertexAttribPointer(lfloc.aQ, 2, gl.FLOAT, false, 0, 0);
     const go = (kind, box, size, n) => { gl.uniform1f(lfloc.uKind, kind); gl.uniform1f(lfloc.uBox, box); gl.uniform1f(lfloc.uSize, size); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n); };
@@ -949,6 +955,41 @@ const R = (() => {
       float ring = smoothstep(1.4, 1.5, rr) * smoothstep(2.3, 2.2, rr) * (0.7 + 0.3 * sin(rr * 26.0)); float hid = step(0.0, e.y) * step(r, 1.0);
       col = mix(col, vec3(0.96, 0.88, 0.68), ring * (1.0 - hid) * 0.85 * vis); }
     return col; }
+  /* v364 THE STORMSPIRE'S STORM, SEEN FROM FAR OFF (sky.js says where it lies, how wide it stands and what its lightning is doing this instant: uStorm = bearing x, bearing z, half-width, how much of it is there;
+     uStormF = flicker in the cloud, where along it, the bolt on the spire, the arc thrown out: which of four plus how bright). Worked in the storm's own units: q.x is -1 to 1 across the keep's bank of cloud,
+     q.y is 0 at its foot. Drawn last, over the painted ranges and the high cloud, which are further off than it is; the land, which is nearer, is drawn after the sky and so stands in front of it. */
+  uniform vec4 uStorm; uniform vec4 uStormF;
+  vec3 farStorm(vec3 rd, vec3 col){
+    if (uStorm.w <= 0.01) return col;
+    float L = max(length(rd.xz), 0.001); vec2 hd = rd.xz / L; if (dot(hd, uStorm.xy) < 0.5) return col;
+    float W = uStorm.z; vec2 q = vec2((hd.x * uStorm.y - hd.y * uStorm.x) / W, (rd.y / L - 0.03) / W);
+    if (abs(q.x) > 3.2 || q.y < -0.5 || q.y > 2.6) return col;
+    float vis = uStorm.w, day = 1.0 - uNight, ax = abs(q.x);
+    float ak = floor(uStormF.w + 0.001), aa = fract(uStormF.w) / 0.98; /* the arc that leaves it for the masts: out to one side, level for a while, then down over the edge of the world */
+    if (aa > 0.02) { float sd = ak < 1.5 ? -1.0 : 1.0; float reach = (ak < 0.5 || ak > 2.5) ? 1.0 : 0.64; float x = q.x * sd;
+      if (x > 0.0 && x < 3.0 * reach) { float u = x / (3.0 * reach), yy = 0.68 + 1.1 * reach * u * (1.0 - u) - 1.2 * u * u + 0.035 * sin(x * 23.0 + ak * 2.1) + 0.018 * sin(x * 57.0 + ak);
+        float dl = abs(q.y - yy); col += (vec3(0.85, 0.93, 1.0) * smoothstep(0.02 + 0.02 * u, 0.0, dl) * 1.6 + vec3(0.45, 0.55, 0.95) * smoothstep(0.18, 0.0, dl) * 0.22) * aa * vis; } }
+    float nb = fbm(q * vec2(2.6, 5.0) + vec2(7.3, 1.1)); /* the bank of cloud the keep stands on */
+    float bank = smoothstep(1.0, 0.8, length(vec2(q.x / 1.35, (q.y - 0.02) / (0.13 + 0.09 * nb))));
+    vec3 bankC = mix(mix(uHorizon, vec3(0.62, 0.66, 0.76), 0.6), vec3(0.93, 0.95, 1.0), smoothstep(-0.05, 0.16, q.y) * 0.8) * (0.35 + 0.65 * day);
+    col = mix(col, bankC, bank * vis);
+    float keep = step(ax, 0.3) * step(0.06, q.y) * step(q.y, 0.2 + 0.03 * step(0.5, fract(ax * 16.0))); /* the keep: a curtain wall with teeth, a tower at each end, the hall, and the spire up to the storm light */
+    keep = max(keep, step(abs(ax - 0.27), 0.055) * step(0.06, q.y) * step(q.y, 0.34));
+    keep = max(keep, step(ax, 0.1) * step(0.06, q.y) * step(q.y, 0.36));
+    keep = max(keep, step(ax, 0.05 * (1.0 - smoothstep(0.34, 0.72, q.y))) * step(0.3, q.y) * step(q.y, 0.72));
+    col = mix(col, vec3(0.07, 0.07, 0.11) * (0.5 + 0.5 * day), keep * vis);
+    col += vec3(1.0, 0.55, 0.18) * smoothstep(0.06, 0.0, length(q - vec2(0.0, 0.73))) * (0.8 + 0.7 * uStormF.z) * vis;
+    float n1 = fbm(q * 2.4 + vec2(1.3, 4.0)), n3 = fbm(q * 5.5 + vec2(8.0, 2.0)); /* the storm over it: a stem, and an anvil spread flat on top of the stem */
+    float stem = length(vec2(q.x / (0.62 + 0.18 * n1), (q.y - 1.25) / 0.62)), anv = length(vec2(q.x / (1.5 + 0.2 * n1), (q.y - 1.8) / (0.34 + 0.12 * n3)));
+    float cloud = smoothstep(1.02, 0.86, min(stem, anv) + (n3 - 0.5) * 0.28), up = smoothstep(0.75, 2.1, q.y);
+    vec3 cc = mix(vec3(0.10, 0.10, 0.16), vec3(0.34, 0.33, 0.44), up * (0.4 + 0.6 * n1)) * (0.3 + 0.7 * day); cc = mix(cc, uSunCol * 0.6, 0.18 * up * uSunAmt);
+    cc += vec3(0.75, 0.8, 1.0) * uStormF.x * smoothstep(0.75, 0.0, length(q - vec2(uStormF.y, 1.35))) * 1.1;
+    float veil = smoothstep(0.75, 0.3, ax) * smoothstep(0.2, 0.5, q.y) * smoothstep(1.0, 0.7, q.y) * (0.55 + 0.45 * sin(q.x * 60.0 + q.y * 9.0)); /* rain hanging under it */
+    col = mix(col, vec3(0.2, 0.2, 0.28) * (0.4 + 0.6 * day), veil * 0.33 * vis * (1.0 - keep));
+    col = mix(col, cc, cloud * vis);
+    if (uStormF.z > 0.01) { float jag = (0.05 * sin(q.y * 31.0) + 0.03 * sin(q.y * 77.0 + 1.0)) * smoothstep(0.74, 0.9, q.y); /* the bolt down on to the spire */
+      col += vec3(0.9, 0.95, 1.0) * smoothstep(0.024, 0.0, abs(q.x - jag)) * step(0.74, q.y) * step(q.y, 1.08) * uStormF.z * 1.8 * vis; }
+    return col; }
   ${RANGES}void main(){
     vec3 rd = normalize(uFwd + uRight * vP.x * uTan * uAspect + uUp * vP.y * uTan);
     float h = rd.y;
@@ -978,9 +1019,10 @@ const R = (() => {
       vec3 shade = mix(uHorizon, vec3(0.55, 0.6, 0.7), 0.5) * (0.45 + 0.55 * (1.0 - uNight));
       col = mix(col, mix(shade, lit, smoothstep(0.4, 0.95, c)), cov * 0.9);
     }
+    col = farStorm(rd, col);
     gl_FragColor = vec4(tonemap(col), 1.0);
   }`;
-  const LVS = `attribute vec3 aPos; uniform mat4 uPV; void main(){ gl_Position = uPV * vec4(aPos,1.0); }`;
+  const LVS = `attribute vec3 aPos; uniform mat4 uPV; uniform mat4 uPVR; uniform vec3 uCamHi; uniform vec3 uCamLo; void main(){ gl_Position = uPVR * vec4((aPos - uCamHi) - uCamLo, 1.0); }`;
   const LFS = `precision mediump float; uniform vec4 uColor; void main(){ gl_FragColor = uColor; }`;
 
   /* ---- the painted ground: five pictures that repeat (grass, sand, rock, earth, water), fetched once, drawn by the terrain shader ----
@@ -1010,13 +1052,13 @@ const R = (() => {
     im.onerror = () => console.warn('effect picture not loaded: ' + file); im.src = (typeof window !== 'undefined' && window.STRATAKIN_ASSETS && window.STRATAKIN_ASSETS[file]) || file; }
   const spriteReady = (name) => !!(SPR.atlas[name] && SPR.atlas[name].ready);
   function drawSprites(list, pv, cam) {
-    if (!SPR.prog) { SPR.prog = compile(`attribute vec2 aQ; uniform mat4 uPV; uniform vec3 uC; uniform vec3 uR; uniform vec3 uU; uniform float uS; uniform vec4 uUV; varying vec2 vT;
-        void main(){ vT = uUV.xy + vec2(aQ.x * 0.5 + 0.5, 0.5 - aQ.y * 0.5) * uUV.zw; gl_Position = uPV * vec4(uC + (uR * aQ.x + uU * aQ.y) * uS, 1.0); }`,
+    if (!SPR.prog) { SPR.prog = compile(`attribute vec2 aQ; uniform mat4 uPV; uniform mat4 uPVR; uniform vec3 uCamHi; uniform vec3 uCamLo; uniform vec3 uC; uniform vec3 uR; uniform vec3 uU; uniform float uS; uniform vec4 uUV; varying vec2 vT;
+        void main(){ vT = uUV.xy + vec2(aQ.x * 0.5 + 0.5, 0.5 - aQ.y * 0.5) * uUV.zw; gl_Position = uPVR * vec4(((uC - uCamHi) - uCamLo) + (uR * aQ.x + uU * aQ.y) * uS, 1.0); }`,
         `precision mediump float; uniform sampler2D uT; uniform float uA; uniform float uK; varying vec2 vT; void main(){ vec3 c = texture2D(uT, vT).rgb * uA; gl_FragColor = vec4(c, clamp(max(c.r, max(c.g, c.b)) * uK, 0.0, 1.0)); }`);
-      for (const n of ['uPV', 'uC', 'uR', 'uU', 'uS', 'uUV', 'uT', 'uA', 'uK']) SPR.loc[n] = gl.getUniformLocation(SPR.prog, n); SPR.loc.aQ = gl.getAttribLocation(SPR.prog, 'aQ');
+      for (const n of ['uPV', 'uPVR', 'uCamHi', 'uCamLo', 'uC', 'uR', 'uU', 'uS', 'uUV', 'uT', 'uA', 'uK']) SPR.loc[n] = gl.getUniformLocation(SPR.prog, n); SPR.loc.aQ = gl.getAttribLocation(SPR.prog, 'aQ');
       SPR.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, SPR.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); }
     const L = SPR.loc, sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), sp = Math.sin(cam.pitch), cp = Math.cos(cam.pitch);
-    gl.useProgram(SPR.prog); gl.uniformMatrix4fv(L.uPV, false, pv); gl.uniform3f(L.uR, cy, 0, -sy); gl.uniform3f(L.uU, sy * sp, cp, cy * sp); gl.uniform1i(L.uT, 6);
+    gl.useProgram(SPR.prog); gl.uniformMatrix4fv(L.uPV, false, pv); relSend(L); gl.uniform3f(L.uR, cy, 0, -sy); gl.uniform3f(L.uU, sy * sp, cp, cy * sp); gl.uniform1i(L.uT, 6);
     gl.bindBuffer(gl.ARRAY_BUFFER, SPR.buf); gl.enableVertexAttribArray(L.aQ); gl.vertexAttribPointer(L.aQ, 2, gl.FLOAT, false, 0, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.activeTexture(gl.TEXTURE0 + 6);
     for (const q of list) { const a = SPR.atlas[q.name]; if (!a || !a.ready) continue; const f = Math.max(0, Math.min(a.frames - 1, Math.floor(q.frame))), cx = f % a.cols, cyy = Math.floor(f / a.cols);
@@ -1045,12 +1087,12 @@ const R = (() => {
     for (const n of ['aPos', 'aCol', 'aMat', 'aNorm']) loc[n] = gl.getAttribLocation(prog, n);
     for (const n of ['uTG', 'uTS', 'uTR', 'uTE', 'uTW', 'uGT', 'uGM0', 'uGM1', 'uGM2', 'uGM3', 'uGM4']) loc[n] = gl.getUniformLocation(prog, n);
     gl.useProgram(prog); ['uTG', 'uTS', 'uTR', 'uTE', 'uTW'].forEach((n, k) => { if (loc[n]) gl.uniform1i(loc[n], GROUND.unit0 + k); }); loadGround();
-    for (const n of ['uEyeV', 'uZPush', 'uFeet', 'uPV', 'uModel', 'uTime', 'uWave', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uGrid', 'uSunAmt', 'uQuality', 'uPlayer', 'uBladeShade', 'uTurf', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uSeason', 'uGlowPts', 'uNight', 'uClue']) loc[n] = gl.getUniformLocation(prog, n);
-    skyProg = compile(SVS, SFS); sloc.aPos = gl.getAttribLocation(skyProg, 'aPos'); for (const n of ['uKind', 'uFwd', 'uRight', 'uUp', 'uTan', 'uAspect', 'uHorizon', 'uZenith', 'uSun', 'uSunCol', 'uSunAmt', 'uTime', 'uClouds', 'uNight', 'uStar', 'uPl', 'uPc']) sloc[n] = gl.getUniformLocation(skyProg, n);
+    for (const n of ['uEyeV', 'uZPush', 'uFeet', 'uPV', 'uPVR', 'uCamHi', 'uCamLo', 'uModel', 'uTime', 'uWave', 'uCam', 'uDay', 'uFog', 'uFogNear', 'uFogFar', 'uAmbient', 'uLights', 'uLightR', 'uAlpha', 'uTint', 'uSkyMul', 'uSun', 'uSunCol', 'uZenith', 'uGrid', 'uSunAmt', 'uQuality', 'uPlayer', 'uBladeShade', 'uTurf', 'uShadow', 'uLightPV', 'uShadowOn', 'uShadowTexel', 'uFogSky', 'uCoreGlow', 'uMist', 'uHM', 'uHMO', 'uSeason', 'uGlowPts', 'uNight', 'uClue']) loc[n] = gl.getUniformLocation(prog, n);
+    skyProg = compile(SVS, SFS); sloc.aPos = gl.getAttribLocation(skyProg, 'aPos'); for (const n of ['uKind', 'uFwd', 'uRight', 'uUp', 'uTan', 'uAspect', 'uHorizon', 'uZenith', 'uSun', 'uSunCol', 'uSunAmt', 'uTime', 'uClouds', 'uNight', 'uStar', 'uPl', 'uPc', 'uStorm', 'uStormF']) sloc[n] = gl.getUniformLocation(skyProg, n);
     initGrass(); initEntityProg(); initShadows();
     skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     lineProg = compile(LVS, LFS);
-    lloc.aPos = gl.getAttribLocation(lineProg, 'aPos'); lloc.uPV = gl.getUniformLocation(lineProg, 'uPV'); lloc.uColor = gl.getUniformLocation(lineProg, 'uColor');
+    lloc.aPos = gl.getAttribLocation(lineProg, 'aPos'); lloc.uPV = gl.getUniformLocation(lineProg, 'uPV'); for (const n of ['uPVR', 'uCamHi', 'uCamLo']) lloc[n] = gl.getUniformLocation(lineProg, n); lloc.uColor = gl.getUniformLocation(lineProg, 'uColor');
     lineBuf = gl.createBuffer();
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     state.viewDist = mobile ? 48 : 80; // as far as the land is built around you (3 chunks on a phone, 5 on a desktop)
@@ -3011,11 +3053,16 @@ const R = (() => {
       out[n++] = ax; out[n++] = ay; out[n++] = az; out[n++] = P[b * 3]; out[n++] = P[b * 3 + 1]; out[n++] = P[b * 3 + 2]; out[n++] = P[c * 3]; out[n++] = P[c * 3 + 1]; out[n++] = P[c * 3 + 2]; }
     return (m.sol = { tri: out.slice(0, n), n: n / 9 }); }
   function dropEntityMesh(key) { const m = entityMeshes.get(key); if (m) { freeMesh(m); entityMeshes.delete(key); } }
+  /* v364: the camera every shader works from (see VS). pvr: the lens and the way the camera is turned, with no place in it. hi: the camera's place as the card will hold it; lo: what that leaves over */
+  const REL = { pvr: new Float32Array(16), hi: new Float32Array(3), lo: new Float32Array(3) };
+  function relSet(proj, cam) { REL.pvr.set(U.m4mul(proj, U.m4view(0, 0, 0, cam.yaw, cam.pitch))); const c = [cam.x, cam.y, cam.z]; for (let i = 0; i < 3; i++) { const h = Math.fround(c[i]); REL.hi[i] = h; REL.lo[i] = c[i] - h; } }
+  function relPlain(pv) { REL.pvr.set(pv); REL.hi[0] = REL.hi[1] = REL.hi[2] = 0; REL.lo[0] = REL.lo[1] = REL.lo[2] = 0; }
+  function relSend(L) { if (L && L.uPVR) { gl.uniformMatrix4fv(L.uPVR, false, REL.pvr); gl.uniform3fv(L.uCamHi, REL.hi); gl.uniform3fv(L.uCamLo, REL.lo); } }
   // ---------- drawing the entity list (shared by the frame and by portraits) ----------
   let entPV = null;
   function setEntityUniforms(pv, cam, lightsL, lightsR) {
     entPV = pv; gl.useProgram(eprog); if (eloc.uTex) gl.uniform1i(eloc.uTex, 3); /* the model texture's sampler always reads unit 3, which only ever holds model textures: left on unit 0 it would point at whatever target is being drawn into (a feedback loop WebGL refuses) */
-    gl.uniformMatrix4fv(eloc.uPV, false, pv); gl.uniform1f(eloc.uTime, performance.now() / 1000);
+    gl.uniformMatrix4fv(eloc.uPV, false, pv); relSend(eloc); gl.uniform1f(eloc.uTime, performance.now() / 1000);
     gl.uniform4fv(eloc.uMist, state.mist || MIST0); bindHM(eloc, state.mist && state.mist[1] > 0); gl.uniform3f(eloc.uCam, cam.x, cam.y, cam.z); gl.uniform3f(eloc.uCamV, cam.x, cam.y, cam.z); gl.uniform1f(eloc.uZPush, zPush()); gl.uniform1f(eloc.uDay, state.dayLight); gl.uniform1f(eloc.uNight, nightOf()); gl.uniform3fv(eloc.uFog, state.fogColor); gl.uniform1f(eloc.uFogSky, state.fogSky ? (state.rangeKind || 1) : 0); gl.uniform1f(eloc.uCoreGlow, state.coreGlow ? 1 : 0);
     gl.uniform1f(eloc.uFogNear, state.fogNear); gl.uniform1f(eloc.uFogFar, state.fogFar); gl.uniform1f(eloc.uAmbient, state.ambient); gl.uniform3fv(eloc.uTint, state.tint);
     gl.uniform3fv(eloc.uSun, state.sun || [0, 1, 0]); gl.uniform3fv(eloc.uSunCol, state.sunCol || [1, 1, 1]); gl.uniform3fv(eloc.uZenith, state.zenith || state.fogColor); gl.uniform1f(eloc.uSunAmt, state.skyPass ? state.sunAmt : 0);
@@ -3086,7 +3133,7 @@ const R = (() => {
     const saved = { fog: state.fogColor, fn: state.fogNear, ff: state.fogFar, sun: state.sun, sc: state.sunCol, sa: state.sunAmt, day: state.dayLight, z: state.zenith, tint: state.tint, amb: state.ambient, sp: state.skyPass, sh: state.shadowOn, mist: state.mist }; state.mist = MIST0; state.shadowOn = 0; const cg0 = state.coreGlow; state.coreGlow = false; /* a portrait is drawn near y 0, where the world's core would light it red from below */
     state.fogColor = [0.5, 0.6, 0.7]; state.fogNear = 50; state.fogFar = 60; state.sun = [-0.45, 0.72, 0.53]; state.sunCol = [1.0, 0.95, 0.86]; state.sunAmt = 1; state.dayLight = 1; state.zenith = [0.5, 0.65, 0.95]; state.tint = [1, 1, 1]; state.ambient = 0.06; state.skyPass = true;
     const L = new Float32Array(24), LR = new Float32Array(8); for (let i = 0; i < 8; i++) { L[i * 3 + 1] = -999; LR[i] = 0.001; }
-    setEntityUniforms(pv, { x: cx, y: cy, z: cz }, L, LR);
+    relPlain(pv); setEntityUniforms(pv, { x: cx, y: cy, z: cz }, L, LR); /* v364: a portrait is drawn about its own middle, in small numbers: nothing to take away */
     const ent = { x: 0, y: 0, z: 0, yaw: 0, scale: 1, mesh, model, hover: 0, skyMul: 1, anim: opts.anim || null, _portrait: true, outlineMul: opts.outlineMul || 1 }; if (opts.glb) ent.glb = opts.glb; /* a model from a file, posed at rest */
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     const ol = state.outlines; state.outlines = opts.outline === false ? false : true; const vd = state.viewDist; state.viewDist = 100;
@@ -3186,16 +3233,17 @@ const R = (() => {
       gl.uniform3fv(sloc.uHorizon, state.fogColor); gl.uniform3fv(sloc.uZenith, state.zenith); gl.uniform3fv(sloc.uSun, state.sun); gl.uniform3fv(sloc.uSunCol, state.sunCol); gl.uniform1f(sloc.uSunAmt, state.sunAmt); gl.uniform1f(sloc.uTime, performance.now() / 1000); gl.uniform1f(sloc.uClouds, state.clouds); gl.uniform1f(sloc.uNight, state.night);
       { const wid = typeof G !== 'undefined' && G.world ? G.world.preset.id : 'earth', fd = typeof G !== 'undefined' && G.world && G.world.preset.flatDay; gl.uniform1f(sloc.uStar, fd ? 1 : Math.max(0, Math.min(1, 1 - (state.day || 0) * 1.4)));
         const T = SKYB[wid] || [], a = new Float32Array(12), c = new Float32Array(12); T.forEach(([az, el, rad, r, g, b, ty], i) => { a[i * 4] = -Math.sin(az) * Math.cos(el); a[i * 4 + 1] = Math.sin(el); a[i * 4 + 2] = -Math.cos(az) * Math.cos(el); a[i * 4 + 3] = rad; c[i * 4] = r; c[i * 4 + 1] = g; c[i * 4 + 2] = b; c[i * 4 + 3] = ty; }); gl.uniform4fv(sloc.uPl, a); gl.uniform4fv(sloc.uPc, c); }
+      { let fs = null; try { fs = typeof Sky !== 'undefined' && Sky.farStorm && world.preset.id === 'earth' ? Sky.farStorm(cam) : null; } catch (e) { fs = null; } if (sloc.uStorm) { gl.uniform4fv(sloc.uStorm, fs ? fs.v : NOSTORM); gl.uniform4fv(sloc.uStormF, fs ? fs.f : NOSTORM); } } /* v364 the Stormspire's storm on the horizon */
       gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.enableVertexAttribArray(sloc.aPos); gl.vertexAttribPointer(sloc.aPos, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disableVertexAttribArray(sloc.aPos);
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
     }
     const proj = U.m4perspective(cam.fov, aspect, 0.08, 400);
     const view = U.m4view(cam.x, cam.y, cam.z, cam.yaw, cam.pitch);
-    const pv = U.m4mul(proj, view); lastPV = pv;
+    const pv = U.m4mul(proj, view); lastPV = pv; relSet(proj, cam);
     const planes = U.frustumPlanes(pv);
     if (state.mist && state.mist[1] > 0) freshHM(world, player);
     gl.useProgram(prog);
-    gl.uniformMatrix4fv(loc.uPV, false, pv);
+    gl.uniformMatrix4fv(loc.uPV, false, pv); relSend(loc);
     gl.uniform1f(loc.uTime, performance.now() / 1000);
     { const pl = typeof G !== 'undefined' && G.player; if (pl && !pl.flying) gl.uniform3f(loc.uFeet, pl.x, pl.y, pl.z); else gl.uniform3f(loc.uFeet, 0, -999, 0); }
     gl.uniform3f(loc.uCam, cam.x, cam.y, cam.z); gl.uniform3f(loc.uEyeV, cam.x, cam.y, cam.z); gl.uniform1f(loc.uZPush, zPush());
@@ -3233,7 +3281,7 @@ const R = (() => {
     for (const c of visible) if (c.mesh.op) { ident[12] = c.cx * CH; ident[14] = c.cz * CH; gl.uniformMatrix4fv(loc.uModel, false, ident); drawMesh(c.mesh.op); }
     drawGrass(world, player, pv, cam);
     drawLife(world, player, pv, cam);
-    gl.useProgram(prog); gl.uniformMatrix4fv(loc.uPV, false, pv);
+    gl.useProgram(prog); gl.uniformMatrix4fv(loc.uPV, false, pv); relSend(loc);
     // grass: blades within reach, swaying (fallback without instancing)
     gl.uniform1f(loc.uGrid, 0); gl.uniform1f(loc.uWave, 2);
     const gR = (isMobile ? 34 : 48) + 16;
@@ -3253,7 +3301,7 @@ const R = (() => {
     // lines
     if (extras.lines && extras.lines.length) {
       gl.useProgram(lineProg);
-      gl.uniformMatrix4fv(lloc.uPV, false, pv);
+      gl.uniformMatrix4fv(lloc.uPV, false, pv); relSend(lloc);
       gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
       for (const seg of extras.lines) {
         gl.bufferData(gl.ARRAY_BUFFER, seg.data, gl.DYNAMIC_DRAW);
@@ -3295,7 +3343,7 @@ const R = (() => {
     const local = m4rot(-sw * 1.3 - drop * 0.8 + (h.shieldy && blk ? 0.25 : 0) + 0.25 * bk, sw * 0.6 + (h.shieldy ? 0.35 : -0.25) + (h.shieldy && blk ? -0.6 : 0) + 0.25 * bk, sw * 0.35 - 0.35 * bk * (1 - 0.3 * (h.loose || 0)));
     const S = U.m4identity(); S[0] = S[5] = S[10] = 0.36; // the hand and what is in it, at a size that leaves the view clear
     const M = U.m4mul(U.m4mul(base, local), S);
-    setEntityUniforms(U.m4mul(U.m4perspective(cam.fov, aspect, 0.03, 60), U.m4view(cam.x, cam.y, cam.z, cam.yaw, cam.pitch)), cam, L, LR);
+    { const pj = U.m4perspective(cam.fov, aspect, 0.03, 60); relSet(pj, cam); setEntityUniforms(U.m4mul(pj, U.m4view(cam.x, cam.y, cam.z, cam.yaw, cam.pitch)), cam, L, LR); } /* v364: the hand has a lens of its own (nearer, shorter), and is the last thing drawn in a frame */
     gl.uniformMatrix4fv(eloc.uBones, false, IDENT_BONES); gl.uniformMatrix4fv(eloc.uModel, false, M);
     gl.uniform1f(eloc.uSkyMul, h.skyMul == null ? 1 : h.skyMul);
     drawEntityMesh(h.mesh);

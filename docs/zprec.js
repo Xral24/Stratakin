@@ -1,0 +1,20 @@
+// How much of a sign board 0.06 in front of a wall is lost to rounding in 32-bit vertex arithmetic, by how far the town is from the world's origin.
+// The board is a quad of four vertices; the wall behind it is 1x1 quads. Each vertex is put through "clip = PV * world" in float32, as a GPU does it; depth is then interpolated across each quad as the rasteriser does.
+const f = Math.fround;
+function persp(fov, asp, n, fa) { const t = 1 / Math.tan(fov / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]; }
+function lookAt(e, c) { let zx = e[0] - c[0], zy = e[1] - c[1], zz = e[2] - c[2]; let l = Math.hypot(zx, zy, zz); zx /= l; zy /= l; zz /= l; let xx = zz, xy = 0, xz = -zx; l = Math.hypot(xx, xz); xx /= l; xz /= l; const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+  return [xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0, -(xx * e[0] + xy * e[1] + xz * e[2]), -(yx * e[0] + yy * e[1] + yz * e[2]), -(zx * e[0] + zy * e[1] + zz * e[2]), 1]; }
+function mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; }
+function clip32(M, p) { const m = M.map(f), x = f(p[0]), y = f(p[1]), z = f(p[2]); const o = []; for (let r = 0; r < 4; r++) o.push(f(f(f(f(m[r] * x) + f(m[4 + r] * y)) + f(m[8 + r] * z)) + m[12 + r])); return o; }
+function clip64(M, p) { const o = []; for (let r = 0; r < 4; r++) o.push(M[r] * p[0] + M[4 + r] * p[1] + M[8 + r] * p[2] + M[12 + r]); return o; }
+// depth at a screen point inside a quad given by 4 clip-space vertices: NDC z is linear in screen space, so solve the plane through three of them
+function planeZ(vs, sx, sy) { const P = vs.map(v => [v[0] / v[3], v[1] / v[3], v[2] / v[3]]); const [a, b, c] = P; const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; const det = ux * vy - uy * vx; const s = ((sx - a[0]) * vy - (sy - a[1]) * vx) / det, t = (ux * (sy - a[1]) - uy * (sx - a[0])) / det; return a[2] + s * uz + t * vz; }
+function trial(base, gap, rel, rnd) { const P = persp(1.1, 412 / 860, 0.08, 400); let lost = 0, n = 0;
+  for (let k = 0; k < 400; k++) { const d = 8 + rnd() * 14, ang = (rnd() - 0.5) * 2.2, eye = [base + Math.sin(ang) * d + (rnd() - 0.5) * 3, 56 + 1.6 + rnd() * 2, base + Math.cos(ang) * d]; const bc = [base + 0.37, 56 + 4.3, base]; const V = lookAt(eye, [bc[0], bc[1] + 0.6, bc[2]]);
+    const sh = rel ? eye : [0, 0, 0], V2 = rel ? lookAt([0, 0, 0], [bc[0] - eye[0], bc[1] + 0.6 - eye[1], bc[2] - eye[2]]) : V, PV = mul(P, V2), C = (p) => clip32(PV, [p[0] - sh[0], p[1] - sh[1], p[2] - sh[2]]);
+    const board = [[bc[0] - 2.8, bc[1], bc[2] + gap], [bc[0] + 2.8, bc[1], bc[2] + gap], [bc[0] + 2.8, bc[1] + 1.35, bc[2] + gap], [bc[0] - 2.8, bc[1] + 1.35, bc[2] + gap]].map(C);
+    for (let i = 0; i < 12; i++) { const u = rnd(), v = rnd(), wp = [bc[0] - 2.8 + 5.6 * u, bc[1] + 1.35 * v, bc[2] + gap]; const c0 = clip64(mul(P, V), wp), sx = c0[0] / c0[3], sy = c0[1] / c0[3]; if (Math.abs(sx) > 1 || Math.abs(sy) > 1) continue;
+      const qx = Math.floor(wp[0]), qy = Math.floor(wp[1]), wall = [[qx, qy, bc[2]], [qx + 1, qy, bc[2]], [qx + 1, qy + 1, bc[2]], [qx, qy + 1, bc[2]]].map(C); const zb = planeZ(board, sx, sy), zw = planeZ(wall, sx, sy); n++; if (zw <= zb) lost++; } }
+  return n ? lost / n : 0; }
+let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+for (const base of [300, 2000, 6000, 12000, 16400, 20000]) console.log('town at', String(base).padStart(6), ' board lost, gap 0.06:', (trial(base, 0.06, false, rnd) * 100).toFixed(1).padStart(5) + '%', ' poster, gap 0.03:', (trial(base, 0.03, false, rnd) * 100).toFixed(1).padStart(5) + '%', ' window lift 0.012:', (trial(base, 0.012, false, rnd) * 100).toFixed(1).padStart(5) + '%', '| worked from the camera, gap 0.012:', (trial(base, 0.012, true, rnd) * 100).toFixed(2) + '%');
