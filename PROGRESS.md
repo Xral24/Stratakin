@@ -2700,3 +2700,7 @@ His calls, made here and easy to turn back: Hob as father; the join between the 
 Noticed and left: Stormspire's log step can still be ticked by finishing the Citadel without beating the Warden (as before). The Deep, the Old Ones, the Free Land and the Country were read and not changed. Ketta, Vesh and the four other cloud folk still stand apart from the story.
 
 Tests: t-story367.js (PARTS, SEED, FARWORLD), t-loglook367.js (TAG). t-finch.js is out of date (it looks for him at the gate), and t-rookarc.js did not finish in 260 s (it draws every frame); Rook's lines are read by t-story367's rook part instead.
+
+Shipped: git 109c83b; the game artifact is at version 1798356267-81ba (seq 715), over 1798316533-33bd (v366).
+
+Where things stand after v367 (27 Dec, morning). Waiting on him: whether Hob as father, the crystal-and-masts join, the Warden's fall ending the lightning, Finch at the forge with Dr Lowry at the gate, and Old Wren as Hester's flyer are what he wants (all easy to turn back); how the race (v365) and the Ringfall (v366) feel under a real thumb; whether the signs still come and go on his phone after v364. Open: Ketta, Vesh and four cloud folk stand apart from the story; the Moon array and the mast that reaches the Loom are only proposed; sounds for the Tangle's movers and the race yard; a board of the yard's winners; the last flicker strips (task 23). t-finch.js needs rewriting for the forge.
