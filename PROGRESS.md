@@ -2627,3 +2627,76 @@ Not checked: a real thumb. Every pilot here is a rule, and the one that steers a
 Noticed and left: by the game's own camera the string curls away behind his head as he stands facing the first hoop, so he has to look left to see the rest.
 
 Tests: t-ringfall.js (SEEDS, PARTS=plan,fly,talk,raft, PILOTS), t-ringlook.js (SHOTS, TAG, HOUR), t-leftsurvey.js (SEEDS). t-tgrun.js skips the raft back up.
+
+
+## v367 (27 Dec 2026, Fable): the story holds together
+
+Asked (27 Dec, 06:52): "So now, how is the actual story and how is everything tied into each other, each more or less kind of quest, the actual main story and the side quests and the MCPs? How are we looking for that?" (MCPs taken as NPCs.)
+
+What was read, and what it showed. The log (quests.js), the episodes, the roads, Rook's arc, the opening, the masts, keeps, Citadel, Loom, Atlantis, the Starwell, the Lost World camp, as built, and one probe of the running game. The spine holds: one line from the brook to the Loom with a real ending, and the big side arcs feed it. What was loose was older wording that never caught up with the masts (v307 to v321), and four things that were plain wrong:
+
+1. THE LOG TICKED THE TWELVE HOLDS AT 0 OF 12. The Dark Arc listed the Holds before Stormspire, and Stormspire was a "milestone" (a later step that drags the earlier ones along). Beat the Storm Warden early and the log ticked the Holds and paid 3,000 XP for them. Seen in the running game.
+2. SABLE SENT YOU TO THE CITADEL WITH A FLAME KIN, A SPARK KIN AND A STONE KIN. Since v316 the Citadel is under its own mast: no Kin comes out in there, and it is a torch, a pick and Sump's Black Link.
+3. HOB WAS ROOK'S UNCLE IN ELEVEN LINES AND HIS FATHER IN FOUR, two of each in the opening itself.
+4. THERE WERE THREE PROFESSOR FINCHES. One behind glass in the Citadel (then at Garrick's forge, then at the Starwell on the Moon, having flown up behind you), and one camped at the Lost World gate from the first day of any game, who introduced himself to you as a stranger after you had let him out, and whose confession about the Link (v320) asked you to bring down a master mast that was already down by the time he could have been anywhere.
+
+What was done.
+
+The log (quests.js).
+- The Dark Arc is now: The Kinmaster, The Storm Cells (new, after Highmere), The Twelve Holds, Stormspire, The Black Citadel, The Prisoner, The Starlark, The Garrison, Nowhere Past Halo. Stormspire is two steps because it is two things as built: the cells have to be smashed before a keep can be entered (party in the 50s), and the Storm Warden's Kin is level 76, for after the last hold (72) and before the Citadel (82).
+- Stormspire is no longer a milestone; the Holds are. The Warden beaten first ticks the cells (his fall puts the lightning out) and leaves the Holds at 0 of 12.
+- The four entries are rewritten in the telling the game is built in. The cells entry says what a mast, dead ground and a dome are and where the lightning comes from. The Holds entry says how a keep is taken and what a shard and a mast have to do with each other. The Stormspire entry is the Warden. The Citadel entry is on foot: torch, pick, bulb, bow, the lever.
+- The hint and the pin: for the cells, Stormspire. For the Holds, the nearest untaken keep, but Stormspire again ("The domes are solid again. Smash the new storm cells on Stormspire first") whenever both feeds are running.
+- Earth Lore, a shelf for Earth like Moon Lore and Ring Lore: The Ringfall (v366, in no log until now; opens after the Skyroot) and Favours (which sat at the very end of the main chain, behind the Loom, so the log only showed it after the ending; opens after the first village).
+- The Stillfield (Moon Lore) and The Hushworks (Ring Lore): the masts he built on the Moon and Halo (v321) were in no log and nobody pointed at them. Ticked when the mast is dead; pinned on the mast.
+- 87 entries now (83 before, plus The Storm Cells, The Ringfall, The Stillfield and The Hushworks).
+- Games already under way (`fix367`, once per save, `questState.v367`): a chain keeps its place as a number along the list, so the Dark Arc's number is moved one on from the Holds upward, and Favours, if it was ticked at the end of the old main chain, is ticked on the shelf without being paid again. A game in which the Holds had been ticked by Stormspire with shards still to win (or with the log waiting on Highmere for Stormspire) is put back on the step it is really at, and what the log paid out then is remembered (`questState.prepaid`) and not paid a second time.
+- The Holds count no longer divides by nothing off Earth (it read "all twelve taken" on the Moon with one shard).
+
+The Warden and the masts are one story (masts.js `stormGone`, sky.js).
+- When the Storm Warden's Kin goes down the storm breaks ("the sky over it is clear for good"; Lady Aurelle: "the storm has gone from the east"). With no storm there is no lightning: the rods are cold for good, no courier flies, the rebuild clock stops. Until now Stormspire could fall and still be patched, and new cells were bolted on to a fortress with freed guards standing in the yard. Smashing the cells is still only a cut his couriers can mend. A game in which the Warden had already fallen is put right the first time the masts tick. `power.cut` records that the lightning has been out once.
+
+One telling of the villain (the crystal tells, the masts stop anyone else asking).
+- Dead ground, the first time: "A splinter of his crystal sits in every collar, and a Kin that is being told cannot be asked, so it cannot be linked." (The splinter was in the collar's model and in a comment, never in a line.)
+- A hold taken, the first time: the shard told his men what to do, and the mast in the yard saw to it that no Kin for a long walk round could hear anybody else. "Those are the two halves of what he has built."
+- The Speaker of Atlantis, to somebody who has stood in dead ground (and only then): "A shard tells the men of each keep and a splinter tells each collared Kin. The masts are the other half: they cut every bond that is not his, so that nothing is left to ask." It goes in after the two lines her film hangs on.
+- Sable: "His own mast stands on it ... You got into Thornhold with a Flame Kin, a Spark Kin and a Stone Kin. This time take a torch and a pick, and the glider, the bulb, your bow, your blade."
+
+Rook (first.js, rookarc.js, episodes.js).
+- Hob is his father throughout (Dude, 20 Dec, "yes" to Rook turning on his father). Hob: "My son tells me you beat him by the brook." At the snow camp Rook only says he is going to tell his father if he has not already had it out with him.
+- The episodes were written in November, before Rook had a surname or an opening, and greeted him as "the kid from the next village over" who had only heard of you. The Shove: Brom is beaten by "the Garrow boy"; Rook: "Oh. You. I got here first, though."; the thread: "Rook again. He has been a step behind you since the brook, and he means to be a step ahead."
+
+The crates (episodes.js, sky.js).
+- The mark on the smuggled crates is named: a ring, burned in with an iron, the Garrow brand that is on every collar, every feed sack and every Link they sell. Pell at the Regatta has "seen that on feed sacks all my life, and never once on anything that went out by sea". The Shell Child and Halo's Stowaways follow. So what the episodes point at is what Hob's ledger says ("four hundred and twelve head, collared and shipped") and what the Rustcoats found in the crate.
+- Halo's Oasis no longer says of the Rustcoats "Not the real enemy. Not yet." By then you know them by name: "Sump and Brindle, a long way from home and selling water now. Only business, they said. It always was."
+- One Garrick: the woodsman who hosts The Runaway is Woodsman Alder.
+
+Finch (ruins.js, citadel.js `finchLink`, hub.js, campaign.js, main.js).
+- One Finch, in one place at a time: the Citadel's cell, then Garrick's forge, then the Starwell once you have flown to the Moon (he is no longer at the forge as well after that).
+- The camp at the Lost World gate is Dr Lowry's, with Tobias. Before you have freed Finch: "Finch would have had us through it by now. Our professor. He went up to the observatory one night five years ago, and nobody has seen him since." After: "You are the one who got Finch out ... He wrote: four pages, and three of them about a ship."
+- What Finch owns up to about the Link, and the retune (dead ground a fifth less far), is said at the forge, in place of "still short" or of his goodbye, so it never holds up the Starlark; and at the Starwell, after his greeting, if you flew without hearing it. Its last line is no longer "Bring the big one down": "He put one up on the Moon and one on Halo, off the same notes. It will help you there."
+- The "Finch owns up" button goes to the forge. In a game where he is still in the Citadel he is gone again once he has spoken, and it says so.
+
+Three side people tied in with a line each.
+- Hester Withy, handing over the Kite Tail: "That is his wing you are flying. I know the stitching. Wren went down to live under his mountain and never came back up for the tail." (The man she made the Ringfall for is the man who made your glider.)
+- Madame Vey, the astronomer on her cloud: "There are lights on the dark side of the Moon that were not there a few years ago. Somebody has built on it."
+- Saskia Reeve, the smuggler: "I do not carry crates with a ring burned into the lid, whatever they pay. Nobody does who has heard one knock."
+
+Checked on the built file (t-story367, PARTS=log,old,hint,warden,finch,speak,far,rook):
+- log: the Dark Arc and Earth's shelf as listed above. The Warden beaten first: the log ticks The Storm Cells only (+500), the Dark Arc stands on the Holds at 0 of 12. Then all twelve: the Holds (+3,000), Stormspire (+800), and on to the Citadel. In the order the log asks: cells, Holds, Stormspire, Citadel, one at a time.
+- old: ten saves made up by hand. On the Holds with nothing done: on the cells. On the Holds with the cells smashed: cells ticked, on the Holds. The bug (Warden beaten, log on the Citadel, 0 shards): back on the Holds; then all twelve taken: Holds and Stormspire tick and pay nothing, on the Citadel. The bug with Stormspire waiting on Highmere, 4 shards: back on the Holds. Honest saves on Stormspire, the Citadel, the Prisoner, the Garrison, and finished: the same step as before. Favours ticked at the end of the old chain: ticked on the shelf, nothing paid. A save from before the arcs: walked on to the new lists.
+- hint: cells, pin on Stormspire; Holds with the lightning out, pin on the nearest keep; Holds with the cells patched, the new line and the pin on Stormspire.
+- warden: 400 s of play with the cells smashed and the Warden standing: three couriers cross and the rebuild clock stands at 1,000 s (how many cross is chance; it was four and 1,600 s on another run). The same 400 s with the Warden down: no courier, clock at 0, "the lightning is back" never said. A save with the Warden down and the cells patched: lightning out again at the first tick.
+- finch: not at the forge before he is free. Free: first talk the Starlark and what she needs; second, he owns up (seven lines) and then "Now. The Starlark. Still short: ..."; third, still short; with everything, the ship; then his goodbye. Somebody who has everything on the second visit gets the ship first and the confession after. Flown to the Moon: not at the forge; at the well, once. The button in a game where he is not free: he is there, you are stood 3.5 from him on the ground, he says it, he is gone, three toasts. The gate: Dr Lowry and Tobias; both of Lowry's last lines; his film still plays after his second line.
+- speak: nine lines to somebody who has never met a mast, ten to somebody who has; the film's two inserts sit after the same two lines either way.
+- far: The Stillfield and The Hushworks wait on the Moon and on Halo, open once each is reached, tick when the mast is dead (+1,400, +1,800). On the Moon, with it followed: the pin is on the Stillfield.
+- rook: seven beats, no "uncle" or "nephew" in any line; both endings of the snow camp; The Shove, the four threads, Woodsman Alder.
+- Still passing as before, on the source before the build: t-ep2 (the episode engine through all 31), t-keep3 (a keep taken), t-masts (a mast killed), t-plant (cells, the miners' tip, the lava plant), t-heist (the Citadel on foot to the lever), t-hub (the Starwell; its first talk after the greeting is now the confession, because that test flies without visiting the forge). On the built file: t-rookreal (the opening's fight with Rook, to the glow), t-smoke (seven places stood in, the Stormspire and the Core hold among them), t-storm (the Stormspire button, the men, the battery hall, a cell smashed).
+- t-loglook367: the log panel at 412x860 in three states, stills in docs/trial (log_*_v367.jpg). The Dark Arc reads 1/9 with The Storm Cells current, then 2/9 with The Twelve Holds current and its bar a quarter full at 3 of 12; Earth Lore shows The Ringfall (bar at five of seven) and Favours. Nothing runs off the side.
+
+Not checked: any of it on his own save (the repair is tried only on saves made up by hand). The only stills are of the log: nothing else here changes what anything looks like. Rook's opening scenes and the episode scenes were read in the running game as lines, not played through.
+
+His calls, made here and easy to turn back: Hob as father; the join between the crystal and the masts; the Warden's fall ending the lightning for good; Finch's confession at the forge and Lowry at the gate; Hester's flyer being Old Wren.
+Noticed and left: Stormspire's log step can still be ticked by finishing the Citadel without beating the Warden (as before). The Deep, the Old Ones, the Free Land and the Country were read and not changed. Ketta, Vesh and the four other cloud folk still stand apart from the story.
+
+Tests: t-story367.js (PARTS, SEED, FARWORLD), t-loglook367.js (TAG). t-finch.js is out of date (it looks for him at the gate), and t-rookarc.js did not finish in 260 s (it draws every frame); Rook's lines are read by t-story367's rook part instead.

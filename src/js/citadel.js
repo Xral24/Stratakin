@@ -180,6 +180,14 @@ const Citadel = (() => {
   }
   // the professor: built the Kinmaster's ships at knifepoint. Freed, he goes to Garrick's forge and finishes his own.
   const NEEDS = { iron: 14, gold: 4, diamond: 3, void: 4, ember: 6, glass: 8 };
+  /* v320 (Dude: yes to Finch as the Link's inventor): he knows his own work turned inside out, and he retunes yours so that dead ground reaches a fifth less far (masts.js ring).
+     v367: said by Finch where Finch is. It was said by a "Professor Finch" camped at the Lost World gate, who could be met while this one was still behind glass here, and who asked
+     you to bring down a master mast that was already down by the time anybody could have let him out. He says it at Garrick's forge, in place of "still short" or of his goodbye, so it
+     never holds up the Starlark; and if you flew without hearing it, at the Starwell on the Moon (hub.js). where: 'forge' or 'well'. */
+  function finchLink(where) { if (G.stats.finchLink) return null; G.stats.finchLink = 1; try { UI.sfx('gift'); UI.toast('Finch retuned your Kin-Link. Dead ground reaches a fifth less far for you now.', 'good'); } catch (e) { /* no sound yet */ }
+    return ['Stop. Hold your Link up. No, the back of it. ... Yes. Thought so.', 'You have been inside his rings. I can hear it in the coil. It is still ringing, poor thing.', 'I am going to tell you something the Society asked me not to. I made that. The Link. Thirty years ago, in a shed, to find out whether a person and a Kin could hear each other. They could. I wrote it all down, because I was young and thought writing things down was safe.', 'The notes went from my desk the winter the Garrows started selling Links with their ring stamped on them. I told myself that was the worst of it. A stolen patent. One learns to live with a stolen patent.', 'Those masts are my coil wound backwards. What holds on, turned inside out, cuts. He did not invent a thing. He read my handwriting and did the opposite.',
+      'Give it here. ... There. I have wound yours a little tighter than his masts expect. It will hold on a fifth further in than it did. It is not much. It is what a man can do with a penknife ' + (where === 'well' ? 'and a lamp he does not understand.' : 'at somebody else\'s forge.'),
+      where === 'well' ? 'He has one standing out on the dust here, and another on Halo, off the same notes. It will help you at both.' : 'He put one up on the Moon and one on Halo, off the same notes. It will help you there.']; }
   function talkProf(n, say) {
     const c = C(), P = G.player;
     if (n.id === 'prof_cell') {
@@ -187,14 +195,15 @@ const Citadel = (() => {
       return say(['You did it. You actually did it. And he got away in the Nightwing, the ship I built him. Of course he did.', 'Aldous Finch. I made ships, once, for the observatory. He took me five years ago and I have been making them for him ever since.', 'He means to rule the Moon, and from the Moon everything above it. He will not stop there.', 'But I kept something back. A prototype, the Starlark, half finished in pieces he never knew were mine. Get me out of here and to a real forge, Garrick\'s at the Mining Camp, and I will finish it. Then you can go after him.'], () => {
         c.profFree = true; Campaign.removePerson('prof_cell'); UI.sfx('quest'); UI.toast('Professor Finch is free. He sets off for the Mining Camp.', 'good'); G.pin = null; });
     }
-    if (P.has('ship')) return say(['The Starlark flies sweeter than anything I built for him. Bring her back in one piece.', 'He will be on the Moon. Find out what he is doing up there.']);
+    if (G.stats.finchTest) { delete G.stats.finchTest; G.stats.finchLink = 0; const L = finchLink('forge'); return say(L, () => { if (!c.profFree) { Campaign.removePerson('prof_camp'); UI.toast('Test over. In the story he says this at this forge, once you have let him out of the Citadel.', 'good'); } }); } /* the designer's button: here and now, whatever the story has reached */
+    if (P.has('ship')) return say(finchLink('forge') || ['The Starlark flies sweeter than anything I built for him. Bring her back in one piece.', 'He will be on the Moon. Find out what he is doing up there.']);
     const miss = Object.keys(NEEDS).filter(k => P.count(k) < NEEDS[k]);
     if (!c.profMet) { c.profMet = true; return say(['Garrick has let me have the back of his forge. Look: the Starlark. Not much yet, is she?', 'She needs a proper hull and a heart that will not melt. Here is what I need:', Object.keys(NEEDS).map(k => `${NEEDS[k]} ${ITEMS[k].name}`).join(', ') + '.', 'Bring it all at once and I will have her flying by nightfall, and a Space Suit cut to your size.']); }
-    if (miss.length) return say(['Still short: ' + miss.map(k => `${ITEMS[k].name} ${P.count(k)}/${NEEDS[k]}`).join(', ') + '.']);
+    if (miss.length) { const L = finchLink('forge'), short = 'Still short: ' + miss.map(k => `${ITEMS[k].name} ${P.count(k)}/${NEEDS[k]}`).join(', ') + '.'; return say(L ? L.concat(['Now. The Starlark. ' + short]) : [short]); }
     return say(['That is all of it. Stand back.', 'There. The Starlark. And a suit, because the Moon has no air and I am not burying you.'], () => { for (const k in NEEDS) P.take(k, NEEDS[k]); P.add('ship', 1); if (!P.has('spacesuit')) P.add('spacesuit', 1); c.lark = true; UI.sfx('quest'); G.explain('The Starlark', 'Professor Finch\'s prototype, finished. Select the ship and tap it under open sky to board, hold ▲ to climb. Above the clouds, the world lets go of you and asks where to. The Kinmaster went to the Moon.'); });
   }
   function inside(p) { if (!open() || !C().stamped) return false; const s = site(); return p.x > s.x + 16 && p.x < s.x + L + 1 && Math.abs(p.z - s.z) < 13; }
   function gloom(px, pz) { if (!open() || G.stats.lightReturned) return 0; const s = site(); const d = Math.hypot(s.x + 40 - px, s.z - pz); return 1 - U.clamp((d - 100) / 160, 0, 1); }
   function mapMarks() { return open() && !G.stats.lightReturned ? [{ x: site().x + 40, z: site().z, t: '☠', name: 'The Black Citadel' }] : []; }
-  return { jammed, heistGate, entities, init, site, begin, open, update, onTarget, talk, talkProf, onBattle, inside, gloom, mapMarks, NEEDS, C };
+  return { jammed, heistGate, entities, init, site, begin, open, update, onTarget, talk, talkProf, finchLink, onBattle, inside, gloom, mapMarks, NEEDS, C };
 })();

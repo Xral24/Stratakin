@@ -286,7 +286,7 @@ The antennas tie the whole game together. Check every quest, film and line again
 
 **Why.** A Link is how a person and a Kin hold on to each other. The Kinmaster's masts cut that thread: inside dead ground no Kin answers anyone, except the ones he has had re-made, the collared Kin. Collared Kin are Garrow-bred (Hob Garrow's pens, for money) and cannot be linked. The keeps are his test sites; the master mast is on the Black Citadel.
 
-**Who.** The Garrows: Hob (Rook's father, the famous breeder), Rook (the rival), Warden Crale, Tobin. There is no "Ox company": that was only the name of their red. The Rustcoats, Sump and Brindle, are the Team Rocket pair: crooks who ran the Garrows' errands and flew his cells until they looked in a crate. Still open, Dude has not ruled on them: Finch as the Link's inventor whose notes were stolen; Rook turning on his father after his own Kin goes silent in dead ground.
+**Who.** The Garrows: Hob (Rook's father, the famous breeder), Rook (the rival), Warden Crale, Tobin. There is no "Ox company": that was only the name of their red. The Rustcoats, Sump and Brindle, are the Team Rocket pair: crooks who ran the Garrows' errands and flew his cells until they looked in a crate. Both of these he said yes to on 20 Dec and both are built (v320): Finch is the Link's inventor, his notes stolen the winter the Garrows began selling Links, the masts his coil wound backwards; Rook turns on his father when he finds the Garrow brand on a collar. Hob is Rook's FATHER in every line (v367: he was his uncle in eleven).
 
 **Earth, in order.**
 1. The opening: Maren's egg, Rook, Keychain, the first village.
@@ -297,7 +297,7 @@ The antennas tie the whole game together. Check every quest, film and line again
 6. An empty keep is retaken (men only). A deal with a freed village's elder settles it for good, one keep per village. A settled keep lights its portal: his own network between keeps, Stormspire and the plant. The train still serves the villages.
 7. The Black Citadel, once the crystal is whole: the master mast's dead ground over all of it. On foot: a torch for the thorns, the Rustcoats' Black Link for the dead gate (they are in a cage in the outer court), a pick for the rubble, the three targets, the stair. He talks over the speakers the whole way, petty and put out. The lever by the throne kills every mast; the Kin come back; only then does he come down, and it is your Kin against Gravemaw, then Vexmaw as he runs for the Nightwing.
 
-**After Earth, proposed, not yet agreed in detail.** The same idea, bigger each time: on the Moon the reactor could power an array that jams a whole world (he and the doctor want the same machine); on Halo, under the arena, one mast that reaches the Loom itself, which is where Umbrarch and the T-Rex come in. Atlantis is still where the truth about the weaving is told.
+**After Earth.** Built (v321, he said yes): one mast on the Moon (the Stillfield) and one on Halo (the Hushworks), on their own cells, each on its world's shelf in the log since v367. Proposed and not yet agreed in detail, the same idea, bigger each time: on the Moon the reactor could power an array that jams a whole world (he and the doctor want the same machine); on Halo, under the arena, one mast that reaches the Loom itself, which is where Umbrarch and the T-Rex come in. Atlantis is still where the truth about the weaving is told.
 
 ## Unlocks are occasions (Dude, 23 Dec 2026)
 "You just activated the train. It's cool, make a big thing out of it. For all these things that you can unlock, you need to make a big thing out of them every time."
@@ -500,6 +500,25 @@ Rules that came out of building it, to keep:
 
 - v361 (Dude, 26 Dec, having climbed it: "fucking excellent ... make everything 2 times faster ... it's kind of easy ... That's going to make it quite hard"): the whole machine runs at twice the pace, docks included (`RATE` in tangle.js). Proved possible again by the test rider on five worlds. If it has to be eased, give back time at the docks before speed.
 - WHAT FEEDS THE MASTS IS NOT UP HERE. He looked for "the factory ... shooting down the energy" at the top and found only the nest. It is the Stormspire, a separate fortress on the clouds, flown to from Highmere. There is a button to it now ("Go to the Stormspire"). The top of the Tangle still has to show where it is: that is owed.
+
+## The story as one telling (Dude, 27 Dec 2026, v367, built)
+
+He asked "how is the actual story and how is everything tied into each other ... the actual main story and the side quests and the MCPs". The answer was read out of the game as built, and the loose ends were tied in v367. What is settled, so that nothing written later undoes it:
+
+- **The crystal tells; the masts stop anyone else asking.** The Concord asked. He bent it so that it only tells: that is the Binding Crystal. A shard of it tells the men of each keep (the Bound). A splinter of it sits in every collar and tells that Kin, which is why a collared Kin cannot be linked. A Link asks (Finch's coil). A mast is the same coil wound backwards: it cuts every bond that is not his, so nothing in its ground is left to ask. Shard and mast are the two halves of one thing, and every keep has both. Say it this way wherever either comes up.
+- **Earth's Dark Arc, in the order it is played:** Thornhold; the storm cells on Stormspire (which let you into the keeps); the Twelve Holds, the twelfth being the lava plant; the Storm Warden (level 76, after the last hold); the Black Citadel, on foot. The log follows this order and its entries are in this telling.
+- **The Storm Warden's fall ends the lightning for good.** Smashing the cells is a cut his couriers can mend. Beating the Warden's Kin breaks the storm itself: no lightning, no couriers, no rebuild.
+- **The Citadel is on foot** and nobody may tell the player to bring a Kin to it: glider, bulb, torch, pick, bow, blade.
+- **Hob Garrow is Rook's father.** Hob's own father built the first pen; three generations.
+- **The ring is the Garrow brand:** burned into collars, stamped on feed sacks and on the Links they sell, and burned into the lids of the crates the episodes find (the Regatta, the Shell Child, Halo's Stowaways). The crates, Hob's ledger and what the Rustcoats saw are one trade.
+- **One Finch, in one place at a time:** behind glass in the Citadel for five years; freed, at Garrick's forge, where he builds the Starlark and owns up about the Link; once you have flown, at the Starwell on the Moon. He is never at the Lost World gate: that camp is Dr Lowry's, of the Geographical Society, with Tobias, and Finch is their missing professor.
+- **Rook is known to you from the opening.** No scene may greet him as a stranger.
+- **Old Wren is the flyer Hester Withy made the Ringfall and the Kite Tail for.** Your glider is his.
+- **The log has a shelf for each world's side things:** Earth Lore (the Ringfall, Favours), Moon Lore, Ring Lore. A new side thing goes on its world's shelf.
+
+To keep: the log's chains hold a save's place as a number counted along the list. Adding, moving or removing an entry in a chain needs the numbers of games under way moved, once, as `fix367` does (quests.js). Do not make a step a "milestone" unless it can only happen after every step before it.
+
+Not yet tied in, and his to say: Ketta and Vesh on Halo and four of the six cloud folk stand apart from the story; the Moon array and the mast that reaches the Loom are still only proposed.
 
 ## The Ringfall: what is to the left of the Tangle's top (Dude, 26 Dec 2026, v366, built)
 

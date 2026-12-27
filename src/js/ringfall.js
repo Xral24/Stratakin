@@ -56,7 +56,7 @@ const Ringfall = (() => {
       const n = Campaign.spawnPerson('sky_hester', 'Hester Withy', 'ringer', x, z, { body: '#a8502c', belly: '#ecd2ae', accent: '#f2c14e' }, []); n.x = x + 0.5; n.y = L.top; n.z = z + 0.5; n.yaw = Math.atan2(-(Rg.lip.x - n.x), -(Rg.lip.z - n.z)); /* she watches the way they come in */ } catch (e) { if (!person._w) { person._w = 1; console.warn('ringfall person:', e.message); } } }
   const PAY = { 3: { shards: 150, lines: ['Three. I counted.', 'That pays for the rope you frayed.'] },
     5: { shards: 350, carts: 3, lines: ['Five. Now you are flying it and not falling down it.', 'Sky Cartridges. The young ones off the top cloud will sit still for these, sometimes.'] },
-    7: { tail: 1, xp: 400, lines: ['Seven. All seven in one fall. Nobody has done that since the man I made this for.', 'A kite tail. Tie it to the back of your wing. It steadies her, and she comes round quicker in a turn.', 'He never came back up for it. It is yours.'] } };
+    7: { tail: 1, xp: 400, lines: ['Seven. All seven in one fall. Nobody has done that since the man I made this for.', 'A kite tail. Tie it to the back of your wing. It steadies her, and she comes round quicker in a turn.', 'That is his wing you are flying. I know the stitching. Wren went down to live under his mountain and never came back up for the tail. It is yours.'] } };
   function talk(n, say) { const s = S(), p = G.player, lines = [], first = !s.met; s.met = 1;
     if (first) lines.push('Hester Withy. I weave the hoops. Seven of them, from the high landing down to this cloud.', 'The young ones off the top cloud learn their turns in them. Nobody else comes this side.');
     const due = owed(s);

@@ -374,7 +374,7 @@ const Campaign = (() => {
   }
   function spawnPeople(S, p) {
     const has = (id) => people.some(n => n.id === id);
-    if (near(S.mine, p, 80) && C().st_mine && (G.stats.citadel || {}).profFree && !has('prof_camp')) { const s = S.mine; person('prof_camp', 'Professor Aldous Finch', 'professor', s.x + 6, s.z - 3, { body: '#e8e8e0', belly: '#c9a87a', accent: '#4a8ad0', eye: '#222222' }, ['scientist', 'professor']); }
+    if (near(S.mine, p, 80) && C().st_mine && (G.stats.finchTest || ((G.stats.citadel || {}).profFree && !(G.stats.reachedMoon || (G.stats.reached || {}).moon))) /* v367: once you have flown to the Moon he has flown up behind you and keeps the Starwell (hub.js), so he is not at this forge as well. finchTest: the designer's button (v367; the older finchReady in a save means nothing now) */ && !has('prof_camp')) { const s = S.mine; person('prof_camp', 'Professor Aldous Finch', 'professor', s.x + 6, s.z - 3, { body: '#e8e8e0', belly: '#c9a87a', accent: '#4a8ad0', eye: '#222222' }, ['scientist', 'professor']); }
     if (near(S.mine, p, 80) && C().st_mine && !has('foreman')) {
       const s = S.mine;
       person('foreman', 'Foreman Garrick', 'foreman', s.x + 4, s.z + 3, { body: '#5a4a3a', belly: '#c68642' }, ['miner']);
@@ -497,9 +497,9 @@ const Campaign = (() => {
     if (n.job === 'farmer') return Farms.talk(n, say);
     if (['skyfolk', 'skymayor', 'skyguard', 'skytrader', 'skyfreed', 'ringer'].includes(n.job)) return Sky.talk(n, say);
     if (n.job === 'runesmith' && n.id === 'sable' && Keeps.finalReady() && !Citadel.open()) {
-      return say(['You have it. All of it. Hold it up... there. Do you feel it pulling?', 'He bound himself to it when he bound the others. It knows where he is: not in the Core. He lied. He went to the Black Citadel, far out where nobody goes.', 'It will not be like the holds. He built that place to keep out exactly you. You will need everything: the glider, a Flame Kin, a Spark Kin, a Stone Kin, the bulb, your bow, your blade.', 'Go. End it.'], () => Citadel.begin());
+      return say(['You have it. All of it. Hold it up... there. Do you feel it pulling?', 'He bound himself to it when he bound the others. It knows where he is: not in the Core. He lied. He went to the Black Citadel, far out where nobody goes.', 'It will not be like the holds. His own mast stands on it, the biggest he ever raised, and not one of your Kin will come out of its cartridge anywhere inside. You got into Thornhold with a Flame Kin, a Spark Kin and a Stone Kin. This time take a torch and a pick, and the glider, the bulb, your bow, your blade.', 'Go. End it.'], () => Citadel.begin());
     }
-    if (n.job === 'runesmith' && n.id === 'sable' && Citadel.open() && !G.stats.lightReturned) return say(['The Black Citadel. Follow the pin. Glider, Flame, Spark, Stone, bulb, bow, blade.']);
+    if (n.job === 'runesmith' && n.id === 'sable' && Citadel.open() && !G.stats.lightReturned) return say(['The Black Citadel. Follow the pin. Glider, bulb, torch, pick, bow, blade. No Kin: his mast sees to that.']);
     if (n.job === 'runesmith') {
       const first = !c['met_' + n.id]; c['met_' + n.id] = true;
       const intro = n.id === 'orrin' ? 'Orrin hums over a forge that burns blue.' : 'Sable traces sigils on the Kinmaster\'s old anvil.';
